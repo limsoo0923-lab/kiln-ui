@@ -1,0 +1,250 @@
+/* Base Typography, Unified Focus Ring, Icons & Motion Primitives */
+.kiln-admin,
+.kiln-portal {
+  color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-md);
+  font-weight: 400;
+  line-height: var(--kiln-leading-normal);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.kiln-admin *,
+.kiln-admin *::before,
+.kiln-admin *::after,
+.kiln-portal *,
+.kiln-portal *::before,
+.kiln-portal *::after {
+  box-sizing: border-box;
+}
+
+.kiln-admin [hidden],
+.kiln-portal [hidden] {
+  display: none !important;
+}
+
+.kiln-admin h1,
+.kiln-admin h2,
+.kiln-admin h3,
+.kiln-admin h4,
+.kiln-portal h2,
+.kiln-portal h3 {
+  margin: 0;
+  color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
+  font-weight: 600;
+}
+
+.kiln-admin h2,
+.kiln-portal h2 {
+  font-size: var(--kiln-text-lg);
+  line-height: 1.4;
+}
+
+.kiln-admin h3,
+.kiln-portal h3 {
+  font-size: var(--kiln-text-md);
+  line-height: 1.4;
+}
+
+:where(.kiln-admin, .kiln-portal) p {
+  margin: 0;
+}
+
+.kiln-admin strong,
+.kiln-admin b,
+.kiln-portal strong {
+  font-weight: 600;
+}
+
+.kiln-admin code,
+.kiln-admin kbd,
+.kiln-admin pre,
+.kiln-portal code {
+  font-family: var(--kiln-font-mono);
+  font-size: var(--kiln-text-xs);
+  line-height: 1.5;
+}
+
+.kiln-admin :not(pre) > code,
+.kiln-portal :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--kiln-radius-xs);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
+}
+
+.kiln-admin kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--kiln-border-control);
+  border-bottom-width: 2px;
+  border-radius: var(--kiln-radius-xs);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text-secondary);
+  font-size: 11px;
+}
+
+/* Zero-specificity base link defaults so component classes always win cleanly */
+:where(.kiln-admin a) {
+  color: var(--kiln-primary);
+  text-decoration: none;
+}
+
+:where(.kiln-admin a:hover) {
+  color: var(--kiln-primary-hover);
+  text-decoration: underline;
+}
+
+.kiln-admin a.kiln-quiet-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--kiln-border-control);
+  text-underline-offset: 0.2em;
+}
+
+.kiln-admin a.kiln-quiet-link:hover,
+.kiln-admin a.kiln-quiet-link:focus-visible {
+  color: var(--kiln-text);
+  text-decoration-color: currentColor;
+}
+
+/* Icons — unified 1.8 stroke weight across the entire system */
+.kiln-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  vertical-align: middle;
+}
+
+.kiln-icon--sm {
+  width: 14px;
+  height: 14px;
+}
+
+.kiln-icon--lg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Unified Soft Focus Ring across all interactive elements (keyboard only) */
+.kiln-admin :is(a, button, summary, [tabindex]):focus:not(:focus-visible),
+.kiln-portal :is(a, button, summary, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.kiln-admin :is(a, button, summary, [tabindex]):focus-visible,
+.kiln-portal :is(a, button, summary, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
+}
+
+/* Scroll lock when modal or drawer is open (lock root only to avoid breaking body margin collapsing) */
+html.kiln-modal-open {
+  overflow: hidden;
+}
+
+/* Screen-reader only */
+.kiln-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Utility Helpers */
+.kiln-text-muted { color: var(--kiln-text-muted); }
+.kiln-text-subtle { color: var(--kiln-text-subtle); }
+.kiln-text-danger { color: var(--kiln-danger); }
+.kiln-text-success { color: var(--kiln-success); }
+.kiln-text-warning { color: var(--kiln-warning); }
+.kiln-mono { font-family: var(--kiln-font-mono); font-size: var(--kiln-text-xs); }
+.kiln-num { font-variant-numeric: tabular-nums; }
+.kiln-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shared Keyframes */
+@keyframes kiln-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes kiln-fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes kiln-check-pop {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translate(-50%, -55%) rotate(-45deg) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate(-50%, -55%) rotate(-45deg) scale(1);
+  }
+}
+
+@keyframes kiln-radio-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.45); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes kiln-icon-pop {
+  from { opacity: 0.4; transform: scale(0.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes kiln-chip-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes kiln-orb-in {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes kiln-underline-in {
+  from { opacity: 0.4; transform: scaleX(0.45); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes kiln-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-admin *,
+  .kiln-admin *::before,
+  .kiln-admin *::after,
+  .kiln-portal *,
+  .kiln-portal *::before,
+  .kiln-portal *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

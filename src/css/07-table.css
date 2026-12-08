@@ -1,0 +1,338 @@
+/* Data Table, Sortable Headers, Filter Bar, Theme-Synced Bulk Bar & Pagination */
+.kiln-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  padding: var(--kiln-space-3) var(--kiln-space-5);
+  border-bottom: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-surface);
+}
+
+.kiln-filter-bar__controls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kiln-space-2);
+  min-width: 0;
+}
+
+.kiln-filter-bar__controls .kiln-search {
+  width: 240px;
+  max-width: 100%;
+}
+
+.kiln-filter-bar__controls .kiln-select,
+.kiln-filter-bar__controls .kiln-listbox {
+  width: 152px;
+  min-width: 136px;
+}
+
+.kiln-filter-bar__meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--kiln-space-2);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+}
+
+/* Bulk Action Bar (synced to --kiln-primary* so theme overrides always match!) */
+.kiln-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  padding: var(--kiln-space-2_5) var(--kiln-space-5);
+  border-bottom: 1px solid var(--kiln-primary-border);
+  background: var(--kiln-primary-soft);
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-sm);
+  animation: kiln-fade-up 160ms var(--kiln-ease-out) both;
+}
+
+.kiln-bulk-bar[hidden] {
+  display: none;
+}
+
+.kiln-bulk-bar__count {
+  font-weight: 600;
+  color: var(--kiln-primary-hover);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Table Scroll Hint — shown ONLY when JS detects real horizontal overflow (.has-overflow) */
+.kiln-table-scroll-hint {
+  display: none;
+  align-items: center;
+  gap: var(--kiln-space-1_5);
+  padding: var(--kiln-space-2) var(--kiln-space-5);
+  border-bottom: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+}
+
+.kiln-table-scroll-hint.is-visible {
+  display: flex;
+}
+
+.kiln-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--kiln-bg-surface);
+}
+
+.kiln-table-wrap:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--kiln-primary);
+}
+
+.kiln-table-wrap--framed {
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-md);
+}
+
+.kiln-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-table--fixed {
+  table-layout: fixed;
+}
+
+.kiln-table th,
+.kiln-table td {
+  padding: 12px var(--kiln-space-3);
+  border-bottom: 1px solid var(--kiln-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.kiln-table th:first-child,
+.kiln-table td:first-child {
+  padding-left: var(--kiln-space-5);
+}
+
+.kiln-table th:last-child,
+.kiln-table td:last-child {
+  padding-right: var(--kiln-space-5);
+}
+
+.kiln-table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kiln-table td,
+.kiln-table tbody th {
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-md);
+}
+
+.kiln-table tbody th {
+  font-weight: 500;
+}
+
+.kiln-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.kiln-table tbody tr:hover {
+  background: var(--kiln-bg-subtle);
+}
+
+.kiln-table tbody tr.is-selected {
+  background: var(--kiln-primary-soft);
+}
+
+.kiln-table tbody tr.is-selected td:first-child,
+.kiln-table tbody tr.is-selected th:first-child {
+  box-shadow: inset 2px 0 0 var(--kiln-primary);
+}
+
+.kiln-table tbody tr:last-child td,
+.kiln-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+/* Sortable Column Header Button */
+.kiln-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--kiln-radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.kiln-table__sort:hover {
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
+}
+
+.kiln-table__sort-icon {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  opacity: 0.45;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.kiln-table__sort-icon::before,
+.kiln-table__sort-icon::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+}
+
+.kiln-table__sort-icon::before { border-bottom: 4px solid currentColor; }
+.kiln-table__sort-icon::after { border-top: 4px solid currentColor; }
+
+th[aria-sort="ascending"] .kiln-table__sort,
+th[aria-sort="descending"] .kiln-table__sort {
+  color: var(--kiln-text);
+}
+
+th[aria-sort="ascending"] .kiln-table__sort-icon,
+th[aria-sort="descending"] .kiln-table__sort-icon {
+  opacity: 1;
+}
+
+th[aria-sort="ascending"] .kiln-table__sort-icon::before { border-bottom-color: var(--kiln-primary); }
+th[aria-sort="ascending"] .kiln-table__sort-icon::after { opacity: 0.25; }
+th[aria-sort="descending"] .kiln-table__sort-icon::after { border-top-color: var(--kiln-primary); }
+th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
+
+/* Column helpers */
+.kiln-table .is-check {
+  width: 44px;
+  padding-right: var(--kiln-space-1);
+}
+
+.kiln-table .is-numeric,
+.kiln-table .is-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kiln-table__cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+}
+
+/* Compact Density */
+.kiln-table[data-density="compact"] th,
+.kiln-table[data-density="compact"] td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.kiln-table[data-density="compact"] td,
+.kiln-table[data-density="compact"] tbody th {
+  font-size: var(--kiln-text-sm);
+}
+
+/* Table Footer & Pagination (consistent subtle footer matching .kiln-card__foot) */
+.kiln-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  padding: var(--kiln-space-3) var(--kiln-space-5);
+  border-top: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+}
+
+.kiln-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kiln-space-1);
+  margin-left: auto;
+}
+
+.kiln-pagination__page {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--kiln-radius-control);
+  background: transparent;
+  color: var(--kiln-text-secondary);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.kiln-pagination__page:hover:not(:disabled) {
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
+  text-decoration: none;
+}
+
+.kiln-pagination__page[aria-current="page"],
+.kiln-pagination__page.is-active {
+  border-color: var(--kiln-primary-border);
+  background: var(--kiln-primary-soft);
+  color: var(--kiln-primary-hover);
+  font-weight: 600;
+}
+
+.kiln-pagination__page:disabled {
+  color: var(--kiln-text-disabled);
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .kiln-filter-bar,
+  .kiln-bulk-bar,
+  .kiln-table-foot,
+  .kiln-table-scroll-hint {
+    padding-left: var(--kiln-space-4);
+    padding-right: var(--kiln-space-4);
+  }
+
+  .kiln-filter-bar__controls .kiln-search,
+  .kiln-filter-bar__controls .kiln-select,
+  .kiln-filter-bar__controls .kiln-listbox {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .kiln-table th:first-child,
+  .kiln-table td:first-child { padding-left: var(--kiln-space-4); }
+
+  .kiln-table th:last-child,
+  .kiln-table td:last-child { padding-right: var(--kiln-space-4); }
+}

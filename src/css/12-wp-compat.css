@@ -1,0 +1,241 @@
+/* WordPress Admin Compatibility Layer
+   Neutralizes high-specificity rules from WordPress core common.css / forms.css / .wp-core-ui
+   STRICTLY without overriding Kiln UI component states (error, disabled, input-group, attached btn-group). */
+
+body.wp-admin :is(.kiln-admin, .kiln-portal) {
+  --wp-admin--admin-bar--height: 32px;
+}
+
+body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
+  margin-left: -20px;
+  padding: 0 20px 32px;
+  min-height: calc(100vh - 32px);
+}
+
+@media (max-width: 782px) {
+  body.wp-admin :is(.kiln-admin, .kiln-portal) {
+    --wp-admin--admin-bar--height: 46px;
+  }
+  body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
+    margin-left: -10px;
+    padding: 0 10px 28px;
+  }
+}
+
+/* Neutralize WP .wrap heading overrides */
+.wrap.kiln-admin h1.kiln-title,
+.kiln-admin .wrap h1.kiln-title {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: var(--kiln-text-2xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wrap.kiln-admin h2.kiln-card__title,
+.wrap.kiln-admin h2.kiln-modal__title,
+.wrap.kiln-admin h2.kiln-drawer__title {
+  margin: 0;
+  padding: 0;
+  font-size: var(--kiln-text-lg);
+  font-weight: 600;
+}
+
+/* Neutralize WP forms.css Dashicons checkmark on checkbox & radio (prevents double checkmarks!) */
+.kiln-admin input[type="checkbox"].kiln-checkbox::before,
+.kiln-admin input[type="checkbox"].kiln-checkbox:checked::before,
+.kiln-admin input[type="checkbox"].kiln-checkbox:indeterminate::before,
+.kiln-admin input[type="checkbox"].kiln-switch::before,
+.kiln-admin input[type="checkbox"].kiln-switch:checked::before,
+.kiln-admin input[type="radio"].kiln-radio::before,
+.kiln-admin input[type="radio"].kiln-radio:checked::before,
+.kiln-portal input[type="checkbox"].kiln-checkbox::before,
+.kiln-portal input[type="checkbox"].kiln-checkbox:checked::before,
+.kiln-portal input[type="checkbox"].kiln-switch::before,
+.kiln-portal input[type="checkbox"].kiln-switch:checked::before,
+.kiln-portal input[type="radio"].kiln-radio::before,
+.kiln-portal input[type="radio"].kiln-radio:checked::before {
+  content: none !important;
+  display: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Core adds context-specific checkbox margins in postboxes and list tables. */
+body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch {
+  width: var(--kiln-switch-width);
+  min-width: var(--kiln-switch-width);
+  height: var(--kiln-switch-height);
+  margin: 0;
+}
+
+/* Neutralize .wp-core-ui select width/background/height overrides (scoped strictly to .wp-core-ui) */
+.wp-core-ui .kiln-admin select.kiln-select,
+.wp-core-ui .kiln-portal select.kiln-select {
+  width: 100%;
+  max-width: 100%;
+  height: var(--kiln-h-input);
+  min-height: var(--kiln-h-input);
+  padding: 0 34px 0 var(--kiln-space-3);
+  border-color: var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background-color: var(--kiln-bg-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6975' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-md);
+  line-height: 1.45;
+  box-shadow: var(--kiln-shadow-control);
+}
+
+.wp-core-ui .kiln-admin select.kiln-select--sm,
+.wp-core-ui .kiln-portal select.kiln-select--sm {
+  height: var(--kiln-h-sm);
+  min-height: var(--kiln-h-sm);
+  padding: 0 30px 0 var(--kiln-space-2_5);
+  font-size: var(--kiln-text-sm);
+}
+
+/* Neutralize WP forms.css input height/line-height ONLY inside .wp-core-ui,
+   preserving error borders, disabled borders, and .kiln-input-group seamless corners! */
+.wp-core-ui .kiln-admin input.kiln-input,
+.wp-core-ui .kiln-portal input.kiln-input {
+  min-height: var(--kiln-h-input);
+  height: var(--kiln-h-input);
+  line-height: 1.45;
+}
+
+.wp-core-ui .kiln-admin input.kiln-input--sm,
+.wp-core-ui .kiln-portal input.kiln-input--sm {
+  min-height: var(--kiln-h-sm);
+  height: var(--kiln-h-sm);
+}
+
+.wp-core-ui .kiln-admin :where(input.kiln-input, textarea.kiln-textarea),
+.wp-core-ui .kiln-portal :where(input.kiln-input, textarea.kiln-textarea) {
+  border-color: var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  box-shadow: var(--kiln-shadow-control);
+}
+
+.wp-core-ui .kiln-admin .kiln-input:focus,
+.wp-core-ui .kiln-admin .kiln-select:focus,
+.wp-core-ui .kiln-admin .kiln-textarea:focus,
+.wp-core-ui .kiln-portal .kiln-input:focus,
+.wp-core-ui .kiln-portal .kiln-select:focus,
+.wp-core-ui .kiln-portal .kiln-textarea:focus {
+  border-color: var(--kiln-primary);
+  box-shadow: var(--kiln-focus-ring);
+}
+
+/* Ensure .kiln-btn beats .wp-core-ui button defaults without breaking .kiln-btn-group--attached */
+.wp-core-ui .kiln-admin :where(.kiln-btn),
+.wp-core-ui .kiln-portal :where(.kiln-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kiln-h-md);
+  min-height: var(--kiln-h-md);
+  padding: 0 var(--kiln-space-3);
+  border-radius: var(--kiln-radius-control);
+  line-height: 1;
+  text-shadow: none;
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--primary,
+.wp-core-ui .kiln-portal .kiln-btn--primary {
+  border-color: var(--kiln-primary-hover);
+  background: var(--kiln-primary);
+  color: var(--kiln-text-on-dark);
+}
+
+/* Harmonize legacy WP native .button classes used inside .kiln-admin */
+.wp-core-ui .kiln-admin .button,
+.kiln-admin .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kiln-space-1_5);
+  height: var(--kiln-h-md);
+  min-height: var(--kiln-h-md);
+  padding: 0 var(--kiln-space-3);
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: var(--kiln-shadow-control);
+  cursor: pointer;
+  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+}
+
+.wp-core-ui .kiln-admin .button:hover:not(:disabled):not(.disabled),
+.kiln-admin .button:hover:not(:disabled):not(.disabled) {
+  border-color: var(--kiln-border-strong);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
+}
+
+.wp-core-ui .kiln-admin .button.button-primary,
+.kiln-admin .button.button-primary {
+  border-color: var(--kiln-primary-hover);
+  background: var(--kiln-primary);
+  color: var(--kiln-text-on-dark);
+}
+
+.wp-core-ui .kiln-admin .button.button-primary:hover:not(:disabled):not(.disabled),
+.kiln-admin .button.button-primary:hover:not(:disabled):not(.disabled) {
+  border-color: var(--kiln-primary-active);
+  background: var(--kiln-primary-hover);
+  color: var(--kiln-text-on-dark);
+}
+
+.wp-core-ui .kiln-admin .button.button-small,
+.kiln-admin .button.button-small {
+  height: var(--kiln-h-sm);
+  min-height: var(--kiln-h-sm);
+  padding: 0 var(--kiln-space-2_5);
+  font-size: var(--kiln-text-xs);
+}
+
+.wp-core-ui .kiln-admin .button.button-large,
+.kiln-admin .button.button-large {
+  height: var(--kiln-h-lg);
+  min-height: var(--kiln-h-lg);
+  padding: 0 var(--kiln-space-4);
+  font-size: var(--kiln-text-md);
+}
+
+.wp-core-ui .kiln-admin .button.button-link-delete,
+.kiln-admin .button.button-link-delete {
+  border-color: var(--kiln-danger-border);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-danger);
+}
+
+.wp-core-ui .kiln-admin .button.button-link-delete:hover:not(:disabled):not(.disabled),
+.kiln-admin .button.button-link-delete:hover:not(:disabled):not(.disabled) {
+  border-color: var(--kiln-danger);
+  background: var(--kiln-danger-soft);
+  color: var(--kiln-danger-strong);
+}
+
+.wp-core-ui .kiln-admin .button:disabled,
+.wp-core-ui .kiln-admin .button.disabled,
+.kiln-admin .button:disabled,
+.kiln-admin .button.disabled {
+  border-color: var(--kiln-border);
+  background: var(--kiln-bg-disabled);
+  color: var(--kiln-text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}

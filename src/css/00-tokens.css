@@ -1,0 +1,141 @@
+/* Design Tokens — scoped to .kiln-admin and .kiln-portal so WordPress admin remains unaffected. */
+.kiln-admin,
+.kiln-portal {
+  /* Palette: Cool Mist Canvas + Pure White Surfaces + Calm Indigo Accent + Semantic Teal */
+  --kiln-bg-canvas: #f4f7f7;
+  --kiln-bg-surface: #ffffff;
+  --kiln-bg-subtle: #f8fafa;
+  --kiln-bg-muted: #edf2f4;
+  --kiln-bg-disabled: #f1f4f6;
+  --kiln-bg-code: #f5f8f9;
+  --kiln-bg-overlay: rgba(15, 23, 42, 0.42);
+  --kiln-bg-ink: #17212b;
+
+  /* Text & Ink */
+  --kiln-text: #17212b;
+  --kiln-text-secondary: #3c4a57;
+  --kiln-text-muted: #5c6975;
+  --kiln-text-subtle: #6e7b87;
+  --kiln-text-placeholder: #8a96a3;
+  --kiln-text-disabled: #8a96a3;
+  --kiln-text-on-dark: #ffffff;
+
+  /* Borders (strict 3-tier hierarchy)
+     --kiln-border: structural dividers & cards
+     --kiln-border-control: default interactive controls (inputs, buttons, checks)
+     --kiln-border-strong: hovered interactive controls */
+  --kiln-border: #e6ecef;
+  --kiln-border-control: #d4dde3;
+  --kiln-border-strong: #b4c2cc;
+
+  /* Primary Brand Accent (override --kiln-primary* to theme a plugin; auto-synced to .kiln-portal) */
+  --kiln-primary: #3b5bdb;
+  --kiln-primary-hover: #2f4cc4;
+  --kiln-primary-active: #2640ab;
+  --kiln-primary-soft: rgba(59, 91, 219, 0.08);
+  --kiln-primary-border: rgba(59, 91, 219, 0.24);
+  --kiln-focus-color: #2640ab;
+  --kiln-focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.18);
+
+  /* Semantic Status Colors (low-saturation refined tints) */
+  --kiln-success: #087b78;
+  --kiln-success-strong: #075f5d;
+  --kiln-success-soft: #eef7f6;
+  --kiln-success-border: #c5e6e1;
+
+  --kiln-warning: #a65f00;
+  --kiln-warning-strong: #854a00;
+  --kiln-warning-soft: #fdf7ec;
+  --kiln-warning-border: #edd7aa;
+
+  --kiln-danger: #b42318;
+  --kiln-danger-strong: #912018;
+  --kiln-danger-soft: #fef5f4;
+  --kiln-danger-border: #f8d2cf;
+
+  --kiln-info: #2f54eb;
+  --kiln-info-strong: #2341c4;
+  --kiln-info-soft: #f2f5ff;
+  --kiln-info-border: #d4ddfe;
+
+  /* Clean Integer Typography Scale (zero sub-pixel .5px sizes) */
+  --kiln-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --kiln-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --kiln-text-xs: 12px;
+  --kiln-text-sm: 13px;
+  --kiln-text-md: 14px;
+  --kiln-text-lg: 16px;
+  --kiln-text-xl: 18px;
+  --kiln-text-2xl: 24px;
+
+  --kiln-leading-none: 1;
+  --kiln-leading-tight: 1.3;
+  --kiln-leading-snug: 1.45;
+  --kiln-leading-normal: 1.55;
+
+  /* Spacing Scale (4px grid) */
+  --kiln-space-0: 0px;
+  --kiln-space-1: 4px;
+  --kiln-space-1_5: 6px;
+  --kiln-space-2: 8px;
+  --kiln-space-2_5: 10px;
+  --kiln-space-3: 12px;
+  --kiln-space-4: 16px;
+  --kiln-space-5: 20px;
+  --kiln-space-6: 24px;
+  --kiln-space-8: 32px;
+  --kiln-space-10: 40px;
+
+  /* Strict 3-Tier Optical Radius Hierarchy:
+     Controls (6px) -> Floating Menus & Nested Blocks (8px) -> Primary Cards & Modals (10px) */
+  --kiln-radius-xs: 4px;
+  --kiln-radius-control: 6px;
+  --kiln-radius-sm: 6px;
+  --kiln-radius-md: 8px;
+  --kiln-radius-lg: 10px;
+  --kiln-radius-pill: 999px;
+  --kiln-radius-round: 50%;
+
+  /* Control Sizing */
+  --kiln-h-sm: 30px;
+  --kiln-h-md: 36px;
+  --kiln-h-lg: 40px;
+  --kiln-h-input: 36px;
+  --kiln-switch-width: 38px;
+  --kiln-switch-height: 22px;
+
+  /* Container Widths */
+  --kiln-shell-width: 1040px;
+  --kiln-shell-narrow: 780px;
+  --kiln-shell-dashboard: 920px;
+  --kiln-shell-wide: 1280px;
+
+  /* Unified Surface Elevation (crisp layered contact + ambient shadows) */
+  --kiln-shadow-control: 0 1px 2px rgba(23, 33, 43, 0.05), 0 1px 1px rgba(23, 33, 43, 0.03);
+  --kiln-shadow-inset: inset 0 1px 2px rgba(23, 33, 43, 0.045);
+  --kiln-shadow-xs: 0 1px 2px rgba(23, 33, 43, 0.045), 0 1px 1px rgba(23, 33, 43, 0.025);
+  --kiln-shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.06), 0 1px 2px rgba(23, 33, 43, 0.035);
+  --kiln-shadow-md: 0 10px 26px -4px rgba(15, 23, 42, 0.12), 0 3px 8px -2px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --kiln-shadow-lg: 0 14px 32px -4px rgba(15, 23, 42, 0.26), 0 4px 10px -2px rgba(15, 23, 42, 0.14);
+  --kiln-shadow-xl: 0 18px 44px -10px rgba(15, 23, 42, 0.24), 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --kiln-backdrop-blur: none;
+
+  /* Z-Index Scale (safely above WordPress #wpadminbar 99999) */
+  --kiln-z-base: 1;
+  --kiln-z-sticky: 20;
+  --kiln-z-dropdown: 1000;
+  --kiln-z-backdrop: 100000;
+  --kiln-z-modal: 100010;
+  --kiln-z-popover: 100020;
+  --kiln-z-toast: 100100;
+  --kiln-z-tooltip: 100200;
+
+  /* Silky Asymmetric Motion Curves */
+  --kiln-duration-fast: 150ms;
+  --kiln-duration-base: 220ms;
+  --kiln-duration-slow: 300ms;
+  --kiln-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --kiln-ease-in: cubic-bezier(0.4, 0, 0.85, 0.15);
+  --kiln-ease-spring: cubic-bezier(0.32, 1.38, 0.56, 1);
+}

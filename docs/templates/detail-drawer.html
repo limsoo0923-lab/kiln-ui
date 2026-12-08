@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>详情与抽屉工作流模板 — Kiln UI</title>
+  <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script src="../../dist/js/kiln-ui.js" defer></script>
+</head>
+<body class="kiln-wp-shell kiln-docs-shell wp-sim" data-wp-template="detail">
+  <script src="../wp-sim.js" defer></script>
+
+  <main class="kiln-admin wp-sim__content">
+    <div class="kiln-shell">
+      <ol class="kiln-breadcrumb">
+        <li><a href="../../index.html">我的插件</a></li>
+        <li><a href="./list-page.html">同步任务</a></li>
+        <li aria-current="page">批次 #BATCH-20261204</li>
+      </ol>
+
+      <header class="kiln-page-header">
+        <div class="kiln-page-header__copy">
+          <div class="kiln-cluster" style="margin-bottom: 6px;">
+            <span class="kiln-badge kiln-badge--info">批量迁移</span>
+            <span class="kiln-status kiln-status--success">已完成</span>
+          </div>
+          <h1 class="kiln-title">批次 #BATCH-20261204</h1>
+          <p class="kiln-subtitle">执行于 2026-12-04 10:15 · 耗时 42.6 秒，共处理 1,240 条商品记录。</p>
+        </div>
+        <div class="kiln-page-actions">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="audit-drawer">查看审计日志</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="edit-drawer">
+            <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#pencil"></use></svg>
+            <span>编辑批次参数</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="kiln-split">
+        <div class="kiln-stack kiln-stack--lg">
+          <section class="kiln-card">
+            <header class="kiln-card__head">
+              <h2 class="kiln-card__title">执行进度与指标</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+              <div class="kiln-progress kiln-progress--success">
+                <div class="kiln-progress__head"><span>已处理 1,240 / 1,240 条记录</span><strong class="kiln-num">100%</strong></div>
+                <div class="kiln-progress__track"><div class="kiln-progress__bar" data-kiln-progress="100"></div></div>
+              </div>
+              <dl class="kiln-kv">
+                <div class="kiln-kv__row"><dt>发起人</dt><dd><div class="kiln-cluster"><span class="kiln-avatar kiln-avatar--sm">AD</span><span>Admin（站点管理员）</span></div></dd></div>
+                <div class="kiln-kv__row"><dt>总耗时</dt><dd class="kiln-num">42.6 秒（并发度 4）</dd></div>
+                <div class="kiln-kv__row"><dt>失败重试数</dt><dd class="kiln-num">0 条</dd></div>
+                <div class="kiln-kv__row"><dt>校验摘要</dt><dd><code>sha256:9f84b2c7e1...4d0a</code></dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <section class="kiln-card">
+            <header class="kiln-card__head">
+              <h2 class="kiln-card__title">阶段日志</h2>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-drawer-open="left-drawer">
+                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#filter"></use></svg>
+                <span>筛选日志</span>
+              </button>
+            </header>
+            <div class="kiln-card__body">
+              <ul class="kiln-timeline">
+                <li class="kiln-timeline__item is-success">
+                  <span class="kiln-timeline__dot"></span>
+                  <div class="kiln-timeline__content">
+                    <div class="kiln-timeline__head"><span class="kiln-timeline__title">批次全部完成并刷新对象缓存</span><span class="kiln-timeline__time">10:15:44</span></div>
+                    <p class="kiln-timeline__desc">已调用 <code>wp_cache_flush()</code> 清理关联缓存组。</p>
+                  </div>
+                </li>
+                <li class="kiln-timeline__item is-primary">
+                  <span class="kiln-timeline__dot"></span>
+                  <div class="kiln-timeline__content">
+                    <div class="kiln-timeline__head"><span class="kiln-timeline__title">完成第 4 分片写入 (931-1240)</span><span class="kiln-timeline__time">10:15:41</span></div>
+                    <p class="kiln-timeline__desc">写入耗时 9.4 秒，零冲突。</p>
+                  </div>
+                </li>
+                <li class="kiln-timeline__item is-primary">
+                  <span class="kiln-timeline__dot"></span>
+                  <div class="kiln-timeline__content">
+                    <div class="kiln-timeline__head"><span class="kiln-timeline__title">预检通过，启动后台 Worker</span><span class="kiln-timeline__time">10:15:01</span></div>
+                    <p class="kiln-timeline__desc">字段映射与目标端点连通性校验均通过。</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <aside class="kiln-stack">
+          <div class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">批次摘要</h2></header>
+            <div class="kiln-card__body">
+              <dl class="kiln-kv kiln-kv--stacked">
+                <div class="kiln-kv__row"><dt>触发方式</dt><dd>定时调度（WP-Cron）</dd></div>
+                <div class="kiln-kv__row"><dt>目标环境</dt><dd>Production · 华东节点</dd></div>
+                <div class="kiln-kv__row"><dt>对象缓存</dt><dd><span class="kiln-status kiln-status--success">已刷新</span></dd></div>
+                <div class="kiln-kv__row"><dt>审计快照留存</dt><dd class="kiln-num">30 天</dd></div>
+              </dl>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Edit Drawer (Right, Default 480px) -->
+    <div class="kiln-drawer" id="edit-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="edit-drawer-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="edit-drawer-title">编辑批次参数</h2>
+            <p class="kiln-drawer__desc">修改后若直接关闭将自动提示是否放弃未保存内容。</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <form id="drawer-edit-form" class="kiln-drawer__body kiln-field-group" data-kiln-unsaved-guard>
+          <label class="kiln-field">
+            <span class="kiln-label">批次备注名称</span>
+            <input class="kiln-input" name="label" value="12 月全量商品同步">
+          </label>
+          <label class="kiln-field">
+            <span class="kiln-label">并发 Worker 数量</span>
+            <select class="kiln-select" name="workers" data-kiln-listbox>
+              <option value="2">2 个并发（保守）</option>
+              <option value="4" selected>4 个并发（推荐）</option>
+              <option value="8">8 个并发（高性能）</option>
+            </select>
+          </label>
+          <label class="kiln-field">
+            <span class="kiln-label">附注</span>
+            <textarea class="kiln-textarea" name="memo" rows="4">用于大促前的价格与库存全量校对。</textarea>
+          </label>
+        </form>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>取消</button>
+          <button type="submit" form="drawer-edit-form" class="kiln-btn kiln-btn--primary">保存参数</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Audit Drawer (Right, Large 640px) -->
+    <div class="kiln-drawer kiln-drawer--lg" id="audit-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="audit-drawer-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="audit-drawer-title">原始审计快照</h2>
+            <p class="kiln-drawer__desc">批次 #BATCH-20261204 · 执行结果与原始报文</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-drawer__body kiln-stack">
+          <section class="kiln-stack kiln-stack--sm">
+            <h3>执行前后对照</h3>
+            <div class="kiln-table-wrap kiln-table-wrap--framed">
+              <table class="kiln-table" data-density="compact" aria-label="执行前后字段值">
+                <thead><tr><th scope="col">字段</th><th scope="col">执行前</th><th scope="col">执行后</th></tr></thead>
+                <tbody>
+                  <tr><td>批次状态</td><td>待执行</td><td><strong>已完成</strong></td></tr>
+                  <tr><td>已处理记录</td><td>0 条</td><td><strong>1,240 条</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <div class="kiln-code-block">
+            <div class="kiln-code-block__head">
+              <span>JSON Payload</span>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-copy='{"batch_id":"BATCH-20261204","status":"completed","processed":1240}'>复制</button>
+            </div>
+            <pre>{
+  "batch_id": "BATCH-20261204",
+  "status": "completed",
+  "processed": 1240,
+  "failed": 0,
+  "duration_ms": 42610,
+  "cache_flushed": true
+}</pre>
+          </div>
+        </div>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Left Filter Drawer -->
+    <div class="kiln-drawer kiln-drawer--left kiln-drawer--sm" id="left-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="left-drawer-title">
+        <header class="kiln-drawer__head">
+          <h2 class="kiln-drawer__title" id="left-drawer-title">左侧筛选面板</h2>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-drawer__body kiln-field-group">
+          <label class="kiln-field">
+            <span class="kiln-label">日志级别</span>
+            <select class="kiln-select" data-kiln-listbox>
+              <option>全部级别</option>
+              <option>仅错误 (Error)</option>
+              <option>警告及以上</option>
+            </select>
+          </label>
+          <label class="kiln-choice"><input type="checkbox" class="kiln-checkbox" checked><span>仅显示慢请求 (&gt; 500ms)</span></label>
+        </div>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-close onclick="KilnUI.toast.show({type:'success',title:'已应用日志筛选条件'})">应用筛选</button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('drawer-edit-form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        KilnUI.forms.markClean(form);
+        KilnUI.drawer.close();
+        KilnUI.toast.show({ type: 'success', title: '批次参数已更新' });
+      });
+    });
+  </script>
+</body>
+</html>

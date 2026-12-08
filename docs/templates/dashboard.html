@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>概览页模板 — Kiln UI</title>
+  <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script src="../../dist/js/kiln-ui.js" defer></script>
+</head>
+<body class="kiln-wp-shell kiln-docs-shell wp-sim" data-wp-template="dashboard">
+  <script src="../wp-sim.js" defer></script>
+  <main class="kiln-admin wp-sim__content">
+    <div class="kiln-shell kiln-shell--dashboard kiln-stack">
+      <header class="kiln-page-header">
+        <div class="kiln-page-header__copy">
+          <h1 class="kiln-title">任务概览</h1>
+          <p class="kiln-subtitle">查看近 30 天的处理记录和需要跟进的任务。</p>
+        </div>
+        <div class="kiln-page-actions"><a class="kiln-btn kiln-btn--secondary" href="list-page.html">查看任务</a></div>
+      </header>
+      <section class="kiln-card" aria-labelledby="dashboard-metrics">
+        <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-metrics">处理情况</h2><span class="kiln-hint">近 30 天</span></header>
+        <dl class="kiln-stat-grid kiln-stat-grid--grouped">
+          <div class="kiln-stat">
+            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#file-check"></use></svg><span>已完成</span></dt><dd class="kiln-stat__value">148</dd>
+          </div>
+          <div class="kiln-stat">
+            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#clock"></use></svg><span>处理中</span></dt><dd class="kiln-stat__value">7</dd>
+          </div>
+          <div class="kiln-stat">
+            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#file-warning"></use></svg><span>失败</span></dt><dd class="kiln-stat__value">0</dd>
+          </div>
+        </dl>
+      </section>
+      <div class="kiln-split">
+        <section class="kiln-card" aria-labelledby="dashboard-queues">
+          <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-queues">处理进度</h2></header>
+          <ul class="kiln-card-list">
+            <li class="kiln-card-list__row"><div class="kiln-card-list__body"><strong>图片索引</strong><p class="kiln-hint">已处理 64 项，共 70 项</p></div><a class="kiln-btn kiln-btn--link" href="list-page.html">查看队列</a></li>
+            <li class="kiln-card-list__row"><div class="kiln-card-list__body"><strong>归档</strong><p class="kiln-hint">已处理 16 项，共 17 项</p></div><a class="kiln-btn kiln-btn--link" href="list-page.html">查看队列</a></li>
+          </ul>
+        </section>
+        <section class="kiln-card" aria-labelledby="dashboard-tasks">
+          <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-tasks">需要处理</h2></header>
+          <div class="kiln-empty">
+            <div class="kiln-empty__icon"><svg class="kiln-icon kiln-text-success" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
+            <p class="kiln-empty__title">暂无待处理事项</p>
+          </div>
+        </section>
+      </div>
+      <section class="kiln-card" aria-labelledby="dashboard-recent">
+        <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-recent">最近完成</h2></header>
+        <div class="kiln-table-wrap"><table class="kiln-table">
+          <thead><tr><th scope="col">任务</th><th scope="col">状态</th><th scope="col">完成时间</th></tr></thead>
+          <tbody><tr><th scope="row">更新媒体索引</th><td><span class="kiln-status kiln-status--success">已完成</span></td><td>今天 10:24</td></tr></tbody>
+        </table></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
