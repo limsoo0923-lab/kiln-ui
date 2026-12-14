@@ -69,18 +69,16 @@ const overlayEngine = (() => {
     dialog.setAttribute('aria-hidden', 'true');
     dialog.setAttribute('inert', '');
     dialog.innerHTML = `
-      <div class="kiln-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="kiln-confirm-title" aria-describedby="kiln-confirm-description kiln-confirm-body">
+      <div class="kiln-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="kiln-confirm-title" aria-describedby="kiln-confirm-body kiln-confirm-description">
         <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close data-confirm-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>
         <div class="kiln-modal__body kiln-confirm__content">
-          <div class="kiln-confirm__heading">
-            <div class="kiln-confirm__title-row">
-              <span class="kiln-confirm__icon" data-confirm-icon hidden>${iconMarkup('triangle-alert')}</span>
-              <h2 class="kiln-modal__title kiln-confirm__title" id="kiln-confirm-title" data-confirm-title></h2>
-            </div>
-            <p class="kiln-confirm__description" id="kiln-confirm-description" data-confirm-description hidden></p>
+          <div class="kiln-confirm__title-row">
+            <span class="kiln-confirm__icon" data-confirm-icon hidden>${iconMarkup('triangle-alert')}</span>
+            <h2 class="kiln-modal__title kiln-confirm__title" id="kiln-confirm-title" data-confirm-title></h2>
           </div>
           <div class="kiln-confirm__copy">
             <div class="kiln-confirm__body" id="kiln-confirm-body" data-confirm-body></div>
+            <p class="kiln-confirm__description" id="kiln-confirm-description" data-confirm-description hidden></p>
             <ul class="kiln-confirm__details" data-confirm-details hidden></ul>
             <label class="kiln-field kiln-confirm__verification" data-confirm-verification hidden>
               <span class="kiln-label" data-confirm-verification-label></span>
@@ -111,14 +109,12 @@ const overlayEngine = (() => {
         <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>
         <form class="kiln-prompt__form" data-prompt-form novalidate>
           <div class="kiln-modal__body kiln-confirm__content">
-            <div class="kiln-confirm__heading">
-              <div class="kiln-confirm__title-row">
-                <span class="kiln-confirm__icon" data-prompt-icon hidden>${iconMarkup('pencil')}</span>
-                <h2 class="kiln-modal__title kiln-confirm__title" id="kiln-prompt-title" data-prompt-title></h2>
-              </div>
-              <p class="kiln-confirm__description" id="kiln-prompt-desc" data-prompt-desc hidden></p>
+            <div class="kiln-confirm__title-row">
+              <span class="kiln-confirm__icon" data-prompt-icon hidden>${iconMarkup('pencil')}</span>
+              <h2 class="kiln-modal__title kiln-confirm__title" id="kiln-prompt-title" data-prompt-title></h2>
             </div>
             <div class="kiln-confirm__copy">
+              <p class="kiln-confirm__description" id="kiln-prompt-desc" data-prompt-desc hidden></p>
               <label class="kiln-field kiln-prompt__field">
                 <span class="kiln-label" data-prompt-label hidden></span>
                 <input class="kiln-input" type="text" data-prompt-input data-kiln-initial-focus autocomplete="off">
@@ -214,6 +210,7 @@ const overlayEngine = (() => {
 
     applyBackgroundInert(portal);
     if (activeModal && activeModal !== modal) {
+      activeModal.classList?.add('is-stacked-parent');
       activeModal.setAttribute('aria-hidden', 'true');
       activeModal.setAttribute('inert', '');
     }
@@ -256,6 +253,7 @@ const overlayEngine = (() => {
     const parent = modalStack.at(-1);
     activeModal = parent?.modal || null;
     if (activeModal) {
+      activeModal.classList?.remove('is-stacked-parent');
       activeModal.removeAttribute('inert');
       activeModal.setAttribute('aria-hidden', 'false');
       syncPortalTheme(parent.themeSource);
@@ -370,13 +368,12 @@ const overlayEngine = (() => {
       }
       if (iconEl) {
         const customIcon = typeof options.icon === 'string' ? options.icon.trim() : '';
-        const showIcon = Boolean(customIcon || danger || warning);
+        const showIcon = Boolean(customIcon);
         iconEl.hidden = !showIcon;
         iconEl.classList.toggle('is-danger', danger);
         iconEl.classList.toggle('is-warning', !danger && warning);
         if (showIcon) {
-          const symbol = customIcon || (danger || warning ? 'triangle-alert' : 'info');
-          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${symbol}`);
+          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${customIcon}`);
         }
       }
       if (closeBtn) closeBtn.hidden = keepEditing;
@@ -455,14 +452,19 @@ const overlayEngine = (() => {
     });
   }
 
+  function isBackdropElement(target) {
+    if (!activeModal || !target) return false;
+    return target === activeModal ||
+      (target instanceof Element && target.classList.contains('kiln-drawer__stage') && activeModal.contains(target));
+  }
+
   function preventBackgroundScroll(event) {
     if (!activeModal) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (target.closest('.media-modal, .media-modal-backdrop')) return;
     if (target.closest('.kiln-listbox__menu, .kiln-dropdown__menu, .kiln-popover__panel')) return;
-    const scrollBody = activeModal.querySelector('.kiln-modal__body, .kiln-drawer__body');
-    if (scrollBody && scrollBody.contains(target)) return;
+    if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
     event.preventDefault();
   }
 
@@ -473,7 +475,7 @@ const overlayEngine = (() => {
     document.addEventListener('wheel', preventBackgroundScroll, { passive: false });
     document.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
     document.addEventListener('pointerdown', (event) => {
-      backdropPress = event.target === activeModal ? activeModal : null;
+      backdropPress = isBackdropElement(event.target) ? activeModal : null;
     }, true);
     document.addEventListener('focusin', (event) => {
       if (activeModal?.contains(event.target)) modalStack.at(-1).lastFocus = event.target;
@@ -512,7 +514,7 @@ const overlayEngine = (() => {
         return;
       }
 
-      if (activeModal && target === activeModal && !activeModal.hasAttribute('data-kiln-static') &&
+      if (activeModal && isBackdropElement(target) && !activeModal.hasAttribute('data-kiln-static') &&
           (event.detail === 0 || pressedBackdrop === activeModal)) {
         requestClose(null, 'backdrop');
       }

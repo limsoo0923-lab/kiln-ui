@@ -10,6 +10,57 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
   margin-left: -20px;
   padding: 0 20px 32px;
   min-height: calc(100vh - 32px);
+  overflow-x: clip;
+}
+
+/* Full-bleed WP admin mode: eliminates #wpcontent left gutter and ensures symmetric padding */
+body.wp-admin:has(.wrap.kiln-admin--fullbleed) {
+  background: var(--kiln-bg-canvas, #f4f7f7);
+}
+
+#wpcontent:has(.wrap.kiln-admin--fullbleed) {
+  padding-left: 0;
+}
+
+body.wp-admin .wrap.kiln-admin--fullbleed {
+  margin: 0;
+  padding: 0 var(--kiln-space-6) var(--kiln-space-8);
+  min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px));
+}
+
+/* Compact embedded WP Meta Box surface (post/CPT editor sidebars) */
+.kiln-admin--metabox {
+  display: grid;
+  gap: var(--kiln-space-2_5);
+  font-size: var(--kiln-text-sm);
+  line-height: var(--kiln-leading-snug);
+}
+
+.kiln-metabox-result {
+  padding: var(--kiln-space-2_5);
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-subtle);
+  max-height: 360px;
+  overflow: auto;
+}
+
+/* Avoid double horizontal/bottom gutters when .kiln-shell sits inside padded WP .kiln-admin */
+body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell {
+  width: min(100%, var(--kiln-shell-width));
+  margin: var(--kiln-space-6) auto 0;
+}
+
+body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--narrow {
+  width: min(100%, var(--kiln-shell-narrow));
+}
+
+body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--dashboard {
+  width: min(100%, var(--kiln-shell-dashboard));
+}
+
+body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
+  width: min(100%, var(--kiln-shell-wide));
 }
 
 @media (max-width: 782px) {
@@ -20,15 +71,33 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
     margin-left: -10px;
     padding: 0 10px 28px;
   }
+
+  body.wp-admin .wrap.kiln-admin--fullbleed {
+    padding: 0 var(--kiln-space-4) var(--kiln-space-6);
+  }
 }
 
-/* Neutralize WP .wrap heading overrides */
+/* Neutralize WP .wrap heading overrides globally across all kiln-admin headings */
+.wrap.kiln-admin :is(h1, h2),
+.kiln-admin .wrap :is(h1, h2) {
+  padding: 0;
+}
+
 .wrap.kiln-admin h1.kiln-title,
 .kiln-admin .wrap h1.kiln-title {
   display: block;
   margin: 0;
   padding: 0;
   font-size: var(--kiln-text-2xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wrap.kiln-admin h1.kiln-editor-bar__title,
+.kiln-admin .wrap h1.kiln-editor-bar__title {
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -100,26 +169,129 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   font-size: var(--kiln-text-sm);
 }
 
-/* Neutralize WP forms.css input height/line-height ONLY inside .wp-core-ui,
-   preserving error borders, disabled borders, and .kiln-input-group seamless corners! */
+/* Neutralize WP forms.css input/textarea overrides inside .wp-core-ui
+   while preserving error, readonly, disabled states and .kiln-input-group seamless corners. */
 .wp-core-ui .kiln-admin input.kiln-input,
 .wp-core-ui .kiln-portal input.kiln-input {
   min-height: var(--kiln-h-input);
   height: var(--kiln-h-input);
+  padding: 0 var(--kiln-space-3);
   line-height: 1.45;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .wp-core-ui .kiln-admin input.kiln-input--sm,
 .wp-core-ui .kiln-portal input.kiln-input--sm {
   min-height: var(--kiln-h-sm);
   height: var(--kiln-h-sm);
+  padding: 0 var(--kiln-space-2_5);
+  font-size: var(--kiln-text-sm);
 }
 
-.wp-core-ui .kiln-admin :where(input.kiln-input, textarea.kiln-textarea),
-.wp-core-ui .kiln-portal :where(input.kiln-input, textarea.kiln-textarea) {
+.wp-core-ui .kiln-admin .kiln-search > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-search > input.kiln-input {
+  padding-left: 34px;
+  padding-right: 34px;
+}
+
+.wp-core-ui .kiln-admin .kiln-secret.has-toggle > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-secret.has-toggle > input.kiln-input {
+  padding-right: 40px;
+}
+
+.wp-core-ui .kiln-admin textarea.kiln-textarea,
+.wp-core-ui .kiln-portal textarea.kiln-textarea {
+  padding: var(--kiln-space-2_5) var(--kiln-space-3);
+  line-height: 1.45;
+}
+
+.wp-core-ui .kiln-admin input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-admin textarea.kiln-textarea:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal textarea.kiln-textarea:not([aria-invalid="true"]):not(:disabled):not([readonly]) {
   border-color: var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
-  box-shadow: var(--kiln-shadow-control);
+  background-color: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  box-shadow: var(--kiln-shadow-inset);
+}
+
+.wp-core-ui .kiln-admin input.kiln-input:hover:not(:disabled):not(:focus):not([aria-invalid="true"]),
+.wp-core-ui .kiln-admin textarea.kiln-textarea:hover:not(:disabled):not(:focus):not([aria-invalid="true"]),
+.wp-core-ui .kiln-portal input.kiln-input:hover:not(:disabled):not(:focus):not([aria-invalid="true"]),
+.wp-core-ui .kiln-portal textarea.kiln-textarea:hover:not(:disabled):not(:focus):not([aria-invalid="true"]) {
+  border-color: var(--kiln-border-strong);
+}
+
+.wp-core-ui .kiln-admin input.kiln-input[aria-invalid="true"],
+.wp-core-ui .kiln-admin textarea.kiln-textarea[aria-invalid="true"],
+.wp-core-ui .kiln-portal input.kiln-input[aria-invalid="true"],
+.wp-core-ui .kiln-portal textarea.kiln-textarea[aria-invalid="true"] {
+  border-color: var(--kiln-danger);
+  border-radius: var(--kiln-radius-control);
+}
+
+.wp-core-ui .kiln-admin input.kiln-input[readonly],
+.wp-core-ui .kiln-admin textarea.kiln-textarea[readonly],
+.wp-core-ui .kiln-portal input.kiln-input[readonly],
+.wp-core-ui .kiln-portal textarea.kiln-textarea[readonly] {
+  border-color: var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background-color: var(--kiln-bg-subtle);
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin input.kiln-input:disabled,
+.wp-core-ui .kiln-admin textarea.kiln-textarea:disabled,
+.wp-core-ui .kiln-portal input.kiln-input:disabled,
+.wp-core-ui .kiln-portal textarea.kiln-textarea:disabled {
+  border-color: var(--kiln-border);
+  border-radius: var(--kiln-radius-control);
+  background-color: var(--kiln-bg-disabled);
+  color: var(--kiln-text-disabled);
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group--inline-prefix > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-input-group--inline-prefix > input.kiln-input,
+.wp-core-ui .kiln-admin .kiln-input-group--inline-prefix > input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal .kiln-input-group--inline-prefix > input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]) {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 0 0 2px;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-inline-action > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-input-inline-action > input.kiln-input {
+  padding-right: 36px;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:first-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:first-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:first-child,
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:first-child {
+  border-top-left-radius: var(--kiln-radius-control);
+  border-bottom-left-radius: var(--kiln-radius-control);
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:last-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:last-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:last-child,
+.wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:last-child {
+  border-top-right-radius: var(--kiln-radius-control);
+  border-bottom-right-radius: var(--kiln-radius-control);
 }
 
 .wp-core-ui .kiln-admin .kiln-input:focus,
@@ -132,7 +304,24 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   box-shadow: var(--kiln-focus-ring);
 }
 
-/* Ensure .kiln-btn beats .wp-core-ui button defaults without breaking .kiln-btn-group--attached */
+.wp-core-ui .kiln-admin .kiln-input[aria-invalid="true"]:focus,
+.wp-core-ui .kiln-admin .kiln-textarea[aria-invalid="true"]:focus,
+.wp-core-ui .kiln-portal .kiln-input[aria-invalid="true"]:focus,
+.wp-core-ui .kiln-portal .kiln-textarea[aria-invalid="true"]:focus {
+  border-color: var(--kiln-danger);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.16);
+}
+
+/* Harmonize third-party WordPress core .notice banners when present inside .kiln-admin */
+body.wp-admin .kiln-admin .notice:not(.kiln-notice),
+body.wp-admin .kiln-admin div.updated:not(.kiln-notice),
+body.wp-admin .kiln-admin div.error:not(.kiln-notice) {
+  margin: 0 0 var(--kiln-space-4);
+  border-radius: var(--kiln-radius-md);
+  box-shadow: var(--kiln-shadow-xs);
+}
+
+/* Ensure .kiln-btn beats .wp-core-ui button defaults without breaking size, icon, link, input-group, or attached btn-group modifiers */
 .wp-core-ui .kiln-admin :where(.kiln-btn),
 .wp-core-ui .kiln-portal :where(.kiln-btn) {
   display: inline-flex;
@@ -146,10 +335,101 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   text-shadow: none;
 }
 
+.wp-core-ui .kiln-admin .kiln-btn--sm,
+.wp-core-ui .kiln-portal .kiln-btn--sm {
+  height: var(--kiln-h-sm);
+  min-height: var(--kiln-h-sm);
+  padding: 0 var(--kiln-space-2_5);
+  font-size: var(--kiln-text-xs);
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--lg,
+.wp-core-ui .kiln-portal .kiln-btn--lg {
+  height: var(--kiln-h-lg);
+  min-height: var(--kiln-h-lg);
+  padding: 0 var(--kiln-space-4);
+  font-size: var(--kiln-text-md);
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--icon,
+.wp-core-ui .kiln-portal .kiln-btn--icon {
+  width: var(--kiln-h-md);
+  padding: 0;
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--icon.kiln-btn--sm,
+.wp-core-ui .kiln-portal .kiln-btn--icon.kiln-btn--sm {
+  width: var(--kiln-h-sm);
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--icon.kiln-btn--lg,
+.wp-core-ui .kiln-portal .kiln-btn--icon.kiln-btn--lg {
+  width: var(--kiln-h-lg);
+}
+
+.wp-core-ui .kiln-admin .kiln-btn--link,
+.wp-core-ui .kiln-portal .kiln-btn--link {
+  height: auto;
+  min-height: 0;
+  padding: 2px 4px;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > .kiln-btn,
+.wp-core-ui .kiln-portal .kiln-input-group > .kiln-btn,
+.wp-core-ui .kiln-admin .kiln-btn-group--attached > .kiln-btn,
+.wp-core-ui .kiln-portal .kiln-btn-group--attached > .kiln-btn {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > .kiln-btn:first-child,
+.wp-core-ui .kiln-portal .kiln-input-group > .kiln-btn:first-child,
+.wp-core-ui .kiln-admin .kiln-btn-group--attached > .kiln-btn:first-child,
+.wp-core-ui .kiln-portal .kiln-btn-group--attached > .kiln-btn:first-child {
+  border-top-left-radius: var(--kiln-radius-control);
+  border-bottom-left-radius: var(--kiln-radius-control);
+}
+
+.wp-core-ui .kiln-admin .kiln-input-group > .kiln-btn:last-child,
+.wp-core-ui .kiln-portal .kiln-input-group > .kiln-btn:last-child,
+.wp-core-ui .kiln-admin .kiln-btn-group--attached > .kiln-btn:last-child,
+.wp-core-ui .kiln-portal .kiln-btn-group--attached > .kiln-btn:last-child {
+  border-top-right-radius: var(--kiln-radius-control);
+  border-bottom-right-radius: var(--kiln-radius-control);
+}
+
 .wp-core-ui .kiln-admin .kiln-btn--primary,
-.wp-core-ui .kiln-portal .kiln-btn--primary {
-  border-color: var(--kiln-primary-hover);
-  background: var(--kiln-primary);
+.wp-core-ui .kiln-portal .kiln-btn--primary,
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--primary:not(:disabled):not([aria-disabled="true"]) {
+  border-color: transparent;
+  background-color: var(--kiln-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+  color: var(--kiln-text-on-dark);
+}
+
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: transparent;
+  background-color: var(--kiln-primary-hover);
+  color: var(--kiln-text-on-dark);
+}
+
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--primary:active:not(:disabled):not([aria-disabled="true"]) {
+  border-color: transparent;
+  background-color: var(--kiln-primary-active);
+  background-image: none;
+  color: var(--kiln-text-on-dark);
+}
+
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--danger-solid:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--kiln-danger-strong);
+  background-color: var(--kiln-danger);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+  color: var(--kiln-text-on-dark);
+}
+
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--danger-solid:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--kiln-danger-strong);
+  background-color: var(--kiln-danger-strong);
   color: var(--kiln-text-on-dark);
 }
 
@@ -238,4 +518,20 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   color: var(--kiln-text-disabled);
   box-shadow: none;
   cursor: not-allowed;
+}
+
+/* 7A: Align native WordPress .wrap pages (Posts / Pages / Media) header baseline with Kiln pages */
+body.wp-admin:not(.kiln-admin-page) #wpbody-content > .wrap:not(.kiln-admin) {
+  margin: 0;
+  padding: var(--kiln-space-6) var(--kiln-space-8) var(--kiln-space-8);
+  max-width: var(--kiln-shell-width, 1600px);
+  box-sizing: border-box;
+}
+
+body.wp-admin:not(.kiln-admin-page) #wpbody-content > .wrap:not(.kiln-admin) > h1.wp-heading-inline {
+  padding-top: 0;
+  font-size: var(--kiln-text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }

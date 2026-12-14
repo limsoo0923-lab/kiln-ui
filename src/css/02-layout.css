@@ -1,6 +1,7 @@
 /* Layout Primitives: Shell, Page Header, Breadcrumb, Stepper, Grid, Split, Stack, Cluster, Divider */
 .kiln-admin:not(.kiln-admin--embedded) {
   display: flow-root;
+  overflow-x: clip;
   background: var(--kiln-bg-canvas);
 }
 
@@ -79,7 +80,13 @@
   flex: 1 1 auto;
 }
 
-.kiln-stack > .kiln-page-header { margin-block-end: 0; }
+/* Collapse standalone child margins inside .kiln-stack to prevent double spacing */
+.kiln-stack > .kiln-page-header,
+.kiln-stack > .kiln-breadcrumb,
+.kiln-stack > .kiln-section-nav,
+.kiln-stack > .kiln-divider {
+  margin-block: 0;
+}
 
 .kiln-kicker {
   margin: 0 0 var(--kiln-space-1);
@@ -193,6 +200,44 @@
   color: var(--kiln-text);
 }
 
+/* Interactive clickable stepper (e.g. order fulfillment stages inside detail drawers) */
+.kiln-stepper--interactive .kiln-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kiln-space-2);
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: var(--kiln-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--kiln-duration-fast) ease;
+}
+
+.kiln-stepper--interactive .kiln-stepper__btn:hover:not(:disabled) .kiln-stepper__badge {
+  border-color: var(--kiln-primary);
+  color: var(--kiln-primary);
+}
+
+.kiln-stepper--interactive .kiln-stepper__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.kiln-stepper__step.is-warning .kiln-stepper__badge {
+  border-color: var(--kiln-warning);
+  background: var(--kiln-warning-soft);
+  color: var(--kiln-warning-strong);
+  box-shadow: 0 0 0 3px rgba(166, 95, 0, 0.14);
+}
+
+.kiln-stepper__step.is-warning .kiln-stepper__label {
+  color: var(--kiln-warning-strong);
+  font-weight: 600;
+}
+
 /* Flex & Grid Helpers */
 .kiln-stack {
   display: grid;
@@ -223,15 +268,48 @@
 .kiln-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kiln-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
+/* Multi-column Form Rows (2-col default, 3-col, or stretched input + inline action button) */
+.kiln-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kiln-space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.kiln-form-row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kiln-form-row--2-1 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.kiln-form-row--inline-action {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--kiln-space-2);
+  align-items: end;
+}
+
+.kiln-form-row > * {
+  min-width: 0;
+}
+
 .kiln-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) var(--kiln-split-aside, 280px);
   gap: var(--kiln-space-5);
   align-items: start;
 }
 
 .kiln-split--sidebar-left {
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: var(--kiln-split-aside, 220px) minmax(0, 1fr);
+}
+
+.kiln-sticky {
+  position: sticky;
+  top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--kiln-space-4));
+  min-width: 0;
 }
 
 .kiln-divider {
@@ -264,6 +342,10 @@
   .kiln-split--sidebar-left {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .kiln-sticky {
+    position: static;
+  }
 }
 
 @media (max-width: 600px) {
@@ -277,7 +359,10 @@
 
   .kiln-grid,
   .kiln-grid--3,
-  .kiln-grid--4 {
+  .kiln-grid--4,
+  .kiln-form-row,
+  .kiln-form-row--3,
+  .kiln-form-row--2-1 {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -402,7 +487,6 @@
 .kiln-app-header__link.is-active,
 .kiln-app-header__link[aria-current="page"] {
   color: var(--kiln-text);
-  font-weight: 600;
 }
 
 .kiln-app-header__link.is-active::after,

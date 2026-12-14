@@ -775,4 +775,68 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KilnUI.forms.markClean(e.currentTarget);
     window.KilnUI.toast.show({ type: 'success', title: '商店配置已保存' });
   });
+
+  // 12. Editor Bar Scroll State Toggle
+  document.getElementById('demo-editor-bar-toggle')?.addEventListener('click', (e) => {
+    const bar = document.getElementById('demo-editor-bar');
+    if (!bar) return;
+    const scrolled = bar.classList.toggle('is-scrolled');
+    e.currentTarget.textContent = scrolled ? '恢复顶部透明态' : '切换滚动毛玻璃态';
+  });
+
+  // 13. Card-Top Status Tabs + Clickable Table Filter
+  document.getElementById('demo-card-tabs')?.addEventListener('kiln:change', (e) => {
+    const status = e.detail?.value || 'all';
+    const table = document.getElementById('demo-clickable-table');
+    if (!table) return;
+    table.querySelectorAll('tbody tr').forEach((row) => {
+      row.hidden = status !== 'all' && row.dataset.status !== status;
+    });
+  });
+
+  // 14. Programmatic Lightbox Button
+  document.getElementById('demo-lightbox-btn')?.addEventListener('click', () => {
+    const tiles = [...document.querySelectorAll('#demo-gallery-grid [data-kiln-lightbox]')];
+    const items = tiles.map((el) => ({
+      src: el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '',
+      caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '',
+    })).filter((it) => it.src);
+    if (items.length) window.KilnUI.lightbox.open(items, 0);
+  });
+
+  // 15. Phone Preview Gallery Thumbnails & Live Field Sync
+  document.querySelectorAll('[data-demo-phone-gallery]').forEach((gallery) => {
+    const mainImg = gallery.querySelector('[data-gallery-main]');
+    const tagEl = gallery.querySelector('.kiln-phone-gallery__tag');
+    const thumbs = [...gallery.querySelectorAll('[data-gallery-thumb]')];
+    thumbs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const img = btn.querySelector('img');
+        if (mainImg && img) {
+          mainImg.src = img.src;
+          mainImg.alt = img.alt || '';
+        }
+        if (tagEl && btn.dataset.galleryThumb) {
+          tagEl.textContent = btn.dataset.galleryThumb;
+        }
+        thumbs.forEach((t) => t.classList.toggle('is-active', t === btn));
+      });
+    });
+  });
+
+  const bindText = (inputId, targetId, format) => {
+    const input = document.getElementById(inputId);
+    const target = document.getElementById(targetId);
+    if (!input || !target) return;
+    input.addEventListener('input', () => {
+      target.textContent = format ? format(input.value) : input.value;
+    });
+  };
+  bindText('demo-preview-title-input', 'demo-preview-title');
+  bindText('demo-preview-tag-input', 'demo-preview-tag');
+  bindText('demo-preview-desc-input', 'demo-preview-desc');
+  bindText('demo-preview-price-input', 'demo-preview-price', (v) => {
+    const num = Number(v);
+    return Number.isFinite(num) ? `$${num.toLocaleString('en-US')}` : '$0';
+  });
 });

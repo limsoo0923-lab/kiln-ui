@@ -16,7 +16,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "check": "node --check scripts/build.mjs && node --check dist/js/kiln-ui.js && node --check docs/docs.js && node --check docs/wp-sim.js",
+    "check": "node --check scripts/build.mjs && node --check scripts/audit-plugin.mjs && node --check dist/js/kiln-ui.js && node --check docs/docs.js && node --check docs/wp-sim.js",
+    "audit:plugin": "node scripts/audit-plugin.mjs",
     "test": "node --test tests/*.test.mjs",
     "preview": "python3 -m http.server --bind 127.0.0.1 4182"
   }

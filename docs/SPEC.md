@@ -62,7 +62,9 @@
 | `.kiln-stack` / `--sm` / `--lg` | 纵向等距堆叠（`16px` / `8px` / `24px`） |
 | `.kiln-cluster` / `.kiln-cluster--between` | 横向换行排布 / 两端对齐 |
 | `.kiln-grid` / `.kiln-grid--3` / `.kiln-grid--4` | 响应式 2 列 / 3 列 / 4 列网格（移动端自动单列） |
-| `.kiln-split` | 主从两栏布局（左侧弹性主区 + 右侧 `280px` 摘要栏，窄屏自动折行） |
+| `.kiln-form-row` / `--3` / `--2-1` / `--inline-action` | 多列表单行（2 列 / 3 列 / 2:1 / 输入 + 尾部操作钮，移动端自动单列） |
+| `.kiln-split` / `.kiln-sticky` | 主从两栏布局（支持 `--kiln-split-aside` 自定义侧栏宽）与随滚动吸顶辅助栏 |
+| `.kiln-editor-bar`（`.is-scrolled`） | 编辑页单行吸顶顶栏（返回钮 + 面包屑 + 操作区；滚动后加 `.is-scrolled` 显通栏毛玻璃底边） |
 | `.kiln-num` / `.kiln-mono` / `.kiln-truncate` / `.kiln-text-muted` | 等宽数字 / 等宽代码 / 单行省略 / 次要文字 |
 
 ---
@@ -205,6 +207,7 @@
   <button type="button" class="kiln-btn kiln-btn--primary">主按钮</button>
   <button type="button" class="kiln-btn kiln-btn--secondary">次按钮</button>
   <button type="button" class="kiln-btn kiln-btn--ghost">幽灵按钮</button>
+  <button type="button" class="kiln-btn kiln-btn--danger-ghost">危险幽灵</button>
   <button type="button" class="kiln-btn kiln-btn--danger">危险描边</button>
   <button type="button" class="kiln-btn kiln-btn--danger-solid">危险实心</button>
   <button type="button" class="kiln-btn kiln-btn--link">文字链接</button>
@@ -332,6 +335,24 @@
 ```
 - 保存成功后务必调用 `KilnUI.forms.markClean(form)`（或派发 `kiln:form-clean`），以解除离开页面与关闭弹窗的未保存拦截。
 
+#### 融合前缀输入、内嵌尾部操作与行内输入
+```html
+<!-- 单边框融合前缀 -->
+<div class="kiln-input-group kiln-input-group--inline-prefix">
+  <span class="kiln-input-group__addon">USD $</span>
+  <input class="kiln-input kiln-num" type="number" value="1280">
+</div>
+
+<!-- 输入框内嵌尾部操作图标（如 FAQ 行尾删除） -->
+<div class="kiln-input-inline-action">
+  <input class="kiln-input" type="text" value="常见问题标题">
+  <button type="button" class="kiln-input-inline-action__btn" aria-label="删除">
+    <svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#trash-2"></use></svg>
+  </button>
+</div>
+```
+- 行内紧凑输入（表格或短字段）：`.kiln-input.kiln-input--inline`。
+
 #### Segmented 分段控制器（GPU 滑动滑块）
 ```html
 <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="频率">
@@ -356,19 +377,30 @@
 
 ### 4.4 数据展示
 
-#### Card 卡片 & KV 键值描述列表
+#### Card 卡片、一体化状态页签、分节与摘要卡
 ```html
 <!-- 静默浅底卡片加 .kiln-card--subtle -->
 <section class="kiln-card">
+  <!-- 列表卡顶部一体化状态 Tabs（Shopify 范式，点击派发 kiln:change { value }） -->
+  <div class="kiln-card__tabs" data-kiln-card-tabs role="group" aria-label="状态筛选">
+    <div class="kiln-card__tabs-list">
+      <button type="button" class="kiln-card__tab is-active" data-value="all" aria-pressed="true">全部 <span class="kiln-card__tab-count">12</span></button>
+      <button type="button" class="kiln-card__tab" data-value="pending" aria-pressed="false">待处理 <span class="kiln-card__tab-count">3</span></button>
+    </div>
+  </div>
   <header class="kiln-card__head">
     <div><h2 class="kiln-card__title">标题</h2><p class="kiln-card__desc">副标题</p></div>
     <span class="kiln-badge kiln-badge--success">正常</span>
   </header>
   <div class="kiln-card__body">
-    <!-- 窄侧栏可用 .kiln-kv.kiln-kv--stacked 变为上下堆叠 -->
-    <dl class="kiln-kv">
-      <div class="kiln-kv__row"><dt>版本</dt><dd><code>v1.3.0</code></dd></div>
-    </dl>
+    <!-- 抽屉/侧栏 24px 呼吸分节 + 无横线微灰底双列摘要卡（窄栏可用 --1col） -->
+    <section class="kiln-section">
+      <div class="kiln-section__head"><h3 class="kiln-section__title">基础信息</h3></div>
+      <dl class="kiln-summary-grid">
+        <div class="kiln-summary-grid__item"><dt>版本</dt><dd><code>v1.3.0</code></dd></div>
+        <div class="kiln-summary-grid__item"><dt>状态</dt><dd><span class="kiln-badge kiln-badge--success">正常</span></dd></div>
+      </dl>
+    </section>
   </div>
   <footer class="kiln-card__foot">
     <span>底部说明</span>
@@ -438,6 +470,7 @@
   </div>
 </section>
 ```
+- **主副双行与整行点击**：给 `<table>` 加 `.kiln-table--clickable`、行加 `data-kiln-row-click` 或 `.is-clickable` 开启手型与悬停高亮；主副双行单元格使用 `<span class="kiln-table__cell-main">主标题</span><span class="kiln-table__cell-sub">次要说明/时间</span>`。行内紧凑数字/前缀输入可使用 `.kiln-input--inline` 与 `.kiln-input-group--inline`。
 - **筛选行隐藏同步**：动态设置 `row.hidden = true/false` 后，在 `[data-kiln-table-select]` 容器派发 `new Event('kiln:table-sync')`，全选框会自动跳过隐藏行与禁用行。
 - **事件**：`kiln:selection-change`（`{ count, values }`）、`kiln:sort`（`{ key, direction }`）。
 
@@ -537,10 +570,15 @@ async function refreshQueue(updateQueue) {
 <!-- Spinner：--sm | 默认 | --lg -->
 <span class="kiln-spinner"></span>
 
-<!-- Skeleton：--circle | --title | --text | --block -->
+<!-- Skeleton：--circle | --title | --text | --pill | --block -->
 <span class="kiln-skeleton kiln-skeleton--block"></span>
 ```
 - 动态更新时同步修改轨道的 aria-valuenow、文字和进度条的 data-kiln-progress，然后设置 `bar.style.setProperty('--kiln-progress', '85%')`，自带平滑宽度过渡。
+
+#### 表格行内安静编辑、悬停操作与贴边出血表
+- **行内安静编辑**：单元格内使用 `.kiln-quiet-group`（可选 `.kiln-quiet-group--flush`）包裹 `.kiln-quiet-prefix` 与 `.kiln-quiet-input`，常态无边框噪音，行悬停/聚焦时显露输入底色与描边。
+- **悬停显露行尾操作**：将行尾按钮放入 `.kiln-table__row-actions`，桌面端悬停或键盘聚焦行时淡入，触屏设备常显。
+- **容器内贴边出血表**：在带内边距的卡片/抽屉/弹窗正文内展示表格时，给包裹容器加 `.kiln-table-wrap.kiln-table-wrap--bleed`，自动负边距对齐左右边界。
 
 #### Timeline 时间线 & Empty 空状态
 ```html
@@ -655,7 +693,7 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
 ```html
 <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="my-drawer">查看详情</button>
 
-<!-- 方向：默认右侧 | .kiln-drawer--left；宽度：--sm (380px) | 默认 (480px) | --lg (640px) -->
+<!-- 方向：默认右侧 | .kiln-drawer--left；宽度：--sm (380px) | 默认 (480px) | --md (540px) | --lg (640px) -->
 <div class="kiln-drawer" id="my-drawer" data-kiln-drawer aria-hidden="true" inert>
   <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="my-drawer-title">
     <header class="kiln-drawer__head">
@@ -669,6 +707,18 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
   </div>
 </div>
 ```
+- **双画布详情抽屉**：顶栏/底栏可加 `.kiln-drawer__head--glass` / `.kiln-drawer__foot--glass`；正文用 `.kiln-drawer__body--flush` 分段排布 `.kiln-drawer__banner`（`--warning` / `--info` / `--danger`）、纯白事实区 `.kiln-drawer__surface` 与浅灰操作台 `.kiln-drawer__workbench`（可内置 `.kiln-stepper.kiln-stepper--interactive`）。
+- **伴随实时预览舞台**：在 `.kiln-drawer` 内与 `.kiln-drawer__panel` 并列放置 `.kiln-drawer__stage`（内嵌 `.kiln-phone-wrap`），宽屏（> 1120px）下自动展示毛玻璃背景与实时预览壳。
+- **实时预览工作台弹窗**：给弹窗根节点加 `.kiln-modal--preview`（宽 `1080px`），内部配合 `.kiln-split` + `.kiln-sticky` + `.kiln-phone--slim`。
+
+#### Lightbox 全屏图片灯箱
+```html
+<!-- 声明式：点击自动全屏放大；同 group 支持键盘左右箭头与按钮切换 -->
+<div data-kiln-lightbox data-kiln-lightbox-group="product" data-kiln-lightbox-caption="主视图">
+  <img src="/uploads/hero.jpg" alt="主视图">
+</div>
+```
+- 也可通过 `KilnUI.lightbox.open([{ src, caption }], startIndex)` 命令式打开，支持 `Escape`、`ArrowLeft`、`ArrowRight` 快捷键；在可点击子元素（如删除钮）上加 `data-kiln-lightbox-ignore` 可阻止触发灯箱。
 
 #### Popover 气泡 & Tooltip 提示
 ```html
@@ -795,6 +845,14 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
 </div>
 ```
 - 切换桌面/移动端宽度：设置 `.kiln-serp` 的 `data-device="desktop|mobile"`；计量条按 `data-min` / `data-ideal-max` / `data-max` 自动切换 `low / good / warn / over` 状态色。
+- **带缩略图卡片变体**：`.kiln-serp.kiln-serp--card` 内放置 `.kiln-serp__thumb`（`64×64`）与 `.kiln-serp__content`。
+- **浅色毛玻璃保存条**：给 `.kiln-save-bar` 追加 `.kiln-save-bar--light` 可切换为更轻盈的亮色毛玻璃底条。
+
+#### 多图相册、行内小图/色卡、拖拽排序与移动端预览壳
+- **多图相册网格**：`.kiln-gallery-grid` > `.kiln-gallery-tile`（支持 `.is-dragging` / `.is-drop-target`、角标 `.kiln-gallery-tile__badge`、右上移除 `.kiln-gallery-tile__del`、左下动作 `.kiln-gallery-tile__action`）。
+- **行内小图与色卡触发块**：`.kiln-inline-thumb`（`36px`；紧凑版 `.kiln-inline-thumb--sm` `32px`；状态类 `.has-img` / `.has-swatch` / `.has-override`）与 `14px` 行内色点 `.kiln-color-dot`。
+- **拖拽排序与方形裁切**：列表项使用 `.kiln-sortable-item`（`.is-dragging` / `.is-drop-before` / `.is-drop-after`）+ `.kiln-drag-handle`；1:1 媒体焦点裁切画布使用 `.kiln-crop-square`。
+- **移动端实时预览壳**：`.kiln-phone-wrap`（顶条 `.kiln-phone-wrap__bar` + `.kiln-phone-wrap__title`）+ `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（`.kiln-phone__url`）+ `.kiln-phone__screen`（可内置 `.kiln-phone-gallery` 主图与缩略图条）+ `.kiln-phone__dock`。
 
 #### Combobox 搜索多选/单选下拉
 
@@ -900,6 +958,11 @@ interface KilnUI {
   forms: {
     markClean(form: HTMLFormElement): void;
     isDirty(form: HTMLFormElement): boolean;
+  };
+
+  lightbox: {
+    open(items: string | { src: string; caption?: string } | Array<string | { src: string; caption?: string }>, startIndex?: number): void;
+    close(): void;
   };
 }
 ```

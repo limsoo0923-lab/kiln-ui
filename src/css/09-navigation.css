@@ -35,6 +35,10 @@
 }
 
 /* Tabs (with GPU-accelerated sliding ink bar / pill indicator) */
+.kiln-tabs {
+  min-width: 0;
+}
+
 .kiln-tabs__list {
   position: relative;
   display: flex;

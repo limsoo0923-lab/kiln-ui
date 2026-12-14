@@ -53,6 +53,11 @@
   gap: var(--kiln-space-2);
 }
 
+.kiln-card__actions--nowrap {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
 .kiln-card__body {
   padding: var(--kiln-space-5);
 }
@@ -72,6 +77,250 @@
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
+}
+
+/* Unified Card-Top Status Tabs (Shopify-style flush tabs directly above filter bar & table) */
+.kiln-card__tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  padding: 0 var(--kiln-space-5);
+  border-bottom: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-surface);
+}
+
+.kiln-card__tabs-list {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kiln-space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.kiln-card__tabs-list::-webkit-scrollbar {
+  display: none;
+}
+
+.kiln-card__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 11px var(--kiln-space-2_5);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--kiln-text-muted);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
+}
+
+.kiln-card__tab:hover:not(:disabled) {
+  color: var(--kiln-text);
+}
+
+.kiln-card__tab.is-active,
+.kiln-card__tab[aria-selected="true"],
+.kiln-card__tab[aria-pressed="true"] {
+  border-bottom-color: var(--kiln-primary);
+  color: var(--kiln-text);
+}
+
+.kiln-card__tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--kiln-radius-pill);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+}
+
+.kiln-card__tab.is-active .kiln-card__tab-count,
+.kiln-card__tab[aria-selected="true"] .kiln-card__tab-count,
+.kiln-card__tab[aria-pressed="true"] .kiln-card__tab-count {
+  background: var(--kiln-primary-soft);
+  color: var(--kiln-primary-hover);
+}
+
+.kiln-card__tabs-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--kiln-space-2);
+  flex: 0 0 auto;
+}
+
+/* Drawer & Detail Sections (clean full-bleed hairline separation, zero nested cards) */
+.kiln-section {
+  display: grid;
+  gap: var(--kiln-space-3);
+  min-width: 0;
+}
+
+.kiln-section + .kiln-section {
+  margin-top: var(--kiln-space-5);
+  padding-top: var(--kiln-space-5);
+  border-top: 1px solid var(--kiln-border);
+}
+
+.kiln-stack > .kiln-section + .kiln-section {
+  margin-top: var(--kiln-space-1);
+  padding-top: var(--kiln-space-5);
+  border-top: 1px solid var(--kiln-border);
+}
+
+.kiln-stack--lg > .kiln-section + .kiln-section {
+  margin-top: 0;
+}
+
+:is(.kiln-card__body:not(.kiln-card__body--flush), .kiln-drawer__body:not(.kiln-drawer__body--flush), .kiln-modal__body:not(.kiln-modal__body--flush)) > .kiln-section + .kiln-section,
+:is(.kiln-card__body:not(.kiln-card__body--flush), .kiln-drawer__body:not(.kiln-drawer__body--flush), .kiln-modal__body:not(.kiln-modal__body--flush)) > .kiln-stack > .kiln-section + .kiln-section {
+  margin-inline: calc(var(--kiln-space-5) * -1);
+  padding-inline: var(--kiln-space-5);
+}
+
+.kiln-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+}
+
+.kiln-section__title {
+  margin: 0;
+  color: var(--kiln-text-subtle);
+  font-size: var(--kiln-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* Key-Value Summary Rows (single 1px hairline divider, crisp left label, tabular-nums right value) */
+.kiln-kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kiln-kv__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  padding: var(--kiln-space-2_5) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border) 80%, transparent);
+  font-size: var(--kiln-text-sm);
+}
+
+.kiln-kv__row:first-child {
+  padding-top: 0;
+}
+
+.kiln-kv__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.kiln-kv__row dt {
+  margin: 0;
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-sm);
+  font-weight: 400;
+  flex: 0 0 auto;
+}
+
+.kiln-kv__row dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Compact Soft-Surface Summary Grid (borderless 2-col metadata card for drawers & sidebars) */
+.kiln-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kiln-space-3) var(--kiln-space-5);
+  margin: 0;
+  padding: 14px var(--kiln-space-4);
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-md);
+  background: var(--kiln-bg-subtle);
+}
+
+.kiln-summary-grid--1col {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kiln-space-2_5);
+}
+
+.kiln-summary-grid--3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Prevent double-box chrome when summary-grid is the sole child inside a padded card body */
+.kiln-card__body > .kiln-summary-grid:only-child,
+.kiln-summary-grid--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.kiln-summary-grid__item {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kiln-summary-grid__item--span {
+  grid-column: 1 / -1;
+}
+
+.kiln-summary-grid__item dt {
+  margin: 0;
+  color: var(--kiln-text-subtle);
+  font-size: var(--kiln-text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.kiln-summary-grid__item dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .kiln-summary-grid,
+  .kiln-summary-grid--3col {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Stat / KPI Cards */
@@ -222,42 +471,15 @@
   color: var(--kiln-text-secondary);
 }
 
-/* Description List (Key-Value) */
-.kiln-kv {
-  display: grid;
-  margin: 0;
-}
-
-.kiln-kv__row {
-  display: grid;
-  grid-template-columns: minmax(120px, 168px) minmax(0, 1fr);
-  gap: var(--kiln-space-3);
-  align-items: baseline;
-  padding: var(--kiln-space-2_5) 0;
-  border-bottom: 1px solid var(--kiln-border);
-}
-
-.kiln-kv__row:first-child { padding-top: 0; }
-.kiln-kv__row:last-child { padding-bottom: 0; border-bottom: 0; }
-
-.kiln-kv__row dt {
-  margin: 0;
-  color: var(--kiln-text-muted);
-  font-size: var(--kiln-text-sm);
-  font-weight: 500;
-}
-
-.kiln-kv__row dd {
-  margin: 0;
-  min-width: 0;
-  color: var(--kiln-text);
-  font-size: var(--kiln-text-md);
-  overflow-wrap: anywhere;
-}
-
+/* Stacked Key-Value modifier */
 .kiln-kv--stacked .kiln-kv__row {
-  grid-template-columns: minmax(0, 1fr);
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--kiln-space-1);
+}
+
+.kiln-kv--stacked .kiln-kv__row dd {
+  text-align: left;
 }
 
 @media (max-width: 960px) {
@@ -280,6 +502,7 @@
 
   .kiln-card__body:not(.kiln-card__body--flush) { padding: var(--kiln-space-4); }
   .kiln-card__foot { padding: var(--kiln-space-3) var(--kiln-space-4); }
+  .kiln-card__tabs { padding: 0 var(--kiln-space-4); }
 
   .kiln-stat-grid:not(.kiln-stat-grid--grouped) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kiln-stat-grid--grouped { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); }

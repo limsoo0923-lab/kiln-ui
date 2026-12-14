@@ -281,6 +281,7 @@
 .kiln-table[data-density="compact"] td .kiln-skeleton--text { margin-block: 3px; }
 .kiln-skeleton--title { height: 20px; width: 45%; }
 .kiln-skeleton--circle { width: 36px; height: 36px; border-radius: var(--kiln-radius-round); }
+.kiln-skeleton--pill { height: 22px; width: 64px; border-radius: var(--kiln-radius-pill); }
 .kiln-skeleton--block { height: 76px; width: 100%; border-radius: var(--kiln-radius-md); }
 
 /* Empty State (restraint: delicate circular ring instead of heavy grey square) */
@@ -295,6 +296,12 @@
   margin: 0 auto;
   padding: var(--kiln-space-6) var(--kiln-space-5);
   text-align: center;
+}
+
+/* Prevent double padding when .kiln-empty sits inside a standard padded .kiln-card__body */
+.kiln-card__body:not(.kiln-card__body--flush) > .kiln-empty:only-child {
+  min-height: 124px;
+  padding: var(--kiln-space-3) var(--kiln-space-2);
 }
 
 .kiln-empty__icon {

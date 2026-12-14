@@ -28,12 +28,19 @@ test('build produces complete dist artifacts', () => {
 
 test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix, and WP guards', () => {
   const css = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui.css'), 'utf8');
+  const minCss = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui.min.css'), 'utf8');
   const required = [
     '.kiln-admin',
     '.kiln-shell',
     '.kiln-stepper',
     '.kiln-tabs--vertical',
+    '.kiln-card__tabs',
+    '.kiln-section',
+    '.kiln-summary-grid',
     '.kiln-table__sort',
+    '.kiln-table__cell-main',
+    '.kiln-table--clickable',
+    '.kiln-drawer__panel > form',
     '.kiln-save-bar',
     '.kiln-tag-input',
     '.kiln-repeater',
@@ -48,12 +55,23 @@ test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix,
     'content: none !important',
     '.wp-core-ui .kiln-admin select.kiln-select',
     'body.wp-admin .kiln-admin:not(.kiln-admin--embedded)',
+    'body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell',
+    '.kiln-stack > .kiln-section-nav',
+    '.kiln-stack--lg > .kiln-section + .kiln-section',
+    '.kiln-card__body:not(.kiln-card__body--flush) > .kiln-empty:only-child',
     '.kiln-admin.kiln-admin--embedded',
     '--kiln-switch-width: 38px',
   ];
   for (const selector of required) {
     assert.ok(css.includes(selector), `Missing CSS rule: ${selector}`);
   }
+
+  // Minifier must preserve descendant combinator spaces before :is / :where / :not pseudo-classes
+  assert.ok(minCss.includes('body.wp-admin :is(.kiln-admin,.kiln-portal)'), 'Minifier ate space before :is()');
+  assert.ok(minCss.includes('.kiln-admin :is(a,button,summary,[tabindex]):focus-visible'), 'Minifier ate space before :is():focus-visible');
+  assert.ok(minCss.includes('.kiln-admin :not(pre)>code'), 'Minifier ate space before :not(pre)');
+  assert.ok(minCss.includes('.wp-core-ui .kiln-admin :where(.kiln-btn)'), 'Minifier ate space before :where(.kiln-btn)');
+  assert.ok(minCss.includes('.wp-core-ui .kiln-admin .kiln-search>input.kiln-input'), 'Missing WP search input padding override in min CSS');
 
   // Ensure integer typography tokens (no sub-pixel .5px tokens)
   assert.ok(!css.includes('12.5px'), 'Found sub-pixel 12.5px in dist CSS');

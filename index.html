@@ -292,6 +292,36 @@
                   </div>
                 </div>
               </section>
+
+              <!-- 形态 4：编辑页吸顶顶栏（.kiln-editor-bar） -->
+              <section class="kiln-stack kiln-stack--sm" aria-labelledby="shell-editor-head">
+                <div class="kiln-section-bar">
+                  <h2 class="kiln-section-bar__title" id="shell-editor-head">4. 编辑页吸顶顶栏（Editor Bar）</h2>
+                  <div class="kiln-cluster">
+                    <span class="kiln-hint">顶部透明无干扰，滚动后切换 <code>.is-scrolled</code> 呈现通栏毛玻璃底边</span>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-editor-bar-toggle">切换滚动毛玻璃态</button>
+                  </div>
+                </div>
+                <div style="border: 1px solid var(--kiln-border); border-radius: var(--kiln-radius-lg); padding: 14px 26px; background: var(--kiln-bg-canvas); overflow: hidden;">
+                  <header class="kiln-editor-bar" id="demo-editor-bar" style="position: relative; top: auto; margin: 0;">
+                    <div class="kiln-editor-bar__left">
+                      <button type="button" class="kiln-editor-bar__back" aria-label="返回商品列表" onclick="KilnUI.toast.show({type:'info',title:'返回上一级列表'})">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#arrow-left"></use></svg>
+                      </button>
+                      <div class="kiln-editor-bar__crumb">
+                        <a class="kiln-editor-bar__parent" href="#shell">商品配置</a>
+                        <span class="kiln-editor-bar__sep" aria-hidden="true">/</span>
+                        <h3 class="kiln-editor-bar__title">Aura 智能恒温花洒套装</h3>
+                      </div>
+                      <span class="kiln-badge kiln-badge--success">已发布</span>
+                    </div>
+                    <div class="kiln-editor-bar__actions">
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal-preview">实时预览</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" onclick="KilnUI.toast.show({type:'success',title:'商品配置已保存'})">保存发布</button>
+                    </div>
+                  </header>
+                </div>
+              </section>
             </div>
           </article>
 
@@ -462,6 +492,7 @@
                   <button type="button" class="kiln-btn kiln-btn--primary">Primary</button>
                   <button type="button" class="kiln-btn kiln-btn--secondary">Secondary</button>
                   <button type="button" class="kiln-btn kiln-btn--ghost">Ghost</button>
+                  <button type="button" class="kiln-btn kiln-btn--danger-ghost">Danger Ghost</button>
                   <button type="button" class="kiln-btn kiln-btn--danger">Danger</button>
                   <button type="button" class="kiln-btn kiln-btn--danger-solid">Danger Solid</button>
                   <button type="button" class="kiln-btn kiln-btn--link">Link</button>
@@ -602,6 +633,61 @@
                   <span class="kiln-label">备注说明</span>
                   <textarea class="kiln-textarea" rows="3" placeholder="填写给团队其他管理员查看的变更记录…"></textarea>
                 </label>
+              </div>
+            </section>
+
+            <section class="kiln-card" aria-labelledby="input-layout-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="input-layout-head">多列表单行与融合行内输入</h2>
+                  <p class="kiln-card__desc">内置 <code>.kiln-form-row</code> 网格比例（2 列 / 3 列 / 2:1 / 尾部操作按钮），以及单边框融合前缀与内嵌清除按钮。</p>
+                </div>
+              </header>
+              <div class="kiln-card__body kiln-stack">
+                <div class="kiln-form-row kiln-form-row--3">
+                  <label class="kiln-field">
+                    <span class="kiln-label">融合前缀（3 列）</span>
+                    <div class="kiln-input-group kiln-input-group--inline-prefix">
+                      <span class="kiln-input-group__addon">USD $</span>
+                      <input class="kiln-input kiln-num" type="number" value="1280">
+                    </div>
+                  </label>
+                  <label class="kiln-field">
+                    <span class="kiln-label">路径后缀</span>
+                    <div class="kiln-input-group kiln-input-group--inline-prefix">
+                      <span class="kiln-input-group__addon">/p/</span>
+                      <input class="kiln-input kiln-input--mono" type="text" value="aura-shower">
+                    </div>
+                  </label>
+                  <label class="kiln-field">
+                    <span class="kiln-label">行内紧凑输入（--inline）</span>
+                    <input class="kiln-input kiln-input--inline kiln-num" type="number" value="30" aria-label="排序权重">
+                  </label>
+                </div>
+
+                <div class="kiln-form-row kiln-form-row--2-1">
+                  <label class="kiln-field">
+                    <span class="kiln-label">内嵌尾部操作按钮（2:1 比例）</span>
+                    <div class="kiln-input-inline-action">
+                      <input class="kiln-input" type="text" value="支持哪些地区的保修与上门安装？" id="demo-inline-action-input">
+                      <button type="button" class="kiln-input-inline-action__btn" aria-label="删除此条问题" onclick="document.getElementById('demo-inline-action-input').value='';KilnUI.toast.show({type:'info',title:'已清空该条问题'})">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#trash-2"></use></svg>
+                      </button>
+                    </div>
+                  </label>
+                  <label class="kiln-field">
+                    <span class="kiln-label">分组编号</span>
+                    <input class="kiln-input kiln-input--mono" type="text" value="FAQ-01">
+                  </label>
+                </div>
+
+                <div class="kiln-form-row kiln-form-row--inline-action">
+                  <label class="kiln-field">
+                    <span class="kiln-label">输入 + 尾部主操作（--inline-action）</span>
+                    <input class="kiln-input" type="url" value="https://hooks.example.com/order-paid" placeholder="输入回调地址…">
+                  </label>
+                  <button type="button" class="kiln-btn kiln-btn--secondary" onclick="KilnUI.toast.show({type:'success',title:'连通性测试通过（142 ms）'})">测试连通</button>
+                </div>
               </div>
             </section>
           </article>
@@ -1063,6 +1149,137 @@
                 </table>
               </div>
             </section>
+
+            <section class="kiln-card" aria-labelledby="table-quiet-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="table-quiet-head">行内安静编辑、小图色卡与悬停操作区</h2>
+                  <p class="kiln-card__desc">常态无边框噪音，鼠标移入行才显输入框底色与行尾操作按钮。</p>
+                </div>
+              </header>
+              <div class="kiln-table-wrap">
+                <table class="kiln-table">
+                  <thead>
+                    <tr>
+                      <th>选项</th>
+                      <th>加价</th>
+                      <th>库存</th>
+                      <th class="is-actions">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="kiln-cluster">
+                          <button type="button" class="kiln-inline-thumb has-swatch" style="background:#1d1d1f" aria-label="哑光黑"></button>
+                          <div>
+                            <span class="kiln-table__cell-main">Matte Black 哑光黑</span>
+                            <span class="kiln-table__cell-sub"><span class="kiln-color-dot" style="background:#1d1d1f"></span> PVD 真空镀膜</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="kiln-quiet-group" style="max-width:110px">
+                          <span class="kiln-quiet-prefix">$</span>
+                          <input class="kiln-quiet-input kiln-num" type="number" value="0" aria-label="加价">
+                        </div>
+                      </td>
+                      <td>
+                        <div class="kiln-quiet-group" style="max-width:96px">
+                          <input class="kiln-quiet-input kiln-num" type="number" value="42" aria-label="库存">
+                        </div>
+                      </td>
+                      <td class="is-actions">
+                        <div class="kiln-table__row-actions">
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm">编辑</button>
+                          <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="kiln-cluster">
+                          <button type="button" class="kiln-inline-thumb has-swatch" style="background:#c5a467" aria-label="拉丝金"></button>
+                          <div>
+                            <span class="kiln-table__cell-main">Brushed Gold 拉丝金</span>
+                            <span class="kiln-table__cell-sub"><span class="kiln-color-dot" style="background:#c5a467"></span> 需定制周期 +3 天</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="kiln-quiet-group" style="max-width:110px">
+                          <span class="kiln-quiet-prefix">$</span>
+                          <input class="kiln-quiet-input kiln-num" type="number" value="280" aria-label="加价">
+                        </div>
+                      </td>
+                      <td>
+                        <div class="kiln-quiet-group" style="max-width:96px">
+                          <input class="kiln-quiet-input kiln-num" type="number" value="18" aria-label="库存">
+                        </div>
+                      </td>
+                      <td class="is-actions">
+                        <div class="kiln-table__row-actions">
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm">编辑</button>
+                          <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="kiln-card" aria-labelledby="table-card-tabs-head">
+              <div class="kiln-card__tabs" id="demo-card-tabs" data-kiln-card-tabs>
+                <div class="kiln-card__tabs-list" role="tablist" aria-label="订单状态筛选">
+                  <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部 <span class="kiln-card__tab-count">4</span></button>
+                  <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="pending">待确认 <span class="kiln-card__tab-count">2</span></button>
+                  <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="paid">已付款 <span class="kiln-card__tab-count">1</span></button>
+                  <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="done">已完工 <span class="kiln-card__tab-count">1</span></button>
+                </div>
+                <div class="kiln-card__tabs-meta">
+                  <span class="kiln-hint" id="table-card-tabs-head">点击行打开详情抽屉（.kiln-table--clickable）</span>
+                </div>
+              </div>
+              <div class="kiln-table-wrap">
+                <table class="kiln-table kiln-table--clickable" id="demo-clickable-table" aria-label="可点击订单表">
+                  <thead>
+                    <tr>
+                      <th scope="col">订单号</th>
+                      <th scope="col">客户</th>
+                      <th scope="col">状态</th>
+                      <th scope="col" class="is-numeric">金额</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-kiln-row-click data-status="pending" data-kiln-drawer-open="demo-drawer-dual">
+                      <td><span class="kiln-table__cell-main kiln-num">#MC-2026-0814</span><span class="kiln-table__cell-sub">Aura 恒温花洒 · 2 件</span></td>
+                      <td>Elena Vance</td>
+                      <td><span class="kiln-badge kiln-badge--warning">待确认</span></td>
+                      <td class="is-numeric">$8,450</td>
+                    </tr>
+                    <tr data-kiln-row-click data-status="paid" data-kiln-drawer-open="demo-drawer-dual">
+                      <td><span class="kiln-table__cell-main kiln-num">#MC-2026-0811</span><span class="kiln-table__cell-sub">Matte Black 龙头套装</span></td>
+                      <td>Marcus Chen</td>
+                      <td><span class="kiln-badge kiln-badge--info">已付款</span></td>
+                      <td class="is-numeric">$3,290</td>
+                    </tr>
+                    <tr data-kiln-row-click data-status="pending" data-kiln-drawer-open="demo-drawer-dual">
+                      <td><span class="kiln-table__cell-main kiln-num">#MC-2026-0809</span><span class="kiln-table__cell-sub">定制岩板台盆 1200mm</span></td>
+                      <td>Claire Lin</td>
+                      <td><span class="kiln-badge kiln-badge--warning">待确认</span></td>
+                      <td class="is-numeric">$5,120</td>
+                    </tr>
+                    <tr data-kiln-row-click data-status="done" data-kiln-drawer-open="demo-drawer-dual">
+                      <td><span class="kiln-table__cell-main kiln-num">#MC-2026-0798</span><span class="kiln-table__cell-sub">全屋五金定制包</span></td>
+                      <td>Studio K</td>
+                      <td><span class="kiln-badge kiln-badge--success">已完工</span></td>
+                      <td class="is-numeric">$14,600</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </article>
 
           <!-- 19. Badge & Status -->
@@ -1142,9 +1359,9 @@
                       <tr><td>术语映射</td><td><span class="kiln-status kiln-status--success">已同步</span></td><td class="is-numeric">32</td></tr>
                     </tbody>
                     <tbody data-load-skeleton aria-hidden="true" hidden>
-                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
-                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
-                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
+                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--pill"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
+                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--pill"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
+                      <tr><td><span class="kiln-skeleton kiln-skeleton--text"></span></td><td><span class="kiln-skeleton kiln-skeleton--pill"></span></td><td><span class="kiln-skeleton kiln-skeleton--text"></span></td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1468,11 +1685,12 @@ verify_ssl: true</div>
             </section>
 
             <section class="kiln-card" aria-labelledby="modal-form-head">
-              <header class="kiln-card__head"><h2 class="kiln-card__title" id="modal-form-head">表单与代码弹窗</h2></header>
+              <header class="kiln-card__head"><h2 class="kiln-card__title" id="modal-form-head">表单、代码与实时预览弹窗</h2></header>
               <div class="kiln-card__body kiln-demo__row">
                 <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal">新建订阅（含未保存拦截）</button>
                 <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal-sm">小号弹窗（输入授权码）</button>
                 <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal-lg">大号弹窗（JSON 报文）</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-open="demo-modal-preview">实时预览工作台（--preview）</button>
               </div>
             </section>
 
@@ -1497,7 +1715,7 @@ verify_ssl: true</div>
           <!-- 25. Drawer -->
           <article class="kiln-doc-page" data-doc-page="drawer" data-doc-title="Drawer 抽屉" hidden>
             <div class="kiln-doc-head">
-              <div><h1>Drawer 抽屉</h1><p>侧滑详情与筛选面板，支持右侧默认（480px）、大号日志（640px）与左侧小号抽屉（380px）。</p></div>
+              <div><h1>Drawer 抽屉</h1><p>侧滑详情与筛选面板，支持左侧小号（380px）、默认（480px）、中号（540px）、大号（640px）以及伴随实时预览舞台。</p></div>
             </div>
             <div class="kiln-grid kiln-grid--3">
               <section class="kiln-card" aria-labelledby="drawer-std-head">
@@ -1534,6 +1752,30 @@ verify_ssl: true</div>
                 </div>
               </section>
             </div>
+
+            <section class="kiln-card" aria-labelledby="drawer-dual-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="drawer-dual-head">双画布详情抽屉（毛玻璃顶底 + 可交互步骤条）</h2>
+                  <p class="kiln-card__desc">上方纯白只读事实区 + 下方浅灰通栏操作台，适合订单、询盘、审核单等高频详情面板。</p>
+                </div>
+                <div class="kiln-card__actions kiln-card__actions--nowrap">
+                  <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="demo-drawer-dual">打开双画布抽屉</button>
+                </div>
+              </header>
+            </section>
+
+            <section class="kiln-card" aria-labelledby="drawer-stage-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="drawer-stage-head">中号抽屉 + 伴随手机预览舞台（--md 540px &amp; .kiln-drawer__stage）</h2>
+                  <p class="kiln-card__desc">宽屏下抽屉滑出时，另一侧毛玻璃舞台同步浮现移动端实时预览壳（含相册缩略图、吸底栏与贴边出血表）。</p>
+                </div>
+                <div class="kiln-card__actions kiln-card__actions--nowrap">
+                  <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="demo-drawer-stage">打开伴随预览抽屉</button>
+                </div>
+              </header>
+            </section>
           </article>
 
           <!-- 26. Popover & Tooltip -->
@@ -1808,6 +2050,81 @@ verify_ssl: true</div>
                 </div>
               </div>
             </section>
+
+            <section class="kiln-card" aria-labelledby="gallery-grid-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="gallery-grid-head">多图相册网格、全屏灯箱（Lightbox）与行内触发块</h2>
+                  <p class="kiln-card__desc">带主图角标、悬停操作与拖拽排序态的相册网格；点击任意图片可直接触发 <code>[data-kiln-lightbox]</code> 全屏灯箱并支持键盘左右切换。</p>
+                </div>
+                <div class="kiln-card__actions kiln-card__actions--nowrap">
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-lightbox-btn">
+                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#eye"></use></svg>
+                    <span>打开灯箱</span>
+                  </button>
+                </div>
+              </header>
+              <div class="kiln-card__body kiln-stack">
+                <div class="kiln-gallery-grid" id="demo-gallery-grid">
+                  <div class="kiln-gallery-tile" draggable="true" data-kiln-lightbox data-kiln-lightbox-group="demo-gallery" data-kiln-lightbox-caption="Aura 恒温花洒 · 哑光黑主视图">
+                    <span class="kiln-gallery-tile__badge">主图</span>
+                    <button type="button" class="kiln-gallery-tile__del" aria-label="移除"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23g1)'/%3E%3Ccircle cx='200' cy='175' r='74' fill='none' stroke='%2394a3b8' stroke-width='10'/%3E%3Ccircle cx='200' cy='175' r='34' fill='%23334155'/%3E%3Ctext x='200' y='316' text-anchor='middle' fill='%23e2e8f0' font-family='sans-serif' font-size='22' font-weight='600'%3EMatte Black%3C/text%3E%3C/svg%3E" alt="Aura 恒温花洒 · 哑光黑主视图">
+                  </div>
+                  <div class="kiln-gallery-tile" draggable="true" data-kiln-lightbox data-kiln-lightbox-group="demo-gallery" data-kiln-lightbox-caption="Aura 恒温花洒 · 拉丝金细节图">
+                    <button type="button" class="kiln-gallery-tile__action" onclick="KilnUI.toast.show({type:'info',title:'已设为主图'})">设为主图</button>
+                    <button type="button" class="kiln-gallery-tile__del" aria-label="移除"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23d6b87c'/%3E%3Cstop offset='100%25' stop-color='%239a7639'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23g2)'/%3E%3Crect x='130' y='110' width='140' height='140' rx='24' fill='rgba(255,255,255,0.22)'/%3E%3Ctext x='200' y='316' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='22' font-weight='600'%3EBrushed Gold%3C/text%3E%3C/svg%3E" alt="Aura 恒温花洒 · 拉丝金细节图">
+                  </div>
+                  <div class="kiln-gallery-tile is-drop-target" draggable="true" data-kiln-lightbox data-kiln-lightbox-group="demo-gallery" data-kiln-lightbox-caption="Aura 恒温花洒 · 冰川银安装实拍">
+                    <button type="button" class="kiln-gallery-tile__action" onclick="KilnUI.toast.show({type:'info',title:'已设为主图'})">设为主图</button>
+                    <button type="button" class="kiln-gallery-tile__del" aria-label="移除"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3ClinearGradient id='g3' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%230369a1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23g3)'/%3E%3Ccircle cx='200' cy='175' r='68' fill='rgba(255,255,255,0.2)'/%3E%3Ctext x='200' y='316' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='22' font-weight='600'%3EGlacier Silver%3C/text%3E%3C/svg%3E" alt="Aura 恒温花洒 · 冰川银安装实拍">
+                  </div>
+                </div>
+                <div class="kiln-cluster">
+                  <span class="kiln-drag-handle" title="拖拽抓手"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#menu"></use></svg></span>
+                  <button type="button" class="kiln-inline-thumb" aria-label="选择图片"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#image"></use></svg></button>
+                  <button type="button" class="kiln-inline-thumb has-swatch" style="background:#1d1d1f" aria-label="哑光黑"></button>
+                  <button type="button" class="kiln-inline-thumb kiln-inline-thumb--sm has-swatch has-override" style="background:#c5a467" aria-label="已覆写"></button>
+                  <span class="kiln-color-dot" style="background:#0071e3"></span>
+                  <span class="kiln-hint">拖拽抓手 · 36px 触发块 · 32px 覆写态 · 14px 行内色点</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="kiln-card" aria-labelledby="sortable-crop-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="sortable-crop-head">拖拽排序态（.kiln-sortable-item）与方形裁切画布（.kiln-crop-square）</h2>
+                  <p class="kiln-card__desc">提供标准拖拽半透明态、上下插入指示线与 1:1 媒体裁切拖拽区。</p>
+                </div>
+              </header>
+              <div class="kiln-card__body kiln-grid">
+                <div class="kiln-stack kiln-stack--sm">
+                  <div class="kiln-sortable-item is-drop-before kiln-cluster kiln-cluster--between" style="padding:10px 12px;border:1px solid var(--kiln-border);border-radius:var(--kiln-radius-md);background:var(--kiln-bg-surface);">
+                    <div class="kiln-cluster"><span class="kiln-drag-handle"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#menu"></use></svg></span><span>材质与表面工艺（drop-before）</span></div>
+                    <span class="kiln-badge">组 #1</span>
+                  </div>
+                  <div class="kiln-sortable-item is-dragging kiln-cluster kiln-cluster--between" style="padding:10px 12px;border:1px solid var(--kiln-border);border-radius:var(--kiln-radius-md);background:var(--kiln-bg-surface);">
+                    <div class="kiln-cluster"><span class="kiln-drag-handle"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#menu"></use></svg></span><span>阀芯规格选择（is-dragging）</span></div>
+                    <span class="kiln-badge kiln-badge--info">拖拽中</span>
+                  </div>
+                  <div class="kiln-sortable-item is-drop-after kiln-cluster kiln-cluster--between" style="padding:10px 12px;border:1px solid var(--kiln-border);border-radius:var(--kiln-radius-md);background:var(--kiln-bg-surface);">
+                    <div class="kiln-cluster"><span class="kiln-drag-handle"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#menu"></use></svg></span><span>安装配件包（drop-after）</span></div>
+                    <span class="kiln-badge">组 #3</span>
+                  </div>
+                </div>
+                <div class="kiln-stack kiln-stack--sm">
+                  <div class="kiln-crop-square" style="height:152px;display:grid;place-items:center;border:1px dashed var(--kiln-border-strong);color:var(--kiln-text-muted);font-size:var(--kiln-text-xs);">
+                    <div class="kiln-stack kiln-stack--xs" style="justify-items:center;">
+                      <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#image"></use></svg>
+                      <span>.kiln-crop-square（可按住拖动定位焦点的 1:1 裁切画布）</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
           </article>
 
           <!-- 30. SEO SERP Preview, Char Meter & Sticky Save Bar -->
@@ -1830,6 +2147,17 @@ verify_ssl: true</div>
               </div>
               <h3 class="kiln-serp__title">WordPress 多语言与站内 SEO 最佳实践指南 - Kiln Store</h3>
               <p class="kiln-serp__desc">一步步配置 Hreflang 标签、XML 站点地图与结构化数据，让你的 WordPress 站点在全球搜索中获得更高自然流量。</p>
+            </div>
+
+            <div class="kiln-serp kiln-serp--card" data-kiln-serp data-serp-base-url="https://kiln-store.com/" data-serp-title-for="demo-seo-title" data-serp-slug-for="demo-seo-slug" data-serp-desc-for="demo-seo-desc">
+              <div class="kiln-serp__thumb">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%230f172a'/%3E%3Ccircle cx='60' cy='60' r='30' fill='none' stroke='%2338bdf8' stroke-width='8'/%3E%3C/svg%3E" alt="SEO 分享缩略图">
+              </div>
+              <div class="kiln-serp__content">
+                <span class="kiln-serp__url">https://kiln-store.com/wordpress-seo-guide</span>
+                <h3 class="kiln-serp__title">WordPress 多语言与站内 SEO 最佳实践指南 - Kiln Store</h3>
+                <p class="kiln-serp__desc">一步步配置 Hreflang 标签、XML 站点地图与结构化数据，让你的 WordPress 站点在全球搜索中获得更高自然流量。</p>
+              </div>
             </div>
 
             <form id="demo-savebar-form" class="kiln-stack" data-kiln-unsaved-guard>
@@ -1875,6 +2203,27 @@ verify_ssl: true</div>
                 </div>
               </div>
             </form>
+
+            <section class="kiln-card" aria-labelledby="savebar-light-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="savebar-light-head">浅色毛玻璃保存条（.kiln-save-bar--light）</h2>
+                  <p class="kiln-card__desc">与亮色后台更柔和融合的变体，适合高留白设置页与详情编辑页。</p>
+                </div>
+              </header>
+              <div class="kiln-card__body">
+                <div class="kiln-save-bar kiln-save-bar--light" style="position:static">
+                  <div class="kiln-save-bar__info">
+                    <span class="kiln-save-bar__dot" aria-hidden="true"></span>
+                    <span>有 2 项设置尚未保存</span>
+                  </div>
+                  <div class="kiln-save-bar__actions">
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm">放弃更改</button>
+                    <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm">保存设置</button>
+                  </div>
+                </div>
+              </div>
+            </section>
           </article>
 
           <!-- Bottom Prev / Next Pager -->
@@ -2090,6 +2439,231 @@ verify_ssl: true</div>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-close onclick="KilnUI.toast.show({type:'success',title:'已应用左侧筛选'})">应用筛选</button>
         </footer>
+      </div>
+    </div>
+
+    <!-- Demo Drawer Dual-Canvas (Glass Head/Foot + Surface + Workbench + Interactive Stepper) -->
+    <div class="kiln-drawer kiln-drawer--lg" id="demo-drawer-dual" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="demo-drawer-dual-title">
+        <header class="kiln-drawer__head kiln-drawer__head--glass">
+          <div>
+            <h2 class="kiln-drawer__title" id="demo-drawer-dual-title">订单 #MC-2026-0814</h2>
+            <p class="kiln-drawer__desc">毛玻璃吸顶顶栏 · 上方纯白事实区 + 下方浅灰操作台</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-drawer__body kiln-drawer__body--flush">
+          <div class="kiln-drawer__banner kiln-drawer__banner--warning">
+            <span>银行转账待确认到账，核销后自动解锁生产排期。</span>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" onclick="KilnUI.toast.show({type:'success',title:'已确认到账'})">确认到账</button>
+          </div>
+          <div class="kiln-drawer__surface">
+            <dl class="kiln-summary-grid kiln-summary-grid--3col kiln-summary-grid--plain">
+              <div class="kiln-summary-grid__item"><dt>客户</dt><dd>Elena Vance</dd></div>
+              <div class="kiln-summary-grid__item"><dt>金额</dt><dd class="kiln-num">$8,450</dd></div>
+              <div class="kiln-summary-grid__item"><dt>城市</dt><dd>Beverly Hills, CA</dd></div>
+            </dl>
+          </div>
+          <div class="kiln-drawer__workbench">
+            <ol class="kiln-stepper kiln-stepper--interactive">
+              <li class="kiln-stepper__step is-done">
+                <button type="button" class="kiln-stepper__btn"><span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span><span class="kiln-stepper__label">已下单</span></button>
+              </li>
+              <li class="kiln-stepper__step is-active">
+                <button type="button" class="kiln-stepper__btn"><span class="kiln-stepper__badge">2</span><span class="kiln-stepper__label">上门量尺</span></button>
+              </li>
+              <li class="kiln-stepper__step is-warning">
+                <button type="button" class="kiln-stepper__btn"><span class="kiln-stepper__badge">3</span><span class="kiln-stepper__label">确认图纸</span></button>
+              </li>
+              <li class="kiln-stepper__step">
+                <button type="button" class="kiln-stepper__btn"><span class="kiln-stepper__badge">4</span><span class="kiln-stepper__label">已完工</span></button>
+              </li>
+            </ol>
+            <label class="kiln-field">
+              <span class="kiln-label">跟进备注</span>
+              <textarea class="kiln-textarea" rows="3" placeholder="记录量尺时间或施工要求…"></textarea>
+            </label>
+          </div>
+        </div>
+        <footer class="kiln-drawer__foot kiln-drawer__foot--glass">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-close onclick="KilnUI.toast.show({type:'success',title:'订单状态已保存'})">保存变更</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Demo Modal Preview Workbench (.kiln-modal--preview + .kiln-split + .kiln-sticky + .kiln-phone--slim) -->
+    <div class="kiln-modal kiln-modal--preview" id="demo-modal-preview" data-kiln-modal aria-hidden="true" inert>
+      <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="demo-modal-preview-title">
+        <header class="kiln-modal__head">
+          <div>
+            <h2 class="kiln-modal__title" id="demo-modal-preview-title">商品移动端实时预览工作台</h2>
+            <p class="kiln-modal__desc">左栏配置字段 + 右栏 <code>.kiln-sticky</code> 吸顶轻量手机壳（<code>.kiln-phone--slim</code>）</p>
+          </div>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-modal__body">
+          <div class="kiln-split">
+            <div class="kiln-stack">
+              <label class="kiln-field">
+                <span class="kiln-label">商品标题</span>
+                <input class="kiln-input" id="demo-preview-title-input" type="text" value="Aura 智能恒温花洒套装">
+              </label>
+              <div class="kiln-form-row">
+                <label class="kiln-field">
+                  <span class="kiln-label">展示售价</span>
+                  <div class="kiln-input-group kiln-input-group--inline-prefix">
+                    <span class="kiln-input-group__addon">$</span>
+                    <input class="kiln-input kiln-num" id="demo-preview-price-input" type="number" value="1280">
+                  </div>
+                </label>
+                <label class="kiln-field">
+                  <span class="kiln-label">卖点角标</span>
+                  <input class="kiln-input" id="demo-preview-tag-input" type="text" value="哑光黑 · 现货直发">
+                </label>
+              </div>
+              <label class="kiln-field">
+                <span class="kiln-label">简短卖点</span>
+                <textarea class="kiln-textarea" rows="3" id="demo-preview-desc-input">法国恒温阀芯，38°C 安全防烫锁，支持全屋 PVD 五金同色定制。</textarea>
+              </label>
+            </div>
+            <aside class="kiln-sticky">
+              <div class="kiln-phone-wrap">
+                <div class="kiln-phone-wrap__bar">
+                  <h3 class="kiln-phone-wrap__title">移动端预览</h3>
+                  <span class="kiln-badge">390 × 700</span>
+                </div>
+                <div class="kiln-phone kiln-phone--slim">
+                  <div class="kiln-phone__bezel">
+                    <div class="kiln-phone__chrome">
+                      <button type="button" class="kiln-phone__url" onclick="KilnUI.toast.show({type:'info',title:'已复制预览链接'})">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#link"></use></svg>
+                        <span>shop.example.com/p/aura-shower</span>
+                      </button>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" aria-label="刷新预览" onclick="this.classList.remove('is-spinning');void this.offsetWidth;this.classList.add('is-spinning')">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#refresh-cw"></use></svg>
+                      </button>
+                    </div>
+                    <div class="kiln-phone__screen">
+                      <div class="kiln-phone-gallery" data-demo-phone-gallery>
+                        <div class="kiln-phone-gallery__stage">
+                          <img class="kiln-phone-gallery__img" data-gallery-main data-kiln-lightbox src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231e293b'/%3E%3Ccircle cx='200' cy='135' r='64' fill='none' stroke='%2394a3b8' stroke-width='9'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23e2e8f0' font-family='sans-serif' font-size='20' font-weight='600'%3EMatte Black%3C/text%3E%3C/svg%3E" alt="哑光黑主图">
+                          <span class="kiln-phone-gallery__tag" id="demo-preview-tag">哑光黑 · 现货直发</span>
+                        </div>
+                        <div class="kiln-phone-gallery__thumbs">
+                          <button type="button" class="kiln-phone-gallery__thumb is-active" data-gallery-thumb="哑光黑 · 现货直发" aria-label="切换到哑光黑">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231e293b'/%3E%3Ccircle cx='200' cy='135' r='64' fill='none' stroke='%2394a3b8' stroke-width='9'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23e2e8f0' font-family='sans-serif' font-size='20' font-weight='600'%3EMatte Black%3C/text%3E%3C/svg%3E" alt="哑光黑">
+                          </button>
+                          <button type="button" class="kiln-phone-gallery__thumb" data-gallery-thumb="拉丝金 · 定制 3 天" aria-label="切换到拉丝金">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23b58e49'/%3E%3Crect x='135' y='75' width='130' height='120' rx='20' fill='rgba(255,255,255,0.24)'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='20' font-weight='600'%3EBrushed Gold%3C/text%3E%3C/svg%3E" alt="拉丝金">
+                          </button>
+                          <button type="button" class="kiln-phone-gallery__thumb" data-gallery-thumb="冰川银 · 现货直发" aria-label="切换到冰川银">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%230284c7'/%3E%3Ccircle cx='200' cy='135' r='58' fill='rgba(255,255,255,0.24)'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='20' font-weight='600'%3EGlacier Silver%3C/text%3E%3C/svg%3E" alt="冰川银">
+                          </button>
+                        </div>
+                      </div>
+                      <div class="kiln-stack kiln-stack--xs">
+                        <strong id="demo-preview-title" style="font-size:15px;">Aura 智能恒温花洒套装</strong>
+                        <p id="demo-preview-desc" class="kiln-hint" style="margin:0;">法国恒温阀芯，38°C 安全防烫锁，支持全屋 PVD 五金同色定制。</p>
+                      </div>
+                    </div>
+                    <div class="kiln-phone__dock">
+                      <div class="kiln-phone__dock-meta">
+                        <span class="kiln-phone__dock-label">配置总价</span>
+                        <span class="kiln-phone__dock-price" id="demo-preview-price">$1,280</span>
+                      </div>
+                      <button type="button" class="kiln-phone__dock-cta">立即选购</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+        <footer class="kiln-modal__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>关闭</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-close onclick="KilnUI.toast.show({type:'success',title:'预览配置已应用'})">应用配置</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Demo Drawer Medium (540px) + Companion Phone Preview Stage (.kiln-drawer__stage) + Bleed Table -->
+    <div class="kiln-drawer kiln-drawer--md" id="demo-drawer-stage" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="demo-drawer-stage-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="demo-drawer-stage-title">中号抽屉 + 伴随预览舞台（540px）</h2>
+            <p class="kiln-drawer__desc">包含 <code>.kiln-drawer--md</code>、<code>.kiln-drawer__stage</code> 与贴边出血表 <code>.kiln-table-wrap--bleed</code></p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-drawer__body kiln-stack">
+          <div class="kiln-section">
+            <h3 class="kiln-section__title">规格与加价明细（贴边出血表）</h3>
+            <div class="kiln-table-wrap kiln-table-wrap--bleed">
+              <table class="kiln-table" data-density="compact" aria-label="规格加价明细">
+                <thead>
+                  <tr><th scope="col">表面工艺</th><th scope="col">交期</th><th scope="col" class="is-numeric">加价</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="kiln-color-dot" style="background:#1d1d1f;margin-right:6px;"></span>Matte Black</td><td>现货</td><td class="is-numeric">$0</td></tr>
+                  <tr><td><span class="kiln-color-dot" style="background:#c5a467;margin-right:6px;"></span>Brushed Gold</td><td>+3 天</td><td class="is-numeric">+$280</td></tr>
+                  <tr><td><span class="kiln-color-dot" style="background:#0284c7;margin-right:6px;"></span>Glacier Silver</td><td>现货</td><td class="is-numeric">+$120</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="kiln-section">
+            <h3 class="kiln-section__title">快捷说明</h3>
+            <p class="kiln-hint" style="margin:0;">当视口宽度大于 1120px 时，左侧毛玻璃舞台会自动展示完整移动端预览壳；窄屏下舞台自动隐藏以保障表单编辑空间。</p>
+          </div>
+        </div>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-close onclick="KilnUI.toast.show({type:'success',title:'规格已保存'})">保存规格</button>
+        </footer>
+      </div>
+      <div class="kiln-drawer__stage" aria-label="伴随移动端预览舞台">
+        <div class="kiln-phone-wrap">
+          <div class="kiln-phone-wrap__bar">
+            <h3 class="kiln-phone-wrap__title">实时前台预览</h3>
+            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'已刷新预览画面'})">刷新</button>
+          </div>
+          <div class="kiln-phone">
+            <div class="kiln-phone__bezel">
+              <div class="kiln-phone__chrome">
+                <div class="kiln-phone__url">shop.example.com/p/aura-shower</div>
+              </div>
+              <div class="kiln-phone__screen">
+                <div class="kiln-phone-gallery" data-demo-phone-gallery>
+                  <div class="kiln-phone-gallery__stage">
+                    <img class="kiln-phone-gallery__img" data-gallery-main data-kiln-lightbox src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231e293b'/%3E%3Ccircle cx='200' cy='135' r='64' fill='none' stroke='%2394a3b8' stroke-width='9'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23e2e8f0' font-family='sans-serif' font-size='20' font-weight='600'%3EMatte Black%3C/text%3E%3C/svg%3E" alt="哑光黑">
+                    <span class="kiln-phone-gallery__tag">哑光黑 · 现货</span>
+                  </div>
+                  <div class="kiln-phone-gallery__thumbs">
+                    <button type="button" class="kiln-phone-gallery__thumb is-active" data-gallery-thumb="哑光黑 · 现货" aria-label="哑光黑">
+                      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231e293b'/%3E%3Ccircle cx='200' cy='135' r='64' fill='none' stroke='%2394a3b8' stroke-width='9'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23e2e8f0' font-family='sans-serif' font-size='20' font-weight='600'%3EMatte Black%3C/text%3E%3C/svg%3E" alt="哑光黑">
+                    </button>
+                    <button type="button" class="kiln-phone-gallery__thumb" data-gallery-thumb="拉丝金 · +$280" aria-label="拉丝金">
+                      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23b58e49'/%3E%3Crect x='135' y='75' width='130' height='120' rx='20' fill='rgba(255,255,255,0.24)'/%3E%3Ctext x='200' y='246' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='20' font-weight='600'%3EBrushed Gold%3C/text%3E%3C/svg%3E" alt="拉丝金">
+                    </button>
+                  </div>
+                </div>
+                <div class="kiln-stack kiln-stack--xs">
+                  <strong style="font-size:15px;">Aura 智能恒温花洒套装</strong>
+                  <p class="kiln-hint" style="margin:0;">点击主图可全屏灯箱放大，点击下方缩略图切换款式预览。</p>
+                </div>
+              </div>
+              <div class="kiln-phone__dock">
+                <div class="kiln-phone__dock-meta">
+                  <span class="kiln-phone__dock-label">起售价</span>
+                  <span class="kiln-phone__dock-price">$1,280</span>
+                </div>
+                <button type="button" class="kiln-phone__dock-cta">加入购物车</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

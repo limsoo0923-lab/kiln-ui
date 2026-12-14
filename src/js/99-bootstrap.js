@@ -29,6 +29,7 @@ const KilnUI = {
   drawer: overlayEngine.drawer,
   confirm: overlayEngine.confirm,
   prompt: overlayEngine.prompt,
+  lightbox: lightboxApi,
   copy: formsApi.copy,
   forms: {
     markClean: formsApi.markClean,

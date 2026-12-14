@@ -76,12 +76,28 @@
   padding: 0 var(--kiln-space-3);
 }
 
+.kiln-input {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 .kiln-input--sm,
 .kiln-select--sm {
   height: var(--kiln-h-sm);
   min-height: var(--kiln-h-sm);
   padding: 0 var(--kiln-space-2_5);
   font-size: var(--kiln-text-sm);
+}
+
+.kiln-input--inline {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kiln-input-group--inline {
+  width: 116px;
+  max-width: 100%;
 }
 
 .kiln-input--mono,
@@ -228,6 +244,92 @@
   z-index: 2;
 }
 
+/* Unified inline-prefix input (single border, subtle muted prefix inside field, exact --kiln-h-input height) */
+.kiln-input-group--inline-prefix {
+  align-items: center;
+  height: var(--kiln-h-input);
+  min-height: var(--kiln-h-input);
+  padding: 0 var(--kiln-space-3);
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-surface);
+  box-shadow: var(--kiln-shadow-inset);
+  transition: border-color var(--kiln-duration-fast) ease, box-shadow var(--kiln-duration-fast) ease;
+}
+
+.kiln-input-group--inline-prefix:focus-within {
+  border-color: var(--kiln-focus-color);
+  box-shadow: var(--kiln-focus-ring);
+}
+
+.kiln-input-group--inline-prefix > * + * {
+  margin-left: 0;
+}
+
+.kiln-input-group--inline-prefix .kiln-input-group__addon {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kiln-text-subtle);
+  font-family: var(--kiln-font-mono);
+  font-size: var(--kiln-text-xs);
+  line-height: 1;
+  user-select: none;
+}
+
+.kiln-input-group--inline-prefix > .kiln-input {
+  height: 100%;
+  min-height: 0;
+  padding: 0 0 0 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kiln-input-group--inline-prefix > .kiln-input:focus {
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+}
+
+/* Input with inline trailing action icon (e.g., FAQ delete button inside question box) */
+.kiln-input-inline-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.kiln-input-inline-action > .kiln-input {
+  width: 100%;
+  padding-right: 36px;
+}
+
+.kiln-input-inline-action__btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kiln-radius-sm);
+  background: transparent;
+  color: var(--kiln-text-subtle);
+  cursor: pointer;
+  transition: color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
+}
+
+.kiln-input-inline-action__btn:hover {
+  color: var(--kiln-danger);
+  background: var(--kiln-danger-soft);
+}
+
 .kiln-input-group > .kiln-input[aria-invalid="true"] {
   position: relative;
   z-index: 1;
@@ -336,24 +438,29 @@
 .kiln-copyable {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  overflow: hidden;
+  align-items: center;
+  gap: var(--kiln-space-2);
+  min-height: var(--kiln-h-input);
+  padding: 3px 4px 3px var(--kiln-space-3);
   border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
   background: var(--kiln-bg-subtle);
-  box-shadow: var(--kiln-shadow-control);
+  box-shadow: var(--kiln-shadow-inset);
+  transition: border-color var(--kiln-duration-fast) ease;
+}
+
+.kiln-copyable:hover {
+  border-color: var(--kiln-border-strong);
 }
 
 .kiln-copyable__value {
-  display: flex;
-  align-items: center;
   min-width: 0;
-  padding: 6px var(--kiln-space-3);
-  min-height: var(--kiln-h-input);
+  padding: 4px 0;
   background: transparent !important;
   color: var(--kiln-text);
   font-family: var(--kiln-font-mono);
   font-size: var(--kiln-text-xs);
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
@@ -361,13 +468,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--kiln-h-input);
-  min-height: var(--kiln-h-input);
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--kiln-border);
-  border-radius: 0;
-  background: var(--kiln-bg-surface);
+  border-radius: var(--kiln-radius-xs);
+  background: transparent;
   color: var(--kiln-text-muted);
   cursor: pointer;
   transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;

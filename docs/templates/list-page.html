@@ -62,6 +62,18 @@
 
         <!-- Data Table Card -->
         <section class="kiln-card" data-kiln-table-select>
+          <div class="kiln-card__tabs" id="tpl-status-tabs" data-kiln-card-tabs>
+            <div class="kiln-card__tabs-list" role="tablist" aria-label="规则状态筛选">
+              <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部 <span class="kiln-card__tab-count">4</span></button>
+              <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="active">运行中 <span class="kiln-card__tab-count">2</span></button>
+              <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="warning">存在失败 <span class="kiln-card__tab-count">1</span></button>
+              <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="paused">已暂停 <span class="kiln-card__tab-count">1</span></button>
+            </div>
+            <div class="kiln-card__tabs-meta">
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="tpl-density-btn">切换紧凑密度</button>
+            </div>
+          </div>
+
           <div class="kiln-filter-bar">
             <div class="kiln-filter-bar__controls">
               <div class="kiln-search">
@@ -71,15 +83,6 @@
                   <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
                 </button>
               </div>
-              <select class="kiln-select kiln-select--sm" id="tpl-status-filter" data-kiln-listbox aria-label="状态筛选">
-                <option value="all">全部状态</option>
-                <option value="active">运行中</option>
-                <option value="warning">存在失败</option>
-                <option value="paused">已暂停</option>
-              </select>
-            </div>
-            <div class="kiln-filter-bar__meta">
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="tpl-density-btn">切换紧凑密度</button>
             </div>
           </div>
 
@@ -233,15 +236,30 @@
           </div>
           <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
-        <div class="kiln-drawer__body kiln-stack kiln-stack--lg">
-          <dl class="kiln-kv">
-            <div class="kiln-kv__row"><dt>运行状态</dt><dd><span class="kiln-status kiln-status--success">运行中</span></dd></div>
-            <div class="kiln-kv__row"><dt>触发钩子</dt><dd><code>woocommerce_payment_complete</code></dd></div>
-            <div class="kiln-kv__row"><dt>目标地址</dt><dd><code>https://erp.example.com/api/v2/orders</code></dd></div>
-            <div class="kiln-kv__row"><dt>失败重试</dt><dd>最多 3 次（指数退避）</dd></div>
-          </dl>
-          <div>
-            <h3 style="margin-bottom: 12px;">最近投递记录</h3>
+        <div class="kiln-drawer__body">
+          <section class="kiln-section">
+            <h3 class="kiln-section__title">基础信息</h3>
+            <dl class="kiln-summary-grid">
+              <div class="kiln-summary-grid__item">
+                <dt>运行状态</dt>
+                <dd><span class="kiln-status kiln-status--success">运行中</span></dd>
+              </div>
+              <div class="kiln-summary-grid__item">
+                <dt>失败重试</dt>
+                <dd>最多 <span class="kiln-num">3</span> 次（指数退避）</dd>
+              </div>
+              <div class="kiln-summary-grid__item kiln-summary-grid__item--span">
+                <dt>触发钩子</dt>
+                <dd><code class="kiln-mono">woocommerce_payment_complete</code></dd>
+              </div>
+              <div class="kiln-summary-grid__item kiln-summary-grid__item--span">
+                <dt>目标地址</dt>
+                <dd><code class="kiln-mono">https://erp.example.com/api/v2/orders</code></dd>
+              </div>
+            </dl>
+          </section>
+          <section class="kiln-section">
+            <h3 class="kiln-section__title">最近投递记录</h3>
             <ul class="kiln-timeline">
               <li class="kiln-timeline__item is-success">
                 <span class="kiln-timeline__dot"></span>
@@ -258,7 +276,7 @@
                 </div>
               </li>
             </ul>
-          </div>
+          </section>
         </div>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
@@ -277,10 +295,11 @@
       const summary = document.getElementById('tpl-table-summary');
       const rows = [...table.querySelectorAll('tbody tr')];
       const search = document.getElementById('tpl-search');
-      const statusFilter = document.getElementById('tpl-status-filter');
+      const statusTabs = document.getElementById('tpl-status-tabs');
+      let currentStatus = 'all';
       const applyFilter = () => {
         const q = search.value.trim().toLowerCase();
-        const st = statusFilter.value;
+        const st = currentStatus;
         let visible = 0;
         rows.forEach((row) => {
           const okQ = !q || row.textContent.toLowerCase().includes(q);
@@ -296,11 +315,14 @@
         table.closest('[data-kiln-table-select]')?.dispatchEvent(new Event('kiln:table-sync'));
       };
       search.addEventListener('input', applyFilter);
-      statusFilter.addEventListener('change', applyFilter);
+      statusTabs?.addEventListener('kiln:change', (e) => {
+        currentStatus = e.detail?.value || 'all';
+        applyFilter();
+      });
       document.getElementById('tpl-reset-filter')?.addEventListener('click', () => {
         search.value = '';
-        statusFilter.value = 'all';
-        statusFilter.dispatchEvent(new Event('change', { bubbles: true }));
+        currentStatus = 'all';
+        statusTabs?.querySelector('[data-value="all"]')?.click();
         search.dispatchEvent(new Event('input', { bubbles: true }));
       });
 
@@ -318,7 +340,7 @@
         const next = pagination.querySelector('[data-page-dir="1"]');
         if (prev) prev.disabled = pageNum <= 1;
         if (next) next.disabled = pageNum >= 3;
-        if (summary && !search.value.trim() && statusFilter.value === 'all') {
+        if (summary && !search.value.trim() && currentStatus === 'all') {
           const start = (pageNum - 1) * 4 + 1;
           summary.textContent = `第 ${start} - ${start + 3} 条，共 12 条规则`;
         }

@@ -17,6 +17,7 @@
 | 查看摘要指标、业务状态与近期记录 | [概览页模板](docs/templates/dashboard.html) |
 | 整页搭建「列表管理页 / 设置表单页 / 详情抽屉页」 | [`docs/templates/list-page.html`](docs/templates/list-page.html)、[`settings-page.html`](docs/templates/settings-page.html)、[`detail-drawer.html`](docs/templates/detail-drawer.html) |
 | 拷贝构建好的静态产物进目标插件 | `dist/css/kiln-ui.min.css`、`dist/js/kiln-ui.min.js`、`dist/icons/kiln-ui.svg` |
+| 交付前静态巡检目标插件是否违规 | `node scripts/audit-plugin.mjs <plugin-dir>`（检查杜撰类名/图标、原生弹窗、内联样式、自定义 CSS 膨胀） |
 | 修改本组件库源码并重新构建 | `src/css/*.css`、`src/js/*.js` → 执行 `npm run build && npm run check && npm test` |
 
 ---
@@ -35,8 +36,9 @@
 5. **自定义品牌主色只覆盖 `--kiln-primary*`**：
    - 在插件专属根类（如 `.my-plugin.kiln-admin`）覆盖 `--kiln-primary*` 变量，运行时修改后调用 `KilnUI.syncTheme()`，浮层（`.kiln-portal`）会自动同步该主色。
    - **不要**擅自改成深色模式，Kiln UI 专为亮色 WordPress 后台打造（冷雾底 `#f4f7f7` + 纯白卡片 `#ffffff`）。
-6. **避免引入外部 UI 框架**：
-   - 不需要 Tailwind / Bootstrap / React / Vue / jQuery UI；优先复用 Kiln UI 内置布局类（`.kiln-shell`、`.kiln-grid`、`.kiln-split`、`.kiln-stack`、`.kiln-cluster`）与组件类。
+6. **禁止引入外部 UI 框架，禁止自造已有样式与滥用内联 `style`**：
+   - 不需要 Tailwind / Bootstrap / React / Vue / jQuery UI；布局、间距、卡片、徽章、表单、表格、空状态、文字色、等宽数字（`.kiln-num` / `.kiln-mono`）全部直接复用 `.kiln-*` 内置类名，禁止手写 `.my-card` / `.my-badge` / `style="margin-top:..."` 重复造轮子（完整违例黑名单见 [`docs/AI-DEVELOPMENT-GUIDE.md` 第 4 节](docs/AI-DEVELOPMENT-GUIDE.md#4-禁止自造已有样式ai-高频违例黑名单)）。
+   - 插件专属 CSS 理想状态只覆盖 `--kiln-primary*`；确需极少数业务微调时，必须 100% 复用 `--kiln-*` Token，严禁硬编码新色值、圆角或像素间距。
 7. **不要写死高优先级 `.kiln-admin a` 规则**：
    - 如需在插件里追加样式，切勿用 `.kiln-admin a { color: ... }` 覆盖 `<a class="kiln-btn kiln-btn--primary">` 的白色文字。
 8. **禁止使用原生 `alert()` / `confirm()`**：
@@ -48,6 +50,10 @@
    - **禁止空状态假控件**：当空状态代表「无待办 / 无异常」或无真实创建/重置动作时，只展示图标与简短说明，不要硬塞无实质动作的按钮。
    - **避免不必要的内部滚动条**：弹窗与抽屉内展示日志或明细表时优先加 `data-density="compact"`，控制单屏高度，避免出现轻微溢出的嵌套滚动条。
    - **合并碎片区块**：同一业务主题下的紧密相关控件放在同一 `.kiln-card` 内分区展示，不要为每个小变体单拆独立卡片与重复小标题。
+10. **视觉呼吸感、留白节奏与密度克制**（详见 [`docs/AI-DEVELOPMENT-GUIDE.md` 第 5 节](docs/AI-DEVELOPMENT-GUIDE.md#5-视觉呼吸感留白节奏与层级规范)）：
+   - **选对画幅**：单栏轻量设置用 `.kiln-shell--narrow`（`780px`）、概览页用 `.kiln-shell--dashboard`（`920px`）、常规页面用 `.kiln-shell`（`1040px`）、多列宽表才用 `.kiln-shell--wide`（`1280px`），禁止把简单表单拉满全屏。
+   - **守住留白梯度，不压扁内边距**：卡片默认 padding（头 `16px 20px` / 体 `20px`）与 `.kiln-shell` 外框留白禁止改小；常规块间距用 `.kiln-stack`（`16px`），大区块与抽屉分节用 `.kiln-stack--lg` / `.kiln-section`（`24px`），优先用留白和微灰表层（`.kiln-summary-grid`）代替满屏横线。
+   - **控制密度与焦点**：同一操作区最多 1 个 `.kiln-btn--primary`；单张设置卡 3~6 个字段，超过 2 张卡用 `.kiln-tabs--vertical.kiln-tabs--pills` 分组；指标卡每行 3~4 个；主表控制在 4~6 列（次要信息收进主副双行或抽屉）；数字加 `.kiln-num`、代码加 `.kiln-mono`。
 
 ---
 

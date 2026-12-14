@@ -470,5 +470,190 @@
       [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync));
       sync();
     });
+
+    // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs])
+    scope.querySelectorAll('[data-kiln-card-tabs]').forEach((group) => {
+      if (group.dataset.kilnCardTabsReady === 'true') return;
+      group.dataset.kilnCardTabsReady = 'true';
+      const tabs = [...group.querySelectorAll('.kiln-card__tab')];
+      if (!tabs.length) return;
+
+      const selectTab = (btn, focus = false) => {
+        if (!btn || btn.disabled) return;
+        tabs.forEach((other) => {
+          const active = other === btn;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', String(active));
+          if (other.getAttribute('role') === 'tab') {
+            other.setAttribute('aria-selected', String(active));
+            other.setAttribute('tabindex', active ? '0' : '-1');
+          }
+        });
+        if (focus) btn.focus();
+        group.dispatchEvent(new CustomEvent('kiln:change', {
+          bubbles: true,
+          detail: { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' },
+        }));
+      };
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => selectTab(btn));
+        btn.addEventListener('keydown', (event) => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const enabled = tabs.filter((t) => !t.disabled);
+          if (!enabled.length) return;
+          event.preventDefault();
+          const cur = enabled.indexOf(btn);
+          const nextIdx =
+            event.key === 'Home' ? 0
+            : event.key === 'End' ? enabled.length - 1
+            : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
+            : (cur - 1 + enabled.length) % enabled.length;
+          selectTab(enabled[nextIdx], true);
+        });
+      });
+    });
+
+    // 9. Relocate WordPress core .notice banners injected inside .kiln-page-header by WP common.js
+    const relocateWpNotices = (header) => {
+      if (!header || !header.isConnected) return;
+      const notices = [...header.querySelectorAll('.notice:not(.kiln-notice), div.updated:not(.kiln-notice), div.error:not(.kiln-notice)')];
+      if (!notices.length) return;
+      const shell = header.closest('.kiln-shell') || header.parentElement;
+      if (!shell) return;
+      notices.forEach((notice) => {
+        if (shell.contains(header)) {
+          shell.insertBefore(notice, shell.firstElementChild);
+        }
+      });
+    };
+
+    scope.querySelectorAll('.kiln-page-header, .kiln-app-header').forEach((header) => {
+      relocateWpNotices(header);
+      if (header.dataset.kilnNoticeGuardReady === 'true' || typeof MutationObserver !== 'function') return;
+      header.dataset.kilnNoticeGuardReady = 'true';
+      const observer = new MutationObserver(() => relocateWpNotices(header));
+      observer.observe(header, { childList: true, subtree: true });
+    });
+
+    // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
+    scope.querySelectorAll('[data-kiln-lightbox]').forEach((el) => {
+      if (el.dataset.kilnLightboxReady === 'true') return;
+      el.dataset.kilnLightboxReady = 'true';
+      el.addEventListener('click', (event) => {
+        if (event.target.closest('button, a, input, [data-kiln-lightbox-ignore]')) return;
+        const src = el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '';
+        if (!src) return;
+        const group = el.getAttribute('data-kiln-lightbox-group');
+        if (group) {
+          const nodes = [...document.querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
+          const items = nodes.map((n) => ({
+            src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
+            caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
+          })).filter((it) => it.src);
+          const idx = Math.max(0, nodes.indexOf(el));
+          lightboxApi.open(items, idx);
+        } else {
+          lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0);
+        }
+      });
+    });
   });
+})();
+
+/* Full-screen Image Lightbox (zero-dependency, keyboard prev/next/esc) */
+const lightboxApi = (() => {
+  let root = null;
+  let items = [];
+  let index = 0;
+
+  function ensureRoot() {
+    if (root && root.isConnected) return root;
+    root = document.createElement('div');
+    root.className = 'kiln-lightbox';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-hidden', 'true');
+    root.setAttribute('inert', '');
+    root.innerHTML =
+      `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="Close">${iconMarkup('x')}</button>` +
+      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="Previous" hidden>${iconMarkup('chevron-left')}</button>` +
+      `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
+      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="Next" hidden>${iconMarkup('chevron-right')}</button>` +
+      `<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span></div>`;
+
+    root.addEventListener('click', (event) => {
+      if (event.target === root || event.target.closest('[data-lb-close]')) {
+        close();
+      } else if (event.target.closest('[data-lb-prev]')) {
+        step(-1);
+      } else if (event.target.closest('[data-lb-next]')) {
+        step(1);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (!root || root.getAttribute('aria-hidden') !== 'false') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        step(1);
+      }
+    });
+
+    getPortal().appendChild(root);
+    return root;
+  }
+
+  function render() {
+    if (!root || !items.length) return;
+    const cur = items[index] || items[0];
+    const img = root.querySelector('[data-lb-img]');
+    const cap = root.querySelector('[data-lb-caption]');
+    const cnt = root.querySelector('[data-lb-counter]');
+    const prev = root.querySelector('[data-lb-prev]');
+    const next = root.querySelector('[data-lb-next]');
+    if (img) {
+      img.src = cur.src;
+      img.alt = cur.caption || '';
+    }
+    if (cap) cap.textContent = cur.caption || cur.src.split('/').pop().split('?')[0] || '';
+    if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
+    if (prev) prev.hidden = items.length <= 1;
+    if (next) next.hidden = items.length <= 1;
+  }
+
+  function step(delta) {
+    if (items.length <= 1) return;
+    index = (index + delta + items.length) % items.length;
+    render();
+  }
+
+  function open(input, startIndex = 0) {
+    const list = (Array.isArray(input) ? input : [input])
+      .map((it) => (typeof it === 'string' ? { src: it, caption: '' } : it))
+      .filter((it) => it && it.src);
+    if (!list.length) return;
+    items = list;
+    index = Math.max(0, Math.min(Number(startIndex) || 0, items.length - 1));
+    const el = ensureRoot();
+    render();
+    el.removeAttribute('inert');
+    void el.offsetWidth;
+    el.setAttribute('aria-hidden', 'false');
+    el.querySelector('[data-lb-close]')?.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (!root) return;
+    root.setAttribute('aria-hidden', 'true');
+    root.setAttribute('inert', '');
+  }
+
+  return { open, close };
 })();
