@@ -893,7 +893,7 @@
 .kiln-editor-bar::before {
   content: "";
   position: absolute;
-  inset: 0 -100vw;
+  inset: 0 calc(var(--kiln-space-6, 24px) * -1);
   z-index: -1;
   pointer-events: none;
   background: transparent;
