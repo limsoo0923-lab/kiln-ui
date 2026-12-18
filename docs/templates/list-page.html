@@ -22,13 +22,9 @@
       <header class="kiln-page-header">
         <div class="kiln-page-header__copy">
           <h1 class="kiln-title">同步规则管理</h1>
-          <p class="kiln-subtitle">集中管理站点事件触发器、目标接口及投递状态，支持批量启停与侧滑抽屉查验详情。</p>
+          <p class="kiln-subtitle">WordPress 样式模拟。使用本页合成规则，所有变更只保留到刷新。</p>
         </div>
         <div class="kiln-page-actions">
-          <button type="button" class="kiln-btn kiln-btn--secondary" onclick="KilnUI.toast.show({type:'info',title:'正在导出 CSV 报表…'})">
-            <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-            <span>导出</span>
-          </button>
           <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-open="tpl-create-modal">
             <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
             <span>新建规则</span>
@@ -62,7 +58,7 @@
         </section>
 
         <!-- Data Table Card -->
-        <section class="kiln-card" data-kiln-table-select>
+        <section class="kiln-card" data-kiln-table="adaptive" data-kiln-table-select>
           <div class="kiln-card__tabs" id="tpl-status-tabs" data-kiln-card-tabs>
             <div class="kiln-card__tabs-list" role="tablist" aria-label="规则状态筛选">
               <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部 <span class="kiln-card__tab-count">4</span></button>
@@ -91,83 +87,24 @@
             <div>已选择 <span class="kiln-bulk-bar__count" data-kiln-bulk-count>0</span> 条规则</div>
             <div class="kiln-btn-group">
               <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-bulk-clear>取消</button>
-              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" onclick="KilnUI.toast.show({type:'success',title:'已批量暂停所选规则'})">批量暂停</button>
+              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="tpl-bulk-pause">批量暂停</button>
               <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="tpl-bulk-delete">批量删除</button>
             </div>
           </div>
 
-          <div class="kiln-table-scroll-hint">
-            <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#arrow-right"></use></svg>
-            <span>横向滑动查看更多列</span>
-          </div>
-
           <div class="kiln-table-wrap" id="tpl-table-wrap">
-            <table class="kiln-table" id="tpl-list-table" data-density="standard" data-kiln-sort-client>
+            <table class="kiln-table" id="tpl-list-table" data-density="standard">
               <thead>
                 <tr>
                   <th class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-select-all aria-label="全选"></th>
                   <th aria-sort="none"><button type="button" class="kiln-table__sort">规则名称 <span class="kiln-table__sort-icon"></span></button></th>
-                  <th>WordPress 钩子</th>
+                  <th data-priority="2">WordPress 钩子</th>
                   <th>状态</th>
                   <th class="is-numeric" aria-sort="none"><button type="button" class="kiln-table__sort">近 24h 投递 <span class="kiln-table__sort-icon"></span></button></th>
                   <th class="is-actions">操作</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr data-status="active">
-                  <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="rule-1" aria-label="选择规则 1"></td>
-                  <td><strong>订单支付完成通知</strong><span class="kiln-table__cell-sub">推送至 ERP 仓储系统</span></td>
-                  <td><code>woocommerce_payment_complete</code></td>
-                  <td><span class="kiln-status kiln-status--success">运行中</span></td>
-                  <td class="is-numeric" data-sort-value="2418">2,418</td>
-                  <td class="is-actions">
-                    <div class="kiln-btn-group">
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="tpl-detail-drawer">详情</button>
-                      <div class="kiln-dropdown" data-kiln-dropdown>
-                        <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" data-kiln-dropdown-trigger data-kiln-align="end" aria-label="更多操作">
-                          <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#more-horizontal"></use></svg>
-                        </button>
-                        <div class="kiln-dropdown__menu" role="menu" data-kiln-dropdown-menu hidden>
-                          <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'已发送测试报文'})">发送测试</button>
-                          <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'info',title:'规则已暂停'})">暂停规则</button>
-                          <hr class="kiln-dropdown__sep">
-                          <button type="button" class="kiln-dropdown__item kiln-dropdown__item--danger" role="menuitem" onclick="KilnUI.confirm({title:'删除该规则？',body:'删除后将不再推送此事件。',confirmLabel:'删除',danger:true}).then(ok=>ok&&KilnUI.toast.show({type:'success',title:'规则已删除'}))">删除</button>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-                <tr data-status="warning">
-                  <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="rule-2" aria-label="选择规则 2"></td>
-                  <td><strong>新文章发布同步搜索索引</strong><span class="kiln-table__cell-sub">近 1 小时存在 2 次超时</span></td>
-                  <td><code>publish_post</code></td>
-                  <td><span class="kiln-status kiln-status--warning">存在失败</span></td>
-                  <td class="is-numeric" data-sort-value="1890">1,890</td>
-                  <td class="is-actions">
-                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="tpl-detail-drawer">排查</button>
-                  </td>
-                </tr>
-                <tr data-status="active">
-                  <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="rule-3" aria-label="选择规则 3"></td>
-                  <td><strong>会员注册同步 CRM</strong><span class="kiln-table__cell-sub">含字段脱敏过滤</span></td>
-                  <td><code>user_register</code></td>
-                  <td><span class="kiln-status kiln-status--success">运行中</span></td>
-                  <td class="is-numeric" data-sort-value="612">612</td>
-                  <td class="is-actions">
-                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="tpl-detail-drawer">详情</button>
-                  </td>
-                </tr>
-                <tr data-status="paused">
-                  <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="rule-4" aria-label="选择规则 4"></td>
-                  <td><strong>夜间评论归档备份</strong><span class="kiln-table__cell-sub">手动暂停于 2 天前</span></td>
-                  <td><code>kiln_nightly_archive</code></td>
-                  <td><span class="kiln-status kiln-status--neutral">已暂停</span></td>
-                  <td class="is-numeric" data-sort-value="0">0</td>
-                  <td class="is-actions">
-                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="tpl-resume-rule-4">启用</button>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody></tbody>
             </table>
           </div>
 
@@ -232,170 +169,24 @@
       <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="tpl-drawer-title">
         <header class="kiln-drawer__head">
           <div>
-            <h2 class="kiln-drawer__title" id="tpl-drawer-title">订单支付完成通知</h2>
-            <p class="kiln-drawer__desc">最近投递于 2 分钟前 · HTTP 200</p>
+            <h2 class="kiln-drawer__title" id="tpl-drawer-title">规则详情</h2>
           </div>
           <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
-        <div class="kiln-drawer__body">
-          <section class="kiln-section">
-            <h3 class="kiln-section__title">基础信息</h3>
-            <dl class="kiln-summary-grid">
-              <div class="kiln-summary-grid__item">
-                <dt>运行状态</dt>
-                <dd><span class="kiln-status kiln-status--success">运行中</span></dd>
-              </div>
-              <div class="kiln-summary-grid__item">
-                <dt>失败重试</dt>
-                <dd>最多 <span class="kiln-num">3</span> 次（指数退避）</dd>
-              </div>
-              <div class="kiln-summary-grid__item kiln-summary-grid__item--span">
-                <dt>触发钩子</dt>
-                <dd><code class="kiln-mono">woocommerce_payment_complete</code></dd>
-              </div>
-              <div class="kiln-summary-grid__item kiln-summary-grid__item--span">
-                <dt>目标地址</dt>
-                <dd><code class="kiln-mono">https://erp.example.com/api/v2/orders</code></dd>
-              </div>
-            </dl>
-          </section>
-          <section class="kiln-section">
-            <h3 class="kiln-section__title">最近投递记录</h3>
-            <ul class="kiln-timeline">
-              <li class="kiln-timeline__item is-success">
-                <span class="kiln-timeline__dot"></span>
-                <div class="kiln-timeline__content">
-                  <div class="kiln-timeline__head"><span class="kiln-timeline__title">投递成功 (200 OK · 138ms)</span><span class="kiln-timeline__time">2 分钟前</span></div>
-                  <p class="kiln-timeline__desc">订单 #88412 已同步至 ERP。</p>
-                </div>
-              </li>
-              <li class="kiln-timeline__item is-success">
-                <span class="kiln-timeline__dot"></span>
-                <div class="kiln-timeline__content">
-                  <div class="kiln-timeline__head"><span class="kiln-timeline__title">投递成功 (200 OK · 151ms)</span><span class="kiln-timeline__time">19 分钟前</span></div>
-                  <p class="kiln-timeline__desc">订单 #88411 已同步至 ERP。</p>
-                </div>
-              </li>
-            </ul>
-          </section>
-        </div>
+        <div class="kiln-drawer__body"><dl class="kiln-kv">
+          <div class="kiln-kv__row"><dt>编号</dt><dd data-rule-id></dd></div>
+          <div class="kiln-kv__row"><dt>运行状态</dt><dd data-rule-status></dd></div>
+          <div class="kiln-kv__row"><dt>触发钩子</dt><dd data-rule-hook></dd></div>
+          <div class="kiln-kv__row"><dt>接收 URL</dt><dd data-rule-endpoint></dd></div>
+          <div class="kiln-kv__row"><dt>24 小时投递</dt><dd data-rule-count></dd></div>
+        </dl></div>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
-          <button type="button" class="kiln-btn kiln-btn--primary" onclick="KilnUI.toast.show({type:'success',title:'已发送测试事件'})">发送测试</button>
         </footer>
       </div>
     </div>
   </main>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const table = document.getElementById('tpl-list-table');
-      const tableWrap = document.getElementById('tpl-table-wrap');
-      const tableFoot = document.getElementById('tpl-table-foot');
-      const emptyState = document.getElementById('tpl-empty-state');
-      const summary = document.getElementById('tpl-table-summary');
-      const rows = [...table.querySelectorAll('tbody tr')];
-      const search = document.getElementById('tpl-search');
-      const statusTabs = document.getElementById('tpl-status-tabs');
-      let currentStatus = 'all';
-      const applyFilter = () => {
-        const q = search.value.trim().toLowerCase();
-        const st = currentStatus;
-        let visible = 0;
-        rows.forEach((row) => {
-          const okQ = !q || [...row.querySelectorAll('strong, code')].some(el => el.textContent.toLowerCase().includes(q));
-          const okSt = st === 'all' || row.dataset.status === st;
-          const show = okQ && okSt;
-          row.hidden = !show;
-          if (show) visible += 1;
-        });
-        tableWrap.hidden = visible === 0;
-        tableFoot.hidden = visible === 0;
-        emptyState.hidden = visible > 0;
-        if (summary) summary.textContent = (q || st !== 'all') ? `筛选出 ${visible} 条规则` : '第 1 - 4 条，共 12 条规则';
-        table.closest('[data-kiln-table-select]')?.dispatchEvent(new Event('kiln:table-sync'));
-      };
-      search.addEventListener('input', applyFilter);
-      statusTabs?.addEventListener('kiln:change', (e) => {
-        currentStatus = e.detail?.value || 'all';
-        applyFilter();
-      });
-      document.getElementById('tpl-reset-filter')?.addEventListener('click', () => {
-        search.value = '';
-        rows.forEach(row => { row.querySelector('[data-kiln-row-check]').checked = false; });
-        search.focus();
-        currentStatus = 'all';
-        statusTabs?.querySelector('[data-value="all"]')?.click();
-        search.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-
-      const pagination = document.getElementById('tpl-pagination');
-      let currentPage = 1;
-      const syncPagination = (pageNum) => {
-        currentPage = pageNum;
-        pagination.querySelectorAll('[data-page]').forEach((b) => {
-          const active = Number(b.dataset.page) === pageNum;
-          b.classList.toggle('is-active', active);
-          if (active) b.setAttribute('aria-current', 'page');
-          else b.removeAttribute('aria-current');
-        });
-        const prev = pagination.querySelector('[data-page-dir="-1"]');
-        const next = pagination.querySelector('[data-page-dir="1"]');
-        if (prev) prev.disabled = pageNum <= 1;
-        if (next) next.disabled = pageNum >= 3;
-        if (summary && !search.value.trim() && currentStatus === 'all') {
-          const start = (pageNum - 1) * 4 + 1;
-          summary.textContent = `第 ${start} - ${start + 3} 条，共 12 条规则`;
-        }
-      };
-      pagination.addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || btn.disabled) return;
-        const target = btn.dataset.page
-          ? Number(btn.dataset.page)
-          : Math.min(3, Math.max(1, currentPage + Number(btn.dataset.pageDir || 0)));
-        if (target !== currentPage) syncPagination(target);
-      });
-
-      document.getElementById('tpl-resume-rule-4')?.addEventListener('click', (e) => {
-        const btn = e.currentTarget;
-        const row = btn.closest('tr');
-        if (!row) return;
-        const active = row.dataset.status !== 'active';
-        row.dataset.status = active ? 'active' : 'paused';
-        const badge = row.querySelector('.kiln-status');
-        if (badge) {
-          badge.className = active ? 'kiln-status kiln-status--success' : 'kiln-status kiln-status--neutral';
-          badge.textContent = active ? '运行中' : '已暂停';
-        }
-        btn.textContent = active ? '暂停' : '启用';
-        KilnUI.toast.show({ type: active ? 'success' : 'info', title: active ? '规则已启用' : '规则已暂停' });
-        applyFilter();
-      });
-
-      document.getElementById('tpl-density-btn').addEventListener('click', (e) => {
-        const compact = table.dataset.density !== 'compact';
-        table.dataset.density = compact ? 'compact' : 'standard';
-        e.currentTarget.textContent = compact ? '切换标准密度' : '切换紧凑密度';
-      });
-
-      document.getElementById('tpl-bulk-delete').addEventListener('click', async (e) => {
-        const ok = await KilnUI.confirm({
-          title: '批量删除所选规则？',
-          description: '删除后无法恢复。',
-          body: '确认要删除当前勾选的同步规则吗？',
-          confirmLabel: '确认删除',
-          danger: true,
-        }, e.currentTarget);
-        if (ok) KilnUI.toast.show({ type: 'success', title: '所选规则已删除' });
-      });
-
-      document.getElementById('tpl-create-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        KilnUI.modal.close();
-        KilnUI.toast.show({ type: 'success', title: '同步规则已创建' });
-      });
-    });
-  </script>
+  <script src="list-page.js" defer></script>
 </body>
 </html>

@@ -56,7 +56,8 @@
   function preview() {
     if (!workspace || !active) return;
     $('[data-preview-title]').textContent = active.title;
-    $('[data-preview-status]').textContent = active.readonly ? '仅查看' : ui.forms.isDirty(form) ? '未保存' : '已保存';
+    const dirty = ui.forms.isDirty(form);
+    $('[data-preview-status]').textContent = dirty ? '未保存' : active.readonly ? '仅查看' : '已保存';
     editor.querySelectorAll('[data-preview-field]').forEach(output => {
       const key = output.dataset.previewField;
       output.textContent = (form.elements.namedItem(key)?.value ?? active[key]) || '暂无备注';
@@ -215,6 +216,7 @@
     $('[data-all]').href = rowsFor({});
     async function update() {
       if (refresh.disabled) return;
+      const retrying = !notice.hidden;
       refresh.disabled = true;
       root.setAttribute('aria-busy', 'true');
       notice.hidden = true;
@@ -252,9 +254,12 @@
           }
         }
         summary.hidden = false;
-        if (reload === document.activeElement) heading.focus();
+        refresh.hidden = false;
+        if (retrying) heading.focus();
       } catch {
+        refresh.hidden = true;
         notice.hidden = false;
+        if (retrying || !summary.hidden) reload.focus();
         notice.querySelector('p').textContent = summary.hidden ? '暂时无法读取订单概览。' : '刷新失败，仍显示上次读取的统计和订单。';
       } finally {
         refresh.disabled = false;

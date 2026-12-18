@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kiln UI — WordPress 插件后台组件库</title>
+  <title>Kiln UI — Web 与 WordPress 后台组件库</title>
   <link rel="stylesheet" href="./dist/css/kiln-ui.css">
   <link rel="stylesheet" href="./dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="./docs/docs.css">
@@ -11,6 +11,7 @@
   <script src="./dist/js/kiln-ui.js" defer></script>
   <script src="./docs/wp-sim.js" defer></script>
   <script src="./docs/docs.js" defer></script>
+  <script src="./docs/playground.js" defer></script>
 </head>
 <body class="kiln-docs kiln-wp-shell kiln-docs-shell">
   <div class="kiln-admin">
@@ -23,59 +24,25 @@
           <article class="kiln-doc-page" data-doc-page="overview" data-doc-title="概览与接入">
             <div class="kiln-doc-head">
               <div>
-                <div class="kiln-cluster" style="gap: 10px; align-items: baseline;">
-                  <h1>Kiln UI</h1>
-                  <span class="kiln-badge">v2.0.0-dev.4</span>
-                </div>
-                <p>面向 WordPress 插件后台的轻量级、零依赖 UI 组件库。以冷雾画布与纯白卡片建立清晰层级，内置组件样式隔离、主题主色同步与 49 个精选图标。</p>
-              </div>
-              <div class="kiln-cluster" style="gap: 8px;">
-                <a class="kiln-btn kiln-btn--secondary" href="#tokens" data-doc-link="tokens">Design Tokens</a>
-                <a class="kiln-btn kiln-btn--primary" href="#button" data-doc-link="button">浏览组件</a>
+                <h1>用 Kiln UI 搭建管理后台</h1>
+                <p>一套组件库，适用于普通 Web 和 WordPress。按宿主接入，从组件选型走到能保存、回读和恢复失败的后台流程。</p>
+                <p class="kiln-hint">当前开发构建 <code data-doc-version></code> · <a href="dist/manifest.json">资源清单</a> · <a href="CHANGELOG.md">更新记录</a></p>
               </div>
             </div>
-
-            <!-- 规格参数带 -->
-            <div class="kiln-spec-strip" role="list" aria-label="组件库核心规格">
-              <div class="kiln-spec-strip__item" role="listitem">
-                <span class="kiln-spec-strip__label">组件与模式</span>
-                <strong class="kiln-spec-strip__val">35+</strong>
-              </div>
-              <div class="kiln-spec-strip__item" role="listitem">
-                <span class="kiln-spec-strip__label">内置图标白名单</span>
-                <strong class="kiln-spec-strip__val">49 <small>Lucide</small></strong>
-              </div>
-              <div class="kiln-spec-strip__item" role="listitem">
-                <span class="kiln-spec-strip__label">核心体积（gzip，约）</span>
-                <strong class="kiln-spec-strip__val">23 <small>KB CSS</small> · 29 <small>KB JS</small></strong>
-              </div>
-              <div class="kiln-spec-strip__item" role="listitem">
-                <span class="kiln-spec-strip__label">运行约束</span>
-                <strong class="kiln-spec-strip__val">零依赖 · 样式隔离</strong>
-              </div>
+            <div class="kiln-tpl-grid docs-entry-grid">
+              <a class="kiln-tpl-card" href="#web"><strong>普通 Web 接入</strong><p>新建应用外壳，或将组件挂到已有后台。</p></a>
+              <a class="kiln-tpl-card" href="#wordpress"><strong>WordPress 接入</strong><p>按页面加载适配层，复用原生菜单和权限。</p></a>
+              <a class="kiln-tpl-card" href="#choose"><strong>按任务选组件</strong><p>查找列表、设置、详情、批量操作和异常反馈的组合。</p></a>
+              <a class="kiln-tpl-card" href="#demos"><strong>体验完整后台</strong><p>从概览到订单编辑，试用批量归档失败重试。</p></a>
             </div>
-
-            <!-- 交给 AI Agent 接入 -->
-            <section class="kiln-card" aria-labelledby="qs-title">
-              <header class="kiln-card__head">
-                <div>
-                  <h2 class="kiln-card__title" id="qs-title">交给 AI Agent 接入</h2>
-                  <p class="kiln-card__desc">本仓库已内置面向 AI 的完整规范与组件手册，在目标 WordPress 插件中直接复制下方指令即可自动集成。</p>
-                </div>
-              </header>
-              <div class="kiln-card__body">
-                <div class="kiln-copyable">
-                  <code class="kiln-copyable__value">严格使用 Kiln UI 构建当前 WordPress 插件后台：先按顺序阅读 Kiln UI 仓库中的 docs/AI-DEVELOPMENT-GUIDE.md、docs/INTEGRATION.md 与 docs/SPEC.md，遵守其中的全部禁令、组件映射与交付自检清单。</code>
-                  <button type="button" class="kiln-copyable__btn" data-kiln-copy="严格使用 Kiln UI 构建当前 WordPress 插件后台：先按顺序阅读 Kiln UI 仓库中的 docs/AI-DEVELOPMENT-GUIDE.md、docs/INTEGRATION.md 与 docs/SPEC.md，遵守其中的全部禁令、组件映射与交付自检清单。" data-copy-success="已复制 AI 接入指令" aria-label="复制 AI 接入指令"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg></button>
-                </div>
-              </div>
-            </section>
+            <p><a href="#ai">交给 AI 接入</a> · 在顶栏搜索「批量归档」「保存失败」或组件类名。</p>
+            <p class="kiln-hint">49 个 Lucide 图标 · 核心资源 gzip 约 <span>23 <small>KB CSS</small> + 29 <small>KB JS</small></span></p>
 
             <!-- 4 套成页模板 -->
             <section class="kiln-stack kiln-stack--sm" aria-labelledby="overview-tpl-title">
               <div class="kiln-section-bar">
                 <h2 class="kiln-section-bar__title" id="overview-tpl-title">后台成页模板</h2>
-                <span class="kiln-hint">4 套真实 WordPress 后台场景参考</span>
+                <span class="kiln-hint">静态模板 · WordPress 外壳模拟</span>
               </div>
               <div class="kiln-tpl-grid">
                 <a class="kiln-tpl-card" href="./docs/templates/dashboard.html">
@@ -118,6 +85,7 @@
                 </div>
               </header>
               <div class="kiln-dir-list" id="docs-directory-grid">
+                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>接入与实践</strong><span>5</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#web">普通 Web 接入</a><a class="kiln-dir-link" href="#wordpress">WordPress 接入</a><a class="kiln-dir-link" href="#choose">按任务选组件</a><a class="kiln-dir-link" href="#demos">后台 Demo</a><a class="kiln-dir-link" href="#ai">交给 AI</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>起步</strong><span>2</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#tokens">Design Tokens</a><a class="kiln-dir-link" href="#icons">Icons 图标</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>通用与导航</strong><span>6</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#button">Button 按钮</a><a class="kiln-dir-link" href="#dropdown">Dropdown 下拉</a><a class="kiln-dir-link" href="#shell">Page Shell 页头</a><a class="kiln-dir-link" href="#tabs">Tabs 标签页</a><a class="kiln-dir-link" href="#stepper">Stepper 步骤条</a><a class="kiln-dir-link" href="#disclosure">Disclosure 折叠区</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>表单录入</strong><span>10</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#input">Input 输入框</a><a class="kiln-dir-link" href="#secret-copy">Secret &amp; Copy</a><a class="kiln-dir-link" href="#listbox">Listbox 单选下拉</a><a class="kiln-dir-link" href="#combobox">Combobox 搜索多选</a><a class="kiln-dir-link" href="#choice">Switch &amp; Choice</a><a class="kiln-dir-link" href="#segmented">Segmented 分段</a><a class="kiln-dir-link" href="#tag-input">Tag Input 标签</a><a class="kiln-dir-link" href="#repeater">Repeater 规则行</a><a class="kiln-dir-link" href="#media-color">Media &amp; Color</a><a class="kiln-dir-link" href="#dropzone">Dropzone 上传</a></div></div>
@@ -129,6 +97,180 @@
           </article>
 
           <!-- 2. Tokens -->
+          <article class="kiln-doc-page" data-doc-page="web" data-doc-title="普通 Web 接入" data-doc-guide hidden>
+            <div class="kiln-doc-head">
+            <div><h1>普通 Web 接入</h1>
+            <p>用同一套核心资源接入全新后台或已有项目。</p>
+            </div>
+            </div>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">选择页面骨架</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <ul><li>空项目用 <code>.kiln-standalone</code> 与 App Shell，业务提供路由、权限与账号动作。</li><li>已有后台在内容区加 <code>.kiln-admin</code>，沿用宿主的导航与主内容区。</li><li>核心 CSS、JS 和图标保留相对目录。动态替换前销毁旧区域，渲染后调用 <code>KilnUI.init(container)</code>。</li>
+            </ul>
+            <div class="kiln-cluster"><a class="kiln-btn kiln-btn--primary" href="http://127.0.0.1:18917/logs">运行日志设置</a><a class="kiln-btn kiln-btn--secondary" href="http://127.0.0.1:18917/existing/logs">体验已有后台</a>
+            </div>
+            <p class="kiln-hint">需启动本机 PHP 示例。保存后刷新，核对开关与保留期限。启动命令见<a href="#demos">后台 Demo</a>。</p>
+            </div>
+            </section>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">可复制的最小页面</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <p>先把同版 <code>dist</code> 的核心 CSS、JS、icons 与 manifest 放入 <code>assets/kiln-ui</code>。复制完整页面为 <code>index.html</code>，通过 HTTP 打开。</p>
+            <div data-doc-lab="web">
+            </div>
+            <p><a href="docs/INTEGRATION.md">完整接入指南</a> · <a href="docs/examples/log-settings.php">双端共用表单</a>
+            </p>
+            </div>
+            </section>
+          </article>
+
+          <article class="kiln-doc-page" data-doc-page="wordpress" data-doc-title="WordPress 接入" data-doc-guide hidden>
+            <div class="kiln-doc-head">
+            <div><h1>WordPress 接入</h1>
+            <p>共用核心组件，追加同构建的 WordPress 适配资源。</p>
+            </div>
+            </div>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">安装同一份日志设置示例</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <ol><li>在隔离测试站，把以下命令中的路径改成插件目录。</li><li>启用插件后进入「设置 → Kiln UI 示例」，保存开关和期限并刷新回读。</li><li>在「工具 → Kiln 概览 / Kiln 订单」体验同版业务页。</li>
+            </ol>
+            <pre class="kiln-code-block"><code>plugin_dir=/absolute/path/wp-content/plugins/kiln-example
+mkdir -p &quot;$plugin_dir/assets/kiln-ui&quot;
+cp -R dist/css dist/js dist/icons dist/manifest.json &quot;$plugin_dir/assets/kiln-ui/&quot;
+cp docs/wp-helper.php docs/examples/kiln-example.php &quot;$plugin_dir/&quot;
+cp docs/examples/log-settings.php docs/examples/log-settings.js docs/examples/orders.php docs/examples/orders.js docs/examples/order-service.php &quot;$plugin_dir/&quot;</code>
+            </pre>
+            <p><a href="docs/examples/kiln-example.php">可运行插件主文件</a> · <a href="docs/INTEGRATION.md#wp-embedded">局部嵌入指南</a>
+            </p>
+            <div data-doc-local-wp hidden class="kiln-cluster"><a class="kiln-btn kiln-btn--primary" href="http://127.0.0.1:8880/wp-admin/options-general.php?page=kiln-example">打开本机 WordPress 设置</a><a class="kiln-btn kiln-btn--secondary" href="http://127.0.0.1:8880/wp-admin/tools.php?page=kiln-overview">打开 WordPress 概览</a><a class="kiln-btn kiln-btn--secondary" href="http://127.0.0.1:8880/wp-admin/tools.php?page=kiln-orders">打开 WordPress 订单</a>
+            </div>
+            </div>
+            </section>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">资源与权限归属</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <ul><li>整页使用 <code>.wrap.kiln-admin</code>，元框或列表内容用 <code>.kiln-admin--embedded</code>。</li><li>按页面 hook 加载。样式顺序为核心 → WP 适配。脚本顺序为 WP 适配 → 核心 → 业务。</li><li>继续使用插件的菜单、能力检查、nonce 与保存回调。按需接 WordPress 媒体库。</li>
+            </ul><a class="kiln-btn kiln-btn--secondary" href="docs/templates/settings-page.html">打开 WordPress 样式模拟</a>
+            </div>
+            </section>
+          </article>
+
+          <article class="kiln-doc-page" data-doc-page="choose" data-doc-title="按任务选组件" data-doc-guide hidden>
+            <div class="kiln-doc-head">
+            <div><h1>按任务选组件</h1>
+            <p>先选页面结构，再选控件、状态和交互。</p>
+            </div>
+            </div>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">从工作场景出发</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <div class="docs-choice-list">
+            <div><strong>从概览进入明确的待办</strong><a href="#stat">指标卡、状态入口与筛选列表</a><span>进入列表后保留状态与搜索条件。</span>
+            </div>
+            <div><strong>搜索筛选、批量归档</strong><a href="#table">筛选栏、自适应表格、批量栏与确认</a><span>单页勾选。失败保留逐笔回执，只重试失败项。</span>
+            </div>
+            <div><strong>查单条记录或改短备注</strong><a href="#drawer">详情抽屉与未保存保护</a><span>多字段编辑、并排预览改用独立工作台。</span>
+            </div>
+            <div><strong>从固定选项里选择</strong><a href="#listbox">单选 Listbox</a><span>需搜索或多选时用 Combobox。菜单用于触发动作。</span>
+            </div>
+            <div><strong>提交设置或执行命令</strong><a href="#button">Button 主次层级</a><span>一处一个主要动作。危险操作说明影响与确认。</span>
+            </div>
+            <div><strong>日期范围筛选</strong><a href="#input">两个原生日期字段与标准按钮</a><span>业务处理日历日、快捷范围与校验。</span>
+            </div>
+            <div><strong>保存失败、重试、未保存</strong><a href="#toast">页内错误、保存保护、Toast</a><span>需要恢复的错误留在页面上。Toast 用于简短反馈。</span>
+            </div>
+            <div><strong>权限、登录与维护中</strong><a href="#demos">独立入口页与宿主状态</a><span>已有宿主接自身的身份和错误路由。</span>
+            </div>
+            </div>
+            <p><a href="docs/phase-4/registry.md">查看全部 31 个主题及变体</a> · <a href="docs/SPEC.md">查阅接口手册</a>
+            </p>
+            </div>
+            </section>
+          </article>
+
+          <article class="kiln-doc-page" data-doc-page="demos" data-doc-title="后台 Demo" data-doc-guide hidden>
+            <div class="kiln-doc-head">
+            <div><h1>后台 Demo</h1>
+            <p>体验真实读写路径，也可以单独检查模板与窄屏布局。</p>
+            </div>
+            </div>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">普通 Web · 完整后台</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <p>使用 D101–D108 合成订单。变更保存在本机示例存储，可在「演示与复位」中重置。</p>
+            <div class="kiln-tpl-grid"><a class="kiln-tpl-card" href="http://127.0.0.1:18917/overview"><strong>订单概览</strong>
+            <p>看待处理指标，再按对应状态进入列表。</p></a><a class="kiln-tpl-card" href="http://127.0.0.1:18917/"><strong>订单管理</strong>
+            <p>搜索、按状态筛选、分页，打开订单详情。</p></a><a class="kiln-tpl-card" href="http://127.0.0.1:18917/?kiln_edit=D101"><strong>独立编辑与预览</strong>
+            <p>修改 D101 备注，切换预览，保存后重新打开。</p></a><a class="kiln-tpl-card" href="http://127.0.0.1:18917/policy"><strong>日志策略</strong>
+            <p>切换设置分组，修正非法期限后保存并回读。</p></a><a class="kiln-tpl-card" href="http://127.0.0.1:18917/login"><strong>演示登录</strong>
+            <p>用页上示例码进入后台。</p></a><a class="kiln-tpl-card" href="http://127.0.0.1:18917/503"><strong>系统状态</strong>
+            <p>访问 403、404、503，检查恢复入口。</p></a>
+            </div>
+            <div class="kiln-cluster"><a href="http://127.0.0.1:18917/existing/orders">已有 Web 后台内容区</a><a href="http://127.0.0.1:18917/403">403</a><a href="http://127.0.0.1:18917/404">404</a>
+            </div>
+            </div>
+            </section>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">批量归档与异常恢复</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <ol><li>在订单页打开「演示与复位」，选择「归档部分失败」后复位。</li><li>选中 D102、D103、D105，查看确认范围，先取消再提交。</li><li>确认成功 2 笔、失败 1 笔。仅重试 D103，核对归档结果与已选状态。</li><li>将视口缩至 390px，检查主标识、筛选、抽屉和批量操作。</li>
+            </ol>
+            <div class="kiln-cluster"><a class="kiln-btn kiln-btn--primary" href="http://127.0.0.1:18917/">开始订单演练</a><a class="kiln-btn kiln-btn--secondary" href="#wordpress">在 WordPress 中运行</a>
+            </div>
+            <p class="kiln-hint">在包根目录启动 PHP 后打开以上流程。</p>
+            <pre class="kiln-code-block"><code>php -d display_errors=0 -S 127.0.0.1:18917 docs/examples/web.php</code>
+            </pre>
+            </div>
+            </section>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">模板预览</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <p>模板使用合成数据。WordPress 模拟用于观察页面组合，实际插件请按安装步骤运行。</p>
+            <div class="kiln-cluster">
+            <label class="kiln-field"><span class="kiln-label">宿主</span><select class="kiln-select" id="docs-frame-host"><option value="wp">WordPress 模拟</option><option value="standalone">独立 Web · 需 PHP</option><option value="existing">已有 Web · 需 PHP</option></select></label>
+            <label class="kiln-field"><span class="kiln-label">视口</span><select class="kiln-select" id="docs-frame-width"><option value="wide">填满容器</option><option value="768">768px</option><option value="390">390px</option><option value="360">360px</option></select></label>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="docs-frame-load">载入预览</button>
+            <a id="docs-frame-open" href="docs/templates/list-page.html" target="_blank" rel="noopener">在新页打开</a>
+            </div>
+            <output id="docs-frame-size" class="kiln-hint">
+            </output>
+            <iframe id="docs-preview-frame" title="后台列表模板预览" hidden>
+            </iframe>
+            <p><a href="docs/templates/dashboard.html">概览模板</a> · <a href="docs/templates/list-page.html">列表模板</a> · <a href="docs/templates/settings-page.html">设置模板</a> · <a href="docs/templates/detail-drawer.html">详情模板</a>
+            </p>
+            </div>
+            </section>
+          </article>
+
+          <article class="kiln-doc-page" data-doc-page="ai" data-doc-title="交给 AI" data-doc-guide hidden>
+            <div class="kiln-doc-head">
+            <div><h1>交给 AI</h1>
+            <p>为新插件或已有后台生成可直接使用的接入指令。</p>
+            </div>
+            </div>
+            <section class="kiln-card">
+            <header class="kiln-card__head"><h2 class="kiln-card__title">准备同版本资料</h2>
+            </header>
+            <div class="kiln-card__body kiln-stack">
+            <p>将离线接入包放在 AI 可读的位置，在目标项目 README 中注明路径。源码仓库可运行 <code>npm run kit</code> 生成。</p>
+            <div data-doc-lab="ai">
+            </div>
+            <p><a href="docs/phase-4/prompts.md">新建与迁移提示词</a> · <a href="docs/phase-4/start.md">接入入口</a> · <a href="docs/phase-4/audit.md">交付审计</a> · <a href="docs/phase-4/feedback.md">缺口反馈与私有规则</a>
+            </p>
+            </div>
+            </section>
+          </article>
+
           <article class="kiln-doc-page" data-doc-page="tokens" data-doc-title="Design Tokens" hidden>
             <div class="kiln-doc-head">
               <div>
@@ -202,7 +344,7 @@
           <!-- 4. Page Shell -->
           <article class="kiln-doc-page" data-doc-page="shell" data-doc-title="Page Shell 页头" hidden>
             <div class="kiln-doc-head">
-              <div><h1>Page Shell 页头</h1><p>四种后台页头，分别用于应用入口、列表与配置、详情和商品编辑。新建后台可查看<a href="docs/phase-3/evidence/shell/web-1280.png">独立侧栏</a>与<a href="docs/phase-3/evidence/shell/menu-390.png">移动菜单</a>。</p></div>
+              <div><h1>Page Shell 页头</h1><p>四种后台页头，分别用于应用入口、列表与配置、详情和商品编辑。新建后台可查看<a href="docs/phase-3/evidence/shell/web-1280.png">独立侧栏</a>与<a href="docs/phase-3/evidence/shell/menu-390.png">移动菜单</a>。查看<a href="docs/phase-3/evidence/pages/web-overview.png">订单概览</a>、<a href="docs/phase-3/evidence/pages/web-policy.png">长设置</a>、<a href="docs/phase-3/evidence/pages/web-editor.png">编辑工作台</a>和<a href="docs/phase-3/evidence/pages/web-preview.png">手机预览</a>。</p></div>
             </div>
 
             <div class="kiln-stack kiln-stack--lg">
@@ -499,6 +641,7 @@
             <div class="kiln-doc-head">
               <div><h1>Button 按钮</h1><p>语义层级、尺寸、异步加载态、拼接按钮组，并与 WordPress 原生按钮和谐共存。</p></div>
             </div>
+            <div data-doc-lab="button"></div>
             <section class="kiln-card" aria-labelledby="btn-variants-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="btn-variants-head">语义层级与尺寸</h2></header>
               <div class="kiln-card__body kiln-demo">
@@ -759,6 +902,7 @@
             <div class="kiln-doc-head">
               <div><h1>Listbox 下拉</h1><p>支持选项分组、紧凑筛选、错误校验与禁用态。</p></div>
             </div>
+            <div data-doc-lab="listbox"></div>
             <div class="kiln-card">
               <div class="kiln-card__body kiln-grid">
                 <label class="kiln-field">
@@ -1083,6 +1227,7 @@
             <div class="kiln-doc-head">
               <div><h1>Table 数据表格</h1><p>排序表头、密度切换、批量勾选与紧凑表。查看订单的<a href="docs/phase-3/evidence/orders/web-demo.png">窄屏列表</a>和<a href="docs/phase-3/evidence/orders/web-last.png">固定标识列</a>。</p></div>
             </div>
+            <div data-doc-lab="table"></div>
             <section class="kiln-card" data-kiln-table-select aria-labelledby="table-main-head">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="table-main-head">可排序与批量操作</h2>
@@ -1630,6 +1775,7 @@ verify_ssl: true</div>
                 <button type="button" class="kiln-segmented__item is-active" data-value="top" aria-pressed="true">顶部居中</button>
                 <button type="button" class="kiln-segmented__item" data-value="bottom-right" aria-pressed="false">右下角</button>
               </div>
+            <div data-doc-lab="toast"></div>
             </div>
             <div class="kiln-card">
               <header class="kiln-card__head"><h2 class="kiln-card__title">交互演示</h2></header>
@@ -1732,6 +1878,7 @@ verify_ssl: true</div>
             <div class="kiln-doc-head">
               <div><h1>Drawer 抽屉</h1><p>侧滑详情与筛选面板，支持左侧小号（380px）、默认（480px）、中号（540px）、大号（640px）以及伴随实时预览舞台。</p></div>
             </div>
+            <div data-doc-lab="drawer"></div>
             <div class="kiln-grid kiln-grid--3">
               <section class="kiln-card" aria-labelledby="drawer-std-head">
                 <header class="kiln-card__head">
@@ -2389,6 +2536,18 @@ verify_ssl: true</div>
       </div>
     </div>
 
+    <div id="docs-job-detail" class="kiln-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="docs-job-title">
+        <header class="kiln-drawer__head"><h2 id="docs-job-title" class="kiln-drawer__title">任务详情</h2>
+          <button class="kiln-btn kiln-btn--secondary" type="button" data-kiln-drawer-close>关闭</button>
+        </header>
+        <div class="kiln-drawer__body"><dl class="kiln-kv">
+          <div class="kiln-kv__row"><dt>任务</dt><dd data-doc-job-name></dd></div>
+          <div class="kiln-kv__row"><dt>状态</dt><dd data-doc-job-status></dd></div>
+          <div class="kiln-kv__row"><dt>耗时</dt><dd data-doc-job-time></dd></div>
+        </dl></div>
+      </div>
+    </div>
     <!-- Demo Drawer (Default Right 480px) -->
     <div class="kiln-drawer" id="demo-drawer" data-kiln-drawer aria-hidden="true" inert>
       <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="demo-drawer-title">

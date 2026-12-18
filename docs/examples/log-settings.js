@@ -67,6 +67,7 @@
   }
   function focusError(name) {
     const field = form.elements.namedItem(name);
+    if (!field) return;
     const group = field.closest('.kiln-field, .kiln-setting-row');
     const error = document.createElement('span');
     error.className = 'kiln-error';

@@ -1,0 +1,193 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { auditPlugin } from '../scripts/audit-plugin.mjs';
+import { digest } from '../scripts/audit-policy.mjs';
+import { packAI } from '../scripts/pack-ai.mjs';
+
+const repo = fileURLToPath(new URL('../', import.meta.url));
+const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
+const dist = path.join(repo, 'dist');
+const policy = JSON.parse(read('docs/phase-4/public.json'));
+const manifest = JSON.parse(read('dist/manifest.json'));
+
+function project(t) {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-integration-'));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  const base = path.join(parent, 'admin');
+  const assets = path.join(base, 'assets/kiln-ui');
+  fs.cpSync(dist, assets, { recursive: true });
+  function write(name, content) {
+    const dest = path.join(base, name);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
+  return { base, parent, assets, write, audit: options => auditPlugin(base, { host: 'web', ...options }) };
+}
+
+test('all class names are classified, all 43 baseline variants are reviewed and all 31 topics resolve', () => {
+  const css = read('dist/css/kiln-ui.css') + read('dist/css/kiln-ui-wp.css');
+  const classes = [...policy.classes, ...policy.internal, ...policy.wpOnly];
+  assert.equal(policy.version, manifest.version);
+  assert.equal(new Set(classes).size, classes.length);
+  assert.deepEqual(new Set(classes), new Set([...css.matchAll(/\.(kiln-[\w-]+)/g)].map(m => m[1])));
+  const js = read('dist/js/kiln-ui.js') + read('dist/js/kiln-ui-wp.js');
+  for (const attr of policy.attributes) {
+    const camel = attr.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
+    assert.ok((js + css).includes(attr) || js.includes('dataset.' + camel), attr);
+  }
+  const candidates = read('docs/phase-1/reference.md').split('## 变体复核队列')[1].split('## 基础变量')[0].match(/kiln-[\w-]+/g);
+  assert.equal(candidates.length, 43);
+  const guide = read('docs/phase-4/registry.md');
+  for (const name of candidates) {
+    assert.ok(guide.includes('`' + name + '`'), name);
+    assert.ok((name.startsWith('kiln-toast--') ? policy.internal : policy.classes).includes(name), name);
+  }
+  const topics = new Set([...guide.matchAll(/index\.html#([\w-]+)/g)].map(m => m[1]));
+  assert.equal(topics.size, 31);
+  for (const topic of topics) assert.ok(read('index.html').includes('data-doc-page="' + topic + '"'), topic);
+});
+
+test('offline distribution has local onboarding, complete hashes and a runnable isolated auditor', t => {
+  const { parent, base, write } = project(t);
+  write('index.html', '<main class="kiln-admin"><div data-kiln-table="adaptive"></div></main>');
+  const kit = packAI(parent);
+  const catalog = JSON.parse(fs.readFileSync(path.join(kit, 'kit.json')));
+  assert.equal(catalog.buildId, manifest.buildId);
+  for (const [file, hash] of Object.entries(catalog.files)) {
+    assert.doesNotMatch(file, /trials|brief|pilot|drills|phase-[12356]|evidence/);
+    const bytes = fs.readFileSync(path.join(kit, file));
+    assert.equal(digest(bytes), hash);
+    if (file.endsWith('.md')) {
+      for (const [, href] of bytes.toString().matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) {
+        if (href.startsWith('#') || href.includes('://')) continue;
+        const resolved = path.posix.join(path.posix.dirname(file), href.split('#')[0]);
+        assert.ok(catalog.files[resolved], file + ' ' + href);
+      }
+    }
+  }
+  for (const file of ['index.html', 'docs/templates/list-page.html']) {
+    const html = fs.readFileSync(path.join(kit, file), 'utf8');
+    for (const [, href] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
+      if (!href || /^[a-z]+:/i.test(href)) continue;
+      const resolved = path.posix.join(path.posix.dirname(file), href);
+      assert.ok(catalog.files[resolved], file + ' ' + href);
+    }
+  }
+  for (const file of ['AGENTS.md', 'README.md', 'index.html', 'docs/docs.js']) {
+    assert.ok(fs.readFileSync(path.join(kit, file), 'utf8').includes(catalog.entry));
+  }
+  function run(...extra) {
+    const cli = spawnSync(process.execPath, ['scripts/audit-plugin.mjs', base, '--host', 'web', '--strict', '--json', ...extra], { cwd: kit, encoding: 'utf8' });
+    const result = JSON.parse(cli.stdout);
+    return [cli.status, result.status];
+  }
+  assert.deepEqual(run('--expect', 'index.html'), [0, 'static-pass']);
+  assert.deepEqual(run('--assets', path.join(kit, 'dist')), [2, 'uncovered']);
+  assert.deepEqual(run('--expect', 'absent.php'), [2, 'uncovered']);
+  write('view.css', '.billing-card { display: grid }');
+  assert.deepEqual(run(), [1, 'review']);
+  write('app.js', 'alert("test")');
+  assert.deepEqual(run(), [1, 'error']);
+  assert.deepEqual(run('--allow-class', 'kiln-made-up'), [2, 'uncovered']);
+  fs.appendFileSync(path.join(kit, 'docs/SPEC.md'), 'changed');
+  assert.deepEqual(run(), [2, 'uncovered']);
+});
+
+test('missing, tampered, ambiguous, partial, or different builds never borrow the development registry', t => {
+  const { base, assets, write, audit } = project(t);
+  assert.equal(audit().status, 'uncovered');
+  write('index.html', '<div class="kiln-admin"></div>');
+  assert.equal(audit().status, 'static-pass');
+  assert.equal(auditPlugin(base).status, 'uncovered');
+  write('view.vue', '<template />');
+  assert.equal(audit().status, 'uncovered');
+  fs.unlinkSync(path.join(base, 'view.vue'));
+  write('dist/manifest.json', '{}');
+  assert.equal(audit().status, 'uncovered');
+  assert.equal(audit({ assets }).status, 'static-pass');
+  for (const file of Object.keys(manifest.assets).filter(file => file.includes('-wp'))) fs.unlinkSync(path.join(assets, file));
+  assert.equal(audit({ assets }).status, 'static-pass');
+  assert.equal(audit({ assets, host: 'wp' }).status, 'uncovered');
+  write('assets/kiln-ui/js/kiln-ui.min.js', 'changed');
+  const changed = audit({ assets });
+  assert.equal(changed.status, 'uncovered');
+  assert.equal(changed.scannedFiles, 0);
+  assert.match(changed.gaps.join(' '), /kiln-ui.min.js/);
+  write('assets/kiln-ui/manifest.json', JSON.stringify({ ...manifest, buildId: '0'.repeat(64) }));
+  assert.equal(audit({ assets }).identity.verified, false);
+  write('assets/kiln-ui/manifest.json', '{');
+  assert.equal(audit({ assets }).status, 'uncovered');
+});
+
+test('framework markup, copied demo dependencies, internal parts, unknown methods and host conflicts are scoped', t => {
+  const { write, audit } = project(t);
+  write('panel.tsx', [
+    '<div className="kiln-toast--success" data-kiln-table="cards"/>',
+    '<button type="button" className="kiln-invented" data-kiln-grid>Open</button>',
+    '<div className={dynamic} style={{padding:4}}/>',
+    'KilnUI.table.create();',
+  ].join('\n'));
+  write('page.html', '<script src="wp-sim.js"></script><link href="bootstrap.min.css">' +
+    '<div class="kiln-app"><button type="button" onclick="confirm(1)">OK</button></div>');
+  const report = audit({ host: 'wp' });
+  for (const rule of ['internal-kiln-class','invalid-kiln-value','unknown-kiln-class','unknown-kiln-attribute',
+    'unknown-kiln-method','demo-dependency','external-ui','native-dialog','host-mismatch','inline-layout-style']) {
+    assert.ok(report.findings.some(f => f.rule === rule), rule);
+  }
+  assert.equal(report.errors.find(f => f.rule === 'unknown-kiln-class').line, 2);
+  assert.ok(report.manual.some(line => line.includes('panel.tsx')));
+  assert.deepEqual(report.scanned, ['page.html', 'panel.tsx']);
+});
+
+test('legitimate brand overrides and quoted instructions pass, copied template shells and controls fail', t => {
+  const { write, audit } = project(t);
+  write('theme.css', '.kiln-admin.acme { --kiln-primary: #135e96; --kiln-host-top: 48px; }');
+  assert.equal(audit({ host: 'wp' }).status, 'error');
+  write('usage.js', 'const label = "Avoid alert() and confirm()"; KilnUI.confirm({ title: label });');
+  assert.equal(audit().status, 'static-pass');
+  write('index.html', '<body class="kiln-docs-shell kiln-wp-shell"><button data-type="button">Save</button></body>');
+  write('usage.js', 'const path = "//docs"; window.alert("message");');
+  const report = audit();
+  assert.equal(report.errors.filter(f => f.rule === 'unknown-kiln-class').length, 2);
+  assert.ok(report.errors.some(f => f.rule === 'native-dialog'));
+  assert.ok(report.warnings.some(f => f.rule === 'missing-button-type'));
+});
+
+test('one local drawing rule can be registered, never its neighbours, stale content, or an entire file', t => {
+  const { write, audit } = project(t);
+  const css = '.shop-drawing .contour { stroke: var(--kiln-primary); }';
+  write('drawing.css', css);
+  const report = audit();
+  assert.equal(report.status, 'review');
+  const { file, line, selector, sha256 } = report.warnings[0];
+  const entry = { id: 'GAP-001-R1', scope: '.shop-drawing', kind: 'domain', purpose: 'outline', owner: 'shop',
+    file, line, selector, sha256, host: 'web', buildId: manifest.buildId, reviewBy: '2099-01-01', exit: 'remove drawing' };
+  const register = patch => write('.kiln/private-styles.json', JSON.stringify([{ ...entry, ...patch }]));
+  register({});
+  assert.equal(audit().status, 'static-pass');
+  assert.equal(audit().exceptions.length, 1);
+  write('drawing.css', css + '\n.shop-drawing .my-button { color: red }\n.shop-drawing .kiln-btn { margin: 0 }');
+  const over = audit();
+  assert.equal(over.exceptions.length, 1);
+  assert.ok(over.errors.some(f => f.rule === 'shared-style-override'));
+  assert.ok(over.warnings.some(f => f.rule === 'possible-ui-duplicate'));
+  write('drawing.css', css);
+  for (const patch of [{ reviewBy: '2000-01-01' }, { owner: '' }, { scope: '*' }, { buildId: 'old' }, { line: 3 }, { file: '*.css' }]) {
+    register(patch);
+    assert.equal(audit().status, 'error');
+  }
+  register({ kind: 'temporary' });
+  assert.equal(audit().exceptions.length, 1);
+  write('drawing.css', css.replace('primary', 'danger'));
+  assert.equal(audit().status, 'error');
+  write('drawing.css', '');
+  assert.equal(audit().status, 'error');
+  write('.kiln/private-styles.json', '[]');
+  write('report.html', '<div class="kiln-filter-bar"><input class="kiln-input" type="date"><input class="kiln-input" type="date"></div>');
+  assert.equal(audit().status, 'static-pass');
+});

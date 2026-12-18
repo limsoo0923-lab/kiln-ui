@@ -228,3 +228,17 @@ test('the manifest identifies both builds of each asset and WP code stays option
     assert.equal(errors.length, 1);
   }
 });
+
+test('drawer widths agree in distribution, docs, and generated example options', () => {
+  const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
+  const files = ['dist/css/kiln-ui.css', 'dist/css/kiln-ui.min.css'];
+  const config = read('docs/playground.js').match(/const variantWidths = \{([^}]+)\}/)[1];
+  const variants = [...config.matchAll(/(sm|md|lg): (\d+)/g)];
+  assert.equal(variants.length, 3);
+  for (const [, label, width] of variants) {
+    const selector = new RegExp('\\.kiln-drawer--' + label + '\\s+\\.kiln-drawer__panel\\s*\\{\\s*width:\\s*min\\(' + width + 'px,');
+    for (const file of files) assert.match(read(file), selector, file + ' ' + label);
+    assert.match(read('docs/SPEC.md'), new RegExp('--' + label + '[^\\n]*?\\b' + width + 'px'));
+    assert.match(read('docs/phase-4/registry.md'), new RegExp('kiln-drawer--' + label + '`（' + width + 'px）'));
+  }
+});

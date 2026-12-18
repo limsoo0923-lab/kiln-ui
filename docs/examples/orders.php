@@ -154,7 +154,7 @@ function render_orders( string $sprite, string $endpoint, bool $pilot, string $n
 							<?php endforeach; ?>
 						</select>
 					</div>
-					<p class="kiln-hint">选择部分失败时，勾选 <?php echo $pilot ? 'K03' : 'D103'; ?> 和另一笔订单一起归档。选择回执丢失时，可保存备注后重新打开核对。</p>
+					<p class="kiln-hint">选择部分失败并复位后，按默认排序勾选前三笔订单一起归档。选择回执丢失时，可保存备注后重新打开核对。</p>
 					<p role="alert" data-reset-error></p>
 				</div>
 				<footer class="kiln-modal__foot">
@@ -213,8 +213,8 @@ function order_summary(): void {
 	?>
 	<div data-kiln-table="adaptive">
 		<table class="kiln-table" data-density="compact" role="table">
-			<thead><tr><th scope="col">商品 / 客户</th><th scope="col">状态</th><th scope="col">金额</th></tr></thead>
-			<tbody><tr><th scope="row" class="kiln-table__primary"><span data-product></span><span class="kiln-table__summary"></span></th>
+			<thead><tr><th scope="col">商品</th><th scope="col">状态</th><th scope="col">金额</th></tr></thead>
+			<tbody><tr><th scope="row" class="kiln-table__primary"><span data-product></span></th>
 				<td class="kiln-table__status"></td><td class="kiln-table__value"></td></tr></tbody>
 		</table>
 	</div>
@@ -251,16 +251,14 @@ function render_overview( string $sprite, string $endpoint, string $nonce, strin
 			<div class="kiln-notice__content"><p></p><button type="button" class="kiln-btn kiln-btn--link" data-reload>重试</button></div>
 		</div>
 		<div class="kiln-stack" data-summary hidden>
-			<section class="kiln-card" aria-label="订单状态统计">
-				<dl class="kiln-stat-grid kiln-stat-grid--grouped">
-					<?php foreach ( [ '待处理' => 'clock', '已付款' => 'circle-check', '已归档' => 'inbox' ] as $status => $symbol ) : ?>
-						<div class="kiln-stat">
-							<dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="<?php echo html( $sprite . '#' . $symbol ); ?>"></use></svg><?php echo html( $status ); ?></dt>
-							<dd class="kiln-stat__value"><a class="kiln-num" data-metric="<?php echo html( $status ); ?>"></a></dd>
-						</div>
-					<?php endforeach; ?>
-				</dl>
-			</section>
+			<dl class="kiln-stat-grid kiln-stat-grid--grouped kiln-card" aria-label="订单状态统计">
+				<?php foreach ( [ '待处理' => 'clock', '已付款' => 'circle-check', '已归档' => 'inbox' ] as $status => $symbol ) : ?>
+					<div class="kiln-stat">
+						<dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="<?php echo html( $sprite . '#' . $symbol ); ?>"></use></svg><?php echo html( $status ); ?></dt>
+						<dd class="kiln-stat__value"><a class="kiln-num" data-metric="<?php echo html( $status ); ?>"></a></dd>
+					</div>
+				<?php endforeach; ?>
+			</dl>
 			<div class="kiln-split">
 				<?php foreach ( [ 'recent' => '最近订单', 'pending' => '需要处理' ] as $group => $title ) : ?>
 					<section class="kiln-card" data-feed="<?php echo $group; ?>">
@@ -308,9 +306,11 @@ function render_workspace( string $sprite, string $endpoint, string $nonce, stri
 				<div class="kiln-workbench__panes">
 					<section data-kiln-edit class="kiln-stack" tabindex="-1" aria-label="订单内容">
 						<div class="kiln-card" data-kiln-tabs>
-							<div class="kiln-card__tabs" role="tablist" aria-label="编辑内容">
-								<button type="button" class="kiln-card__tab is-active" id="shipping-tab" role="tab" data-kiln-tab="shipping" aria-controls="shipping-panel" aria-selected="true">交付安排</button>
-								<button type="button" class="kiln-card__tab" id="note-tab" role="tab" data-kiln-tab="note" aria-controls="note-panel" aria-selected="false" tabindex="-1">订单备注</button>
+							<div class="kiln-card__tabs">
+								<div class="kiln-card__tabs-list" role="tablist" aria-label="编辑内容">
+									<button type="button" class="kiln-card__tab is-active" id="shipping-tab" role="tab" data-kiln-tab="shipping" aria-controls="shipping-panel" aria-selected="true">交付安排</button>
+									<button type="button" class="kiln-card__tab" id="note-tab" role="tab" data-kiln-tab="note" aria-controls="note-panel" aria-selected="false" tabindex="-1">订单备注</button>
+								</div>
 							</div>
 							<div class="kiln-card__body kiln-field-group" id="shipping-panel" role="tabpanel" aria-labelledby="shipping-tab" data-kiln-panel="shipping">
 								<?php foreach ( [ 'method' => [ '交付方式', ORDER_METHODS ], 'slot' => [ '交付时段', ORDER_SLOTS ] ] as $name => [ $label, $values ] ) : ?>

@@ -1436,3 +1436,49 @@ body.kiln-docs-shell .kiln-doc-head h1 {
     display: none;
   }
 }
+
+.docs-entry-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.docs-choice-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--kiln-space-2) var(--kiln-space-4);
+  padding: var(--kiln-space-3) 0;
+}
+
+.docs-choice-list > div + div {
+  border-top: 1px solid var(--kiln-border);
+}
+
+.docs-choice-list span {
+  grid-column: 2;
+}
+
+#docs-preview-frame {
+  display: block;
+  height: min(720px, 70dvh);
+  max-width: 100%;
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-control);
+}
+
+#docs-preview-frame[hidden] { display: none; }
+
+.wp-sim__search-item.is-highlighted {
+  background: var(--kiln-primary-soft, #e9edff);
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
+[data-doc-code] {
+  width: 100%;
+  resize: vertical;
+}
+
+@media (max-width: 540px) {
+  .docs-choice-list > div { grid-template-columns: 1fr; }
+  .docs-choice-list span { grid-column: 1; }
+  .docs-entry-grid { grid-template-columns: 1fr; }
+}

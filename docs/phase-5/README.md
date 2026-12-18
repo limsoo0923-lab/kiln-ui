@@ -1,5 +1,7 @@
 # Kiln UI 2.0 · 第五阶段　文档站与 Demo
 
+[第七步实施结果与浏览器验收](result.md)记录 2.0.0-dev.5 的交付。本文保留最初的规划。
+
 2026-12-17　｜　设计评审稿和 1.3.0 只读验证　｜　未修改现有站点
 
 [总方案](../PRD-Kiln-UI-2.0.md) · [四张样页](pages.md) · [五个交互示例](playground.md) · [迁移与发布检查](release.md) · [实测记录和截图](verification.md)

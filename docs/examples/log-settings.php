@@ -8,7 +8,7 @@ const LOG_POLICY = [ 'level' => 'warning', 'mask' => true, 'limit' => 10000, 'th
 const LEVELS = [ 'error' => '仅错误', 'warning' => '警告与错误', 'info' => '全部运行事件' ];
 
 function policy_error( array $input ): array {
-	foreach ( [ 'logging', 'mask' ] as $name ) {
+	foreach ( isset( $input['extended'] ) ? [ 'logging', 'mask' ] : [ 'logging' ] as $name ) {
 		if ( array_key_exists( $name, $input ) && '1' !== $input[ $name ] ) {
 			return [ $name, '请检查开关值。' ];
 		}

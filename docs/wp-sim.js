@@ -14,6 +14,11 @@
       icon: 'book-open',
       items: [
         { slug: 'overview', label: '概览与接入' },
+        { slug: 'web', label: '普通 Web 接入', keywords: 'app shell 普通后台 移动导航 安装 日志设置' },
+        { slug: 'wordpress', label: 'WordPress 接入', keywords: 'wp 插件 接入 安装 元框 enqueue adapter' },
+        { slug: 'choose', label: '按任务选组件', keywords: '日期范围 date range 未保存 保存失败 选型' },
+        { slug: 'demos', label: '后台 Demo', keywords: '订单管理 批量归档 筛选 失败恢复 重试 分页 自适应 表格 工作台 登录 系统状态 独立编辑 预览' },
+        { slug: 'ai', label: '交给 AI', keywords: '缺口 审计 私有样式 离线接入包 prompt' },
         { slug: 'tokens', label: 'Design Tokens' },
         { slug: 'icons', label: 'Icons 图标' },
       ],
@@ -24,7 +29,7 @@
       icon: 'sliders-horizontal',
       sepBefore: true,
       items: [
-        { slug: 'button', label: 'Button 按钮' },
+        { slug: 'button', label: 'Button 按钮', keywords: 'kiln-btn kiln-btn--danger-ghost 危险幽灵 危险轻按钮 danger ghost' },
         { slug: 'dropdown', label: 'Dropdown 下拉' },
         { slug: 'shell', label: 'Page Shell 页头', keywords: '编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
         { slug: 'tabs', label: 'Tabs 标签页' },
@@ -39,8 +44,8 @@
       items: [
         { slug: 'input', label: 'Input 输入框' },
         { slug: 'secret-copy', label: 'Secret & Copy' },
-        { slug: 'listbox', label: 'Listbox 单选下拉' },
-        { slug: 'combobox', label: 'Combobox 搜索多选' },
+        { slug: 'listbox', label: 'Listbox 单选下拉', keywords: '选择器 单选 kiln-select' },
+        { slug: 'combobox', label: 'Combobox 搜索多选', keywords: '选择器 搜索多选' },
         { slug: 'choice', label: 'Switch & Choice' },
         { slug: 'segmented', label: 'Segmented 分段' },
         { slug: 'tag-input', label: 'Tag Input 标签' },
@@ -56,7 +61,7 @@
       items: [
         { slug: 'card', label: 'Card & KV 卡片' },
         { slug: 'stat', label: 'Stat 指标卡' },
-        { slug: 'table', label: 'Table 数据表格' },
+        { slug: 'table', label: 'Table 数据表格', keywords: 'kiln-table kiln-table--fixed 固定列宽 自适应' },
         { slug: 'badge', label: 'Badge & Status' },
         { slug: 'timeline', label: 'Timeline & Empty' },
         { slug: 'diff-log', label: 'Diff & Log 对比日志' },
@@ -70,8 +75,8 @@
         { slug: 'notice', label: 'Notice 横幅' },
         { slug: 'toast', label: 'Toast 轻提示', keywords: '重试 操作按钮 action retry' },
         { slug: 'progress', label: 'Progress & Batch' },
-        { slug: 'modal', label: 'Modal 弹窗与确认', keywords: '实时预览 手机 工作台' },
-        { slug: 'drawer', label: 'Drawer 抽屉', keywords: '实时预览 手机 舞台' },
+        { slug: 'modal', label: 'Modal 弹窗与确认', keywords: '实时预览 手机 工作台 确认框 KilnUI.confirm' },
+        { slug: 'drawer', label: 'Drawer 抽屉', keywords: '实时预览 手机 舞台 侧滑 中号抽屉 540px kiln-drawer--md kiln-drawer--sm kiln-drawer--lg' },
         { slug: 'popover', label: 'Popover & Tooltip' },
       ],
     },
@@ -81,7 +86,7 @@
       icon: 'globe',
       sepBefore: true,
       items: [
-        { slug: 'seo-savebar', label: 'SERP & 吸底保存' },
+        { slug: 'seo-savebar', label: 'SERP & 吸底保存', keywords: '未保存 保存失败 草稿 表单保护' },
         { template: 'dashboard', label: '概览页模板', href: `${tplBase}dashboard.html` },
         { template: 'list', label: '列表管理页模板', href: `${tplBase}list-page.html` },
         { template: 'settings', label: '设置表单页模板', href: `${tplBase}settings-page.html` },
@@ -124,13 +129,13 @@
       <a class="wp-sim__brand" href="${isTemplate ? `${docsIndex}#overview` : '#overview'}" ${isTemplate ? '' : 'data-doc-link="overview"'} title="返回 Kiln UI 概览">
         <span class="wp-sim__wp-logo">K</span>
         <strong>Kiln UI</strong>
-        <span class="wp-sim__ver">v1.3.0</span>
+        <span class="wp-sim__ver"></span>
       </a>
     </div>
     <div class="wp-sim__bar-right">
       <div class="wp-sim__search" id="wp-bar-search-box">
         <svg class="kiln-icon kiln-icon--sm wp-sim__search-icon" aria-hidden="true"><use href="${iconBase}#search"></use></svg>
-        <input class="wp-sim__search-input" id="docs-nav-search" type="search" placeholder="搜索组件… (/)" aria-label="搜索组件或模板" autocomplete="off">
+        <input class="wp-sim__search-input" id="docs-nav-search" type="search" placeholder="搜索任务或类名 (/)" aria-label="搜索任务、组件或模板" aria-expanded="false" aria-controls="wp-bar-search-results" autocomplete="off">
         <button type="button" class="wp-sim__search-clear" id="docs-nav-clear" aria-label="清空" hidden>
           <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#x"></use></svg>
         </button>
@@ -144,6 +149,8 @@
       </div>
     </div>`;
 
+  topbar.querySelector('.wp-sim__ver').textContent = window.KilnUI?.version || '资源未加载';
+
   // 2. Authentic WordPress #adminmenuback + #adminmenu (160px / 36px folded, hover flyouts, no carets)
   const menuBack = document.createElement('div');
   menuBack.className = 'kiln-wp-menuback';
@@ -152,7 +159,7 @@
   const sidebar = document.createElement('aside');
   sidebar.className = 'kiln-docs__sidebar';
   sidebar.id = 'docs-sidebar';
-  sidebar.setAttribute('aria-label', 'WordPress 后台主菜单');
+  sidebar.setAttribute('aria-label', '文档导航');
 
   const groupsHtml = NAV_GROUPS.map((group) => {
     const sep = group.sepBefore ? '<li class="kiln-wp-sep" aria-hidden="true"></li>' : '';
@@ -273,63 +280,65 @@
 
   // Admin Bar Quick Search (with dropdown results, "/" shortcut, Enter jump)
   let onNavigateDoc = null;
+  let selectedSearch = -1;
   function closeSearchResults() {
-    if (searchResults) searchResults.hidden = true;
+    searchResults.hidden = true;
+    navSearch.setAttribute('aria-expanded', 'false');
   }
 
   function renderSearchResults() {
-    const q = navSearch.value.trim().toLowerCase();
-    if (navClear) navClear.hidden = q === '';
-    if (!q) {
+    const query = navSearch.value.trim().toLowerCase().replace(/^\./, '');
+    navClear.hidden = !query;
+    selectedSearch = -1;
+    if (!query) {
+      searchResults.replaceChildren();
       closeSearchResults();
       return;
     }
-    const matches = allFlatItems.filter((item) => item.hay.includes(q)).slice(0, 10);
-    if (matches.length === 0) {
-      searchResults.innerHTML = '<div class="wp-sim__search-empty">未找到匹配的组件或模板</div>';
-    } else {
-      searchResults.innerHTML = matches.map((item) => `
-        <a class="wp-sim__search-item" href="${item.href}" ${item.slug ? `data-search-doc="${item.slug}"` : ''}>
-          <span>${item.label}</span>
-          <span class="wp-sim__search-cat">${item.groupLabel}</span>
-        </a>`).join('');
-      searchResults.querySelectorAll('a[data-search-doc]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-          if (!isTemplate && onNavigateDoc) {
-            e.preventDefault();
-            onNavigateDoc(a.dataset.searchDoc);
-            navSearch.value = '';
-            if (navClear) navClear.hidden = true;
-            closeSearchResults();
-          }
-        });
-      });
-    }
+    const matches = allFlatItems.filter(item => item.hay.includes(query))
+      .sort((a, b) => Number(b.hay.split(' ').includes(query)) - Number(a.hay.split(' ').includes(query)))
+      .slice(0, 10);
+    searchResults.innerHTML = matches.length ? matches.map(item => `
+      <a class="wp-sim__search-item" href="${item.href}" ${item.slug ? `data-search-doc="${item.slug}"` : ''}>
+        <span>${item.label}</span><span class="wp-sim__search-cat">${item.groupLabel}</span>
+      </a>`).join('') : `<div class="wp-sim__search-empty">没有匹配。试试「抽屉」「表格」或 <a href="${docsIndex}#choose">按任务选组件</a>。</div>`;
     searchResults.hidden = false;
+    navSearch.setAttribute('aria-expanded', 'true');
   }
 
-  navSearch?.addEventListener('input', renderSearchResults);
-  navSearch?.addEventListener('focus', () => {
-    if (navSearch.value.trim()) renderSearchResults();
+  searchResults.addEventListener('click', event => {
+    const match = event.target.closest('a[data-search-doc]');
+    if (!match || isTemplate || !onNavigateDoc) return;
+    event.preventDefault();
+    closeSearchResults();
+    onNavigateDoc(match.dataset.searchDoc);
   });
-  navSearch?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const first = searchResults?.querySelector('.wp-sim__search-item');
-      if (first) {
-        e.preventDefault();
-        first.click();
-      }
-    } else if (e.key === 'Escape') {
-      navSearch.value = '';
-      if (navClear) navClear.hidden = true;
+  navSearch.addEventListener('input', renderSearchResults);
+  navSearch.addEventListener('focus', renderSearchResults);
+  navSearch.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && !searchResults.hidden) {
+      event.stopPropagation();
       closeSearchResults();
-      navSearch.blur();
+      return;
+    }
+    if (!navSearch.value.trim() || searchResults.hidden) return;
+    const results = [...searchResults.querySelectorAll('.wp-sim__search-item')];
+    if (!results.length) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      results[Math.max(0, selectedSearch)].click();
+    } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      if (selectedSearch < 0) selectedSearch = event.key === 'ArrowDown' ? 0 : results.length - 1;
+      else selectedSearch = (selectedSearch + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+      results.forEach((link, index) => link.classList.toggle('is-highlighted', index === selectedSearch));
+      results[selectedSearch].scrollIntoView({ block: 'nearest' });
     }
   });
-  navClear?.addEventListener('click', () => {
+  navClear.addEventListener('click', () => {
     navSearch.value = '';
-    if (navClear) navClear.hidden = true;
-    closeSearchResults();
+    renderSearchResults();
     navSearch.focus();
   });
 
@@ -344,7 +353,7 @@
       setDrawerOpen(false);
     }
     if (
-      e.key === '/' &&
+      e.key === '/' && !e.isComposing && !window.KilnUI?.modal.getActive() && !window.KilnUI?.drawer.getActive() &&
       !e.metaKey && !e.ctrlKey && !e.altKey &&
       document.activeElement &&
       !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) &&

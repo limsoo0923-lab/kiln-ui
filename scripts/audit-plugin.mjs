@@ -1,15 +1,6 @@
 #!/usr/bin/env node
-/**
- * Kiln UI static compliance auditor for WordPress plugins.
- * Zero-dependency CLI & library to catch common AI violations before delivery:
- * - Invented .kiln-* class names not present in dist/css/kiln-ui.css
- * - SVG icon references outside the 49-icon dist/icons/kiln-ui.svg whitelist
- * - Native alert() / confirm() / prompt() calls
- * - High-specificity `.kiln-admin a` overrides in plugin CSS
- * - <button> missing explicit type="..."
- * - Inline style="..." used for layout/spacing/typography instead of .kiln-* classes
- * - Bloated custom CSS (> 30 non-token lines), hardcoded colors, or .5px font sizes
- */
+// Static Web and WordPress integration audit.
+import { registryFor, identify, auditStyles, applyReviews } from './audit-policy.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,80 +34,97 @@ const SCAN_EXTS = new Set(['.php', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts'
 const MARKUP_EXTS = new Set(['.php', '.html', '.htm']);
 const SCRIPT_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx']);
 
-export function loadKilnRegistry(kilnRoot = rootDir) {
-  const cssPath = path.join(kilnRoot, 'dist/css/kiln-ui.css');
-  const jsPath = path.join(kilnRoot, 'dist/js/kiln-ui.js');
-  const svgPath = path.join(kilnRoot, 'dist/icons/kiln-ui.svg');
-
-  if (!fs.existsSync(cssPath) || !fs.existsSync(svgPath)) {
-    throw new Error('Kiln UI dist artifacts not found. Run `npm run build` in kiln-ui first.');
-  }
-
-  const adapter = path.join(kilnRoot, 'dist/css/kiln-ui-wp.css');
-  const css = fs.readFileSync(cssPath, 'utf8') + (fs.existsSync(adapter) ? fs.readFileSync(adapter, 'utf8') : '');
-  const js = fs.existsSync(jsPath) ? fs.readFileSync(jsPath, 'utf8') : '';
-  const svg = fs.readFileSync(svgPath, 'utf8');
-
-  const validClasses = new Set();
-  for (const m of css.matchAll(/\.(kiln-[a-z0-9_-]+)/g)) {
-    validClasses.add(m[1]);
-  }
-  for (const m of js.matchAll(/['"`](kiln-[a-z0-9_-]+)['"`]/g)) {
-    validClasses.add(m[1]);
-  }
-
-  const validIcons = new Set();
-  for (const m of svg.matchAll(/<symbol\b[^>]*\bid="([a-z0-9-]+)"/g)) {
-    validIcons.add(m[1]);
-  }
-
-  return { validClasses, validIcons };
+export function loadKilnRegistry(kilnRoot = rootDir, host) {
+  return registryFor(kilnRoot, host);
 }
 
 function lineNumberAt(content, index) {
-  let line = 1;
-  for (let i = 0; i < index; i += 1) {
-    if (content.charCodeAt(i) === 10) line += 1;
-  }
-  return line;
+  return content.slice(0, index).split('\n').length;
 }
 
-function collectFiles(targetPath) {
-  const stat = fs.statSync(targetPath);
-  if (stat.isFile()) return [targetPath];
-
+function collectFiles(target, base, installed, skipped, gaps) {
   const results = [];
-  function walk(dir) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (IGNORED_DIRS.has(entry.name)) continue;
-        walk(path.join(dir, entry.name));
-        continue;
+  function walk(file) {
+    const relative = path.relative(base, file) || '.';
+    const stat = fs.lstatSync(file);
+    const name = path.basename(file);
+    let reason;
+    if (stat.isSymbolicLink()) reason = 'symlink';
+    else if (stat.isDirectory()) {
+      if (file !== target && IGNORED_DIRS.has(name)) reason = 'excluded directory';
+      else {
+        for (const entry of fs.readdirSync(file).sort()) walk(path.join(file, entry));
+        return;
       }
-      if (!entry.isFile()) continue;
-      if (KILN_ASSET_NAMES.has(entry.name)) continue;
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!SCAN_EXTS.has(ext)) continue;
-      results.push(path.join(dir, entry.name));
+    } else if (!stat.isFile()) reason = 'special file';
+    else if (KILN_ASSET_NAMES.has(name) && installed && file === path.join(installed, path.extname(name).slice(1), name)) reason = 'library asset';
+    else if (!SCAN_EXTS.has(path.extname(name).toLowerCase())) reason = 'unsupported extension';
+    if (!reason) results.push(file);
+    else {
+      skipped.push({ file: relative, reason });
+      if (/\.(?:vue|svelte|astro|twig|hbs|liquid|scss|less|sass|phtml|erb)$/i.test(name) || reason === 'symlink') {
+        gaps.push(relative + ' 未扫描，需另行验证。');
+      }
     }
   }
-  walk(targetPath);
-  return results.sort((a, b) => a.localeCompare(b, 'en'));
+  walk(target);
+  return results;
 }
 
-function stripJsComments(code) {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/(^|[^:\\])\/\/[^\n]*/g, (m, prefix) => prefix + ' '.repeat(m.length - prefix.length));
+// Keep offsets intact. Expressions inside template literals need rendered verification.
+function maskJsLiterals(code) {
+  return code.replace(/(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    match => match.replace(/[^\n]/g, ' '));
 }
 
-function auditFile(filePath, relPath, registry, findings) {
-  const content = fs.readFileSync(filePath, 'utf8');
+function auditFile(filePath, relPath, registry, findings, manual, host) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const content = raw.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
   const ext = path.extname(filePath).toLowerCase();
-
-  const push = (severity, rule, line, message) => {
-    findings.push({ severity, rule, file: relPath, line, message });
+  const gap = reason => manual.add(relPath + ' · ' + reason);
+  const official = path.dirname(filePath) === path.join(rootDir, 'docs/templates')
+    && ['dashboard.html', 'list-page.html', 'detail-drawer.html', 'settings-page.html'].includes(path.basename(filePath));
+  const push = (severity, rule, line, message, details = {}) => {
+    findings.push({ severity, rule, file: relPath, line, message, ...details });
   };
+  const at = index => lineNumberAt(content, index);
+  const markup = MARKUP_EXTS.has(ext) || ['.jsx', '.tsx'].includes(ext);
+  if (markup || SCRIPT_EXTS.has(ext)) {
+    if (/\b(?:class(?:Name)?|style)\s*=\s*(?:\{|["'`][^"'`]*(?:<\?|\$\{))|\.classList\.|\.innerHTML\s*=/.test(content)) {
+      gap('动态类、样式或注入内容需检查渲染后的 DOM');
+    }
+    for (const m of content.matchAll(/(?:href|src)\s*=\s*["'][^"']*(?:bootstrap(?:\.min)?\.(?:css|js)|tailwindcss(?:\.com|\/)|font-awesome(?:\.min)?\.css)/gi)) {
+      push('error', 'external-ui', at(m.index), '移除额外 UI 样式或脚本，复用组件选型表中的方案。');
+    }
+    if (!official) {
+      for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
+        push('error', 'demo-dependency', at(m.index), '移除文档站依赖，使用匹配宿主的 dist 资源。');
+      }
+    }
+    for (const m of content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*>/g)) {
+      for (const attr of m[0].matchAll(/\s(data-kiln-[\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+        const key = attr[1], value = attr[2] ?? attr[3] ?? attr[4];
+        const line = at(m.index + attr.index + 1);
+        if (!registry.attributes.has(key)) {
+          push('error', 'unknown-kiln-attribute', line, key + ' 未公开，请查 docs/phase-4/public.json。');
+        } else if (registry.policy.values[key]) {
+          if (value && /[<{`]/.test(value)) gap(key + ' 动态值需核对');
+          else if (!registry.policy.values[key].includes(value)) {
+            push('error', 'invalid-kiln-value', line, key + ' 仅支持 ' + registry.policy.values[key].join(' / '));
+          }
+        }
+      }
+    }
+  }
+  if (markup) {
+    for (const m of content.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+      auditStyles(m[1], m.index + m[0].indexOf('>') + 1, push, at, gap, host);
+    }
+    for (const m of content.matchAll(/\sstyle\s*=\s*\{\{/g)) {
+      push('warn', 'inline-layout-style', at(m.index), '复核 JSX 内联样式，请复用公共布局和控件。');
+    }
+  }
+  if (ext === '.css') auditStyles(content, 0, push, at, gap, host);
 
   // 1. Unknown SVG icon references (all file types)
   for (const m of content.matchAll(/kiln-ui\.svg#([a-z0-9-]+)(?=["'`\s>])/gi)) {
@@ -132,8 +140,8 @@ function auditFile(filePath, relPath, registry, findings) {
   }
 
   // 2. Invented .kiln-* class names
-  if (MARKUP_EXTS.has(ext)) {
-    for (const m of content.matchAll(/\bclass\s*=\s*(["'])([\s\S]*?)\1/g)) {
+  if (markup || SCRIPT_EXTS.has(ext)) {
+    for (const m of content.matchAll(/\b(?:class|className)\s*=\s*(?:\{\s*)?(["'`])([\s\S]*?)\1/g)) {
       const classAttr = m[2];
       const baseIndex = m.index;
       // Ignore dynamic PHP / JS interpolation fragments attached directly to a class token
@@ -142,9 +150,14 @@ function auditFile(filePath, relPath, registry, findings) {
         .replace(/\$\{[\s\S]*?\}/g, ' __DYN__ ');
       for (const token of cleaned.split(/\s+/)) {
         if (!token.startsWith('kiln-')) continue;
-        if (token.includes('__DYN__') || token.endsWith('-') || token.endsWith('_')) continue;
-        if (!/^kiln-[a-z0-9_-]+$/.test(token)) continue;
-        if (!registry.validClasses.has(token)) {
+        if ((token.endsWith('-') || token.endsWith('_')) && cleaned.includes('__DYN__')) continue;
+        if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) { gap('复杂类名需核对实际 DOM'); continue; }
+        if (official && content.slice(0, baseIndex).endsWith('<body ') && ['kiln-docs-shell', 'kiln-wp-shell'].includes(token)) continue;
+        if (registry.policy.internal.includes(token)) {
+          push('error', 'internal-kiln-class', at(baseIndex), token + ' 由运行时生成，请改用公开的触发器或 API。');
+        } else if (host === 'wp' && ['kiln-app', 'kiln-standalone'].includes(token)) {
+          push('error', 'host-mismatch', at(baseIndex), 'WP 复用原生导航，移除独立 Web 外壳。');
+        } else if (!registry.validClasses.has(token)) {
           push(
             'error',
             'unknown-kiln-class',
@@ -170,10 +183,10 @@ function auditFile(filePath, relPath, registry, findings) {
   }
 
   // 3. Markup checks: <button> missing type & inline layout styles
-  if (MARKUP_EXTS.has(ext)) {
+  if (markup) {
     for (const m of content.matchAll(/<button\b([^>]*)>/gi)) {
       const attrs = m[1];
-      if (!/\btype\s*=/i.test(attrs)) {
+      if (!/\stype\s*=/i.test(attrs)) {
         push(
           'warn',
           'missing-button-type',
@@ -191,7 +204,7 @@ function auditFile(filePath, relPath, registry, findings) {
           'warn',
           'inline-layout-style',
           lineNumberAt(content, m.index),
-          `检测到内联样式拼布局/视觉（style="${styleVal.slice(0, 60).trim()}"），请改用 .kiln-stack/.kiln-cluster/.kiln-text-* 等内置类`
+          '内联排版请改用 .kiln-stack、.kiln-cluster 或内置文字类。'
         );
       }
     }
@@ -222,14 +235,25 @@ function auditFile(filePath, relPath, registry, findings) {
   const jsSegments = [];
   if (SCRIPT_EXTS.has(ext)) {
     jsSegments.push({ code: content, offset: 0 });
-  } else if (MARKUP_EXTS.has(ext)) {
+  } else if (markup) {
     for (const m of content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
       jsSegments.push({ code: m[1], offset: m.index + m[0].indexOf(m[1]) });
     }
   }
+  if (markup) {
+    for (const m of content.matchAll(/\son\w+\s*=\s*(["'])(.*?)\1/gi)) {
+      jsSegments.push({ code: m[2], offset: m.index });
+    }
+  }
   for (const seg of jsSegments) {
-    const cleanJs = stripJsComments(seg.code);
-    for (const m of cleanJs.matchAll(/(?:window\.)?(?<![.\w$])(alert|confirm|prompt)\s*\(/g)) {
+    if (/\$\{|\b(?:style\.\w+|setAttribute)\s*(?:=|\()/.test(seg.code)) gap('检查模板表达式和动态属性');
+    const cleanJs = maskJsLiterals(seg.code);
+    for (const m of cleanJs.matchAll(/\bKilnUI\.([\w$]+(?:\.[\w$]+)?)\s*\(/g)) {
+      if (!registry.policy.methods.includes(m[1])) {
+        push('error', 'unknown-kiln-method', at(seg.offset + m.index), '未知调用 KilnUI.' + m[1] + '，请查 docs/SPEC.md。');
+      }
+    }
+    for (const m of cleanJs.matchAll(/(?<![.\w$])(?:(?:window|globalThis)\s*\.\s*)?(alert|confirm|prompt)\s*\(/g)) {
       const fnName = m[1];
       const before = cleanJs.slice(Math.max(0, m.index - 16), m.index);
       if (/\bfunction\s+$/.test(before)) continue;
@@ -268,7 +292,7 @@ function auditFile(filePath, relPath, registry, findings) {
       );
     }
 
-    // Count non-token CSS lines & check hardcoded colors outside --kiln-* custom property declarations
+    // Count non-token CSS lines. Check colours on declarations in auditStyles.
     let nonTokenRuleLines = 0;
     const lines = cleanCss.split('\n');
     for (let i = 0; i < lines.length; i += 1) {
@@ -277,14 +301,6 @@ function auditFile(filePath, relPath, registry, findings) {
       const isKilnVarDecl = /^--kiln-[a-z0-9_-]+\s*:/.test(line);
       if (!isKilnVarDecl && line !== '{' && line !== '}' && !line.startsWith('@')) {
         nonTokenRuleLines += 1;
-      }
-      if (!isKilnVarDecl && /:\s*[^;]*(?:#[0-9a-f]{3,8}\b|rgba?\s*\()/i.test(line)) {
-        push(
-          'warn',
-          'hardcoded-color',
-          i + 1,
-          `检测到硬编码色值（${line.slice(0, 60)}），请复用 --kiln-* 视觉 Token`
-        );
       }
     }
 
@@ -304,85 +320,69 @@ export function auditPlugin(targetPath, options = {}) {
   if (!fs.existsSync(resolvedTarget)) {
     throw new Error(`Target path does not exist: ${resolvedTarget}`);
   }
-  const registry = loadKilnRegistry(options.kilnRoot || rootDir);
-  if (Array.isArray(options.allowClasses)) {
-    for (const cls of options.allowClasses) {
-      if (cls) registry.validClasses.add(cls);
-    }
+  const root = options.kilnRoot || rootDir;
+  const registry = loadKilnRegistry(root, options.host);
+  const base = fs.statSync(resolvedTarget).isDirectory() ? resolvedTarget : path.dirname(resolvedTarget);
+  const gaps = [], skipped = [], findings = [];
+  const manual = new Set(['运行时加载、权限、请求回读、焦点和窄屏行为须单独验证。']);
+  const identity = identify(root, base, options, registry, gaps);
+  const files = collectFiles(resolvedTarget, base, identity.directory, skipped, gaps);
+  if (!files.length) gaps.push('未扫描任何业务文件。');
+  const scanned = files.map(file => path.relative(base, file));
+  for (const expected of options.expect || []) {
+    if (!scanned.includes(expected)) gaps.push('未覆盖指定文件 ' + expected);
   }
-  const files = collectFiles(resolvedTarget);
-  const baseDir = fs.statSync(resolvedTarget).isDirectory()
-    ? resolvedTarget
-    : path.dirname(resolvedTarget);
-
-  const findings = [];
-  for (const file of files) {
-    const relPath = path.relative(baseDir, file) || path.basename(file);
-    auditFile(file, relPath, registry, findings);
+  if (identity.verified) {
+    files.forEach((file, index) => auditFile(file, scanned[index], registry, findings, manual, options.host));
+  } else {
+    scanned.forEach(file => skipped.push({ file, reason: 'unverified version' }));
+    scanned.length = 0;
   }
-
-  const errors = findings.filter((f) => f.severity === 'error');
-  const warnings = findings.filter((f) => f.severity === 'warn');
-
-  return {
-    target: resolvedTarget,
-    scannedFiles: files.length,
-    errors,
-    warnings,
-    findings,
-  };
+  const exceptions = applyReviews(base, identity, findings);
+  const errors = findings.filter(f => f.severity === 'error');
+  const warnings = findings.filter(f => f.severity === 'warn');
+  const status = gaps.length ? 'uncovered' : errors.length ? 'error' : warnings.length ? 'review' : 'static-pass';
+  return { target: resolvedTarget, identity, status, scannedFiles: scanned.length, scanned, skipped,
+    errors, warnings, exceptions, gaps, manual: [...manual], findings };
 }
 
+const usage = 'node scripts/audit-plugin.mjs <dir-or-file> --host web|wp [--assets <installed-dir>] [--expect <relative-file>] [--strict] [--json]';
 function runCli() {
   const args = process.argv.slice(2);
-  let strict = false;
-  let json = false;
-  let target = null;
-  const allowClasses = [];
-
-  for (let i = 0; i < args.length; i += 1) {
+  let target;
+  const options = { expect: [] };
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--strict') strict = true;
-    else if (arg === '--json') json = true;
-    else if (arg === '--allow-class' && args[i + 1]) {
-      allowClasses.push(args[i + 1]);
-      i += 1;
-    } else if (arg === '-h' || arg === '--help') {
-      console.log('Usage: node scripts/audit-plugin.mjs <plugin-dir-or-file> [--strict] [--json] [--allow-class <name>]');
-      process.exit(0);
-    } else if (!target) {
-      target = arg;
+    if (arg === '--strict' || arg === '--json') options[arg.slice(2)] = true;
+    else if (arg === '-h' || arg === '--help') return console.log(usage);
+    else if (['--host', '--assets', '--expect'].includes(arg) && args[i + 1] && !args[i + 1].startsWith('-')) {
+      const value = args[++i];
+      if (arg === '--expect') options.expect.push(value);
+      else options[arg.slice(2)] = value;
+    } else if (!target && !arg.startsWith('-')) target = arg;
+    else throw new Error(usage);
+  }
+  if (!target || (options.host && !['web', 'wp'].includes(options.host))) throw new Error(usage);
+  const report = auditPlugin(target, options);
+  if (options.json) console.log(JSON.stringify(report, null, 2));
+  else {
+    const { identity } = report;
+    console.log('Kiln UI', report.status, identity.host, identity.installed?.version, identity.installed?.buildId);
+    console.log('目标', report.target, '扫描', report.scannedFiles, '跳过', report.skipped.length, '项');
+    for (const f of [...report.findings, ...report.exceptions]) {
+      console.log('['+f.severity+']', f.file+':'+f.line, f.rule, f.message, f.selector || '', f.sha256 || '');
     }
+    report.gaps.forEach(gap => console.log('[未覆盖]', gap));
+    report.manual.forEach(item => console.log('[人工验证]', item));
+    console.log('错误', report.errors.length, '待复核', report.warnings.length, '登记例外', report.exceptions.length);
   }
-
-  if (!target) {
-    console.error('Usage: node scripts/audit-plugin.mjs <plugin-dir-or-file> [--strict] [--json] [--allow-class <name>]');
-    process.exit(2);
-  }
-
-  const report = auditPlugin(target, { allowClasses });
-
-  if (json) {
-    console.log(JSON.stringify(report, null, 2));
-  } else {
-    console.log(`Kiln UI Audit: scanned ${report.scannedFiles} file(s) in ${report.target}`);
-    if (report.findings.length === 0) {
-      console.log('PASS: 0 errors, 0 warnings.');
-    } else {
-      for (const f of report.findings) {
-        const tag = f.severity === 'error' ? 'ERROR' : 'WARN ';
-        console.log(`  [${tag}] ${f.file}:${f.line} (${f.rule}) ${f.message}`);
-      }
-      console.log(
-        `\nSummary: ${report.errors.length} error(s), ${report.warnings.length} warning(s).`
-      );
-    }
-  }
-
-  const failed = report.errors.length > 0 || (strict && report.warnings.length > 0);
-  process.exit(failed ? 1 : 0);
+  process.exitCode = report.gaps.length ? 2 : report.errors.length || (options.strict && report.warnings.length) ? 1 : 0;
 }
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runCli();
+  try { runCli(); }
+  catch (err) {
+    if (process.argv.includes('--json')) console.log(JSON.stringify({ status: 'uncovered', gaps: [err.message] }));
+    else console.error(err.message);
+    process.exitCode = 2;
+  }
 }

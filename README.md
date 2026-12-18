@@ -1,8 +1,14 @@
 # Kiln UI
 
-**2.0.0-dev.4 开发版**。普通 Web 和 WordPress 共用原生 CSS、JavaScript 与 SVG。WordPress 按页面追加适配资源。已有 1.3.0 项目继续使用与安装包相符的说明，升级时核对[冻结基线](docs/phase-1/baseline/README.md)。
+**2.0.0-dev.5 开发版**。普通 Web 和 WordPress 共用原生 CSS、JavaScript 与 SVG。WordPress 按页面追加适配资源。已有 1.3.0 项目继续使用与安装包相符的说明，升级时核对[冻结基线](docs/phase-1/baseline/README.md)。
+
+**交给 AI 接入**　先读[同版入口](docs/phase-4/start.md)，按[业务选型](docs/phase-4/registry.md)，查[审计规则](docs/phase-4/audit.md)与[缺口反哺](docs/phase-4/feedback.md)。运行 `npm run kit` 生成可离线读取的版本包。将它作为开发资料放在业务源码目录之外，在目标项目 README 中注明路径。生产只引入匹配的运行资源。可直接复制[新插件接入或旧项目改造提示词](docs/phase-4/prompts.md)。见[第六步成员列表盲测与审计记录](docs/phase-4/result.md)。
 
 从[日志设置双端示例](docs/phase-2/log-settings-result.md)开始。接入时按顺序查阅 [AI 开发指南](docs/AI-DEVELOPMENT-GUIDE.md)、[接入指南](docs/INTEGRATION.md)和[组件手册](docs/SPEC.md)。[独立后台外壳](docs/phase-3/shell-result.md)已接入[自适应订单列表](docs/phase-3/orders-result.md)，支持日期筛选、备注编辑、归档和失败恢复。
+
+[第五步页面与验收记录](docs/phase-3/pages-result.md)覆盖概览、长设置、编辑预览、登录与系统异常。先用 `npm run build` 生成完整资源，再用 `npm run dev` 启动本机示例。打开[订单概览](http://127.0.0.1:18917/overview)、[日志策略](http://127.0.0.1:18917/policy)、[编辑与预览](http://127.0.0.1:18917/?kiln_edit=D101)或[演示登录](http://127.0.0.1:18917/login)。
+
+[浏览文档站](http://127.0.0.1:4182/)或打开仓库根目录的 index.html。用 `npm run preview` 启动静态站，页面含双宿主接入、组件选型、五个交互示例及模板预览。完整业务 Demo 由 `npm run dev` 提供。见[第七步验收记录](docs/phase-5/result.md)。
 
 ## 特性
 

@@ -1,4 +1,6 @@
-# Kiln UI 全组件使用规范与开发手册 (v2.0.0-dev.4)
+# Kiln UI 全组件使用规范与开发手册 (v2.0.0-dev.5)
+
+[AI 接入入口](phase-4/start.md) · [选型与反例](phase-4/registry.md) · [精确类名与属性](phase-4/public.json)
 
 本文是组件标记、事件与公共 API 的参考。首次集成请从[插件接入指南](INTEGRATION.md)和[可运行的 PHP 插件](examples/kiln-example.php)开始。
 
@@ -32,12 +34,10 @@
   --kiln-primary-active: #0a4b78;
   --kiln-primary-soft: rgba(34, 113, 177, 0.09);
   --kiln-primary-border: rgba(34, 113, 177, 0.26);
-  --kiln-focus-color: #135e96;
-  --kiln-focus-ring: 0 0 0 3px rgba(34, 113, 177, 0.18);
 }
 ```
 
-浮层（Modal、Drawer、Dropdown、Listbox、Popover、Toast）挂载在 `body > .kiln-portal`；打开浮层时会自动从触发元素所在的 `.kiln-admin` 同步上述 7 个主色变量。若通过 JS 动态切换主题变量，调用 `KilnUI.syncTheme()` 立即刷新已挂载的浮层。
+浮层（Modal、Drawer、Dropdown、Listbox、Popover、Toast）挂载在 `body > .kiln-portal`；打开浮层时会自动从触发元素所在的 `.kiln-admin` 同步上述主色和默认焦点变量。若通过 JS 动态切换主题变量，调用 `KilnUI.syncTheme()` 立即刷新已挂载的浮层。
 
 ---
 
@@ -104,6 +104,21 @@
 - 真实链接及原生 `details > summary` 使用 `.kiln-app__item`，子项装入 `.kiln-app__children`。项目按权限生成链接，在导航内只给当前链接标记 `aria-current="page"`。切换路由后更新链接和标题再执行 `KilnUI.init(app)`，自动展开新当前项的上级。替换整个外壳前执行 `KilnUI.destroy(app)`。
 - 工作区放 `.kiln-app__bar` 和唯一的 main。顶栏放 `button.kiln-app__menu`、面包屑和项目提供的账户入口。菜单按钮设置可读名称、`aria-haspopup="dialog"`、`aria-expanded="false"` 及指向左抽屉的 `aria-controls`。左抽屉沿用 Drawer 结构，保留有名称的 dialog 和空的 `.kiln-drawer__body`，初始 `aria-hidden="true" inert`。
 - 容器宽度 ≤ 820px 时，同一侧栏移入抽屉。Tab 在菜单内循环，Esc 关闭后焦点回到菜单按钮。全页导航和跳转链接用 `#kiln-main` 指向 `<h1 id="kiln-main" tabindex="-1">`。项目自有路由接管跳转时，在页面就绪后自行聚焦新标题。菜单沿用抽屉的 `kiln:modal-open` 和 `kiln:modal-close` 事件。
+
+<a id="workbench"></a>
+
+#### 独立编辑与预览
+
+[工作台结构](examples/orders.php)中的 `render_workspace()` 与[交互示例](examples/orders.js)共用一个表单。公共核心只管理面板可见性、焦点和预览按钮文案。调用方读取数据、生成预览、校验版本并保存。
+
+- 外层用 `.kiln-shell.kiln-workbench[data-kiln-workbench]`。在 `form[data-kiln-unsaved-guard]` 内放 `.kiln-editor-bar` 及 `.kiln-workbench__panes`。只在顶栏提供一次保存。预览按钮使用 `type="button"`，避免提交表单。
+- 两个面板用 `data-kiln-edit`、`data-kiln-preview`，各有可读名称和 `tabindex="-1"`。初始化前隐藏预览。按钮用 `data-kiln-preview-toggle` 和指向预览 ID 的 `aria-controls`，提供 `data-preview-label="预览"`、`data-edit-label="返回编辑"`、`data-hide-label="收起预览"`。如含图标，给文字节点加 `data-kiln-preview-label`。组件同步 `aria-expanded`。
+- 视口超过 1120px 且工作台宽度至少 780px 时并排显示，支持收起预览。其余宽度默认编辑，点击按钮切换，按 Esc 从预览回到编辑。两种布局共用同一组控件。更新预览时用 `textContent`，`.kiln-workbench__preview` 保留换行，`.kiln-multiline` 可断开连续长文本。
+- 初次加载及核对保存成功后调用 `KilnUI.forms.markClean(form)`。冲突和结果未知时保留草稿，先读回再决定是否重试。动态替换前调用 `KilnUI.destroy(container)`，挂载后调用 `KilnUI.init(container)`。
+
+#### 登录和系统页
+
+独立 Web 使用 `body.kiln-standalone > .kiln-admin > main.kiln-entry.kiln-stack`，放品牌和一张含标题、说明及有效操作的卡片。见[独立入口](examples/entry.php)。项目控制 HTTP 状态、身份和返回目标。已有后台、WP 继续交给宿主。局部读取错误在原区域使用 `.kiln-notice`。
 
 #### Page Shell 页头、通栏应用页头、面包屑与子导航
 
@@ -391,6 +406,10 @@
 
 ### 4.4 数据展示
 
+#### 键值、摘要与固定列宽
+
+`dl.kiln-kv` 下每组 `div.kiln-kv__row` 放一个 dt 和 dd，狭窄侧栏加 `.kiln-kv--stacked`。多项摘要用 `.kiln-summary-grid`，单列或三列分别加 `.kiln-summary-grid--1col` 或 `.kiln-summary-grid--3col`。`.kiln-summary-grid--plain` 去底色，长文本项用 `.kiln-summary-grid__item--span` 跨列。对照[摘要示例](../index.html#card)检查长文本。`.kiln-table--fixed` 配合 colgroup 固定列宽，避免骨架到数据的跳动，响应布局另看[表格模式](#adaptive-table)。
+
 #### Card 卡片、一体化状态页签、分节与摘要卡
 ```html
 <!-- 静默浅底卡片加 .kiln-card--subtle -->
@@ -441,7 +460,7 @@
 
 <a id="adaptive-table"></a>
 
-#### 自适应数据表格（2.0.0-dev.4）
+#### 自适应数据表格（2.0.0-dev.5）
 
 将 `data-kiln-table` 放在包住筛选、批量栏、表格和分页的容器上。抽屉内短表另放容器。按区域的内容宽度判断，无需监听设备或重建 DOM。可运行的[订单列表与金额对比](examples/orders.php)及[集成说明](INTEGRATION.md)使用同一份核心。
 
@@ -928,6 +947,12 @@ function showSyncError() {
 ---
 
 ## 5. 完整 JavaScript API（TypeScript 签名）
+
+[可用方法索引](phase-4/public.json)的 `methods` 以 `KilnUI` 为根。静态检查识别直接调用，别名和动态取值需自行验证。
+
+**浮层与动态字段**　打开抽屉或弹窗时节点会移动到 Portal。初始化时保留浮层根引用，后续用 `drawer.querySelector(...)` 取字段，将表单事件绑定在表单或浮层内。不要在原页面根反复查找已移走的字段。切换记录后核对 ID、草稿、关闭焦点和再次打开。`kiln:modal-open` 和 `kiln:modal-close` 从浮层冒泡，`kiln:modal-discard` 由被放弃的表单自身接收，勿模拟派发来跳过确认。
+
+**媒体选择**　普通 Web 可在选择器上监听 `kiln:media-pick`，调用 `event.preventDefault()` 接管选择，再用 `event.detail.apply({ id, url, filename, meta })` 回填。默认本地预览不会上传。WP 由适配层接管并依赖该页加载的媒体库。
 
 ```ts
 interface ToastAction {

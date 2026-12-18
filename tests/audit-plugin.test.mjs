@@ -8,6 +8,7 @@ import { auditPlugin, loadKilnRegistry } from '../scripts/audit-plugin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+const fixture = { kilnRoot: rootDir, host: 'wp', assets: path.join(rootDir, 'dist') };
 
 test('loadKilnRegistry loads valid classes and 49 whitelisted icons from dist/', () => {
   const { validClasses, validIcons } = loadKilnRegistry(rootDir);
@@ -23,22 +24,23 @@ test('loadKilnRegistry loads valid classes and 49 whitelisted icons from dist/',
 
 test('bundled example plugin passes audit with zero errors', () => {
   const examplePath = path.join(rootDir, 'docs/examples/kiln-example.php');
-  const report = auditPlugin(examplePath, { kilnRoot: rootDir, allowClasses: ['kiln-example'] });
+  const report = auditPlugin(examplePath, fixture);
   assert.equal(report.errors.length, 0, `Unexpected errors: ${JSON.stringify(report.errors)}`);
 });
 
 test('all 4 official page templates pass strict audit with zero errors and zero warnings', () => {
   const templatesDir = path.join(rootDir, 'docs/templates');
-  const report = auditPlugin(templatesDir, {
-    kilnRoot: rootDir,
-    allowClasses: ['kiln-wp-shell', 'kiln-docs-shell'],
-  });
+  const report = auditPlugin(templatesDir, fixture);
+  assert.equal(report.status, 'static-pass');
   assert.equal(report.findings.length, 0, `Unexpected template findings: ${JSON.stringify(report.findings)}`);
 });
 
 test('auditPlugin catches invented classes, unknown icons, native dialogs, inline layout styles, and bloated CSS', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-audit-test-'));
   try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    const project = { host: 'wp', assets: installed };
     // 1. Clean plugin files should not trigger false positives
     fs.writeFileSync(
       path.join(tmpDir, 'clean.php'),
@@ -69,10 +71,10 @@ test('auditPlugin catches invented classes, unknown icons, native dialogs, inlin
       `
     );
 
-    const cleanReport = auditPlugin(path.join(tmpDir, 'clean.php'), { kilnRoot: rootDir });
+    const cleanReport = auditPlugin(path.join(tmpDir, 'clean.php'), project);
     assert.equal(cleanReport.findings.length, 0, `Unexpected clean.php findings: ${JSON.stringify(cleanReport.findings)}`);
 
-    const cleanCssReport = auditPlugin(path.join(tmpDir, 'clean.css'), { kilnRoot: rootDir });
+    const cleanCssReport = auditPlugin(path.join(tmpDir, 'clean.css'), project);
     assert.equal(cleanCssReport.findings.length, 0, `Unexpected clean.css findings: ${JSON.stringify(cleanCssReport.findings)}`);
 
     // 2. Violating files should be caught accurately
@@ -106,7 +108,7 @@ test('auditPlugin catches invented classes, unknown icons, native dialogs, inlin
       `
     );
 
-    const report = auditPlugin(tmpDir, { kilnRoot: rootDir });
+    const report = auditPlugin(tmpDir, project);
     const rules = new Set(report.findings.map((f) => f.rule));
 
     assert.ok(rules.has('unknown-kiln-class'), 'Should flag unknown-kiln-class');

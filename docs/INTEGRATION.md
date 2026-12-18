@@ -1,6 +1,8 @@
 # Kiln UI 2.0 开发版接入指南
 
-先确认当前安装包。2.0.0-dev.4 提供 [manifest.json](../dist/manifest.json)，核对版本、运行时 `KilnUI.buildId`、CSS、JS、图标和许可的 SHA-256。1.3.0 没有该清单，请查[冻结基线](phase-1/baseline/README.md)，不要直接套用开发版接口。
+先确认当前安装包。2.0.0-dev.5 提供 [manifest.json](../dist/manifest.json)，核对版本、运行时 `KilnUI.buildId`、CSS、JS、图标和许可的 SHA-256。1.3.0 没有该清单，请查[冻结基线](phase-1/baseline/README.md)，不要直接套用开发版接口。
+
+接入前从[任务入口](phase-4/start.md)核对[公开组件](phase-4/registry.md)。交付时从业务目录和实际安装位置执行[静态审计](phase-4/audit.md)，附上浏览器回读结果。缺口按[登记与复查](phase-4/feedback.md)处理。
 
 ## 普通 Web
 
@@ -24,7 +26,22 @@
 | 已有顶栏、侧栏或路由 | 复用项目导航、账户与滚动容器，只挂载 [订单内容](examples/orders.php)。已有标题时保留一处 | [已有后台示例](http://127.0.0.1:18917/existing/orders) |
 | WordPress 后台 | 复用 WP 菜单与权限，按下节注册页面并加载适配层 | 工具 → Kiln 订单 |
 
-运行 `npm run build` 后用 `npm run preview:app` 启动示例，见[三入口验收](phase-3/shell-result.md)。[独立示例](examples/web.php)的本地服务仅监听 127.0.0.1，运行方式和接口边界见[双端实测](phase-2/log-settings-result.md)。使用自己的业务服务时替换保存与回读端点，保留[表单结构](examples/log-settings.php)和[交互时序](examples/log-settings.js)。不加载 wp-sim、docs.css、WP 适配或 WP 接口。
+离线包已含构建产物。在包根目录运行 `php -d display_errors=0 -S 127.0.0.1:18917 docs/examples/web.php` 启动[独立示例](examples/web.php)，仅监听本机。源码仓库可先运行 `npm run build`，再执行 `npm run preview:app`。使用自己的业务服务时替换保存与回读端点，保留[表单结构](examples/log-settings.php)和[交互时序](examples/log-settings.js)。不加载 wp-sim、docs.css、WP 适配或 WP 接口。
+
+<a id="admin-pages"></a>
+
+### 接通各页
+
+| 任务 | 独立 Web | 已有 Web 外壳 | WordPress |
+| --- | --- | --- | --- |
+| 概览到筛选列表 | [订单概览](http://127.0.0.1:18917/overview) | [概览内容](http://127.0.0.1:18917/existing/overview) | 工具 → Kiln 概览 → 点击状态数字 |
+| 独立编辑与预览 | [编辑 D101](http://127.0.0.1:18917/?kiln_edit=D101) | [编辑内容](http://127.0.0.1:18917/existing/orders?kiln_edit=D101) | 工具 → Kiln 订单 → 订单号 → 打开独立编辑与预览 |
+| 长设置 | [日志策略](http://127.0.0.1:18917/policy) | [策略内容](http://127.0.0.1:18917/existing/policy) | 设置 → Kiln UI 示例 → 完整策略 |
+| 登录与系统异常 | [登录](http://127.0.0.1:18917/login) · [403](http://127.0.0.1:18917/403) · [404](http://127.0.0.1:18917/404) · [503](http://127.0.0.1:18917/503) | 使用已有登录和错误路由 | 使用 WP 登录、菜单和权限检查 |
+
+概览按完整授权集合统计。列表保留 `kiln_origin=overview`，编辑入口增加 `kiln_edit`，返回时恢复查询和原行焦点。抽屉只提交备注，工作台还提交交付方式和时段。二者使用同一订单版本。示例仅包含合成数据。
+
+短设置和完整策略共用一个存储项。基础页只改开关及期限。完整策略增加记录级别、隐私开关、日志上限和提醒阈值，使用同一处变更守卫和保存条。保存规则不启动采集或提醒服务。登录演示只校验页面给出的示例码并返回本站概览，没有会话或真实身份认证。产品接入时由宿主验证身份、权限及跳转目标。
 
 ### 试用订单流程
 
@@ -44,7 +61,7 @@
 
 ## 2. 拷贝哪些文件
 
-在本仓库根目录运行以下命令。先将目标路径替换为自己插件的目录；更新已有副本时先核对现有版本及修改。
+在接入包或已构建的仓库根目录运行以下命令。先将目标路径替换为自己的插件目录。更新已有副本时先核对现有版本及修改。
 
 ```sh
 plugin_dir=/absolute/path/to/wp-content/plugins/my-plugin
@@ -60,7 +77,7 @@ cp -R dist/css dist/js dist/icons dist/manifest.json "$plugin_dir/assets/kiln-ui
 
 - [插件主文件](examples/kiln-example.php)负责设置注册、权限和 nonce 校验、原生提交与重定向。
 - [PHP 助手](wp-helper.php)按构建清单核对本地文件与已入队资源。只在 `ready()` 成功时渲染，冲突时明确报告。
-- [订单结构](examples/orders.php)、[订单交互](examples/orders.js)和[合成数据服务](examples/order-service.php)负责查询、编辑与归档。地址保留 `page=kiln-orders`，仅更新 `kiln_q`、`kiln_status`、`kiln_sort`、`kiln_from`、`kiln_to`、`kiln_p`。项目应自行定义业务前缀、权限和持久化接口。
+- [订单结构](examples/orders.php)、[订单交互](examples/orders.js)和[合成数据服务](examples/order-service.php)负责查询、编辑与归档。地址保留 `page=kiln-orders`，列表查询更新 `kiln_q`、`kiln_status`、`kiln_sort`、`kiln_from`、`kiln_to`、`kiln_p`。项目应自行定义业务前缀、权限和持久化接口。
 - [日志表单](examples/log-settings.php)和[日志交互](examples/log-settings.js)由两端共用。
 
 | 示例位置 | 在目标插件中的写法 |

@@ -17,6 +17,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSlug = '';
   let activePageAnim = null;
 
+  document.querySelectorAll('[data-doc-version]').forEach(node => {
+    node.textContent = window.KilnUI?.version || '资源未加载';
+  });
+
+  function focusHeading(slug) {
+    const heading = pageBySlug.get(slug)?.querySelector('h1');
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+
   function commitPage(targetSlug, { pushHash = false } = {}) {
     pages.forEach((p) => {
       p.hidden = p.dataset.docPage !== targetSlug;
@@ -83,14 +94,18 @@ document.addEventListener('DOMContentLoaded', () => {
   shell?.setDocNavigator((slug) => {
     activatePage(slug, { pushHash: true });
     shell.setDrawerOpen(false);
+    focusHeading(slug);
   });
 
-  document.querySelectorAll('a[data-doc-link]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      activatePage(link.dataset.docLink, { pushHash: true });
-      shell?.setDrawerOpen(false);
-    });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const slug = link.hash.slice(1);
+    if (!pageBySlug.has(slug)) return;
+    event.preventDefault();
+    activatePage(slug, { pushHash: true });
+    shell?.setDrawerOpen(false);
+    focusHeading(slug);
   });
 
   [pagerPrev, pagerNext].forEach((btn) => {
@@ -107,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isPrev = e.key === 'ArrowLeft' || e.key === '[';
     const isNext = e.key === 'ArrowRight' || e.key === ']';
     if (!isPrev && !isNext) return;
-    if (window.KilnUI?.modal.getActive()) return;
+    if (window.KilnUI?.modal.getActive() || window.KilnUI?.drawer.getActive()) return;
 
     const activeEl = document.activeElement;
     if (activeEl instanceof Element) {
@@ -144,8 +159,8 @@ document.addEventListener('DOMContentLoaded', () => {
         headMain.prepend(crumb);
       }
 
-      if (head && !['overview', 'tokens', 'icons'].includes(slug) && !head.querySelector('[data-doc-ai-prompt]')) {
-        const promptText = `使用 Kiln UI 的「${title}」（${groupLabel || '组件'} / #${slug}）组件实现此功能：请严格遵循 Kiln UI 仓库中的 docs/AI-DEVELOPMENT-GUIDE.md 与 docs/SPEC.md 规范，不要手写覆盖样式。`;
+      if (head && !page.hasAttribute('data-doc-guide') && !page.querySelector('[data-doc-lab]') && !['overview', 'tokens', 'icons'].includes(slug) && !head.querySelector('[data-doc-ai-prompt]')) {
+        const promptText = `使用 Kiln UI ${window.KilnUI?.version}（buildId ${window.KilnUI?.buildId}）的「${title}」（${groupLabel || '组件'} / #${slug}）组件实现此功能：请严格遵循 Kiln UI 仓库中的 docs/phase-4/start.md、docs/AI-DEVELOPMENT-GUIDE.md、docs/INTEGRATION.md 与 docs/SPEC.md，核对安装版本，不要手写覆盖样式。缺口按 docs/phase-4/feedback.md 登记并交付审计结果。`;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm';
@@ -470,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td><strong>${r.title}</strong><span class="kiln-table__cell-sub">${r.sub}</span></td>
           <td><span class="kiln-status kiln-status--${r.cls}">${r.status}</span></td>
           <td class="is-numeric" data-sort-value="${r.ms}">${r.ms.toLocaleString()}</td>
-          <td class="is-actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="demo-drawer">详情</button></td>
+          <td class="is-actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-doc-job="${r.id}">详情</button></td>
         </tr>`).join('');
         demoTable.closest('[data-kiln-table-select]')?.dispatchEvent(new Event('kiln:table-sync'));
       }
@@ -486,6 +501,19 @@ document.addEventListener('DOMContentLoaded', () => {
       if (nextBtn) nextBtn.disabled = pageNum >= 2;
       if (demoPageInfo) demoPageInfo.textContent = `第 ${pageNum} / 2 页 · 共 6 条`;
     };
+    const detail = document.getElementById('docs-job-detail');
+    demoTable.addEventListener('click', event => {
+      const trigger = event.target.closest('[data-doc-job]');
+      if (!trigger) return;
+      const record = pageData[currentPage].find(job => job.id === trigger.dataset.docJob);
+      if (!record) return;
+      detail.querySelector('h2').textContent = '任务详情 ' + record.sub;
+      detail.querySelector('[data-doc-job-name]').textContent = record.title;
+      detail.querySelector('[data-doc-job-status]').textContent = record.status;
+      detail.querySelector('[data-doc-job-time]').textContent = record.ms.toLocaleString() + ' ms';
+      window.KilnUI.drawer.open(detail.id, trigger);
+    });
+    renderTablePage(1);
     demoPagination.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn || btn.disabled) return;

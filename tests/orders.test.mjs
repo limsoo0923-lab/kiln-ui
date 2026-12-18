@@ -112,3 +112,50 @@ check('denied, read-only, revoked, empty, initial failure and refresh failure st
   assert.ok(failed.error);
   assert.deepEqual(ids(restored), ids(initial));
 });
+
+check('overview uses the same full filtered totals as the list and retries independently', () => {
+  const overview = { op: 'overview' };
+  const [summary, page1, page2, , next] = scenario('normal', [
+    overview, list({ status: '已付款' }), list({ status: '已付款', p: 2 }),
+    { op: 'archive', ids: ['K01'] }, overview,
+  ]);
+  assert.deepEqual(summary.counts, { '': 12, 已付款: 6, 待处理: 5, 已归档: 1 });
+  assert.equal(summary.counts.已付款, page1.rows.length + page2.rows.length);
+  assert.ok([...page1.rows, ...page2.rows].every(row => row.status === '已付款'));
+  assert.equal(summary.recent[0].id, 'K12');
+  assert.ok(summary.pending.every(row => row.status === '待处理' && !('note' in row)));
+  assert.equal(next.counts.已付款, 5);
+  assert.deepEqual(scenario('clear', [overview])[0].pending, []);
+  assert.deepEqual(scenario('empty', [overview])[0].recent, []);
+  const [denied] = scenario('denied', [overview]);
+  assert.ok(denied.denied && !denied.counts && !denied.recent);
+  const [, initial, retry] = scenario('first', [list(), overview, overview]);
+  assert.ok(initial.error);
+  assert.deepEqual(retry, summary);
+  const [loaded, failed, restored] = scenario('refresh', [overview, overview, overview]);
+  assert.ok(failed.error);
+  assert.deepEqual(restored, loaded);
+});
+
+check('standalone editor and drawer share versions, authorization and delivery values', () => {
+  const open = { op: 'open', id: 'K08', generation: null };
+  const shipping = { ...write, id: 'K08', method: '预约送货', slot: '下午' };
+  const drawer = { ...write, id: 'K08', version: 2, note: '提前联系' };
+  const [row, invalid, saved, stale, updated, after] = scenario('normal', [
+    open, { ...shipping, slot: 'other' }, shipping, shipping, drawer, open,
+  ]);
+  assert.ok(row.drawing && row.generation && !row.readonly);
+  assert.equal(row.method, '快递配送');
+  assert.ok(invalid.error && stale.conflict);
+  assert.equal(saved.version, 2);
+  assert.equal(updated.version, 3);
+  assert.deepEqual([after.method, after.slot, after.note], ['预约送货', '下午', '提前联系']);
+  assert.ok(scenario('readonly', [open])[0].readonly);
+  assert.ok(scenario('normal', [{ ...open, id: 'K12' }])[0].readonly);
+  assert.ok(scenario('denied', [open])[0].denied);
+  assert.ok(scenario('missing', [open])[0].missing);
+  assert.ok(scenario('empty', [open])[0].missing);
+  const [lost, verify] = scenario('lost', [shipping, open]);
+  assert.ok(lost.unknown);
+  assert.equal(verify.slot, '下午');
+});

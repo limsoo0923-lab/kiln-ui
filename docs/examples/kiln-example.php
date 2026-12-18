@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Kiln UI 接入示例
- * Description: 在“工具 → Kiln 订单”和“设置 → Kiln UI 示例”验证订单列表和设置保存。使用方法见 docs/INTEGRATION.md。
- * Version: 2.0.0-dev.4
+ * Description: 在工具菜单查看订单概览、订单列表与编辑预览，在设置菜单验证日志策略。使用方法见 docs/INTEGRATION.md。
+ * Version: 2.0.0-dev.5
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Text Domain: kiln-example
@@ -16,7 +16,7 @@ require_once __DIR__ . '/wp-helper.php';
 require_once __DIR__ . '/log-settings.php';
 require_once __DIR__ . '/orders.php';
 
-const VERSION = '2.0.0-dev.4';
+const VERSION = '2.0.0-dev.5';
 const OPTION  = 'kiln_example_logs';
 
 add_action( 'admin_menu', function () {

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成员管理</title>
+  <link rel="stylesheet" href="../../../../dist/css/kiln-ui.min.css">
+  <script defer src="../../../../dist/js/kiln-ui.min.js"></script>
+  <script defer src="members.js"></script>
+</head>
+<body>
+<main class="kiln-admin" id="members">
+  <div class="kiln-shell kiln-stack">
+    <header class="kiln-page-header"><h1 class="kiln-title">成员管理</h1></header>
+    <div class="kiln-skeleton kiln-skeleton--block" id="loading" role="status" aria-label="正在读取成员"></div>
+    <div class="kiln-notice kiln-notice--danger" role="alert" id="load-error" hidden>
+      <div class="kiln-notice__content"><strong class="kiln-notice__title">无法读取成员列表</strong></div>
+      <div class="kiln-notice__actions"><button type="button" id="retry" class="kiln-btn kiln-btn--secondary">重新加载</button></div>
+    </div>
+    <div class="kiln-notice kiln-notice--warning" role="alert" id="storage-error" hidden>
+      <div class="kiln-notice__content">无法读取本地备注。当前显示原始数据，恢复本地存储后可编辑。</div>
+      <div class="kiln-notice__actions"><button type="button" id="read-notes" class="kiln-btn kiln-btn--secondary">重试读取</button></div>
+    </div>
+    <div class="kiln-empty" role="status" id="empty" hidden><div class="kiln-empty__title">暂无成员</div></div>
+    <section class="kiln-card" data-kiln-table="adaptive" id="list" aria-label="成员列表" hidden>
+      <div class="kiln-card__tabs" id="statuses" data-kiln-card-tabs role="group" aria-label="成员状态">
+        <div class="kiln-card__tabs-list">
+          <button type="button" class="kiln-card__tab is-active" data-value="all" aria-pressed="true">全部 <span class="kiln-card__tab-count"></span></button>
+          <button type="button" class="kiln-card__tab" data-value="active" aria-pressed="false">启用 <span class="kiln-card__tab-count"></span></button>
+          <button type="button" class="kiln-card__tab" data-value="inactive" aria-pressed="false">停用 <span class="kiln-card__tab-count"></span></button>
+        </div>
+      </div>
+      <div class="kiln-filter-bar">
+        <div class="kiln-filter-bar__controls">
+          <div class="kiln-search">
+            <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../../../dist/icons/kiln-ui.svg#search"></use></svg>
+            <input type="search" class="kiln-input" id="search" aria-label="搜索姓名、编号或角色" placeholder="搜索姓名、编号或角色">
+            <button type="button" class="kiln-search__clear" aria-label="清空搜索" hidden>
+              <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../../../dist/icons/kiln-ui.svg#x"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="kiln-filter-bar__meta" role="status" id="count"></div>
+      </div>
+      <div class="kiln-table-wrap" id="table-wrap">
+        <table class="kiln-table kiln-table--clickable" aria-label="成员明细" role="table">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col">成员</th><th scope="col">状态</th><th scope="col">角色</th><th scope="col" data-priority="2">备注</th>
+          </tr></thead>
+          <tbody role="rowgroup" id="rows"></tbody>
+        </table>
+      </div>
+      <template id="member-row">
+        <tr role="row" data-kiln-row-click>
+          <th scope="row" class="kiln-table__primary">
+            <button type="button" class="kiln-btn kiln-btn--link" aria-haspopup="dialog"></button>
+            <span class="kiln-table__cell-sub"></span>
+            <span class="kiln-table__summary kiln-truncate"></span>
+          </th>
+          <td class="kiln-table__status"><span class="kiln-status"></span></td>
+          <td class="kiln-table__value"></td>
+          <td data-priority="2"><span class="kiln-table__cell-sub kiln-truncate" data-note></span></td>
+        </tr>
+      </template>
+      <div class="kiln-empty" id="no-results" hidden>
+        <div class="kiln-empty__title">没有符合条件的成员</div>
+        <div class="kiln-empty__actions"><button type="button" class="kiln-btn kiln-btn--secondary" id="reset">重置筛选</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="kiln-drawer" id="member-detail" data-kiln-drawer aria-hidden="true" inert>
+    <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <header class="kiln-drawer__head">
+        <h2 class="kiln-drawer__title" id="detail-title">成员详情</h2>
+        <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭详情">
+          <svg class="kiln-icon" aria-hidden="true"><use href="../../../../dist/icons/kiln-ui.svg#x"></use></svg>
+        </button>
+      </header>
+      <form data-kiln-unsaved-guard id="editor">
+        <div class="kiln-drawer__body">
+          <section class="kiln-section">
+            <dl class="kiln-summary-grid">
+              <div class="kiln-summary-grid__item"><dt>姓名</dt><dd id="name"></dd></div>
+              <div class="kiln-summary-grid__item"><dt>编号</dt><dd id="member-id"></dd></div>
+              <div class="kiln-summary-grid__item"><dt>角色</dt><dd id="role"></dd></div>
+              <div class="kiln-summary-grid__item"><dt>状态</dt><dd id="status"></dd></div>
+            </dl>
+          </section>
+          <section class="kiln-section">
+            <div class="kiln-field">
+              <label for="note" class="kiln-label">备注</label>
+              <textarea class="kiln-textarea" id="note" name="note" rows="5" aria-describedby="note-hint save-error"></textarea>
+              <span class="kiln-hint" id="note-hint"></span>
+              <span class="kiln-error" id="save-error" role="alert" hidden>未能核对保存结果。草稿已保留，请检查本地存储后重试。</span>
+            </div>
+          </section>
+        </div>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>取消</button>
+          <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--save-guard" id="save" disabled>保存备注</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

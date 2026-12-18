@@ -1,7 +1,7 @@
 # Kiln UI — AI 开发者使用规范
 
-本仓库是轻量级、零依赖的 **Web 与 WordPress 后台 UI 组件库（2.0.0-dev.4 开发版）**。文档职责严格分工：
-- **面向 AI Agent 执行**：[`docs/AI-DEVELOPMENT-GUIDE.md`](docs/AI-DEVELOPMENT-GUIDE.md)（严格开发规范与禁令）、[WordPress 插件接入指南](docs/INTEGRATION.md) 与 [`docs/SPEC.md`](docs/SPEC.md) 是机器可执行的唯一事实源。在外部 WordPress 插件中接入 Kiln UI 时，按顺序读取 `docs/AI-DEVELOPMENT-GUIDE.md` → `docs/INTEGRATION.md` → `docs/SPEC.md`。
+本仓库是轻量级、零依赖的 **Web 与 WordPress 后台 UI 组件库（2.0.0-dev.5 开发版）**。文档职责严格分工：
+- **接入项目的 AI** 从[版本入口](docs/phase-4/start.md)开始，核对[选型表](docs/phase-4/registry.md)，按顺序读 [AI 开发指南](docs/AI-DEVELOPMENT-GUIDE.md)、[接入指南](docs/INTEGRATION.md) 与 [组件手册](docs/SPEC.md)。只用[公开接口](docs/phase-4/public.json)，禁止自造通用样式。缺口和极少数私有样式按[反哺流程](docs/phase-4/feedback.md)在接入项目内登记。
 - **面向人类视觉预览**：`index.html` 与 `docs/templates/*.html` 是给人类在浏览器中直观查看外观与交互的静态示例站，不是接入指令本身。
 
 ---
@@ -17,7 +17,7 @@
 | 查看摘要指标、业务状态与近期记录 | [概览页模板](docs/templates/dashboard.html) |
 | 整页搭建「列表管理页 / 设置表单页 / 详情抽屉页」 | [`docs/templates/list-page.html`](docs/templates/list-page.html)、[`settings-page.html`](docs/templates/settings-page.html)、[`detail-drawer.html`](docs/templates/detail-drawer.html) |
 | 普通 Web 或 WP 接入 | [双端接入指南](docs/INTEGRATION.md)。Web 只用核心和图标，WP 追加同构建适配资源 |
-| 交付前静态巡检目标插件是否违规 | `node scripts/audit-plugin.mjs <plugin-dir>`（检查杜撰类名/图标、原生弹窗、内联样式、自定义 CSS 膨胀） |
+| 交付前静态巡检目标插件是否违规 | `node scripts/audit-plugin.mjs <业务源码目录> --host wp --assets <实际资源目录> --strict`（检查杜撰类名/图标、原生弹窗、内联样式、自定义 CSS 膨胀） |
 | 修改本组件库源码并重新构建 | `src/css/*.css`、`src/js/*.js` → 执行 `npm run build && npm run check && npm test` |
 
 ---

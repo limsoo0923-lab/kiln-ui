@@ -1,12 +1,14 @@
 {
   "name": "kiln-ui",
-  "version": "2.0.0-dev.4",
+  "version": "2.0.0-dev.5",
   "private": true,
   "description": "Zero-dependency admin UI for Web and WordPress",
   "license": "UNLICENSED",
   "files": [
     "dist",
     "docs",
+    "scripts/audit-plugin.mjs",
+    "scripts/audit-policy.mjs",
     "index.html",
     "AGENTS.md",
     "CHANGELOG.md",
@@ -15,10 +17,12 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
+    "kit": "npm run build && node scripts/pack-ai.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "check": "node --check scripts/build.mjs && node --check scripts/audit-plugin.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/wp-sim.js",
+    "check": "node --check scripts/build.mjs && node --check scripts/audit-plugin.mjs && node --check scripts/audit-policy.mjs && node --check scripts/pack-ai.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/playground.js && node --check docs/templates/list-page.js && node --check docs/wp-sim.js",
     "audit:plugin": "node scripts/audit-plugin.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "dev": "npm run preview:app",
     "preview:logs": "npm run preview:app",
     "preview:app": "php -d display_errors=0 -S 127.0.0.1:18917 docs/examples/web.php",
     "preview": "python3 -m http.server --bind 127.0.0.1 4182"
