@@ -115,8 +115,8 @@
 .kiln-toast-region {
   position: fixed;
   z-index: var(--kiln-z-toast);
-  top: calc(var(--wp-admin--admin-bar--height, 0px) + 18px);
-  left: 50%;
+  top: calc(var(--kiln-host-top, 0px) + 18px);
+  left: calc(50% - var(--kiln-scrollbar-compensation, 0px) / 2);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -129,7 +129,7 @@
 .kiln-toast-region[data-position="bottom-right"] {
   top: auto;
   left: auto;
-  right: 20px;
+  right: calc(20px + var(--kiln-scrollbar-compensation, 0px));
   bottom: 20px;
   align-items: flex-end;
   transform: none;
@@ -256,6 +256,36 @@
   font-size: var(--kiln-text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.kiln-toast__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  margin-left: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--kiln-radius-control);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: var(--kiln-text-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.kiln-toast__action:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+.kiln-toast__action[hidden] {
+  display: none;
 }
 
 .kiln-toast__close {

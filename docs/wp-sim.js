@@ -26,7 +26,7 @@
       items: [
         { slug: 'button', label: 'Button 按钮' },
         { slug: 'dropdown', label: 'Dropdown 下拉' },
-        { slug: 'shell', label: 'Page Shell 页头' },
+        { slug: 'shell', label: 'Page Shell 页头', keywords: '编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
         { slug: 'tabs', label: 'Tabs 标签页' },
         { slug: 'stepper', label: 'Stepper 步骤条' },
         { slug: 'disclosure', label: 'Disclosure 折叠区' },
@@ -45,7 +45,7 @@
         { slug: 'segmented', label: 'Segmented 分段' },
         { slug: 'tag-input', label: 'Tag Input 标签' },
         { slug: 'repeater', label: 'Repeater 规则行' },
-        { slug: 'media-color', label: 'Media & Color' },
+        { slug: 'media-color', label: 'Media & Color', keywords: '图片 相册 主图 灯箱 gallery lightbox' },
         { slug: 'dropzone', label: 'Dropzone 上传' },
       ],
     },
@@ -68,10 +68,10 @@
       icon: 'bell',
       items: [
         { slug: 'notice', label: 'Notice 横幅' },
-        { slug: 'toast', label: 'Toast 轻提示' },
+        { slug: 'toast', label: 'Toast 轻提示', keywords: '重试 操作按钮 action retry' },
         { slug: 'progress', label: 'Progress & Batch' },
-        { slug: 'modal', label: 'Modal 弹窗与确认' },
-        { slug: 'drawer', label: 'Drawer 抽屉' },
+        { slug: 'modal', label: 'Modal 弹窗与确认', keywords: '实时预览 手机 工作台' },
+        { slug: 'drawer', label: 'Drawer 抽屉', keywords: '实时预览 手机 舞台' },
         { slug: 'popover', label: 'Popover & Tooltip' },
       ],
     },
@@ -108,7 +108,7 @@
       slug: item.slug || '',
       template: item.template || '',
       href: item.template ? item.href : (isTemplate ? `${docsIndex}#${item.slug}` : `#${item.slug}`),
-      hay: `${group.label} ${item.label} ${item.slug || ''} ${item.template || ''}`.toLowerCase(),
+      hay: `${group.label} ${item.label} ${item.slug || ''} ${item.template || ''} ${item.keywords || ''}`.toLowerCase(),
     }))
   );
 

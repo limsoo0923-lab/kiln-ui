@@ -3,6 +3,7 @@
  * Kiln UI zero-dependency builder.
  * Bundles modular src/css, src/js, and src/icons into dist/.
  */
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -14,7 +15,7 @@ const srcDir = path.join(rootDir, 'src');
 const distDir = path.join(rootDir, 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
 
-const banner = `/*! Kiln UI v${pkg.version} | Lightweight WordPress Admin UI Library */`;
+const banner = `/*! Kiln UI v${pkg.version} | Web and WordPress Admin UI */`;
 
 function listFiles(dir, ext) {
   return fs
@@ -93,7 +94,14 @@ export function build() {
   ensureDir(path.join(distDir, 'icons'));
 
   // 1. Bundle CSS
-  const cssFiles = listFiles(cssDir, '.css');
+  const wpCssName = '12-wp-compat.css';
+  const cssFiles = listFiles(cssDir, '.css').filter((name) => name !== wpCssName);
+  const wpCss = banner + '\n' + fs.readFileSync(path.join(cssDir, wpCssName), 'utf8');
+  const wpJs = banner + '\n' + fs.readFileSync(path.join(srcDir, 'hosts/wp.js'), 'utf8');
+  fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.css'), wpCss);
+  fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.min.css'), banner + '\n' + minifyCss(wpCss) + '\n');
+  fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.js'), wpJs);
+  fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.min.js'), minifyJs(wpJs) + '\n');
   const cssBundle = [
     banner,
     '',
@@ -117,11 +125,16 @@ export function build() {
       .join('\n')}`;
   });
 
-  const jsBundle = [
+  const digest = (value) => createHash('sha256').update(value).digest('hex');
+  const jsTemplate = [
     banner,
     `(function (window, document) {`,
     `  'use strict';`,
-    `  if (window.KilnUI && window.KilnUI.__kilnLoaded) return;`,
+    `  const KILN_BUILD = '__KILN_BUILD__';`,
+    `  if (window.KilnUI?.__kilnLoaded) {`,
+    `    if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);`,
+    `    return;`,
+    `  }`,
     `  const KILN_UI_VERSION = ${JSON.stringify(pkg.version)};`,
     '',
     ...jsParts,
@@ -129,6 +142,12 @@ export function build() {
     '',
   ].join('\n');
 
+  // Hash the final templates before embedding the ID to avoid a circular digest.
+  const buildId = digest(JSON.stringify([
+    cssBundle, cssMin, wpCss, minifyCss(wpCss), wpJs, minifyJs(wpJs),
+    jsTemplate, minifyJs(jsTemplate), fs.readFileSync(path.join(iconsDir, 'kiln-ui.svg'), 'utf8'),
+  ]));
+  const jsBundle = jsTemplate.replace('__KILN_BUILD__', buildId);
   const jsMin = `${banner}\n${minifyJs(jsBundle)}\n`;
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.js'), jsBundle, 'utf8');
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.min.js'), jsMin, 'utf8');
@@ -138,6 +157,17 @@ export function build() {
     if (file.startsWith('.')) continue;
     fs.copyFileSync(path.join(iconsDir, file), path.join(distDir, 'icons', file));
   }
+
+  const assets = {};
+  for (const dir of ['css', 'js', 'icons']) {
+    for (const file of fs.readdirSync(path.join(distDir, dir)).sort()) {
+      if (file.startsWith('.')) continue;
+      const name = `${dir}/${file}`;
+      assets[name] = digest(fs.readFileSync(path.join(distDir, name)));
+    }
+  }
+  const manifest = { version: pkg.version, buildId, assets };
+  fs.writeFileSync(path.join(distDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
   console.log(`Kiln UI v${pkg.version} built successfully:`);
   console.log(`  dist/css/kiln-ui.css     ${formatSize(Buffer.from(cssBundle))}`);

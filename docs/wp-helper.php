@@ -1,49 +1,66 @@
 <?php
-/**
- * Kiln UI — WordPress 插件轻量接入助手示例
- *
- * 用法：将 dist/ 拷贝至插件目录 assets/kiln-ui/，把本文件纳入插件并按需改写命名空间/前缀。
- */
+/** Copy alongside the plugin entry point and change this namespace for each plugin. */
+namespace KilnUIExample;
 
 defined( 'ABSPATH' ) || exit;
 
 final class Kiln_UI_Helper {
-	public const VERSION = '1.3.0';
+	public const VERSION = '2.0.0-dev.4';
+	public const CORE    = 'kiln-ui-core';
+	private static $ready = false;
 
-	/**
-	 * 注册并加载 Kiln UI 资源。建议在 admin_enqueue_scripts 中仅针对自家插件页面调用。
-	 *
-	 * @param string $base_url 指向插件内 dist 目录的 URL（末尾带 /），例如 plugin_dir_url( __FILE__ ) . 'assets/kiln-ui/'.
-	 */
-	public static function enqueue( string $base_url ): void {
+	public static function ready(): bool {
+		return self::$ready;
+	}
+
+	/** Call during admin_enqueue_scripts, only on an opted-in screen. */
+	public static function enqueue( string $base_url, string $directory ): void {
 		$base_url = trailingslashit( $base_url );
-		$suffix   = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
+		$directory = trailingslashit( $directory );
+		// Wait until ordinary plugin queues are known, before WP prints styles.
+		add_action( 'admin_print_styles', static function () use ( $base_url, $directory ) {
+			$manifest = wp_json_file_decode( $directory . 'manifest.json', [ 'associative' => true ] );
+			$suffix   = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+			$build    = $manifest['buildId'] ?? '';
+			if ( self::VERSION !== ( $manifest['version'] ?? '' ) || ! preg_match( '/^[a-f0-9]{64}$/', $build ) ) {
+				return;
+			}
+			$files = [ 'icons/kiln-ui.svg' ];
+			foreach ( [ 'css', 'js' ] as $ext ) {
+				foreach ( [ 'kiln-ui', 'kiln-ui-wp' ] as $name ) {
+					$files[] = "$ext/$name$suffix.$ext";
+				}
+			}
+			foreach ( $files as $file ) {
+				if ( ! is_readable( $directory . $file ) ||
+					( $manifest['assets'][ $file ] ?? '' ) !== hash_file( 'sha256', $directory . $file ) ) {
+					return;
+				}
+			}
 
-		wp_enqueue_style(
-			'kiln-ui',
-			$base_url . "css/kiln-ui{$suffix}.css",
-			[],
-			self::VERSION
-		);
-
-		wp_enqueue_script(
-			'kiln-ui',
-			$base_url . "js/kiln-ui{$suffix}.js",
-			[],
-			self::VERSION,
-			[
-				'strategy'  => 'defer',
-				'in_footer' => true,
-			]
-		);
-
-		// 显式注入 SVG 雪碧图地址，避免某些 CDN / 资源合并插件改写 script src 导致相对路径失效。
-		$config = wp_json_encode( [ 'spriteUrl' => $base_url . 'icons/kiln-ui.svg' ] );
-		wp_add_inline_script(
-			'kiln-ui',
-			"window.KilnUI && window.KilnUI.configure({$config});",
-			'after'
-		);
+			// Shared handles are reusable only for this verified build and compression mode.
+			$key = $build . $suffix;
+			foreach ( [ wp_styles(), wp_scripts() ] as $registry ) {
+				foreach ( $registry->queue as $handle ) {
+					$src = $registry->registered[ $handle ]->src ?? '';
+					if ( preg_match( '~/kiln-ui(?:-wp)?(?:\.min)?\.(css|js)(?:[?#]|$)~', $src )
+						&& ! in_array( $handle, [ self::CORE, 'kiln-ui-wp' ], true ) ) {
+						return;
+					}
+				}
+				foreach ( [ self::CORE, 'kiln-ui-wp' ] as $handle ) {
+					if ( isset( $registry->registered[ $handle ] ) && $registry->registered[ $handle ]->ver !== $key ) {
+						return;
+					}
+				}
+			}
+			$args = [ 'strategy' => 'defer', 'in_footer' => true ];
+			wp_enqueue_style( self::CORE, $base_url . "css/kiln-ui$suffix.css", [], $key );
+			wp_enqueue_style( 'kiln-ui-wp', $base_url . "css/kiln-ui-wp$suffix.css", [ self::CORE ], $key );
+			wp_enqueue_script( 'kiln-ui-wp', $base_url . "js/kiln-ui-wp$suffix.js", [], $key, $args );
+			wp_enqueue_script( self::CORE, $base_url . "js/kiln-ui$suffix.js", [ 'kiln-ui-wp' ], $key, $args );
+			self::$ready = true;
+		}, 1 );
 	}
 
 	/**

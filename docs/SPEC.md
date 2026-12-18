@@ -1,4 +1,4 @@
-# Kiln UI 全组件使用规范与开发手册 (v1.3.0)
+# Kiln UI 全组件使用规范与开发手册 (v2.0.0-dev.4)
 
 本文是组件标记、事件与公共 API 的参考。首次集成请从[插件接入指南](INTEGRATION.md)和[可运行的 PHP 插件](examples/kiln-example.php)开始。
 
@@ -8,7 +8,7 @@
 
 ### 1.1 在 WordPress 插件中注册资源
 
-保留 dist 里的 css/、js/、icons/ 目录结构。菜单注册后取得实际 hook suffix，仅在匹配的后台页面加载对应版本。可参照[示例主文件](examples/kiln-example.php)的 admin_menu 和 admin_enqueue_scripts，也可按宿主命名空间改写 [PHP 助手](wp-helper.php)。
+保留 dist 里的 manifest.json 和 css/、js/、icons/ 目录结构。WP 样式在核心之后加载，WP 脚本在核心之前加载。普通 Web 仅用核心与图标，见[双端接入指南](INTEGRATION.md)。菜单注册后取得实际 hook suffix，仅在匹配的后台页面加载对应版本。可参照[示例主文件](examples/kiln-example.php)的 admin_menu 和 admin_enqueue_scripts，也可按宿主命名空间改写 [PHP 助手](wp-helper.php)。
 
 ### 1.2 根容器与多插件共存安全
 
@@ -65,6 +65,8 @@
 | `.kiln-form-row` / `--3` / `--2-1` / `--inline-action` | 多列表单行（2 列 / 3 列 / 2:1 / 输入 + 尾部操作钮，移动端自动单列） |
 | `.kiln-split` / `.kiln-sticky` | 主从两栏布局（支持 `--kiln-split-aside` 自定义侧栏宽）与随滚动吸顶辅助栏 |
 | `.kiln-editor-bar`（`.is-scrolled`） | 编辑页单行吸顶顶栏（返回钮 + 面包屑 + 操作区；滚动后加 `.is-scrolled` 显通栏毛玻璃底边） |
+| `.kiln-dirty-dot` | 编辑页操作区的「未保存」标记。初始加 `hidden`，监听表单 `kiln:dirty-change`，按 `event.detail.dirty` 显隐。保存成功后调用 `KilnUI.forms.markClean(form)`。 |
+| `.kiln-canvas-tabs` | 卡片外的下划线页签。沿用下方 `data-kiln-tabs` 的角色、属性和面板结构，列表类换成 `.kiln-canvas-tabs`，按钮类换成 `.kiln-card__tab`。 |
 | `.kiln-num` / `.kiln-mono` / `.kiln-truncate` / `.kiln-text-muted` | 等宽数字 / 等宽代码 / 单行省略 / 次要文字 |
 
 ---
@@ -90,6 +92,18 @@
 ## 4. 全组件逐一用法速查（Copy-Paste 范例）
 
 ### 4.1 布局与导航
+
+<a id="app-shell"></a>
+
+#### 独立后台外壳（App Shell）
+
+仅供没有主导航的 Web 后台选用。[完整 HTML 结构与真实链接](examples/web.php) · [桌面与移动验收](phase-3/shell-result.md)。`.kiln-shell` 控制内容宽度，可以单独使用。`.kiln-app-header` 适合页头和局部导航。
+
+- `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` 下依次放跳转链接 `.kiln-app__skip`、侧栏容器 `.kiln-app__dock`、工作区 `.kiln-app__workspace` 和左抽屉 `.kiln-drawer.kiln-drawer--left.kiln-app-drawer[data-kiln-drawer]`。
+- 侧栏容器内放一个 `.kiln-app__sidebar`，包含品牌、带 `data-kiln-drawer-close` 的关闭按钮、`nav.kiln-app__nav` 及 `button.kiln-app__collapse`。收起按钮用 `aria-controls` 指向导航，`data-kiln-collapse` 和 `data-kiln-expand` 标记两种动作的文案。可选的 `data-kiln-app="项目专属键"` 记住桌面宽度偏好，空值不读写 localStorage。默认宽 232px，收起后 96px，保留文字。
+- 真实链接及原生 `details > summary` 使用 `.kiln-app__item`，子项装入 `.kiln-app__children`。项目按权限生成链接，在导航内只给当前链接标记 `aria-current="page"`。切换路由后更新链接和标题再执行 `KilnUI.init(app)`，自动展开新当前项的上级。替换整个外壳前执行 `KilnUI.destroy(app)`。
+- 工作区放 `.kiln-app__bar` 和唯一的 main。顶栏放 `button.kiln-app__menu`、面包屑和项目提供的账户入口。菜单按钮设置可读名称、`aria-haspopup="dialog"`、`aria-expanded="false"` 及指向左抽屉的 `aria-controls`。左抽屉沿用 Drawer 结构，保留有名称的 dialog 和空的 `.kiln-drawer__body`，初始 `aria-hidden="true" inert`。
+- 容器宽度 ≤ 820px 时，同一侧栏移入抽屉。Tab 在菜单内循环，Esc 关闭后焦点回到菜单按钮。全页导航和跳转链接用 `#kiln-main` 指向 `<h1 id="kiln-main" tabindex="-1">`。项目自有路由接管跳转时，在页面就绪后自行聚焦新标题。菜单沿用抽屉的 `kiln:modal-open` 和 `kiln:modal-close` 事件。
 
 #### Page Shell 页头、通栏应用页头、面包屑与子导航
 
@@ -425,6 +439,21 @@
 </section>
 ```
 
+<a id="adaptive-table"></a>
+
+#### 自适应数据表格（2.0.0-dev.4）
+
+将 `data-kiln-table` 放在包住筛选、批量栏、表格和分页的容器上。抽屉内短表另放容器。按区域的内容宽度判断，无需监听设备或重建 DOM。可运行的[订单列表与金额对比](examples/orders.php)及[集成说明](INTEGRATION.md)使用同一份核心。
+
+| 任务 | 组合与行为 |
+| --- | --- |
+| 管理列表 | `data-kiln-table="adaptive"`。可选首列 `.is-check`，随后依次为 `.kiln-table__primary` 行标题、`.kiln-table__status`、`.kiln-table__value`。主要操作使用真实链接或按钮。全选表头内加 `.kiln-table__select-label` 作为窄屏可见名称 |
+| 次要信息 | 次要列表头和每行单元格同时标 `data-priority="3"` 或 `"2"`。≤900px 收起 3，≤720px 再收起 2 并显示主单元格内的 `.kiln-table__summary`。≤500px 同一行转为多行列表。主副摘要可截短，须能查看原文 |
+| 对比报表 | `data-kiln-table="compare"` 下使用 `.kiln-table-scroll-hint` 紧邻 `.kiln-table-wrap`，后者加 `role="region"` 和可读名称。首列为短行标识，局部横滚保持首列可见，实际溢出才显示提示和键盘入口 |
+| 抽屉、弹窗、元框 | 选择上述一种模式，在 `table.kiln-table` 上叠加 `data-density="compact"`。保持表头、`scope="row"` 与 `scope="col"` 关联。优先使用独立筛选控件提供排序，以免排序列收起后失去入口 |
+
+响应规则适用于上述列结构。不得直接套在任意多列报表上，也不要将唯一按钮、输入框或敏感信息放入可收起列。表格重排保留原控件和焦点。选择逻辑沿用 `data-kiln-table-select`，监听 `kiln:selection-change` 的 `detail.values`，按 ID 操作。替换 tbody 后向选择容器派发 `kiln:table-sync`。变更查询清空选择，同查询刷新仅保留仍有权限的可选行。服务端分页不要启用仅对本页排序的 `data-kiln-sort-client`。
+
 #### Table 数据表格（筛选、排序、批量勾选、密度、分页）
 ```html
 <section class="kiln-card" data-kiln-table-select>
@@ -624,7 +653,31 @@ async function refreshQueue(updateQueue) {
 KilnUI.configure({ toastPosition: 'top' }); // 可选 'top'（默认） | 'bottom-right'
 KilnUI.toast.show({ id: 'sync', type: 'loading', title: '正在同步…' });
 KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '共更新 18 条记录。' });
+
+// 连接超时后提供重试入口。syncInventory 由插件实现，失败时抛出异常。
+function showSyncError() {
+  let retrying = false;
+  KilnUI.toast.show({
+    id: 'sync', type: 'error', title: '同步失败',
+    action: {
+      label: '重试', dismiss: false,
+      async onClick({ id }) {
+        if (retrying) return;
+        retrying = true;
+        KilnUI.toast.update(id, { type: 'loading', title: '正在同步…' });
+        try {
+          await syncInventory();
+          KilnUI.toast.update(id, { type: 'success', title: '同步完成' });
+        } catch {
+          showSyncError();
+        }
+      },
+    },
+  });
+}
 ```
+- `show` 和 `update` 都支持一个带 `label` 的 `action`。点击后会调用 `onClick(item)` 并默认立即关闭，不等待异步结果。需要原位更新时设置 `dismiss: false`，并在业务侧防止重复提交。
+- `dismiss: false` 只控制按钮点击后的关闭行为。要停用自动关闭，另设 `duration: 0`。更新时省略 `action` 会移除操作按钮。
 - 服务端重定向后自动弹出：在页面输出隐藏标记 `<span data-kiln-toast-on-load="success" data-toast-title="设置已保存" data-toast-message="缓存已刷新"></span>`。
 
 #### Modal 弹窗 & Confirm 异步确认框
@@ -810,7 +863,7 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
   <input type="hidden" name="og_image_url" data-kiln-media-url>
 </div>
 ```
-- WordPress 后台加载 `wp_enqueue_media()` 后点击自动唤起原生 `wp.media()` 弹窗并回填附件 ID 与 URL；脱离 WP 环境自动降级本地文件预览；派发 `kiln:media-change`（`{ id, url, filename }`）。
+- WordPress 后台使用 WP 适配并调用 `wp_enqueue_media()` 后点击自动唤起原生 `wp.media()` 弹窗并回填附件 ID 与 URL；脱离 WP 环境自动降级本地文件预览；派发 `kiln:media-change`（`{ id, url, filename }`）。
 
 #### Color Input 轻量颜色选择器
 ```html
@@ -850,6 +903,7 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
 
 #### 多图相册、行内小图/色卡、拖拽排序与移动端预览壳
 - **多图相册网格**：`.kiln-gallery-grid` > `.kiln-gallery-tile`（支持 `.is-dragging` / `.is-drop-target`、角标 `.kiln-gallery-tile__badge`、右上移除 `.kiln-gallery-tile__del`、左下动作 `.kiln-gallery-tile__action`）。
+- **主图和空相册**：给网格追加 `.kiln-gallery-grid--hero`，首张图片占两行两列。网格末尾用 `button.kiln-gallery-add`，无图时用 `button.kiln-gallery-empty` 替代整个网格。插件负责增删、调整顺序和同步主图角标。
 - **行内小图与色卡触发块**：`.kiln-inline-thumb`（`36px`；紧凑版 `.kiln-inline-thumb--sm` `32px`；状态类 `.has-img` / `.has-swatch` / `.has-override`）与 `14px` 行内色点 `.kiln-color-dot`。
 - **拖拽排序与方形裁切**：列表项使用 `.kiln-sortable-item`（`.is-dragging` / `.is-drop-before` / `.is-drop-after`）+ `.kiln-drag-handle`；1:1 媒体焦点裁切画布使用 `.kiln-crop-square`。
 - **移动端实时预览壳**：`.kiln-phone-wrap`（顶条 `.kiln-phone-wrap__bar` + `.kiln-phone-wrap__title`）+ `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（`.kiln-phone__url`）+ `.kiln-phone__screen`（可内置 `.kiln-phone-gallery` 主图与缩略图条）+ `.kiln-phone__dock`。
@@ -876,6 +930,12 @@ KilnUI.toast.update('sync', { type: 'success', title: '同步完成', message: '
 ## 5. 完整 JavaScript API（TypeScript 签名）
 
 ```ts
+interface ToastAction {
+  label: string;
+  dismiss?: boolean;
+  onClick?: (item: { id: string }) => void;
+}
+
 interface KilnUI {
   readonly __kilnLoaded: true;
   readonly version: string;
@@ -901,13 +961,15 @@ interface KilnUI {
       type?: 'info' | 'success' | 'warning' | 'error' | 'loading';
       title?: string;
       message?: string;
-      duration?: number; // loading 默认 0（不自动关闭）
+      duration?: number; // loading 始终为 0（不自动关闭）
+      action?: ToastAction;
     }): object | null;
     update(id: string, opts: {
       type?: 'info' | 'success' | 'warning' | 'error' | 'loading';
       title?: string;
       message?: string;
       duration?: number;
+      action?: ToastAction;
     }): object | null;
     dismiss(id?: string): void;
     clear(): void;

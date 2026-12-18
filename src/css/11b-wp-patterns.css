@@ -477,7 +477,7 @@
   border-radius: var(--kiln-radius-round);
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text-secondary);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 700;
 }
 
@@ -685,7 +685,7 @@
   top: var(--kiln-space-1_5);
   padding: 2px 7px;
   border-radius: var(--kiln-radius-pill);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   background: rgba(23, 33, 43, 0.78);
   color: var(--kiln-text-on-dark);
@@ -728,7 +728,7 @@
   padding: 3px 8px;
   border: 0;
   border-radius: var(--kiln-radius-pill);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   line-height: 1.3;
   background: rgba(23, 33, 43, 0.72);
@@ -879,7 +879,7 @@
 /* Sticky Single-Row Editor Header (invisible at top, full-bleed frosted bar on scroll) */
 .kiln-editor-bar {
   position: sticky;
-  top: var(--wp-admin--admin-bar--height, 32px);
+  top: var(--kiln-host-top, 0px);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -966,7 +966,7 @@
 .kiln-admin .kiln-editor-bar__title,
 .kiln-editor-bar__title {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--kiln-text-xl);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -1027,12 +1027,12 @@
 /* Ensure sticky sidebar & phone preview clear the sticky .kiln-editor-bar */
 .kiln-editor-bar ~ .kiln-split > .kiln-sticky,
 .kiln-editor-bar ~ .kiln-canvas-tabs ~ .kiln-split > .kiln-sticky {
-  top: calc(var(--wp-admin--admin-bar--height, 32px) + 74px);
+  top: calc(var(--kiln-host-top, 0px) + 74px);
 }
 
 .kiln-editor-bar ~ .kiln-split .kiln-phone,
 .kiln-editor-bar ~ .kiln-canvas-tabs ~ .kiln-split .kiln-phone {
-  height: calc(100dvh - var(--wp-admin--admin-bar--height, 32px) - 96px);
+  height: calc(100dvh - var(--kiln-host-top, 0px) - 96px);
 }
 
 .kiln-phone__bezel {
@@ -1081,7 +1081,7 @@
   border-radius: var(--kiln-radius-pill);
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text-muted);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 500;
   letter-spacing: 0.01em;
   user-select: none;
@@ -1118,7 +1118,7 @@
 }
 
 .kiln-phone__dock-label {
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   color: var(--kiln-text-muted);
   line-height: 1.2;
 }
@@ -1191,7 +1191,7 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;

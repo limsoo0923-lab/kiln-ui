@@ -14,7 +14,7 @@ const formsApi = (() => {
   function hasUnsavedChanges() {
     if (leaving) return false;
     for (const entry of formEntries.values()) {
-      if (entry.form.isConnected && entry.dirty) return true;
+      if (entry.form.isConnected && entry.dirty && !entry.submitting) return true;
     }
     return false;
   }
@@ -161,6 +161,7 @@ const formsApi = (() => {
   registerCleanup((scope) => {
     for (const [form] of [...formEntries]) {
       if (!form.isConnected || (scope && scope.contains(form))) {
+        formEntries.get(form).controller.abort();
         formEntries.delete(form);
       }
     }
@@ -170,10 +171,6 @@ const formsApi = (() => {
   function bindGlobal() {
     if (globalListenersBound) return;
     globalListenersBound = true;
-
-    window.addEventListener('resize', () => {
-      document.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow);
-    });
 
     document.addEventListener('click', async (event) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -284,7 +281,7 @@ const formsApi = (() => {
         confirmLabel: t('unsavedLeaveConfirm'),
         warning: true,
         danger: false,
-      }, link);
+      }, link.closest('[inert]') ? document.activeElement : link);
       if (!confirmed) return;
       leaving = true;
       syncBeforeUnload();
@@ -303,7 +300,12 @@ const formsApi = (() => {
     });
 
     // 2. Table overflow tabindex & real-overflow scroll hint
-    scope.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow);
+    scope.querySelectorAll('.kiln-table-wrap').forEach(wrap => {
+      syncTableWrapOverflow(wrap);
+      watchSize(wrap, () => syncTableWrapOverflow(wrap));
+      const table = wrap.querySelector('.kiln-table');
+      if (table) watchSize(table, () => syncTableWrapOverflow(wrap));
+    });
 
     // 3. Table select-all + bulk bar (skips hidden filtered rows & disabled checkboxes!)
     scope.querySelectorAll('[data-kiln-table-select]').forEach((container) => {
@@ -319,51 +321,41 @@ const formsApi = (() => {
           (c) => !c.disabled && !c.closest('tr[hidden]')
         );
 
+      let transition;
       const syncSelection = () => {
         const visibleChecks = getVisibleChecks();
         const checked = visibleChecks.filter((c) => c.checked);
         container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => {
-          c.closest('tr')?.classList.toggle('is-selected', c.checked && !c.closest('tr[hidden]'));
+          c.closest('tr')?.classList.toggle('is-selected', !c.disabled && c.checked && !c.closest('tr[hidden]'));
         });
         if (master) {
           master.checked = visibleChecks.length > 0 && checked.length === visibleChecks.length;
           master.indeterminate = checked.length > 0 && checked.length < visibleChecks.length;
         }
         if (bulkBar) {
-          const shouldShow = checked.length > 0;
-          const wasHidden = bulkBar.hidden;
-          if (shouldShow && wasHidden) {
+          const show = checked.length > 0;
+          // A re-selection must invalidate the pending hide, even if the bar is still visible.
+          if (transition && transition.show !== show) {
+            transition.animation.cancel();
+            transition = null;
+          }
+          bulkBar.inert = !show;
+          if (!transition && bulkBar.hidden === show) {
             bulkBar.hidden = false;
-            if (!reducedMotion() && typeof bulkBar.animate === 'function') {
-              const rect = bulkBar.getBoundingClientRect();
-              const styles = window.getComputedStyle(bulkBar);
-              bulkBar.style.overflow = 'hidden';
-              const anim = bulkBar.animate(
-                [
-                  { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-                  { height: `${rect.height}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1 },
-                ],
-                { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-              );
-              anim.onfinish = () => { bulkBar.style.overflow = ''; };
-            }
-          } else if (!shouldShow && !wasHidden) {
             if (reducedMotion() || typeof bulkBar.animate !== 'function') {
-              bulkBar.hidden = true;
+              bulkBar.hidden = !show;
             } else {
-              const rect = bulkBar.getBoundingClientRect();
-              const styles = window.getComputedStyle(bulkBar);
-              bulkBar.style.overflow = 'hidden';
-              const anim = bulkBar.animate(
-                [
-                  { height: `${rect.height}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1 },
-                  { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-                ],
-                { duration: 170, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
-              );
-              anim.onfinish = () => {
-                bulkBar.hidden = true;
-                bulkBar.style.overflow = '';
+              const styles = getComputedStyle(bulkBar);
+              const full = { height: `${bulkBar.offsetHeight}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1, overflow: 'hidden' };
+              const empty = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, overflow: 'hidden' };
+              const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
+                duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
+              });
+              transition = { animation, show };
+              animation.onfinish = () => {
+                if (transition?.animation !== animation) return;
+                transition = null;
+                bulkBar.hidden = !show;
               };
             }
           }
@@ -461,7 +453,7 @@ const formsApi = (() => {
 
     // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
     scope.querySelectorAll('[data-kiln-segmented]').forEach((group) => {
-      if (group.dataset.kilnSegmentedReady === 'true') return;
+      if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
       group.dataset.kilnSegmentedReady = 'true';
       const items = [...group.querySelectorAll('.kiln-segmented__item')];
       if (!items.length) return;
@@ -499,10 +491,7 @@ const formsApi = (() => {
         });
       });
 
-      if (typeof ResizeObserver === 'function') {
-        new ResizeObserver(() => syncThumb(true)).observe(group);
-      }
-      window.addEventListener('resize', () => syncThumb(true));
+      watchSize(group, () => syncThumb(true));
       syncThumb(true);
       window.requestAnimationFrame(() => syncThumb(true));
     });
@@ -545,7 +534,9 @@ const formsApi = (() => {
     // 8. Unsaved form guard
     scope.querySelectorAll('form[data-kiln-unsaved-guard], form[data-unsaved-guard]').forEach((form) => {
       if (formEntries.has(form)) return;
-      const entry = { form, baseline: serializeForm(form), dirty: false };
+      const controller = new AbortController();
+      const { signal } = controller;
+      const entry = { form, controller, submitting: false, baseline: serializeForm(form), dirty: false };
       formEntries.set(form, entry);
 
       const sync = () => {
@@ -560,14 +551,19 @@ const formsApi = (() => {
         syncBeforeUnload();
       };
 
-      form.addEventListener('input', sync);
-      form.addEventListener('change', sync);
-      form.addEventListener('reset', () => window.setTimeout(sync, 0));
-      form.addEventListener('kiln:form-clean', () => markClean(form));
-      form.addEventListener('kiln:modal-discard', () => {
-        form.reset();
-        window.setTimeout(() => markClean(form), 0);
-      });
+      form.addEventListener('input', sync, { signal });
+      form.addEventListener('change', sync, { signal });
+      form.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(); }), { signal });
+      form.addEventListener('kiln:form-clean', () => markClean(form), { signal });
+      form.addEventListener('kiln:modal-discard', () => form.reset(), { signal });
+      // A successful native navigation skips only the form being submitted.
+      // Never clear the dirty baseline just because a submit event fired.
+      form.addEventListener('submit', (event) => {
+        if (event.defaultPrevented || (form.target && form.target !== '_self')) return;
+        entry.submitting = true;
+        queueMicrotask(() => { if (event.defaultPrevented) entry.submitting = false; });
+        window.setTimeout(() => { entry.submitting = false; }, 0);
+      }, { signal });
       sync();
     });
   });

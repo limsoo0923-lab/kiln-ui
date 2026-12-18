@@ -2,7 +2,18 @@
 const KilnUI = {
   __kilnLoaded: true,
   version: KILN_UI_VERSION,
+  buildId: KILN_BUILD,
   configure(options = {}) {
+    if (options.root) {
+      const { root, spriteUrl, toastPosition, i18n } = options;
+      const previous = rootConfigs.get(root) || config;
+      rootConfigs.set(root, {
+        spriteUrl: spriteUrl || previous.spriteUrl,
+        toastPosition: toastPosition || previous.toastPosition,
+        i18n: { ...previous.i18n, ...i18n },
+      });
+      return KilnUI;
+    }
     if (typeof options.spriteUrl === 'string' && options.spriteUrl) {
       config.spriteUrl = options.spriteUrl;
     }

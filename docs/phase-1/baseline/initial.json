@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "timeZone": "Asia/Shanghai",
+  "referenceDate": "2026-12-12",
+  "settings": { "logging": true, "retentionDays": 30, "choices": [7, 30, 90] },
+  "query": { "page": 1, "pageSize": 4, "sort": "id", "direction": "asc", "search": "", "status": null, "from": null, "to": null },
+  "access": "edit",
+  "selectedIds": [],
+  "currency": "USD",
+  "orders": [
+    { "id": "K01", "date": "2026-12-01", "summary": "黑色", "status": "已付款", "customer": "Michael", "amountCents": 29900, "note": "" },
+    { "id": "K02", "date": "2026-12-02", "summary": "金色", "status": "待处理", "customer": "Casey", "amountCents": 31550, "note": "送达前联系" },
+    { "id": "K03", "date": "2026-12-03", "summary": "银色", "status": "已付款", "customer": "Robin", "amountCents": 32000, "note": "" },
+    { "id": "K04", "date": "2026-12-04", "summary": "透明", "status": "待处理", "customer": "Avery", "amountCents": 29900, "note": "" },
+    { "id": "K05", "date": "2026-12-05", "summary": "黑色", "status": "已付款", "customer": "Jesse", "amountCents": 28000, "note": "分箱发货" },
+    { "id": "K06", "date": "2026-12-06", "summary": "金色", "status": "待处理", "customer": "Dana", "amountCents": 30510, "note": "合并发货" },
+    { "id": "K07", "date": "2026-12-07", "summary": "银色", "status": "已付款", "customer": "Sam", "amountCents": 30200, "note": "" },
+    { "id": "K08", "date": "2026-12-08", "summary": "透明玻璃定制淋浴门，双门片上轨套装，附安装配件与尺寸确认单 CustomSlidingShowerDoorWithExtendedUpperTrackAndInstallationHardware", "status": "待处理", "customer": "Alex", "amountCents": 44500, "note": "请将玻璃门片和轨道分箱包装，编号贴在外箱正面。\n配件与安装说明放在同一箱，核对数量后再发货。\n送货前请确认收货人能到场检查包装，周末不安排配送。\n尺寸确认单请单独封装，交接时与货物一起签收。\n最后一行请保留送达时间。" },
+    { "id": "K09", "date": "2026-12-09", "summary": "黑色", "status": "已付款", "customer": "Lee", "amountCents": 29900, "note": "" },
+    { "id": "K10", "date": "2026-12-10", "summary": "金色", "status": "待处理", "customer": "Sasha", "amountCents": 31550, "note": "" },
+    { "id": "K11", "date": "2026-12-11", "summary": "银色", "status": "已付款", "customer": "Riley", "amountCents": 31000, "note": "" },
+    { "id": "K12", "date": "2026-12-12", "summary": "透明", "status": "已归档", "customer": "Morgan", "amountCents": 29700, "note": "已完成" }
+  ]
+}

@@ -1,6 +1,9 @@
 /* Core namespace, config, safe sprite resolver, portal theme sync, floating coordinator & lifecycle */
 const defaultI18n = {
   toastRegionLabel: '消息通知',
+  previewLabel: '图片预览',
+  previousImage: '上一张',
+  nextImage: '下一张',
   closeNotification: '关闭通知',
   closeDialog: '关闭窗口',
   confirmDefaultTitle: '确认操作？',
@@ -23,6 +26,23 @@ const defaultI18n = {
   copyError: '复制失败，请手动复制',
 };
 
+const hostAdapter = window.KilnUIHost || {};
+const rootConfigs = new WeakMap();
+const overlayOwners = new WeakMap();
+
+function sourceRoot(element) {
+  const owner = element?.closest?.('.kiln-admin, .kiln-modal, .kiln-drawer, .kiln-lightbox');
+  return overlayOwners.get(owner) || element?.closest?.('.kiln-admin') || null;
+}
+
+function feedbackRoot(root) {
+  if (root) return sourceRoot(root) || root;
+  const current = sourceRoot(document.activeElement);
+  if (current) return current;
+  const roots = document.querySelectorAll('.kiln-admin');
+  if (roots.length > 1) console.warn('[KilnUI] Provide root for asynchronous feedback on a multi-root page.');
+  return roots.length === 1 ? roots[0] : null;
+}
 const config = {
   spriteUrl: '',
   toastPosition: 'top',
@@ -39,14 +59,10 @@ const THEME_SYNC_VARS = [
   '--kiln-focus-ring',
 ];
 
-function resolveSpriteUrl() {
-  if (config.spriteUrl) return config.spriteUrl;
-  if (window.KilnUI && typeof window.KilnUI.spriteUrl === 'string' && window.KilnUI.spriteUrl) {
-    return window.KilnUI.spriteUrl;
-  }
-  if (window.KilnAdmin && typeof window.KilnAdmin.iconSpriteUrl === 'string' && window.KilnAdmin.iconSpriteUrl) {
-    return window.KilnAdmin.iconSpriteUrl;
-  }
+function resolveSpriteUrl(source) {
+  const url = sourceConfig(source).spriteUrl;
+  if (url) return url;
+  if (hostAdapter.spriteUrl) return hostAdapter.spriteUrl;
   try {
     if (document.currentScript && document.currentScript.src) {
       return new URL('../icons/kiln-ui.svg', document.currentScript.src).href;
@@ -66,8 +82,12 @@ function resolveSpriteUrl() {
 
 config.spriteUrl = resolveSpriteUrl();
 
-function t(key) {
-  return config.i18n[key] ?? defaultI18n[key] ?? '';
+function sourceConfig(source) {
+  return rootConfigs.get(sourceRoot(source)) || config;
+}
+
+function t(key, source) {
+  return sourceConfig(source).i18n[key] ?? defaultI18n[key] ?? '';
 }
 
 function reducedMotion() {
@@ -81,32 +101,36 @@ function escapeSelector(value) {
   return String(value).replace(/["\\\n\r\f]/g, (char) => `\\${char.codePointAt(0).toString(16)} `);
 }
 
-function createIconSvg(symbol, className = 'kiln-icon') {
+function createIconSvg(symbol, className = 'kiln-icon', source) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
   if (className) svg.setAttribute('class', className);
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  use.setAttribute('href', `${resolveSpriteUrl()}#${symbol}`);
+  use.setAttribute('href', `${resolveSpriteUrl(source)}#${symbol}`);
   svg.appendChild(use);
   return svg;
 }
 
-function iconMarkup(symbol, className = 'kiln-icon') {
+function iconMarkup(symbol, className = 'kiln-icon', source) {
   if (!symbol) return '';
-  return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${resolveSpriteUrl()}#${symbol}"></use></svg>`;
+  return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${resolveSpriteUrl(source)}#${symbol}"></use></svg>`;
 }
 
 let sharedPortal = null;
-function syncPortalTheme(sourceEl = null) {
-  if (!sharedPortal || !sharedPortal.isConnected || typeof window.getComputedStyle !== 'function') return;
-  const host = sourceEl?.closest?.('.kiln-admin') || document.querySelector('.kiln-admin');
+function syncPortalTheme(sourceEl = null, target = sharedPortal) {
+  if (!target || !target.isConnected || typeof window.getComputedStyle !== 'function') return;
+  const host = sourceRoot(sourceEl) || sourceRoot(document.activeElement) || document.querySelector('.kiln-admin');
   if (!host) return;
   const computed = window.getComputedStyle(host);
+  if (!hostAdapter.mount) {
+    target.style.setProperty('--kiln-host-top', computed.getPropertyValue('--kiln-host-top').trim() || '0px');
+  }
   THEME_SYNC_VARS.forEach((prop) => {
     const val = computed.getPropertyValue(prop).trim();
-    if (val) sharedPortal.style.setProperty(prop, val);
+    if (val) target.style.setProperty(prop, val);
+    else target.style.removeProperty(prop);
   });
 }
 
@@ -232,6 +256,7 @@ function registerCleanup(fn) {
 
 function destroyScope(root = null) {
   const scope = root && typeof Element !== 'undefined' && root instanceof Element ? root : null;
+  hostAdapter.destroy?.(scope);
   cleanupHandlers.forEach((fn) => {
     try {
       fn(scope);
@@ -247,6 +272,7 @@ function initAll(root = document) {
     root && ((typeof Element !== 'undefined' && root instanceof Element) || (typeof Document !== 'undefined' && root instanceof Document))
       ? root
       : document;
+  hostAdapter.mount?.(scope);
   mountHandlers.forEach((fn) => {
     try {
       fn(scope);
@@ -256,3 +282,26 @@ function initAll(root = document) {
   });
   syncPortalTheme();
 }
+
+// Track resize work independently of event handlers on the controls themselves.
+// Re-observe existing controls after a detach/attach cycle without rebinding them.
+const resizeBindings = new Map();
+const resizeMounts = new WeakMap();
+function watchSize(element, measure) {
+  const mount = () => {
+    if (resizeBindings.has(element)) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    resizeBindings.set(element, observer);
+  };
+  resizeMounts.set(element, mount);
+  mount();
+}
+registerCleanup((scope) => {
+  for (const [element, observer] of resizeBindings) {
+    if (!element.isConnected || scope?.contains(element)) {
+      observer.disconnect();
+      resizeBindings.delete(element);
+    }
+  }
+});

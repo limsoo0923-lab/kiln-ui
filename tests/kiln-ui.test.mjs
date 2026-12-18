@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build } from '../scripts/build.mjs';
 
@@ -18,6 +19,11 @@ test('build produces complete dist artifacts', () => {
     'dist/js/kiln-ui.min.js',
     'dist/icons/kiln-ui.svg',
     'dist/icons/LUCIDE-LICENSE.txt',
+    'dist/manifest.json',
+    'dist/css/kiln-ui-wp.css',
+    'dist/css/kiln-ui-wp.min.css',
+    'dist/js/kiln-ui-wp.js',
+    'dist/js/kiln-ui-wp.min.js',
   ];
   for (const rel of expectedFiles) {
     const full = path.join(rootDir, rel);
@@ -51,11 +57,6 @@ test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix,
     '::-webkit-search-cancel-button',
     '.kiln-dropzone__files:empty',
     '.kiln-toast-region[data-position="bottom-right"]',
-    'input[type="checkbox"].kiln-checkbox:checked::before',
-    'content: none !important',
-    '.wp-core-ui .kiln-admin select.kiln-select',
-    'body.wp-admin .kiln-admin:not(.kiln-admin--embedded)',
-    'body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell',
     '.kiln-stack > .kiln-section-nav',
     '.kiln-stack--lg > .kiln-section + .kiln-section',
     '.kiln-card__body:not(.kiln-card__body--flush) > .kiln-empty:only-child',
@@ -66,12 +67,24 @@ test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix,
     assert.ok(css.includes(selector), `Missing CSS rule: ${selector}`);
   }
 
+  const wp = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui-wp.css'), 'utf8');
+  const wpMin = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui-wp.min.css'), 'utf8');
+  for (const selector of [
+    'input[type="checkbox"].kiln-checkbox:checked::before',
+    'content: none !important',
+    '.wp-core-ui .kiln-admin select.kiln-select',
+    'body.wp-admin .kiln-admin:not(.kiln-admin--embedded)',
+    'body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell',
+  ]) assert.ok(wp.includes(selector), 'Missing WP rule: ' + selector);
+  assert.doesNotMatch(css, /\.wp-core-ui|body\.wp-admin|--wp-admin--|#wpcontent/);
+  assert.doesNotMatch(wp, /\.wrap:not\(\.kiln-admin\)/);
+
   // Minifier must preserve descendant combinator spaces before :is / :where / :not pseudo-classes
-  assert.ok(minCss.includes('body.wp-admin :is(.kiln-admin,.kiln-portal)'), 'Minifier ate space before :is()');
+  assert.ok(wpMin.includes('body.wp-admin :is(.kiln-admin,.kiln-portal)'), 'Minifier ate space before :is()');
   assert.ok(minCss.includes('.kiln-admin :is(a,button,summary,[tabindex]):focus-visible'), 'Minifier ate space before :is():focus-visible');
   assert.ok(minCss.includes('.kiln-admin :not(pre)>code'), 'Minifier ate space before :not(pre)');
-  assert.ok(minCss.includes('.wp-core-ui .kiln-admin :where(.kiln-btn)'), 'Minifier ate space before :where(.kiln-btn)');
-  assert.ok(minCss.includes('.wp-core-ui .kiln-admin .kiln-search>input.kiln-input'), 'Missing WP search input padding override in min CSS');
+  assert.ok(wpMin.includes('.wp-core-ui .kiln-admin :where(.kiln-btn)'), 'Minifier ate space before :where(.kiln-btn)');
+  assert.ok(wpMin.includes('.wp-core-ui .kiln-admin .kiln-search>input.kiln-input'), 'Missing WP search input padding override in min CSS');
 
   // Ensure integer typography tokens (no sub-pixel .5px tokens)
   assert.ok(!css.includes('12.5px'), 'Found sub-pixel 12.5px in dist CSS');
@@ -146,6 +159,21 @@ test('every SVG icon reference in HTML docs/templates exists in dist/icons/kiln-
   }
 });
 
+test('overview directory and sidebar cover the component demos and report current bundle sizes', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const shell = fs.readFileSync(path.join(rootDir, 'docs/wp-sim.js'), 'utf8');
+  const pages = [...html.matchAll(/<article[^>]+data-doc-page="([^"]+)"/g)].map(m => m[1]).sort();
+  const sidebar = [...shell.matchAll(/\{ slug: '([^']+)'/g)].map(m => m[1]).sort();
+  const links = [...html.matchAll(/class="kiln-dir-link" href="#([^"]+)"/g)].map(m => m[1]).sort();
+  assert.deepEqual(sidebar, pages);
+  assert.deepEqual(links, pages.filter(slug => slug !== 'overview'));
+  for (const ext of ['css', 'js']) {
+    const bundle = fs.readFileSync(path.join(rootDir, 'dist', ext, `kiln-ui.min.${ext}`));
+    const kb = Math.round(gzipSync(bundle).length / 1024);
+    assert.ok(html.includes(`${kb} <small>KB ${ext.toUpperCase()}</small>`), `Update the displayed ${ext} gzip size`);
+  }
+});
+
 test('release support files exist', () => {
   for (const rel of ['AGENTS.md', '.gitignore', 'CHANGELOG.md', 'docs/AI-DEVELOPMENT-GUIDE.md', 'docs/SPEC.md', 'docs/wp-helper.php', 'docs/wp-sim.js']) {
     assert.ok(fs.existsSync(path.join(rootDir, rel)), `Missing file: ${rel}`);
@@ -171,5 +199,32 @@ test('integration example and documented icon whitelist match the bundled releas
       const resource = path.resolve(rootDir, path.dirname(file), target.split('#')[0]);
       assert.ok(fs.existsSync(resource), `Broken link in ${file}: ${target}`);
     }
+  }
+});
+
+test('the manifest identifies both builds of each asset and WP code stays optional', async () => {
+  const { createHash } = await import('node:crypto');
+  const read = (name) => fs.readFileSync(path.join(rootDir, 'dist', name), 'utf8');
+  const manifest = JSON.parse(read('manifest.json'));
+  assert.equal(manifest.version, JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'))).version);
+  assert.match(manifest.buildId, /^[a-f0-9]{64}$/);
+  for (const [asset, hash] of Object.entries(manifest.assets)) {
+    assert.equal(createHash('sha256').update(read(asset)).digest('hex'), hash, asset);
+  }
+  for (const suffix of ['', '.min']) {
+    const js = read('js/kiln-ui' + suffix + '.js');
+    const wp = read('js/kiln-ui-wp' + suffix + '.js');
+    assert.ok(js.includes(manifest.buildId));
+    assert.doesNotMatch(js, /window\.wp\b|wpwrap|KilnAdmin|\.media-modal/);
+    assert.match(wp, /window\.wp\.media/);
+    assert.match(wp, /wpadminbar/);
+    assert.ok(read('css/kiln-ui' + suffix + '.css').includes('var(--kiln-host-top,'));
+    assert.doesNotMatch(read('css/kiln-ui-wp' + suffix + '.css'), /\.wrap:not\(\.kiln-admin\)/);
+    const previous = { __kilnLoaded: true, version: '1.3.0' };
+    const window = { KilnUI: previous };
+    const errors = [];
+    vm.runInNewContext(js, { window, document: {}, console: { error: (...args) => errors.push(args) } });
+    assert.equal(window.KilnUI, previous);
+    assert.equal(errors.length, 1);
   }
 });

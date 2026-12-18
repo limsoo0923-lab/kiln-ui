@@ -1,13 +1,20 @@
-/*! Kiln UI v1.3.0 | Lightweight WordPress Admin UI Library */
+/*! Kiln UI v2.0.0-dev.4 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  if (window.KilnUI && window.KilnUI.__kilnLoaded) return;
-  const KILN_UI_VERSION = "1.3.0";
+  const KILN_BUILD = 'fe2314a93ee1c8848ae898295df43b1b3cf42190365f5535ca09a5692f499970';
+  if (window.KilnUI?.__kilnLoaded) {
+    if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
+    return;
+  }
+  const KILN_UI_VERSION = "2.0.0-dev.4";
 
   /* === 00-core.js === */
   /* Core namespace, config, safe sprite resolver, portal theme sync, floating coordinator & lifecycle */
   const defaultI18n = {
     toastRegionLabel: '消息通知',
+    previewLabel: '图片预览',
+    previousImage: '上一张',
+    nextImage: '下一张',
     closeNotification: '关闭通知',
     closeDialog: '关闭窗口',
     confirmDefaultTitle: '确认操作？',
@@ -30,6 +37,23 @@
     copyError: '复制失败，请手动复制',
   };
 
+  const hostAdapter = window.KilnUIHost || {};
+  const rootConfigs = new WeakMap();
+  const overlayOwners = new WeakMap();
+
+  function sourceRoot(element) {
+    const owner = element?.closest?.('.kiln-admin, .kiln-modal, .kiln-drawer, .kiln-lightbox');
+    return overlayOwners.get(owner) || element?.closest?.('.kiln-admin') || null;
+  }
+
+  function feedbackRoot(root) {
+    if (root) return sourceRoot(root) || root;
+    const current = sourceRoot(document.activeElement);
+    if (current) return current;
+    const roots = document.querySelectorAll('.kiln-admin');
+    if (roots.length > 1) console.warn('[KilnUI] Provide root for asynchronous feedback on a multi-root page.');
+    return roots.length === 1 ? roots[0] : null;
+  }
   const config = {
     spriteUrl: '',
     toastPosition: 'top',
@@ -46,14 +70,10 @@
     '--kiln-focus-ring',
   ];
 
-  function resolveSpriteUrl() {
-    if (config.spriteUrl) return config.spriteUrl;
-    if (window.KilnUI && typeof window.KilnUI.spriteUrl === 'string' && window.KilnUI.spriteUrl) {
-      return window.KilnUI.spriteUrl;
-    }
-    if (window.KilnAdmin && typeof window.KilnAdmin.iconSpriteUrl === 'string' && window.KilnAdmin.iconSpriteUrl) {
-      return window.KilnAdmin.iconSpriteUrl;
-    }
+  function resolveSpriteUrl(source) {
+    const url = sourceConfig(source).spriteUrl;
+    if (url) return url;
+    if (hostAdapter.spriteUrl) return hostAdapter.spriteUrl;
     try {
       if (document.currentScript && document.currentScript.src) {
         return new URL('../icons/kiln-ui.svg', document.currentScript.src).href;
@@ -73,8 +93,12 @@
 
   config.spriteUrl = resolveSpriteUrl();
 
-  function t(key) {
-    return config.i18n[key] ?? defaultI18n[key] ?? '';
+  function sourceConfig(source) {
+    return rootConfigs.get(sourceRoot(source)) || config;
+  }
+
+  function t(key, source) {
+    return sourceConfig(source).i18n[key] ?? defaultI18n[key] ?? '';
   }
 
   function reducedMotion() {
@@ -88,32 +112,36 @@
     return String(value).replace(/["\\\n\r\f]/g, (char) => `\\${char.codePointAt(0).toString(16)} `);
   }
 
-  function createIconSvg(symbol, className = 'kiln-icon') {
+  function createIconSvg(symbol, className = 'kiln-icon', source) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
     if (className) svg.setAttribute('class', className);
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
-    use.setAttribute('href', `${resolveSpriteUrl()}#${symbol}`);
+    use.setAttribute('href', `${resolveSpriteUrl(source)}#${symbol}`);
     svg.appendChild(use);
     return svg;
   }
 
-  function iconMarkup(symbol, className = 'kiln-icon') {
+  function iconMarkup(symbol, className = 'kiln-icon', source) {
     if (!symbol) return '';
-    return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${resolveSpriteUrl()}#${symbol}"></use></svg>`;
+    return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${resolveSpriteUrl(source)}#${symbol}"></use></svg>`;
   }
 
   let sharedPortal = null;
-  function syncPortalTheme(sourceEl = null) {
-    if (!sharedPortal || !sharedPortal.isConnected || typeof window.getComputedStyle !== 'function') return;
-    const host = sourceEl?.closest?.('.kiln-admin') || document.querySelector('.kiln-admin');
+  function syncPortalTheme(sourceEl = null, target = sharedPortal) {
+    if (!target || !target.isConnected || typeof window.getComputedStyle !== 'function') return;
+    const host = sourceRoot(sourceEl) || sourceRoot(document.activeElement) || document.querySelector('.kiln-admin');
     if (!host) return;
     const computed = window.getComputedStyle(host);
+    if (!hostAdapter.mount) {
+      target.style.setProperty('--kiln-host-top', computed.getPropertyValue('--kiln-host-top').trim() || '0px');
+    }
     THEME_SYNC_VARS.forEach((prop) => {
       const val = computed.getPropertyValue(prop).trim();
-      if (val) sharedPortal.style.setProperty(prop, val);
+      if (val) target.style.setProperty(prop, val);
+      else target.style.removeProperty(prop);
     });
   }
 
@@ -239,6 +267,7 @@
 
   function destroyScope(root = null) {
     const scope = root && typeof Element !== 'undefined' && root instanceof Element ? root : null;
+    hostAdapter.destroy?.(scope);
     cleanupHandlers.forEach((fn) => {
       try {
         fn(scope);
@@ -254,6 +283,7 @@
       root && ((typeof Element !== 'undefined' && root instanceof Element) || (typeof Document !== 'undefined' && root instanceof Document))
         ? root
         : document;
+    hostAdapter.mount?.(scope);
     mountHandlers.forEach((fn) => {
       try {
         fn(scope);
@@ -263,6 +293,29 @@
     });
     syncPortalTheme();
   }
+
+  // Track resize work independently of event handlers on the controls themselves.
+  // Re-observe existing controls after a detach/attach cycle without rebinding them.
+  const resizeBindings = new Map();
+  const resizeMounts = new WeakMap();
+  function watchSize(element, measure) {
+    const mount = () => {
+      if (resizeBindings.has(element)) return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      resizeBindings.set(element, observer);
+    };
+    resizeMounts.set(element, mount);
+    mount();
+  }
+  registerCleanup((scope) => {
+    for (const [element, observer] of resizeBindings) {
+      if (!element.isConnected || scope?.contains(element)) {
+        observer.disconnect();
+        resizeBindings.delete(element);
+      }
+    }
+  });
   /* === 01-toast.js === */
   /* Option A: Dark Ink Floating Toast Notification System */
   const toastApi = (() => {
@@ -282,7 +335,7 @@
 
     function applyPosition() {
       if (!region) return;
-      region.dataset.position = config.toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
+      region.dataset.position = sourceConfig(active?.root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
     }
 
     function getRegion() {
@@ -353,7 +406,10 @@
       if (active || exiting || !queue.length) return;
       active = queue.shift();
       active.exiting = false;
-      getRegion().appendChild(active.element);
+      const target = getRegion();
+      syncPortalTheme(active.root, target);
+      target.setAttribute('aria-label', t('toastRegionLabel', active.root));
+      target.appendChild(active.element);
       void active.element.offsetWidth;
       window.requestAnimationFrame(() => {
         if (active?.element && !active.exiting) active.element.classList.add('is-visible');
@@ -398,10 +454,21 @@
       item.element.querySelector('.kiln-toast__icon').innerHTML = solidIcons[type] || '';
       const titleEl = item.element.querySelector('.kiln-toast__title');
       const msgEl = item.element.querySelector('.kiln-toast__message');
+      const actionEl = item.element.querySelector('.kiln-toast__action');
       const progEl = item.element.querySelector('.kiln-toast__progress');
       titleEl.textContent = options.title || '';
       msgEl.textContent = options.message || '';
       msgEl.hidden = !hasMessage;
+      item.action = options.action && typeof options.action === 'object' && options.action.label ? options.action : null;
+      if (actionEl) {
+        if (item.action) {
+          actionEl.textContent = String(item.action.label);
+          actionEl.hidden = false;
+        } else {
+          actionEl.textContent = '';
+          actionEl.hidden = true;
+        }
+      }
       if (progEl) {
         const showProgress = type === 'loading' || item.duration > 0;
         progEl.hidden = !showProgress;
@@ -420,8 +487,9 @@
 
     function createItem(options) {
       const el = document.createElement('div');
-      el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification')}">${iconMarkup('x', '')}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
+      el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification', options.root)}">${iconMarkup('x', '', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
       const item = {
+        root: options.root,
         id: options.id || `kiln-toast-${++serial}`,
         type: normalizeType(options.type),
         duration: 0,
@@ -434,9 +502,16 @@
         focused: false,
         paused: false,
         exiting: false,
+        action: null,
         element: el,
       };
       applyState(item, options, false);
+      el.querySelector('.kiln-toast__action').addEventListener('click', () => {
+        const act = item.action;
+        if (!act) return;
+        if (typeof act.onClick === 'function') act.onClick(item);
+        if (act.dismiss !== false) remove(item);
+      });
       el.querySelector('.kiln-toast__close').addEventListener('click', () => remove(item));
       el.addEventListener('pointerenter', () => { item.hovered = true; pauseTimer(item); });
       el.addEventListener('pointerleave', () => { item.hovered = false; resumeTimer(item); });
@@ -451,6 +526,7 @@
 
     function show(options = {}) {
       if (!options.title && !options.message) return null;
+      options = { ...options, root: feedbackRoot(options.root) };
       if (options.id && active?.id === options.id) {
         return update(options.id, options);
       }
@@ -512,10 +588,19 @@
       if (active) remove(active, true);
     }
 
+    registerCleanup((scope) => {
+      const stale = (item) => item?.root && (!item.root.isConnected || scope?.contains(item.root));
+      for (let i = queue.length - 1; i >= 0; i--) {
+        if (stale(queue[i])) queue.splice(i, 1);
+      }
+      if (stale(active)) remove(active, true);
+    });
+
     registerModule((scope) => {
       scope.querySelectorAll('[data-kiln-toast-on-load], [data-toast-on-load]').forEach((marker) => {
         const type = marker.dataset.kilnToastOnLoad || marker.dataset.toastOnLoad || 'info';
         show({
+          root: sourceRoot(marker),
           type,
           title: marker.dataset.toastTitle || marker.textContent?.trim() || '',
           message: marker.dataset.toastMessage || '',
@@ -530,6 +615,7 @@
   /* Unified Modal, Drawer & Promise-based Confirm Engine */
   const overlayEngine = (() => {
     const modalStack = [];
+    const origins = new Map();
     let activeModal = null;
     let pendingConfirm = null;
     let pendingPrompt = null;
@@ -574,7 +660,7 @@
 
     function applyBackgroundInert(portal) {
       if (backgroundInertState) return;
-      const candidates = [document.getElementById('wpwrap'), ...document.querySelectorAll('.kiln-admin')];
+      const candidates = [hostAdapter.background?.(), ...document.querySelectorAll('.kiln-admin')];
       const targets = [...new Set(candidates.filter((node) => node && !node.contains(portal) && !portal.contains(node)))];
       backgroundInertState = targets.map((node) => [node, node.hasAttribute('inert')]);
       targets.forEach((node) => node.setAttribute('inert', ''));
@@ -723,16 +809,21 @@
       }
     }
 
-    function open(target, trigger = null) {
+    function open(target, trigger = null, source = null) {
       const modal = findModal(target);
       if (!modal || modalStack.some((frame) => frame.modal === modal)) return;
       const parent = modalStack.at(-1);
       const focused = getFloatingTrigger(trigger || document.activeElement);
       const savedTrigger = focused instanceof HTMLElement ? focused : null;
-      const themeSource = savedTrigger?.closest('.kiln-admin') || parent?.themeSource || modal.closest('.kiln-admin');
+      const themeSource = source || savedTrigger?.closest('.kiln-admin') || parent?.themeSource || modal.closest('.kiln-admin') || origins.get(modal)?.parentElement?.closest('.kiln-admin');
       closeAllFloating();
       const portal = getPortal(themeSource);
       if (!portal.contains(modal)) {
+        if (modal.parentNode) {
+          const anchor = document.createComment('kiln-overlay');
+          modal.before(anchor);
+          origins.set(modal, anchor);
+        }
         portal.appendChild(modal);
         void modal.offsetWidth;
       }
@@ -745,6 +836,7 @@
       }
 
       activeModal = modal;
+      if (themeSource) overlayOwners.set(modal, themeSource);
       modalStack.push({ modal, trigger: savedTrigger, themeSource, lastFocus: null });
       modal.removeAttribute('inert');
       void modal.offsetWidth;
@@ -779,6 +871,7 @@
       closing.setAttribute('aria-hidden', 'true');
       closing.setAttribute('inert', '');
 
+      overlayOwners.delete(closing);
       const parent = modalStack.at(-1);
       activeModal = parent?.modal || null;
       if (activeModal) {
@@ -799,6 +892,8 @@
         } else {
           focusDialog(activeModal);
         }
+      } else if (frame?.themeSource?.isConnected) {
+        getFocusable(frame.themeSource)[0]?.focus({ preventScroll: true });
       }
     }
 
@@ -840,6 +935,7 @@
 
     function confirm(options = {}, trigger = null, { keepEditing = false } = {}) {
       if (pendingConfirm) return Promise.resolve(false);
+      options = { ...options, root: options.root || sourceRoot(trigger) || modalStack.at(-1)?.themeSource || feedbackRoot() };
       return new Promise((resolve) => {
         const modal = ensureConfirmDialog();
         const titleEl = modal.querySelector('[data-confirm-title]');
@@ -863,13 +959,13 @@
 
         const tone = danger ? 'danger' : (warning ? 'warning' : 'default');
         modal.setAttribute('data-confirm-tone', tone);
-        if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle');
+        if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle', options.root);
         if (descEl) {
           descEl.textContent = options.description || '';
           descEl.hidden = !options.description;
         }
         if (bodyEl) {
-          const rawBody = options.body === undefined ? t('confirmDefaultBody') : String(options.body || '');
+          const rawBody = options.body === undefined ? t('confirmDefaultBody', options.root) : String(options.body || '');
           const paragraphs = rawBody.split(/\r?\n\s*\r?\n/).map((part) => part.trim()).filter(Boolean);
           bodyEl.replaceChildren(...paragraphs.map((text) => {
             const p = document.createElement('p');
@@ -902,18 +998,18 @@
           iconEl.classList.toggle('is-danger', danger);
           iconEl.classList.toggle('is-warning', !danger && warning);
           if (showIcon) {
-            iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${customIcon}`);
+            iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
           }
         }
         if (closeBtn) closeBtn.hidden = keepEditing;
         if (cancelBtn) {
-          cancelBtn.textContent = options.cancelLabel || t('cancelLabel');
+          cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
           cancelBtn.classList.toggle('kiln-btn--primary', keepEditing);
           cancelBtn.classList.toggle('kiln-btn--secondary', !keepEditing);
         }
         if (submitBtn) {
           submitBtn.disabled = Boolean(verificationCode);
-          submitBtn.textContent = options.confirmLabel || t('confirmLabel');
+          submitBtn.textContent = options.confirmLabel || t('confirmLabel', options.root);
           submitBtn.classList.toggle('kiln-btn--danger-solid', danger);
           submitBtn.classList.toggle('kiln-btn--primary', !danger && !keepEditing);
           submitBtn.classList.toggle('kiln-btn--ghost', keepEditing);
@@ -927,12 +1023,13 @@
         }
 
         pendingConfirm = { modal, resolve, verificationInput, verificationCode };
-        open(modal, trigger);
+        open(modal, trigger, options.root);
       });
     }
 
     function prompt(options = {}, trigger = null) {
       if (pendingPrompt || pendingConfirm) return Promise.resolve(null);
+      options = { ...options, root: options.root || sourceRoot(trigger) || modalStack.at(-1)?.themeSource || feedbackRoot() };
       return new Promise((resolve) => {
         const modal = ensurePromptDialog();
         const titleEl = modal.querySelector('[data-prompt-title]');
@@ -944,7 +1041,7 @@
         const cancelBtn = modal.querySelector('[data-prompt-cancel]');
         const submitBtn = modal.querySelector('[data-prompt-submit]');
 
-        if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle');
+        if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle', options.root);
         if (descEl) {
           descEl.textContent = options.description || '';
           descEl.hidden = !options.description;
@@ -967,14 +1064,14 @@
           const customIcon = typeof options.icon === 'string' ? options.icon.trim() : '';
           iconEl.hidden = !customIcon;
           if (customIcon) {
-            iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${customIcon}`);
+            iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
           }
         }
-        if (cancelBtn) cancelBtn.textContent = options.cancelLabel || t('cancelLabel');
-        if (submitBtn) submitBtn.textContent = options.confirmLabel || t('confirmLabel');
+        if (cancelBtn) cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
+        if (submitBtn) submitBtn.textContent = options.confirmLabel || t('confirmLabel', options.root);
 
         pendingPrompt = { modal, resolve, validate: options.validate };
-        open(modal, trigger);
+        open(modal, trigger, options.root);
         if (inputEl && inputEl.value) {
           window.requestAnimationFrame(() => inputEl.select());
         }
@@ -991,7 +1088,7 @@
       if (!activeModal) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
-      if (target.closest('.media-modal, .media-modal-backdrop')) return;
+      if (hostAdapter.ownsOverlay?.(target)) return;
       if (target.closest('.kiln-listbox__menu, .kiln-dropdown__menu, .kiln-popover__panel')) return;
       if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
       event.preventDefault();
@@ -1051,7 +1148,7 @@
 
       document.addEventListener('keydown', (event) => {
         if (!activeModal || event.defaultPrevented) return;
-        if (event.target instanceof Element && event.target.closest('.media-modal')) return;
+        if (event.target instanceof Element && hostAdapter.ownsOverlay?.(event.target)) return;
 
         if (event.key === 'Escape') {
           // Priority: close any inner floating menu (Listbox / Dropdown / Popover) before closing the modal/drawer.
@@ -1091,15 +1188,26 @@
       });
     }
 
+    registerCleanup((scope) => {
+      const removed = (node) => node && (!node.isConnected || scope?.contains(node));
+      const first = modalStack.findIndex(({ modal, themeSource }) =>
+        removed(themeSource) || removed(origins.get(modal)));
+      if (first >= 0) while (modalStack.length > first) close();
+      for (const [modal, anchor] of origins) {
+        if (!removed(anchor)) continue;
+        if (anchor.parentNode) anchor.replaceWith(modal);
+        else modal.remove();
+        origins.delete(modal);
+      }
+    });
+
     registerModule((scope) => {
       bindGlobalListeners();
-      const portal = getPortal();
       scope.querySelectorAll('[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
         if (modal.dataset.kilnOverlayReady === 'true') return;
         modal.dataset.kilnOverlayReady = 'true';
         modal.setAttribute('aria-hidden', 'true');
         modal.setAttribute('inert', '');
-        portal.appendChild(modal);
       });
     });
 
@@ -1141,9 +1249,22 @@
       if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus();
     }
 
+    function restoreSelect(instance) {
+      instance.controller.abort();
+      instance.observer?.disconnect();
+      const { select, wrapper, previous } = instance;
+      delete select.dataset.kilnListboxReady;
+      delete select.dataset.kilnComboboxReady;
+      for (const [attr, value] of previous) {
+        if (value == null) select.removeAttribute(attr);
+        else select.setAttribute(attr, value);
+      }
+      if (select.parentNode === wrapper) wrapper.replaceWith(select);
+    }
+
     function teardownInstance(instance) {
       if (openInstance === instance) close(instance, false, true);
-      instance.observer?.disconnect();
+      restoreSelect(instance);
       instance.menu.remove();
       instances.delete(instance);
     }
@@ -1185,6 +1306,9 @@
       trigger.disabled = select.disabled;
       if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
       else trigger.removeAttribute('aria-invalid');
+      const description = select.getAttribute('aria-describedby');
+      if (description) trigger.setAttribute('aria-describedby', description);
+      else trigger.removeAttribute('aria-describedby');
 
       const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
       if (explicitLabelledBy) {
@@ -1229,7 +1353,7 @@
 
         const labelSpan = document.createElement('span');
         labelSpan.textContent = option.textContent.trim();
-        item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check'));
+        item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
         (currentGroup || menu).appendChild(item);
       });
 
@@ -1295,6 +1419,9 @@
       scope.querySelectorAll('select[data-kiln-listbox]').forEach((select) => {
         if (select.dataset.kilnListboxReady === 'true') return;
         select.dataset.kilnListboxReady = 'true';
+        const controller = new AbortController();
+        const { signal } = controller;
+        const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
 
         const wrapper = document.createElement('div');
         wrapper.className = `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`;
@@ -1314,7 +1441,7 @@
         const valueEl = document.createElement('span');
         valueEl.id = `${menuId}-val`;
         valueEl.className = 'kiln-listbox__value';
-        trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron'));
+        trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
         wrapper.appendChild(trigger);
 
         const menu = document.createElement('div');
@@ -1331,10 +1458,10 @@
             if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select')) return;
             event.preventDefault();
             if (!trigger.disabled) trigger.focus();
-          });
+          }, { signal });
         });
 
-        const instance = { select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
+        const instance = { controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
 
         trigger.addEventListener('click', () => {
           if (!menu.classList.contains('is-open')) open(instance);
@@ -1382,13 +1509,13 @@
           }
         });
 
-        select.addEventListener('change', () => sync(instance));
-        select.form?.addEventListener('reset', () => window.setTimeout(() => sync(instance), 0));
+        select.addEventListener('change', () => sync(instance), { signal });
+        select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(instance); }), { signal });
 
         instance.observer = new MutationObserver(() => sync(instance));
         instance.observer.observe(select, {
           attributes: true,
-          attributeFilter: ['disabled', 'aria-invalid', 'aria-label', 'aria-labelledby'],
+          attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
           childList: true,
           subtree: true,
         });
@@ -1419,7 +1546,7 @@
 
     function teardownCombo(inst) {
       if (openCombo === inst) closeCombo(inst, false, true);
-      inst.observer?.disconnect();
+      restoreSelect(inst);
       inst.menu.remove();
       comboInstances.delete(inst);
     }
@@ -1538,6 +1665,9 @@
       scope.querySelectorAll('select[data-kiln-combobox]').forEach((select) => {
         if (select.dataset.kilnComboboxReady === 'true') return;
         select.dataset.kilnComboboxReady = 'true';
+        const controller = new AbortController();
+        const { signal } = controller;
+        const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
 
         const wrapper = document.createElement('div');
         wrapper.className = 'kiln-combobox';
@@ -1557,7 +1687,7 @@
 
         const valuesEl = document.createElement('div');
         valuesEl.className = 'kiln-combobox__values';
-        const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron');
+        const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select);
         trigger.append(valuesEl, chevron);
         wrapper.appendChild(trigger);
 
@@ -1588,7 +1718,7 @@
         menu.append(searchWrap, listEl, emptyEl);
         getPortal(select).appendChild(menu);
 
-        const inst = { select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
+        const inst = { controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
 
         trigger.addEventListener('click', () => {
           if (!menu.classList.contains('is-open')) openComboMenu(inst);
@@ -1653,8 +1783,8 @@
           }
         });
 
-        select.addEventListener('change', () => syncCombo(inst));
-        select.form?.addEventListener('reset', () => window.setTimeout(() => syncCombo(inst), 0));
+        select.addEventListener('change', () => syncCombo(inst), { signal });
+        select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncCombo(inst); }), { signal });
 
         inst.observer = new MutationObserver(() => syncCombo(inst));
         inst.observer.observe(select, { attributes: true, attributeFilter: ['disabled'], childList: true, subtree: true });
@@ -1837,7 +1967,7 @@
   (() => {
     registerModule((scope) => {
       scope.querySelectorAll('[data-kiln-tabs]').forEach((group) => {
-        if (group.dataset.kilnTabsReady === 'true') return;
+        if (group.dataset.kilnTabsReady === 'true') return resizeMounts.get(group.querySelector('.kiln-tabs__list'))?.();
         group.dataset.kilnTabsReady = 'true';
 
         const list = [...group.querySelectorAll('.kiln-tabs__list')].find((el) => el.closest('[data-kiln-tabs]') === group) || null;
@@ -1953,10 +2083,7 @@
           });
         });
 
-        if (typeof ResizeObserver === 'function' && list) {
-          new ResizeObserver(() => syncInk(true)).observe(list);
-        }
-        window.addEventListener('resize', () => syncInk(true));
+        if (list) watchSize(list, () => syncInk(true));
 
         if (group.hasAttribute('data-kiln-tabs-hash') && window.location.hash) {
           const hashName = decodeURIComponent(window.location.hash.slice(1));
@@ -2205,7 +2332,7 @@
     function hasUnsavedChanges() {
       if (leaving) return false;
       for (const entry of formEntries.values()) {
-        if (entry.form.isConnected && entry.dirty) return true;
+        if (entry.form.isConnected && entry.dirty && !entry.submitting) return true;
       }
       return false;
     }
@@ -2352,6 +2479,7 @@
     registerCleanup((scope) => {
       for (const [form] of [...formEntries]) {
         if (!form.isConnected || (scope && scope.contains(form))) {
+          formEntries.get(form).controller.abort();
           formEntries.delete(form);
         }
       }
@@ -2361,10 +2489,6 @@
     function bindGlobal() {
       if (globalListenersBound) return;
       globalListenersBound = true;
-
-      window.addEventListener('resize', () => {
-        document.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow);
-      });
 
       document.addEventListener('click', async (event) => {
         const target = event.target instanceof Element ? event.target : null;
@@ -2475,7 +2599,7 @@
           confirmLabel: t('unsavedLeaveConfirm'),
           warning: true,
           danger: false,
-        }, link);
+        }, link.closest('[inert]') ? document.activeElement : link);
         if (!confirmed) return;
         leaving = true;
         syncBeforeUnload();
@@ -2494,7 +2618,12 @@
       });
 
       // 2. Table overflow tabindex & real-overflow scroll hint
-      scope.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow);
+      scope.querySelectorAll('.kiln-table-wrap').forEach(wrap => {
+        syncTableWrapOverflow(wrap);
+        watchSize(wrap, () => syncTableWrapOverflow(wrap));
+        const table = wrap.querySelector('.kiln-table');
+        if (table) watchSize(table, () => syncTableWrapOverflow(wrap));
+      });
 
       // 3. Table select-all + bulk bar (skips hidden filtered rows & disabled checkboxes!)
       scope.querySelectorAll('[data-kiln-table-select]').forEach((container) => {
@@ -2510,51 +2639,41 @@
             (c) => !c.disabled && !c.closest('tr[hidden]')
           );
 
+        let transition;
         const syncSelection = () => {
           const visibleChecks = getVisibleChecks();
           const checked = visibleChecks.filter((c) => c.checked);
           container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => {
-            c.closest('tr')?.classList.toggle('is-selected', c.checked && !c.closest('tr[hidden]'));
+            c.closest('tr')?.classList.toggle('is-selected', !c.disabled && c.checked && !c.closest('tr[hidden]'));
           });
           if (master) {
             master.checked = visibleChecks.length > 0 && checked.length === visibleChecks.length;
             master.indeterminate = checked.length > 0 && checked.length < visibleChecks.length;
           }
           if (bulkBar) {
-            const shouldShow = checked.length > 0;
-            const wasHidden = bulkBar.hidden;
-            if (shouldShow && wasHidden) {
+            const show = checked.length > 0;
+            // A re-selection must invalidate the pending hide, even if the bar is still visible.
+            if (transition && transition.show !== show) {
+              transition.animation.cancel();
+              transition = null;
+            }
+            bulkBar.inert = !show;
+            if (!transition && bulkBar.hidden === show) {
               bulkBar.hidden = false;
-              if (!reducedMotion() && typeof bulkBar.animate === 'function') {
-                const rect = bulkBar.getBoundingClientRect();
-                const styles = window.getComputedStyle(bulkBar);
-                bulkBar.style.overflow = 'hidden';
-                const anim = bulkBar.animate(
-                  [
-                    { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-                    { height: `${rect.height}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1 },
-                  ],
-                  { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-                );
-                anim.onfinish = () => { bulkBar.style.overflow = ''; };
-              }
-            } else if (!shouldShow && !wasHidden) {
               if (reducedMotion() || typeof bulkBar.animate !== 'function') {
-                bulkBar.hidden = true;
+                bulkBar.hidden = !show;
               } else {
-                const rect = bulkBar.getBoundingClientRect();
-                const styles = window.getComputedStyle(bulkBar);
-                bulkBar.style.overflow = 'hidden';
-                const anim = bulkBar.animate(
-                  [
-                    { height: `${rect.height}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1 },
-                    { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-                  ],
-                  { duration: 170, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
-                );
-                anim.onfinish = () => {
-                  bulkBar.hidden = true;
-                  bulkBar.style.overflow = '';
+                const styles = getComputedStyle(bulkBar);
+                const full = { height: `${bulkBar.offsetHeight}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1, overflow: 'hidden' };
+                const empty = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, overflow: 'hidden' };
+                const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
+                  duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
+                });
+                transition = { animation, show };
+                animation.onfinish = () => {
+                  if (transition?.animation !== animation) return;
+                  transition = null;
+                  bulkBar.hidden = !show;
                 };
               }
             }
@@ -2652,7 +2771,7 @@
 
       // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
       scope.querySelectorAll('[data-kiln-segmented]').forEach((group) => {
-        if (group.dataset.kilnSegmentedReady === 'true') return;
+        if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
         group.dataset.kilnSegmentedReady = 'true';
         const items = [...group.querySelectorAll('.kiln-segmented__item')];
         if (!items.length) return;
@@ -2690,10 +2809,7 @@
           });
         });
 
-        if (typeof ResizeObserver === 'function') {
-          new ResizeObserver(() => syncThumb(true)).observe(group);
-        }
-        window.addEventListener('resize', () => syncThumb(true));
+        watchSize(group, () => syncThumb(true));
         syncThumb(true);
         window.requestAnimationFrame(() => syncThumb(true));
       });
@@ -2736,7 +2852,9 @@
       // 8. Unsaved form guard
       scope.querySelectorAll('form[data-kiln-unsaved-guard], form[data-unsaved-guard]').forEach((form) => {
         if (formEntries.has(form)) return;
-        const entry = { form, baseline: serializeForm(form), dirty: false };
+        const controller = new AbortController();
+        const { signal } = controller;
+        const entry = { form, controller, submitting: false, baseline: serializeForm(form), dirty: false };
         formEntries.set(form, entry);
 
         const sync = () => {
@@ -2751,14 +2869,19 @@
           syncBeforeUnload();
         };
 
-        form.addEventListener('input', sync);
-        form.addEventListener('change', sync);
-        form.addEventListener('reset', () => window.setTimeout(sync, 0));
-        form.addEventListener('kiln:form-clean', () => markClean(form));
-        form.addEventListener('kiln:modal-discard', () => {
-          form.reset();
-          window.setTimeout(() => markClean(form), 0);
-        });
+        form.addEventListener('input', sync, { signal });
+        form.addEventListener('change', sync, { signal });
+        form.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(); }), { signal });
+        form.addEventListener('kiln:form-clean', () => markClean(form), { signal });
+        form.addEventListener('kiln:modal-discard', () => form.reset(), { signal });
+        // A successful native navigation skips only the form being submitted.
+        // Never clear the dirty baseline just because a submit event fired.
+        form.addEventListener('submit', (event) => {
+          if (event.defaultPrevented || (form.target && form.target !== '_self')) return;
+          entry.submitting = true;
+          queueMicrotask(() => { if (event.defaultPrevented) entry.submitting = false; });
+          window.setTimeout(() => { entry.submitting = false; }, 0);
+        }, { signal });
         sync();
       });
     });
@@ -2771,6 +2894,12 @@
     };
   })();
   /* === 09-wp-patterns.js === */
+  const localPreviews = new Map();
+  registerCleanup((scope) => {
+    for (const [picker, revoke] of localPreviews) {
+      if (!picker.isConnected || scope?.contains(picker)) revoke();
+    }
+  });
   /* WordPress Localization & SEO High-Frequency Component Controllers:
      Sticky Save Bar, Tag Input, Repeater, WP Media Picker, Color Input, Char Meter & SERP Preview */
   (() => {
@@ -3040,7 +3169,7 @@
         });
       });
 
-      // 4. WordPress Media Picker Slot (native wp.media() + static file fallback)
+      // 4. Media picker with host-provided selection or local file preview
       scope.querySelectorAll('[data-kiln-media-picker]').forEach((picker) => {
         if (picker.dataset.kilnMediaReady === 'true') return;
         picker.dataset.kilnMediaReady = 'true';
@@ -3055,8 +3184,12 @@
         const emptyName = picker.dataset.emptyName || '未选择图片';
         const emptyHint = picker.dataset.emptyHint || hintEl?.textContent || '推荐 JPG / PNG / WebP';
 
-        let wpFrame = null;
         let objectUrl = null;
+        const cleanup = () => {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+          localPreviews.delete(picker);
+        };
 
         const applyMedia = ({ id = '', url = '', filename = '', meta = '' } = {}, emit = true) => {
           if (idInput) idInput.value = String(id || '');
@@ -3064,9 +3197,14 @@
           const hasMedia = Boolean(url);
 
           if (thumb) {
-            thumb.innerHTML = hasMedia
-              ? `<img src="${url}" alt="">`
-              : iconMarkup('image', 'kiln-icon kiln-icon--lg');
+            if (hasMedia) {
+              const image = document.createElement('img');
+              image.src = url;
+              image.alt = '';
+              thumb.replaceChildren(image);
+            } else {
+              thumb.replaceChildren(createIconSvg('image', 'kiln-icon kiln-icon--lg', picker));
+            }
           }
           if (nameEl) nameEl.textContent = hasMedia ? (filename || url.split('/').pop() || '已选择图片') : emptyName;
           if (hintEl) hintEl.textContent = hasMedia ? (meta || url) : emptyHint;
@@ -3086,26 +3224,6 @@
           const ev = new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } });
           if (!picker.dispatchEvent(ev)) return;
 
-          // Live WordPress Admin wp.media() integration
-          if (window.wp && typeof window.wp.media === 'function') {
-            if (!wpFrame) {
-              wpFrame = window.wp.media({
-                title: picker.dataset.modalTitle || '选择媒体文件',
-                button: { text: picker.dataset.buttonText || '使用所选图片' },
-                library: { type: picker.dataset.mediaType || 'image' },
-                multiple: false,
-              });
-              wpFrame.on('select', () => {
-                const att = wpFrame.state().get('selection').first()?.toJSON();
-                if (!att) return;
-                const dims = att.width && att.height ? `${att.width} × ${att.height}` : '';
-                applyMedia({ id: att.id, url: att.url, filename: att.filename || att.title, meta: dims || att.url });
-              });
-            }
-            wpFrame.open();
-            return;
-          }
-
           // Static / standalone browser fallback
           const fileInput = document.createElement('input');
           fileInput.type = 'file';
@@ -3115,6 +3233,7 @@
             if (!file) return;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
             objectUrl = URL.createObjectURL(file);
+            localPreviews.set(picker, cleanup);
             const kb = Math.max(1, Math.round(file.size / 1024));
             applyMedia({ id: 'local', url: objectUrl, filename: file.name, meta: `${kb} KB · 本地预览` });
           });
@@ -3122,10 +3241,7 @@
         });
 
         clearBtn?.addEventListener('click', () => {
-          if (objectUrl) {
-            URL.revokeObjectURL(objectUrl);
-            objectUrl = null;
-          }
+          cleanup();
           applyMedia({ id: '', url: '' });
         });
       });
@@ -3287,47 +3403,36 @@
         });
       });
 
-      // 9. Relocate WordPress core .notice banners injected inside .kiln-page-header by WP common.js
-      const relocateWpNotices = (header) => {
-        if (!header || !header.isConnected) return;
-        const notices = [...header.querySelectorAll('.notice:not(.kiln-notice), div.updated:not(.kiln-notice), div.error:not(.kiln-notice)')];
-        if (!notices.length) return;
-        const shell = header.closest('.kiln-shell') || header.parentElement;
-        if (!shell) return;
-        notices.forEach((notice) => {
-          if (shell.contains(header)) {
-            shell.insertBefore(notice, shell.firstElementChild);
-          }
-        });
-      };
-
-      scope.querySelectorAll('.kiln-page-header, .kiln-app-header').forEach((header) => {
-        relocateWpNotices(header);
-        if (header.dataset.kilnNoticeGuardReady === 'true' || typeof MutationObserver !== 'function') return;
-        header.dataset.kilnNoticeGuardReady = 'true';
-        const observer = new MutationObserver(() => relocateWpNotices(header));
-        observer.observe(header, { childList: true, subtree: true });
-      });
-
       // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
       scope.querySelectorAll('[data-kiln-lightbox]').forEach((el) => {
         if (el.dataset.kilnLightboxReady === 'true') return;
         el.dataset.kilnLightboxReady = 'true';
+        if (!el.matches('button, a, input')) {
+          if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+          if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) el.setAttribute('role', 'button');
+          el.addEventListener('keydown', (event) => {
+            if (event.target !== el || !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            el.click();
+          });
+        }
         el.addEventListener('click', (event) => {
-          if (event.target.closest('button, a, input, [data-kiln-lightbox-ignore]')) return;
+          const control = event.target.closest('button, a, input, [data-kiln-lightbox-ignore]');
+          if (control && control !== el) return;
+          event.preventDefault();
           const src = el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '';
           if (!src) return;
           const group = el.getAttribute('data-kiln-lightbox-group');
           if (group) {
-            const nodes = [...document.querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
+            const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
             const items = nodes.map((n) => ({
               src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
               caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
             })).filter((it) => it.src);
             const idx = Math.max(0, nodes.indexOf(el));
-            lightboxApi.open(items, idx);
+            lightboxApi.open(items, idx, el);
           } else {
-            lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0);
+            lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0, el);
           }
         });
       });
@@ -3345,14 +3450,15 @@
       root = document.createElement('div');
       root.className = 'kiln-lightbox';
       root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-label', t('previewLabel'));
       root.setAttribute('aria-modal', 'true');
       root.setAttribute('aria-hidden', 'true');
       root.setAttribute('inert', '');
       root.innerHTML =
-        `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="Close">${iconMarkup('x')}</button>` +
-        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="Previous" hidden>${iconMarkup('chevron-left')}</button>` +
+        `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>` +
+        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="${t('previousImage')}" hidden>${iconMarkup('chevron-left')}</button>` +
         `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
-        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="Next" hidden>${iconMarkup('chevron-right')}</button>` +
+        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="${t('nextImage')}" hidden>${iconMarkup('chevron-right')}</button>` +
         `<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span></div>`;
 
       root.addEventListener('click', (event) => {
@@ -3365,12 +3471,8 @@
         }
       });
 
-      document.addEventListener('keydown', (event) => {
-        if (!root || root.getAttribute('aria-hidden') !== 'false') return;
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          close();
-        } else if (event.key === 'ArrowLeft') {
+      root.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') {
           event.preventDefault();
           step(-1);
         } else if (event.key === 'ArrowRight') {
@@ -3379,6 +3481,10 @@
         }
       });
 
+      root.addEventListener('kiln:modal-close', () => {
+        items = [];
+        root.querySelector('[data-lb-img]').removeAttribute('src');
+      });
       getPortal().appendChild(root);
       return root;
     }
@@ -3407,7 +3513,7 @@
       render();
     }
 
-    function open(input, startIndex = 0) {
+    function open(input, startIndex = 0, trigger = document.activeElement) {
       const list = (Array.isArray(input) ? input : [input])
         .map((it) => (typeof it === 'string' ? { src: it, caption: '' } : it))
         .filter((it) => it && it.src);
@@ -3416,26 +3522,199 @@
       index = Math.max(0, Math.min(Number(startIndex) || 0, items.length - 1));
       const el = ensureRoot();
       render();
-      el.removeAttribute('inert');
-      void el.offsetWidth;
-      el.setAttribute('aria-hidden', 'false');
-      el.querySelector('[data-lb-close]')?.focus({ preventScroll: true });
+      const owner = feedbackRoot(sourceRoot(trigger));
+      el.setAttribute('aria-label', t('previewLabel', owner));
+      for (const [control, key] of [['close', 'closeDialog'], ['prev', 'previousImage'], ['next', 'nextImage']]) {
+        el.querySelector('[data-lb-' + control + ']').setAttribute('aria-label', t(key, owner));
+      }
+      overlayEngine.modal.open(el, trigger, owner);
     }
 
     function close() {
-      if (!root) return;
-      root.setAttribute('aria-hidden', 'true');
-      root.setAttribute('inert', '');
+      if (root && overlayEngine.modal.getActive() === root) overlayEngine.modal.close();
     }
 
     return { open, close };
+  })();
+  /* === 10-app.js === */
+  /* The host owns URLs and aria-current. Keep one live navigation tree. */
+  (() => {
+    const apps = new Map();
+
+    function mount(app) {
+      const dock = app.querySelector('.kiln-app__dock');
+      const sidebar = dock?.querySelector('.kiln-app__sidebar');
+      const menu = app.querySelector('.kiln-app__menu');
+      const drawer = app.querySelector('.kiln-app-drawer');
+      const body = drawer?.querySelector('.kiln-drawer__body');
+      const collapse = sidebar?.querySelector('.kiln-app__collapse');
+      if (!sidebar || !menu || !body || !collapse) return;
+
+      const events = new AbortController();
+      const options = { signal: events.signal };
+      const storageKey = app.dataset.kilnApp;
+      function setCompact(compact) {
+        app.toggleAttribute('data-compact', compact);
+        collapse.setAttribute('aria-expanded', String(!compact));
+        collapse.querySelectorAll('[data-kiln-expand]').forEach(label => { label.hidden = !compact; });
+        collapse.querySelectorAll('[data-kiln-collapse]').forEach(label => { label.hidden = compact; });
+      }
+      let initial = app.hasAttribute('data-compact');
+      if (storageKey) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved !== null) initial = saved === 'compact';
+        } catch { /* Storage is optional. */ }
+      }
+      setCompact(initial);
+      collapse.addEventListener('click', () => {
+        const compact = !app.hasAttribute('data-compact');
+        setCompact(compact);
+        if (storageKey) {
+          try { localStorage.setItem(storageKey, compact ? 'compact' : 'full'); } catch { /* Session only. */ }
+        }
+      }, options);
+
+      const { open, close, getActive } = overlayEngine.drawer;
+      menu.addEventListener('click', () => open(drawer, menu), options);
+      drawer.addEventListener('kiln:modal-open', () => menu.setAttribute('aria-expanded', 'true'), options);
+      drawer.addEventListener('kiln:modal-close', () => menu.setAttribute('aria-expanded', 'false'), options);
+      sidebar.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (link && (!link.target || link.target === '_self') && !link.hasAttribute('download') &&
+            !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+            getActive() === drawer) close();
+      }, options);
+
+      function layout() {
+        const mobile = getComputedStyle(menu).getPropertyValue('--kiln-app-mobile').trim() === '1';
+        const parent = mobile ? body : dock;
+        if (sidebar.parentNode === parent) return;
+        const focused = sidebar.contains(document.activeElement) || document.activeElement === menu || getActive() === drawer;
+        if (getActive() === drawer) close();
+        app.toggleAttribute('data-mobile', mobile);
+        parent.appendChild(sidebar);
+        if (focused) {
+          const target = mobile ? menu : sidebar.querySelector('[aria-current="page"]');
+          target?.focus();
+          if (!mobile && !sidebar.contains(document.activeElement)) collapse.focus();
+        }
+      }
+
+      let current;
+      function revealCurrent() {
+        const link = sidebar.querySelector('a[aria-current="page"]');
+        if (link === current) return;
+        current = link;
+        sidebar.querySelectorAll('details').forEach(group => {
+          if (group.contains(link)) group.open = true;
+        });
+      }
+      apps.set(app, { revealCurrent, destroy() {
+        events.abort();
+        app.removeAttribute('data-mobile');
+        dock.appendChild(sidebar);
+        menu.setAttribute('aria-expanded', 'false');
+      } });
+      revealCurrent();
+      layout();
+      watchSize(app, layout);
+    }
+
+    registerModule(scope => {
+      function init(app) {
+        if (apps.has(app)) apps.get(app).revealCurrent();
+        else mount(app);
+      }
+      if (scope.matches?.('[data-kiln-app]')) init(scope);
+      scope.querySelectorAll('[data-kiln-app]').forEach(init);
+    });
+
+    registerCleanup(scope => {
+      for (const [app, controller] of apps) {
+        if (app.isConnected && !scope?.contains(app)) continue;
+        controller.destroy();
+        apps.delete(app);
+      }
+    });
+  })();
+  /* === 11-workbench.js === */
+  /* Keep form controls mounted when switching preview modes. */
+  (() => {
+    const mounts = new Map();
+    function mount(root) {
+      if (mounts.has(root)) return;
+      const edit = root.querySelector('[data-kiln-edit]');
+      const preview = root.querySelector('[data-kiln-preview]');
+      const button = root.querySelector('[data-kiln-preview-toggle]');
+      if (!edit || !preview || !button) return;
+
+      const controller = new AbortController();
+      const options = { signal: controller.signal };
+      const small = window.matchMedia('(max-width: 1120px)');
+      let single, expanded;
+      function sync() {
+        const narrow = small.matches || root.clientWidth < 780;
+        if (single !== narrow) {
+          single = narrow;
+          expanded = !single || preview.contains(document.activeElement);
+        }
+        const hideEdit = single && expanded;
+        if ((hideEdit && edit.contains(document.activeElement)) ||
+            (!expanded && preview.contains(document.activeElement))) button.focus({ preventScroll: true });
+        edit.hidden = hideEdit;
+        preview.hidden = !expanded;
+        button.setAttribute('aria-expanded', String(expanded));
+        const label = button.querySelector('[data-kiln-preview-label]') || button;
+        label.textContent = expanded ? (single ? button.dataset.editLabel : button.dataset.hideLabel) : button.dataset.previewLabel;
+      }
+      button.addEventListener('click', () => {
+        expanded = !expanded;
+        sync();
+        (expanded ? preview : edit).focus();
+      }, options);
+      root.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !single || !expanded || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        expanded = false;
+        sync();
+        button.focus();
+      }, options);
+      small.addEventListener('change', sync, options);
+      mounts.set(root, controller);
+      watchSize(root, sync);
+      sync();
+    }
+    registerModule(scope => {
+      if (scope.matches?.('[data-kiln-workbench]')) mount(scope);
+      scope.querySelectorAll('[data-kiln-workbench]').forEach(mount);
+    });
+    registerCleanup(scope => {
+      for (const [root, controller] of mounts) {
+        if (root.isConnected && !scope?.contains(root)) continue;
+        controller.abort();
+        mounts.delete(root);
+      }
+    });
   })();
   /* === 99-bootstrap.js === */
   /* Public API Exposure & Auto Bootstrap (with multi-plugin double-load guard) */
   const KilnUI = {
     __kilnLoaded: true,
     version: KILN_UI_VERSION,
+    buildId: KILN_BUILD,
     configure(options = {}) {
+      if (options.root) {
+        const { root, spriteUrl, toastPosition, i18n } = options;
+        const previous = rootConfigs.get(root) || config;
+        rootConfigs.set(root, {
+          spriteUrl: spriteUrl || previous.spriteUrl,
+          toastPosition: toastPosition || previous.toastPosition,
+          i18n: { ...previous.i18n, ...i18n },
+        });
+        return KilnUI;
+      }
       if (typeof options.spriteUrl === 'string' && options.spriteUrl) {
         config.spriteUrl = options.spriteUrl;
       }

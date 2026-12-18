@@ -1,6 +1,6 @@
 # Kiln UI — AI 开发者使用规范
 
-本仓库是轻量级、零依赖的 **WordPress 插件后台 UI 组件库（v1.3.0）**。文档职责严格分工：
+本仓库是轻量级、零依赖的 **Web 与 WordPress 后台 UI 组件库（2.0.0-dev.4 开发版）**。文档职责严格分工：
 - **面向 AI Agent 执行**：[`docs/AI-DEVELOPMENT-GUIDE.md`](docs/AI-DEVELOPMENT-GUIDE.md)（严格开发规范与禁令）、[WordPress 插件接入指南](docs/INTEGRATION.md) 与 [`docs/SPEC.md`](docs/SPEC.md) 是机器可执行的唯一事实源。在外部 WordPress 插件中接入 Kiln UI 时，按顺序读取 `docs/AI-DEVELOPMENT-GUIDE.md` → `docs/INTEGRATION.md` → `docs/SPEC.md`。
 - **面向人类视觉预览**：`index.html` 与 `docs/templates/*.html` 是给人类在浏览器中直观查看外观与交互的静态示例站，不是接入指令本身。
 
@@ -16,7 +16,7 @@
 | 在插件 PHP 中注册资源与输出 SVG 图标 | [`docs/wp-helper.php`](docs/wp-helper.php)（可直接拷贝的 PHP 助手类） |
 | 查看摘要指标、业务状态与近期记录 | [概览页模板](docs/templates/dashboard.html) |
 | 整页搭建「列表管理页 / 设置表单页 / 详情抽屉页」 | [`docs/templates/list-page.html`](docs/templates/list-page.html)、[`settings-page.html`](docs/templates/settings-page.html)、[`detail-drawer.html`](docs/templates/detail-drawer.html) |
-| 拷贝构建好的静态产物进目标插件 | `dist/css/kiln-ui.min.css`、`dist/js/kiln-ui.min.js`、`dist/icons/kiln-ui.svg` |
+| 普通 Web 或 WP 接入 | [双端接入指南](docs/INTEGRATION.md)。Web 只用核心和图标，WP 追加同构建适配资源 |
 | 交付前静态巡检目标插件是否违规 | `node scripts/audit-plugin.mjs <plugin-dir>`（检查杜撰类名/图标、原生弹窗、内联样式、自定义 CSS 膨胀） |
 | 修改本组件库源码并重新构建 | `src/css/*.css`、`src/js/*.js` → 执行 `npm run build && npm run check && npm test` |
 
@@ -28,7 +28,7 @@
    - 插件整页使用 `<div class="wrap kiln-admin"><div class="kiln-shell">...</div></div>`。元框、列表单元格和分类表单内使用 `.kiln-admin.kiln-admin--embedded`，根节点只包裹插件输出。
    - 组件主题变量和基础样式定义在 `.kiln-admin` 与 `.kiln-portal` 内，切勿把 `.kiln-*` 组件放在 `.kiln-admin` 外部。
 2. **保持 `dist/` 内部相对路径不变**：
-   - 将 `dist/` 下的 `css/`、`js/`、`icons/` 一并拷入插件目录（如 `assets/kiln-ui/`），`kiln-ui.min.js` 会自动推导 `../icons/kiln-ui.svg` 路径；若目录结构自定义，在库加载后、使用组件前调用 `KilnUI.configure({ spriteUrl })`。
+   - 将 `dist/` 下的 `manifest.json`、`css/`、`js/`、`icons/` 一并拷入插件目录（如 `assets/kiln-ui/`），`kiln-ui.min.js` 会自动推导 `../icons/kiln-ui.svg` 路径；若目录结构自定义，在库加载后、使用组件前调用 `KilnUI.configure({ spriteUrl })`。
 3. **禁止杜撰图标名**：
    - 本库仅内置 **49 个精选 Lucide 图标**（完整白名单见 [`docs/SPEC.md` 第 3 节](docs/SPEC.md#3-图标系统49-个内置-lucide-图标白名单)）。使用未列出的 `#symbol` 会导致图标空白。
 4. **AJAX / 动态 DOM 渲染后必须调用 `KilnUI.init(container)`**：
@@ -69,7 +69,7 @@
 
 ## 4. 维护本仓库本身的约定
 
-- **单源码构建**：所有样式修改在 `src/css/`（按编号顺序合并），交互逻辑修改在 `src/js/`，图标修改在 `src/icons/kiln-ui.svg`；**不要**直接手改 `dist/` 产物，修改后统一执行：
+- **单源码构建**：所有样式修改在 `src/css/`（按编号顺序合并），公共交互逻辑修改在 `src/js/`，WP 适配脚本在 `src/hosts/wp.js`，图标修改在 `src/icons/kiln-ui.svg`；**不要**直接手改 `dist/` 产物，修改后统一执行：
   ```sh
   npm run build && npm run check && npm test
   ```

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>列表管理页模板 — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
   <script src="../../dist/js/kiln-ui.js" defer></script>
 </head>
@@ -302,7 +303,7 @@
         const st = currentStatus;
         let visible = 0;
         rows.forEach((row) => {
-          const okQ = !q || row.textContent.toLowerCase().includes(q);
+          const okQ = !q || [...row.querySelectorAll('strong, code')].some(el => el.textContent.toLowerCase().includes(q));
           const okSt = st === 'all' || row.dataset.status === st;
           const show = okQ && okSt;
           row.hidden = !show;
@@ -321,6 +322,8 @@
       });
       document.getElementById('tpl-reset-filter')?.addEventListener('click', () => {
         search.value = '';
+        rows.forEach(row => { row.querySelector('[data-kiln-row-check]').checked = false; });
+        search.focus();
         currentStatus = 'all';
         statusTabs?.querySelector('[data-value="all"]')?.click();
         search.dispatchEvent(new Event('input', { bubbles: true }));

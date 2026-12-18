@@ -16,7 +16,7 @@ const toastApi = (() => {
 
   function applyPosition() {
     if (!region) return;
-    region.dataset.position = config.toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
+    region.dataset.position = sourceConfig(active?.root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
   }
 
   function getRegion() {
@@ -87,7 +87,10 @@ const toastApi = (() => {
     if (active || exiting || !queue.length) return;
     active = queue.shift();
     active.exiting = false;
-    getRegion().appendChild(active.element);
+    const target = getRegion();
+    syncPortalTheme(active.root, target);
+    target.setAttribute('aria-label', t('toastRegionLabel', active.root));
+    target.appendChild(active.element);
     void active.element.offsetWidth;
     window.requestAnimationFrame(() => {
       if (active?.element && !active.exiting) active.element.classList.add('is-visible');
@@ -132,10 +135,21 @@ const toastApi = (() => {
     item.element.querySelector('.kiln-toast__icon').innerHTML = solidIcons[type] || '';
     const titleEl = item.element.querySelector('.kiln-toast__title');
     const msgEl = item.element.querySelector('.kiln-toast__message');
+    const actionEl = item.element.querySelector('.kiln-toast__action');
     const progEl = item.element.querySelector('.kiln-toast__progress');
     titleEl.textContent = options.title || '';
     msgEl.textContent = options.message || '';
     msgEl.hidden = !hasMessage;
+    item.action = options.action && typeof options.action === 'object' && options.action.label ? options.action : null;
+    if (actionEl) {
+      if (item.action) {
+        actionEl.textContent = String(item.action.label);
+        actionEl.hidden = false;
+      } else {
+        actionEl.textContent = '';
+        actionEl.hidden = true;
+      }
+    }
     if (progEl) {
       const showProgress = type === 'loading' || item.duration > 0;
       progEl.hidden = !showProgress;
@@ -154,8 +168,9 @@ const toastApi = (() => {
 
   function createItem(options) {
     const el = document.createElement('div');
-    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification')}">${iconMarkup('x', '')}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
+    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification', options.root)}">${iconMarkup('x', '', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
     const item = {
+      root: options.root,
       id: options.id || `kiln-toast-${++serial}`,
       type: normalizeType(options.type),
       duration: 0,
@@ -168,9 +183,16 @@ const toastApi = (() => {
       focused: false,
       paused: false,
       exiting: false,
+      action: null,
       element: el,
     };
     applyState(item, options, false);
+    el.querySelector('.kiln-toast__action').addEventListener('click', () => {
+      const act = item.action;
+      if (!act) return;
+      if (typeof act.onClick === 'function') act.onClick(item);
+      if (act.dismiss !== false) remove(item);
+    });
     el.querySelector('.kiln-toast__close').addEventListener('click', () => remove(item));
     el.addEventListener('pointerenter', () => { item.hovered = true; pauseTimer(item); });
     el.addEventListener('pointerleave', () => { item.hovered = false; resumeTimer(item); });
@@ -185,6 +207,7 @@ const toastApi = (() => {
 
   function show(options = {}) {
     if (!options.title && !options.message) return null;
+    options = { ...options, root: feedbackRoot(options.root) };
     if (options.id && active?.id === options.id) {
       return update(options.id, options);
     }
@@ -246,10 +269,19 @@ const toastApi = (() => {
     if (active) remove(active, true);
   }
 
+  registerCleanup((scope) => {
+    const stale = (item) => item?.root && (!item.root.isConnected || scope?.contains(item.root));
+    for (let i = queue.length - 1; i >= 0; i--) {
+      if (stale(queue[i])) queue.splice(i, 1);
+    }
+    if (stale(active)) remove(active, true);
+  });
+
   registerModule((scope) => {
     scope.querySelectorAll('[data-kiln-toast-on-load], [data-toast-on-load]').forEach((marker) => {
       const type = marker.dataset.kilnToastOnLoad || marker.dataset.toastOnLoad || 'info';
       show({
+        root: sourceRoot(marker),
         type,
         title: marker.dataset.toastTitle || marker.textContent?.trim() || '',
         message: marker.dataset.toastMessage || '',

@@ -162,7 +162,7 @@
 .kiln-listbox__group-label {
   padding: 4px 8px 2px;
   color: var(--kiln-text-subtle);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;

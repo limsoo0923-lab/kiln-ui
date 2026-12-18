@@ -185,7 +185,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       } else {
         shell.navGroups
-          .filter((g) => g.id !== 'start' && g.id !== 'patterns')
+          .map((g) => ({ ...g, items: g.items.filter((item) => item.slug && item.slug !== 'overview') }))
+          .filter((g) => g.items.length)
           .forEach((group) => {
             const row = document.createElement('div');
             row.className = 'kiln-dir-row';
@@ -626,7 +627,24 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KilnUI.toast.show({ type: 'warning', title: '配额接近上限', message: '本月同步次数已使用 88%。' });
   });
   document.getElementById('demo-toast-error')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'error', title: '连接校验失败', message: '接口返回 401 Unauthorized。' });
+    const { toast } = window.KilnUI;
+    let retrying = false;
+    toast.show({
+      id: 'demo-connection', type: 'error', title: '连接超时',
+      action: {
+        label: '重试', dismiss: false,
+        onClick(item) {
+          if (retrying) return;
+          retrying = true;
+          toast.update(item.id, { type: 'loading', title: '正在重新连接…' });
+          window.setTimeout(() => {
+            if (item.element.classList.contains('is-visible') && item.type === 'loading') {
+              toast.update(item.id, { type: 'success', title: '已恢复连接' });
+            }
+          }, 1200);
+        },
+      },
+    });
   });
   document.getElementById('demo-toast-loading')?.addEventListener('click', () => {
     window.KilnUI.toast.show({ id: 'demo-sync', type: 'loading', title: '正在同步数据…' });
@@ -777,6 +795,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 12. Editor Bar Scroll State Toggle
+  const editor = document.getElementById('demo-editor');
+  editor.addEventListener('kiln:dirty-change', (e) => {
+    editor.querySelector('.kiln-dirty-dot').hidden = !e.detail.dirty;
+    editor.querySelector('[type="submit"]').disabled = !e.detail.dirty;
+  });
+  editor.addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.KilnUI.forms.markClean(editor);
+    window.KilnUI.toast.show({ type: 'success', title: '示例配置已保存' });
+  });
   document.getElementById('demo-editor-bar-toggle')?.addEventListener('click', (e) => {
     const bar = document.getElementById('demo-editor-bar');
     if (!bar) return;
@@ -794,7 +822,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 14. Programmatic Lightbox Button
+  // 14. Keep the cover and the lightbox in the same DOM order.
+  const gallery = document.getElementById('demo-gallery-grid');
+  const cover = gallery.querySelector('.kiln-gallery-tile__badge');
+  const restore = gallery.querySelector('.kiln-gallery-add');
+  const empty = document.getElementById('demo-gallery-empty');
+  const removed = [];
+  function syncGallery() {
+    const tiles = gallery.querySelectorAll('.kiln-gallery-tile');
+    gallery.hidden = !tiles.length;
+    empty.hidden = !!tiles.length;
+    restore.hidden = !removed.length;
+    document.getElementById('demo-lightbox-btn').disabled = !tiles.length;
+    if (tiles.length) tiles[0].prepend(cover);
+    tiles.forEach((tile, index) => {
+      tile.querySelector('.kiln-gallery-tile__action').hidden = index === 0;
+    });
+  }
+  gallery.addEventListener('click', (e) => {
+    const tile = e.target.closest('.kiln-gallery-tile');
+    if (!tile) return;
+    if (e.target.closest('.kiln-gallery-tile__del')) {
+      removed.push(tile);
+      tile.remove();
+    } else if (e.target.closest('.kiln-gallery-tile__action')) {
+      gallery.prepend(tile);
+    } else return;
+    syncGallery();
+  });
+  restore.addEventListener('click', () => {
+    restore.before(removed.pop());
+    syncGallery();
+  });
+  empty.addEventListener('click', () => {
+    restore.before(...removed.splice(0));
+    syncGallery();
+  });
   document.getElementById('demo-lightbox-btn')?.addEventListener('click', () => {
     const tiles = [...document.querySelectorAll('#demo-gallery-grid [data-kiln-lightbox]')];
     const items = tiles.map((el) => ({

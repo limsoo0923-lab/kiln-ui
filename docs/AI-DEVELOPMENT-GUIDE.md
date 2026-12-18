@@ -1,6 +1,6 @@
 # 使用 Kiln UI 开发 WordPress 插件后台 — AI Agent 严格执行指南
 
-> **适用场景**：当你在任意 WordPress 插件仓库中开发或改造后台管理界面，且要求采用 **Kiln UI（v1.3.0）** 时，**必须严格遵循本指南**。
+> **适用场景**：当前为 **2.0.0-dev.4**。先核对安装版本。普通 Web 从[接入指南](INTEGRATION.md)选择公共核心，跳过 WP 专用操作。WP 插件还需加载适配层。通用控件复用和样式禁令适用于两端。
 > **文档分工**：
 > - 本文档（`docs/AI-DEVELOPMENT-GUIDE.md`）：定义**必须遵守的强制约束、组件选型映射、标准执行流程与交付验收清单**。
 > - [接入步骤与 PHP 挂载](INTEGRATION.md) / [最小可运行插件示例](examples/kiln-example.php) / [PHP 助手类](wp-helper.php)：资源拷贝、WordPress Hook 精确匹配、Settings API 与嵌入原生页面写法。
@@ -8,6 +8,14 @@
 > - `index.html` 与 `docs/templates/*.html`：仅供人类在浏览器中预览外观与交互，**禁止**将其中的模拟导航 `wp-sim.js`、示例定时器或硬编码假数据复制到真实插件中。
 
 ---
+
+### 先确认导航归属
+
+普通 Web 新建后台直接复用 [App Shell](SPEC.md#app-shell) 和[可运行示例](examples/web.php)的结构，项目提供路由、权限与账户动作。已有后台和 WordPress 只接内容区，避免重复主导航、账户入口或标题。不要手写侧栏样式、复制第二份手机导航或引入 `wp-sim.js`。缺少可复用能力时先向 Kiln UI 提出组件需求，极少数业务专有细节才用局部 Token 样式。三个入口的边界见[接入指南](INTEGRATION.md)。
+
+### 订单、用户与其他数据表
+
+先查[自适应数据表格](SPEC.md#adaptive-table)。逐条操作默认用 `data-kiln-table="adaptive"`，把可打开详情的标识、状态、金额留在主记录，低优先级字段在详情提供完整值。逐列核对用 `data-kiln-table="compare"`，短表可叠加紧凑密度。禁止另写移动端表格 CSS、复制两套复选框，或隐藏唯一操作入口。参考[订单示例](examples/orders.php)，业务项目负责真实权限、分页、持久化和错误回读。不能将演练接口、复位动作或合成数据接到生产。
 
 ## 1. 核心禁令（严格使用 Kiln UI，违反即返工）
 
@@ -52,13 +60,13 @@
 
 ```sh
 mkdir -p "<plugin-dir>/assets/kiln-ui"
-cp -R "<kiln-ui-dir>/dist/css" "<kiln-ui-dir>/dist/js" "<kiln-ui-dir>/dist/icons" "<plugin-dir>/assets/kiln-ui/"
+cp -R "<kiln-ui-dir>/dist/css" "<kiln-ui-dir>/dist/js" "<kiln-ui-dir>/dist/icons" "<kiln-ui-dir>/dist/manifest.json" "<plugin-dir>/assets/kiln-ui/"
 ```
 
 > 保持相对路径不变后，`kiln-ui.min.js` 会自动定位 `../icons/kiln-ui.svg`。如目标插件使用自定义目录或 CDN 重写，必须在库脚本加载后、组件交互前调用 `KilnUI.configure({ spriteUrl })`。
 
 ### 第三步：精确注册资源与 PHP 渲染外壳
-- 参照 [最小插件示例](examples/kiln-example.php) 或复制并按插件命名空间改写 [PHP 助手类](wp-helper.php)（**必须更改类名或放入插件命名空间，统一使用插件专属资源 handle**，避免多插件类名冲突）。
+- 参照 [最小插件示例](examples/kiln-example.php) 或复制并按插件命名空间改写 [PHP 助手类](wp-helper.php)（**必须更改类名或放入插件命名空间，核心和适配共享同构建 handle，业务脚本使用插件专属 handle**，避免多插件类名冲突）。
 - 业务脚本必须声明依赖 Kiln JS handle，业务样式依赖 Kiln CSS handle；用到媒体选择器（`data-kiln-media-picker`）的页面额外调用 `wp_enqueue_media()`。
 - 服务端输出严格遵循 WordPress 转义规范（`esc_html`、`esc_attr`、`esc_url`、`wp_nonce_field`）。
 
@@ -197,7 +205,7 @@ AI 生成后台页面时最容易出现「盒子套盒子、控件重复、页�
    - 抽屉与弹窗内的主保存/提交按钮**必须统一收口到 `.kiln-drawer__foot` / `.kiln-modal__foot` 右侧**（取消/关闭在左，主操作在右），严禁把蓝色保存按钮孤零零飘在正文里而底栏只留一个「关闭」。`<form>` 可直接作为 `.kiln-drawer__panel` / `.kiln-modal__dialog` 的直接子元素包裹 `__body` 与 `__foot`。
    - 抽屉内基础元信息（4~8 项）优先使用无横线微灰底双列 `.kiln-summary-grid`，禁止堆砌满屏贯穿横线的 `.kiln-kv`；各分节使用 `.kiln-section`（自带 `24px` 呼吸留白与 `.kiln-section__title` 眉标层级），不要手写硬分割线。
 9. **真实 WordPress 表单与通知防污染红线**：
-   - 插件必须加载 `dist/css/kiln-ui.min.css`（已包含 `.wp-core-ui` 输入/搜索/文本域接管与状态保护），严禁在插件业务 CSS 中重新覆盖 `.kiln-input` 边框或圆角；表格行内紧凑输入使用 `.kiln-input--inline` / `.kiln-input-group--inline`。
+   - 插件必须加载 `dist/css/kiln-ui.min.css` 和 `dist/css/kiln-ui-wp.min.css`（后者包含 `.wp-core-ui` 输入/搜索/文本域接管与状态保护），严禁在插件业务 CSS 中重新覆盖 `.kiln-input` 边框或圆角；表格行内紧凑输入使用 `.kiln-input--inline` / `.kiln-input-group--inline`。
    - 920px `.kiln-shell--dashboard` 的 `.kiln-split` 左栏禁止硬塞 5 列以上含长单号的宽表；多于 2 张配置卡的长设置页必须使用 `.kiln-tabs--vertical.kiln-tabs--pills` 分组，禁止造成左长右空。
 
 ---
@@ -247,7 +255,7 @@ AI 生成后台页面时最容易出现「盒子套盒子、控件重复、页�
 ## 9. 交付前 AI 自检清单（全部通过才能交付）
 
 - [ ] **静态巡检通过**：已对目标插件目录执行 `node <kiln-ui-dir>/scripts/audit-plugin.mjs <plugin-dir>`，确保 **0 error**，且所有 warning 已逐条核对处理（严格模式可加 `--strict`）。
-- [ ] **资源精确加载**：仅目标插件后台页请求了 `kiln-ui.min.css` / `kiln-ui.min.js` / `kiln-ui.svg`，其他 WordPress 原生后台页零加载、零样式污染。
+- [ ] **资源精确加载**：仅目标插件后台页加载核心、WP 适配和图标，其他 WordPress 原生后台页零加载、零样式污染。
 - [ ] **零自造已有样式**：页面内所有按钮、输入框、下拉、开关、表格、提示、弹窗、抽屉、布局间距与文字色均为 `.kiln-*` 内置类名；未引入外部 UI 框架；未滥用内联 `style="..."` 拼布局；插件专属 CSS 无重复造轮子且未硬编码新色值/圆角/字号。
 - [ ] **呼吸感与密度合规**：已按页面类型选用合适的 `.kiln-shell*` 宽度；未压扁卡片默认内边距；区块间通过 `.kiln-stack` / `.kiln-stack--lg` / `.kiln-section` 留白而非堆满横线；单操作区仅 1 个主按钮；指标卡每行 3~4 个、主表 4~6 列、数字已加 `.kiln-num`、代码已加 `.kiln-mono`。
 - [ ] **四态与视口底线**：首次空态、筛选无结果（含重置）、加载防连点、报错重试均已覆盖；校验失败聚焦首个出错字段；窄屏与长字段无横向撑爆。

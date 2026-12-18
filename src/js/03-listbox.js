@@ -18,9 +18,22 @@
     if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus();
   }
 
+  function restoreSelect(instance) {
+    instance.controller.abort();
+    instance.observer?.disconnect();
+    const { select, wrapper, previous } = instance;
+    delete select.dataset.kilnListboxReady;
+    delete select.dataset.kilnComboboxReady;
+    for (const [attr, value] of previous) {
+      if (value == null) select.removeAttribute(attr);
+      else select.setAttribute(attr, value);
+    }
+    if (select.parentNode === wrapper) wrapper.replaceWith(select);
+  }
+
   function teardownInstance(instance) {
     if (openInstance === instance) close(instance, false, true);
-    instance.observer?.disconnect();
+    restoreSelect(instance);
     instance.menu.remove();
     instances.delete(instance);
   }
@@ -62,6 +75,9 @@
     trigger.disabled = select.disabled;
     if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
     else trigger.removeAttribute('aria-invalid');
+    const description = select.getAttribute('aria-describedby');
+    if (description) trigger.setAttribute('aria-describedby', description);
+    else trigger.removeAttribute('aria-describedby');
 
     const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
     if (explicitLabelledBy) {
@@ -106,7 +122,7 @@
 
       const labelSpan = document.createElement('span');
       labelSpan.textContent = option.textContent.trim();
-      item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check'));
+      item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
       (currentGroup || menu).appendChild(item);
     });
 
@@ -172,6 +188,9 @@
     scope.querySelectorAll('select[data-kiln-listbox]').forEach((select) => {
       if (select.dataset.kilnListboxReady === 'true') return;
       select.dataset.kilnListboxReady = 'true';
+      const controller = new AbortController();
+      const { signal } = controller;
+      const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
 
       const wrapper = document.createElement('div');
       wrapper.className = `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`;
@@ -191,7 +210,7 @@
       const valueEl = document.createElement('span');
       valueEl.id = `${menuId}-val`;
       valueEl.className = 'kiln-listbox__value';
-      trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron'));
+      trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
       wrapper.appendChild(trigger);
 
       const menu = document.createElement('div');
@@ -208,10 +227,10 @@
           if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select')) return;
           event.preventDefault();
           if (!trigger.disabled) trigger.focus();
-        });
+        }, { signal });
       });
 
-      const instance = { select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
+      const instance = { controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
 
       trigger.addEventListener('click', () => {
         if (!menu.classList.contains('is-open')) open(instance);
@@ -259,13 +278,13 @@
         }
       });
 
-      select.addEventListener('change', () => sync(instance));
-      select.form?.addEventListener('reset', () => window.setTimeout(() => sync(instance), 0));
+      select.addEventListener('change', () => sync(instance), { signal });
+      select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(instance); }), { signal });
 
       instance.observer = new MutationObserver(() => sync(instance));
       instance.observer.observe(select, {
         attributes: true,
-        attributeFilter: ['disabled', 'aria-invalid', 'aria-label', 'aria-labelledby'],
+        attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
         childList: true,
         subtree: true,
       });
@@ -296,7 +315,7 @@
 
   function teardownCombo(inst) {
     if (openCombo === inst) closeCombo(inst, false, true);
-    inst.observer?.disconnect();
+    restoreSelect(inst);
     inst.menu.remove();
     comboInstances.delete(inst);
   }
@@ -415,6 +434,9 @@
     scope.querySelectorAll('select[data-kiln-combobox]').forEach((select) => {
       if (select.dataset.kilnComboboxReady === 'true') return;
       select.dataset.kilnComboboxReady = 'true';
+      const controller = new AbortController();
+      const { signal } = controller;
+      const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
 
       const wrapper = document.createElement('div');
       wrapper.className = 'kiln-combobox';
@@ -434,7 +456,7 @@
 
       const valuesEl = document.createElement('div');
       valuesEl.className = 'kiln-combobox__values';
-      const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron');
+      const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select);
       trigger.append(valuesEl, chevron);
       wrapper.appendChild(trigger);
 
@@ -465,7 +487,7 @@
       menu.append(searchWrap, listEl, emptyEl);
       getPortal(select).appendChild(menu);
 
-      const inst = { select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
+      const inst = { controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
 
       trigger.addEventListener('click', () => {
         if (!menu.classList.contains('is-open')) openComboMenu(inst);
@@ -530,8 +552,8 @@
         }
       });
 
-      select.addEventListener('change', () => syncCombo(inst));
-      select.form?.addEventListener('reset', () => window.setTimeout(() => syncCombo(inst), 0));
+      select.addEventListener('change', () => syncCombo(inst), { signal });
+      select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncCombo(inst); }), { signal });
 
       inst.observer = new MutationObserver(() => syncCombo(inst));
       inst.observer.observe(select, { attributes: true, attributeFilter: ['disabled'], childList: true, subtree: true });

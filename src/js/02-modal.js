@@ -1,6 +1,7 @@
 /* Unified Modal, Drawer & Promise-based Confirm Engine */
 const overlayEngine = (() => {
   const modalStack = [];
+  const origins = new Map();
   let activeModal = null;
   let pendingConfirm = null;
   let pendingPrompt = null;
@@ -45,7 +46,7 @@ const overlayEngine = (() => {
 
   function applyBackgroundInert(portal) {
     if (backgroundInertState) return;
-    const candidates = [document.getElementById('wpwrap'), ...document.querySelectorAll('.kiln-admin')];
+    const candidates = [hostAdapter.background?.(), ...document.querySelectorAll('.kiln-admin')];
     const targets = [...new Set(candidates.filter((node) => node && !node.contains(portal) && !portal.contains(node)))];
     backgroundInertState = targets.map((node) => [node, node.hasAttribute('inert')]);
     targets.forEach((node) => node.setAttribute('inert', ''));
@@ -194,16 +195,21 @@ const overlayEngine = (() => {
     }
   }
 
-  function open(target, trigger = null) {
+  function open(target, trigger = null, source = null) {
     const modal = findModal(target);
     if (!modal || modalStack.some((frame) => frame.modal === modal)) return;
     const parent = modalStack.at(-1);
     const focused = getFloatingTrigger(trigger || document.activeElement);
     const savedTrigger = focused instanceof HTMLElement ? focused : null;
-    const themeSource = savedTrigger?.closest('.kiln-admin') || parent?.themeSource || modal.closest('.kiln-admin');
+    const themeSource = source || savedTrigger?.closest('.kiln-admin') || parent?.themeSource || modal.closest('.kiln-admin') || origins.get(modal)?.parentElement?.closest('.kiln-admin');
     closeAllFloating();
     const portal = getPortal(themeSource);
     if (!portal.contains(modal)) {
+      if (modal.parentNode) {
+        const anchor = document.createComment('kiln-overlay');
+        modal.before(anchor);
+        origins.set(modal, anchor);
+      }
       portal.appendChild(modal);
       void modal.offsetWidth;
     }
@@ -216,6 +222,7 @@ const overlayEngine = (() => {
     }
 
     activeModal = modal;
+    if (themeSource) overlayOwners.set(modal, themeSource);
     modalStack.push({ modal, trigger: savedTrigger, themeSource, lastFocus: null });
     modal.removeAttribute('inert');
     void modal.offsetWidth;
@@ -250,6 +257,7 @@ const overlayEngine = (() => {
     closing.setAttribute('aria-hidden', 'true');
     closing.setAttribute('inert', '');
 
+    overlayOwners.delete(closing);
     const parent = modalStack.at(-1);
     activeModal = parent?.modal || null;
     if (activeModal) {
@@ -270,6 +278,8 @@ const overlayEngine = (() => {
       } else {
         focusDialog(activeModal);
       }
+    } else if (frame?.themeSource?.isConnected) {
+      getFocusable(frame.themeSource)[0]?.focus({ preventScroll: true });
     }
   }
 
@@ -311,6 +321,7 @@ const overlayEngine = (() => {
 
   function confirm(options = {}, trigger = null, { keepEditing = false } = {}) {
     if (pendingConfirm) return Promise.resolve(false);
+    options = { ...options, root: options.root || sourceRoot(trigger) || modalStack.at(-1)?.themeSource || feedbackRoot() };
     return new Promise((resolve) => {
       const modal = ensureConfirmDialog();
       const titleEl = modal.querySelector('[data-confirm-title]');
@@ -334,13 +345,13 @@ const overlayEngine = (() => {
 
       const tone = danger ? 'danger' : (warning ? 'warning' : 'default');
       modal.setAttribute('data-confirm-tone', tone);
-      if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle');
+      if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle', options.root);
       if (descEl) {
         descEl.textContent = options.description || '';
         descEl.hidden = !options.description;
       }
       if (bodyEl) {
-        const rawBody = options.body === undefined ? t('confirmDefaultBody') : String(options.body || '');
+        const rawBody = options.body === undefined ? t('confirmDefaultBody', options.root) : String(options.body || '');
         const paragraphs = rawBody.split(/\r?\n\s*\r?\n/).map((part) => part.trim()).filter(Boolean);
         bodyEl.replaceChildren(...paragraphs.map((text) => {
           const p = document.createElement('p');
@@ -373,18 +384,18 @@ const overlayEngine = (() => {
         iconEl.classList.toggle('is-danger', danger);
         iconEl.classList.toggle('is-warning', !danger && warning);
         if (showIcon) {
-          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${customIcon}`);
+          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
         }
       }
       if (closeBtn) closeBtn.hidden = keepEditing;
       if (cancelBtn) {
-        cancelBtn.textContent = options.cancelLabel || t('cancelLabel');
+        cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
         cancelBtn.classList.toggle('kiln-btn--primary', keepEditing);
         cancelBtn.classList.toggle('kiln-btn--secondary', !keepEditing);
       }
       if (submitBtn) {
         submitBtn.disabled = Boolean(verificationCode);
-        submitBtn.textContent = options.confirmLabel || t('confirmLabel');
+        submitBtn.textContent = options.confirmLabel || t('confirmLabel', options.root);
         submitBtn.classList.toggle('kiln-btn--danger-solid', danger);
         submitBtn.classList.toggle('kiln-btn--primary', !danger && !keepEditing);
         submitBtn.classList.toggle('kiln-btn--ghost', keepEditing);
@@ -398,12 +409,13 @@ const overlayEngine = (() => {
       }
 
       pendingConfirm = { modal, resolve, verificationInput, verificationCode };
-      open(modal, trigger);
+      open(modal, trigger, options.root);
     });
   }
 
   function prompt(options = {}, trigger = null) {
     if (pendingPrompt || pendingConfirm) return Promise.resolve(null);
+    options = { ...options, root: options.root || sourceRoot(trigger) || modalStack.at(-1)?.themeSource || feedbackRoot() };
     return new Promise((resolve) => {
       const modal = ensurePromptDialog();
       const titleEl = modal.querySelector('[data-prompt-title]');
@@ -415,7 +427,7 @@ const overlayEngine = (() => {
       const cancelBtn = modal.querySelector('[data-prompt-cancel]');
       const submitBtn = modal.querySelector('[data-prompt-submit]');
 
-      if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle');
+      if (titleEl) titleEl.textContent = options.title || t('confirmDefaultTitle', options.root);
       if (descEl) {
         descEl.textContent = options.description || '';
         descEl.hidden = !options.description;
@@ -438,14 +450,14 @@ const overlayEngine = (() => {
         const customIcon = typeof options.icon === 'string' ? options.icon.trim() : '';
         iconEl.hidden = !customIcon;
         if (customIcon) {
-          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl()}#${customIcon}`);
+          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
         }
       }
-      if (cancelBtn) cancelBtn.textContent = options.cancelLabel || t('cancelLabel');
-      if (submitBtn) submitBtn.textContent = options.confirmLabel || t('confirmLabel');
+      if (cancelBtn) cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
+      if (submitBtn) submitBtn.textContent = options.confirmLabel || t('confirmLabel', options.root);
 
       pendingPrompt = { modal, resolve, validate: options.validate };
-      open(modal, trigger);
+      open(modal, trigger, options.root);
       if (inputEl && inputEl.value) {
         window.requestAnimationFrame(() => inputEl.select());
       }
@@ -462,7 +474,7 @@ const overlayEngine = (() => {
     if (!activeModal) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    if (target.closest('.media-modal, .media-modal-backdrop')) return;
+    if (hostAdapter.ownsOverlay?.(target)) return;
     if (target.closest('.kiln-listbox__menu, .kiln-dropdown__menu, .kiln-popover__panel')) return;
     if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
     event.preventDefault();
@@ -522,7 +534,7 @@ const overlayEngine = (() => {
 
     document.addEventListener('keydown', (event) => {
       if (!activeModal || event.defaultPrevented) return;
-      if (event.target instanceof Element && event.target.closest('.media-modal')) return;
+      if (event.target instanceof Element && hostAdapter.ownsOverlay?.(event.target)) return;
 
       if (event.key === 'Escape') {
         // Priority: close any inner floating menu (Listbox / Dropdown / Popover) before closing the modal/drawer.
@@ -562,15 +574,26 @@ const overlayEngine = (() => {
     });
   }
 
+  registerCleanup((scope) => {
+    const removed = (node) => node && (!node.isConnected || scope?.contains(node));
+    const first = modalStack.findIndex(({ modal, themeSource }) =>
+      removed(themeSource) || removed(origins.get(modal)));
+    if (first >= 0) while (modalStack.length > first) close();
+    for (const [modal, anchor] of origins) {
+      if (!removed(anchor)) continue;
+      if (anchor.parentNode) anchor.replaceWith(modal);
+      else modal.remove();
+      origins.delete(modal);
+    }
+  });
+
   registerModule((scope) => {
     bindGlobalListeners();
-    const portal = getPortal();
     scope.querySelectorAll('[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
       if (modal.dataset.kilnOverlayReady === 'true') return;
       modal.dataset.kilnOverlayReady = 'true';
       modal.setAttribute('aria-hidden', 'true');
       modal.setAttribute('inert', '');
-      portal.appendChild(modal);
     });
   });
 

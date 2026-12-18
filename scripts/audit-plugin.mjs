@@ -33,6 +33,10 @@ const KILN_ASSET_NAMES = new Set([
   'kiln-ui.js',
   'kiln-ui.min.js',
   'kiln-ui.svg',
+  'kiln-ui-wp.css',
+  'kiln-ui-wp.min.css',
+  'kiln-ui-wp.js',
+  'kiln-ui-wp.min.js',
 ]);
 
 const SCAN_EXTS = new Set(['.php', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.css']);
@@ -48,7 +52,8 @@ export function loadKilnRegistry(kilnRoot = rootDir) {
     throw new Error('Kiln UI dist artifacts not found. Run `npm run build` in kiln-ui first.');
   }
 
-  const css = fs.readFileSync(cssPath, 'utf8');
+  const adapter = path.join(kilnRoot, 'dist/css/kiln-ui-wp.css');
+  const css = fs.readFileSync(cssPath, 'utf8') + (fs.existsSync(adapter) ? fs.readFileSync(adapter, 'utf8') : '');
   const js = fs.existsSync(jsPath) ? fs.readFileSync(jsPath, 'utf8') : '';
   const svg = fs.readFileSync(svgPath, 'utf8');
 

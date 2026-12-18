@@ -1,3 +1,11 @@
+body.kiln-standalone {
+  margin: 0;
+}
+
+body.kiln-standalone > .kiln-admin {
+  min-height: 100dvh;
+}
+
 /* Layout Primitives: Shell, Page Header, Breadcrumb, Stepper, Grid, Split, Stack, Cluster, Divider */
 .kiln-admin:not(.kiln-admin--embedded) {
   display: flow-root;
@@ -308,7 +316,7 @@
 
 .kiln-sticky {
   position: sticky;
-  top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--kiln-space-4));
+  top: calc(var(--kiln-host-top, 0px) + var(--kiln-space-4));
   min-width: 0;
 }
 
@@ -420,7 +428,7 @@
 .kiln-app-header__eyebrow {
   margin: 0;
   color: var(--kiln-text-subtle);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   line-height: 1.3;

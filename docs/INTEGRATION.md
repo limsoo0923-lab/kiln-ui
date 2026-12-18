@@ -1,6 +1,40 @@
-# 将 Kiln UI 接入 WordPress 插件后台（AI Agent 执行手册）
+# Kiln UI 2.0 开发版接入指南
 
-> **阅读对象**：本文档面向接入或改造 WordPress 插件后台的 AI Agent（人类预览组件视觉与交互请直接打开 `index.html` 与 `docs/templates/*.html`）。文中的可运行示例使用 PHP 渲染后台页、WordPress 6.3+ 的脚本加载参数和 PHP 7.4+。已构建的资源可以直接复制，目标插件无需安装 Node 或运行 npm。
+先确认当前安装包。2.0.0-dev.4 提供 [manifest.json](../dist/manifest.json)，核对版本、运行时 `KilnUI.buildId`、CSS、JS、图标和许可的 SHA-256。1.3.0 没有该清单，请查[冻结基线](phase-1/baseline/README.md)，不要直接套用开发版接口。
+
+## 普通 Web
+
+原生页面加载同一份核心 CSS、JS 和图标。保留相对路径。只在独立页面使用 `.kiln-standalone`。下方是无导航的最小页面，已有 main 的项目只需在内容区增加 `.kiln-admin` 包裹层。若固定顶栏确实遮挡滚动区，在内容根上提供 `--kiln-host-top`，默认 0px。业务脚本在核心之后加载。
+
+```html
+<link rel="stylesheet" href="/assets/kiln-ui/css/kiln-ui.min.css">
+<script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
+<body class="kiln-standalone">
+  <main class="kiln-admin">
+    <div class="kiln-shell kiln-shell--narrow">…</div>
+  </main>
+</body>
+```
+
+### 先决定谁提供主导航
+
+| 场景 | 做法 | 本机示例 |
+| --- | --- | --- |
+| 从零搭建普通后台 | 在 `.kiln-admin` 内放一套 [App Shell](SPEC.md#app-shell)，每页更新选中项、面包屑和标题 | [订单管理](http://127.0.0.1:18917/) · [日志设置](http://127.0.0.1:18917/logs) |
+| 已有顶栏、侧栏或路由 | 复用项目导航、账户与滚动容器，只挂载 [订单内容](examples/orders.php)。已有标题时保留一处 | [已有后台示例](http://127.0.0.1:18917/existing/orders) |
+| WordPress 后台 | 复用 WP 菜单与权限，按下节注册页面并加载适配层 | 工具 → Kiln 订单 |
+
+运行 `npm run build` 后用 `npm run preview:app` 启动示例，见[三入口验收](phase-3/shell-result.md)。[独立示例](examples/web.php)的本地服务仅监听 127.0.0.1，运行方式和接口边界见[双端实测](phase-2/log-settings-result.md)。使用自己的业务服务时替换保存与回读端点，保留[表单结构](examples/log-settings.php)和[交互时序](examples/log-settings.js)。不加载 wp-sim、docs.css、WP 适配或 WP 接口。
+
+### 试用订单流程
+
+运行本地 Web 示例或安装下方 WP 示例。默认数据 D101–D108，每页五笔。点击订单号查看详情，编辑备注并保存，重新打开可核对结果。打开「演示与复位」选择「归档部分失败」，复位后选中 D102 和 D103，确认后可以只重试失败项。复位清除本演示集的修改，正式项目不要引入故障演练和复位接口。
+
+[自适应表格](SPEC.md#adaptive-table)只依赖公共核心。Web 示例使用本机回环地址，两个示例入口共享 `KILN_LOG_STORE` 目录中的 `orders.json`，默认目录为 `.tmp/log-settings`。WP 通过 `admin-ajax.php` 发送 POST，核对 `manage_options` 和 nonce，用当前用户的 `_kiln_orders_v1` 元数据保存演示状态。数据保留至复位或删除示例存储。仅供隔离环境使用，勿填写真实订单或客户信息。
+
+## WordPress 插件
+
+示例使用 WordPress 6.3+ 的加载参数和 PHP 7.4+。保留原生菜单、权限和表单边界。以下各节仅适用于 WP。
 
 ## 1. 找到目标插件的接入点
 
@@ -15,20 +49,23 @@
 ```sh
 plugin_dir=/absolute/path/to/wp-content/plugins/my-plugin
 mkdir -p "$plugin_dir/assets/kiln-ui"
-cp -R dist/css dist/js dist/icons "$plugin_dir/assets/kiln-ui/"
+cp -R dist/css dist/js dist/icons dist/manifest.json "$plugin_dir/assets/kiln-ui/"
 ```
 
-最终路径为 `assets/kiln-ui/css/kiln-ui.min.css`、`assets/kiln-ui/js/kiln-ui.min.js`、`assets/kiln-ui/icons/kiln-ui.svg`。保留 icons 目录内随附的许可证。PHP 中从**插件主文件**取 `plugin_dir_url( __FILE__ )`；拆到 includes/ 的类应接收主文件路径或计算好的资源 URL。HTML 模板里的相对路径只适用于本仓库预览。
+同页先加载核心 CSS，再加载 `css/kiln-ui-wp.min.css`。脚本顺序为 `js/kiln-ui-wp.min.js` → `js/kiln-ui.min.js` → 业务脚本。适配先就绪，首次扫描即可读取顶栏和媒体规则。保留图标许可。开发调试模式使用成套未压缩文件。
 
 ## 3. 先跑通一个真实页面
 
-[最小插件主文件](examples/kiln-example.php) 包含菜单注册、精确页面匹配、资源加载、图标、增强下拉和可保存的设置表单。在本地测试站创建 `wp-content/plugins/kiln-example/`，把该文件放在目录顶层，再按上一节将 dist 复制到该插件的 assets/kiln-ui/。启用后打开「设置 → Kiln UI 示例」，将日志保留期限改为 7 天，保存并重新进入页面。这个示例只保存期限设置。
+在隔离测试站创建 `wp-content/plugins/kiln-example/`。将下列七个文件放入该目录顶层，按上一节复制完整资源。启用后进入「设置 → Kiln UI 示例」。开关和保留天数写入示例专用选项 `kiln_example_logs`，不迁移旧示例的单字段选项。
 
-移植到已有插件时按下表替换。
+- [插件主文件](examples/kiln-example.php)负责设置注册、权限和 nonce 校验、原生提交与重定向。
+- [PHP 助手](wp-helper.php)按构建清单核对本地文件与已入队资源。只在 `ready()` 成功时渲染，冲突时明确报告。
+- [订单结构](examples/orders.php)、[订单交互](examples/orders.js)和[合成数据服务](examples/order-service.php)负责查询、编辑与归档。地址保留 `page=kiln-orders`，仅更新 `kiln_q`、`kiln_status`、`kiln_sort`、`kiln_from`、`kiln_to`、`kiln_p`。项目应自行定义业务前缀、权限和持久化接口。
+- [日志表单](examples/log-settings.php)和[日志交互](examples/log-settings.js)由两端共用。
 
 | 示例位置 | 在目标插件中的写法 |
 | --- | --- |
-| 命名空间、资源 handle、文本域、option 和设置组 | 使用宿主插件已有前缀。同一页面共用一套匹配版本的 CSS、JS 和 sprite；JS 的重复加载保护会保留首先执行的版本。 |
+| 命名空间、资源 handle、文本域、option 和设置组 | 使用宿主插件已有前缀。同一构建共用核心和适配 handle。业务脚本使用项目专属 handle。资源冲突时停止新增接入。 |
 | add_options_page 返回值 | 保留真实 hook suffix，在 admin_enqueue_scripts 中精确匹配。多个页面用已注册页面的返回值列表。共享的 post.php 等编辑页还需核对 screen 与 post type。 |
 | 页面根节点 | 独立页面使用 `<div class="wrap kiln-admin my-plugin"><div class="kiln-shell">…</div></div>`。WordPress 编辑器、列表和分类表单使用[局部容器](#wp-embedded)。 |
 | 资源顺序 | 宿主样式依赖 Kiln CSS handle，业务 JS 依赖 Kiln JS handle。把配置写在依赖已就绪的代码中。如果合并脚本改变了 URL，设置 `KilnUI.configure({ spriteUrl })`；PHP 输出的 SVG 也需使用正确的 URL。 |

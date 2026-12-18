@@ -2,7 +2,7 @@
 (() => {
   registerModule((scope) => {
     scope.querySelectorAll('[data-kiln-tabs]').forEach((group) => {
-      if (group.dataset.kilnTabsReady === 'true') return;
+      if (group.dataset.kilnTabsReady === 'true') return resizeMounts.get(group.querySelector('.kiln-tabs__list'))?.();
       group.dataset.kilnTabsReady = 'true';
 
       const list = [...group.querySelectorAll('.kiln-tabs__list')].find((el) => el.closest('[data-kiln-tabs]') === group) || null;
@@ -118,10 +118,7 @@
         });
       });
 
-      if (typeof ResizeObserver === 'function' && list) {
-        new ResizeObserver(() => syncInk(true)).observe(list);
-      }
-      window.addEventListener('resize', () => syncInk(true));
+      if (list) watchSize(list, () => syncInk(true));
 
       if (group.hasAttribute('data-kiln-tabs-hash') && window.location.hash) {
         const hashName = decodeURIComponent(window.location.hash.slice(1));

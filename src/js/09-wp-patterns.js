@@ -1,3 +1,9 @@
+const localPreviews = new Map();
+registerCleanup((scope) => {
+  for (const [picker, revoke] of localPreviews) {
+    if (!picker.isConnected || scope?.contains(picker)) revoke();
+  }
+});
 /* WordPress Localization & SEO High-Frequency Component Controllers:
    Sticky Save Bar, Tag Input, Repeater, WP Media Picker, Color Input, Char Meter & SERP Preview */
 (() => {
@@ -267,7 +273,7 @@
       });
     });
 
-    // 4. WordPress Media Picker Slot (native wp.media() + static file fallback)
+    // 4. Media picker with host-provided selection or local file preview
     scope.querySelectorAll('[data-kiln-media-picker]').forEach((picker) => {
       if (picker.dataset.kilnMediaReady === 'true') return;
       picker.dataset.kilnMediaReady = 'true';
@@ -282,8 +288,12 @@
       const emptyName = picker.dataset.emptyName || '未选择图片';
       const emptyHint = picker.dataset.emptyHint || hintEl?.textContent || '推荐 JPG / PNG / WebP';
 
-      let wpFrame = null;
       let objectUrl = null;
+      const cleanup = () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+        localPreviews.delete(picker);
+      };
 
       const applyMedia = ({ id = '', url = '', filename = '', meta = '' } = {}, emit = true) => {
         if (idInput) idInput.value = String(id || '');
@@ -291,9 +301,14 @@
         const hasMedia = Boolean(url);
 
         if (thumb) {
-          thumb.innerHTML = hasMedia
-            ? `<img src="${url}" alt="">`
-            : iconMarkup('image', 'kiln-icon kiln-icon--lg');
+          if (hasMedia) {
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = '';
+            thumb.replaceChildren(image);
+          } else {
+            thumb.replaceChildren(createIconSvg('image', 'kiln-icon kiln-icon--lg', picker));
+          }
         }
         if (nameEl) nameEl.textContent = hasMedia ? (filename || url.split('/').pop() || '已选择图片') : emptyName;
         if (hintEl) hintEl.textContent = hasMedia ? (meta || url) : emptyHint;
@@ -313,26 +328,6 @@
         const ev = new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } });
         if (!picker.dispatchEvent(ev)) return;
 
-        // Live WordPress Admin wp.media() integration
-        if (window.wp && typeof window.wp.media === 'function') {
-          if (!wpFrame) {
-            wpFrame = window.wp.media({
-              title: picker.dataset.modalTitle || '选择媒体文件',
-              button: { text: picker.dataset.buttonText || '使用所选图片' },
-              library: { type: picker.dataset.mediaType || 'image' },
-              multiple: false,
-            });
-            wpFrame.on('select', () => {
-              const att = wpFrame.state().get('selection').first()?.toJSON();
-              if (!att) return;
-              const dims = att.width && att.height ? `${att.width} × ${att.height}` : '';
-              applyMedia({ id: att.id, url: att.url, filename: att.filename || att.title, meta: dims || att.url });
-            });
-          }
-          wpFrame.open();
-          return;
-        }
-
         // Static / standalone browser fallback
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
@@ -342,6 +337,7 @@
           if (!file) return;
           if (objectUrl) URL.revokeObjectURL(objectUrl);
           objectUrl = URL.createObjectURL(file);
+          localPreviews.set(picker, cleanup);
           const kb = Math.max(1, Math.round(file.size / 1024));
           applyMedia({ id: 'local', url: objectUrl, filename: file.name, meta: `${kb} KB · 本地预览` });
         });
@@ -349,10 +345,7 @@
       });
 
       clearBtn?.addEventListener('click', () => {
-        if (objectUrl) {
-          URL.revokeObjectURL(objectUrl);
-          objectUrl = null;
-        }
+        cleanup();
         applyMedia({ id: '', url: '' });
       });
     });
@@ -514,47 +507,36 @@
       });
     });
 
-    // 9. Relocate WordPress core .notice banners injected inside .kiln-page-header by WP common.js
-    const relocateWpNotices = (header) => {
-      if (!header || !header.isConnected) return;
-      const notices = [...header.querySelectorAll('.notice:not(.kiln-notice), div.updated:not(.kiln-notice), div.error:not(.kiln-notice)')];
-      if (!notices.length) return;
-      const shell = header.closest('.kiln-shell') || header.parentElement;
-      if (!shell) return;
-      notices.forEach((notice) => {
-        if (shell.contains(header)) {
-          shell.insertBefore(notice, shell.firstElementChild);
-        }
-      });
-    };
-
-    scope.querySelectorAll('.kiln-page-header, .kiln-app-header').forEach((header) => {
-      relocateWpNotices(header);
-      if (header.dataset.kilnNoticeGuardReady === 'true' || typeof MutationObserver !== 'function') return;
-      header.dataset.kilnNoticeGuardReady = 'true';
-      const observer = new MutationObserver(() => relocateWpNotices(header));
-      observer.observe(header, { childList: true, subtree: true });
-    });
-
     // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
     scope.querySelectorAll('[data-kiln-lightbox]').forEach((el) => {
       if (el.dataset.kilnLightboxReady === 'true') return;
       el.dataset.kilnLightboxReady = 'true';
+      if (!el.matches('button, a, input')) {
+        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+        if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) el.setAttribute('role', 'button');
+        el.addEventListener('keydown', (event) => {
+          if (event.target !== el || !['Enter', ' '].includes(event.key)) return;
+          event.preventDefault();
+          el.click();
+        });
+      }
       el.addEventListener('click', (event) => {
-        if (event.target.closest('button, a, input, [data-kiln-lightbox-ignore]')) return;
+        const control = event.target.closest('button, a, input, [data-kiln-lightbox-ignore]');
+        if (control && control !== el) return;
+        event.preventDefault();
         const src = el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '';
         if (!src) return;
         const group = el.getAttribute('data-kiln-lightbox-group');
         if (group) {
-          const nodes = [...document.querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
+          const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
           const items = nodes.map((n) => ({
             src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
             caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
           })).filter((it) => it.src);
           const idx = Math.max(0, nodes.indexOf(el));
-          lightboxApi.open(items, idx);
+          lightboxApi.open(items, idx, el);
         } else {
-          lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0);
+          lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0, el);
         }
       });
     });
@@ -572,14 +554,15 @@ const lightboxApi = (() => {
     root = document.createElement('div');
     root.className = 'kiln-lightbox';
     root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-label', t('previewLabel'));
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('inert', '');
     root.innerHTML =
-      `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="Close">${iconMarkup('x')}</button>` +
-      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="Previous" hidden>${iconMarkup('chevron-left')}</button>` +
+      `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>` +
+      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="${t('previousImage')}" hidden>${iconMarkup('chevron-left')}</button>` +
       `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
-      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="Next" hidden>${iconMarkup('chevron-right')}</button>` +
+      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="${t('nextImage')}" hidden>${iconMarkup('chevron-right')}</button>` +
       `<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span></div>`;
 
     root.addEventListener('click', (event) => {
@@ -592,12 +575,8 @@ const lightboxApi = (() => {
       }
     });
 
-    document.addEventListener('keydown', (event) => {
-      if (!root || root.getAttribute('aria-hidden') !== 'false') return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close();
-      } else if (event.key === 'ArrowLeft') {
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
         event.preventDefault();
         step(-1);
       } else if (event.key === 'ArrowRight') {
@@ -606,6 +585,10 @@ const lightboxApi = (() => {
       }
     });
 
+    root.addEventListener('kiln:modal-close', () => {
+      items = [];
+      root.querySelector('[data-lb-img]').removeAttribute('src');
+    });
     getPortal().appendChild(root);
     return root;
   }
@@ -634,7 +617,7 @@ const lightboxApi = (() => {
     render();
   }
 
-  function open(input, startIndex = 0) {
+  function open(input, startIndex = 0, trigger = document.activeElement) {
     const list = (Array.isArray(input) ? input : [input])
       .map((it) => (typeof it === 'string' ? { src: it, caption: '' } : it))
       .filter((it) => it && it.src);
@@ -643,16 +626,16 @@ const lightboxApi = (() => {
     index = Math.max(0, Math.min(Number(startIndex) || 0, items.length - 1));
     const el = ensureRoot();
     render();
-    el.removeAttribute('inert');
-    void el.offsetWidth;
-    el.setAttribute('aria-hidden', 'false');
-    el.querySelector('[data-lb-close]')?.focus({ preventScroll: true });
+    const owner = feedbackRoot(sourceRoot(trigger));
+    el.setAttribute('aria-label', t('previewLabel', owner));
+    for (const [control, key] of [['close', 'closeDialog'], ['prev', 'previousImage'], ['next', 'nextImage']]) {
+      el.querySelector('[data-lb-' + control + ']').setAttribute('aria-label', t(key, owner));
+    }
+    overlayEngine.modal.open(el, trigger, owner);
   }
 
   function close() {
-    if (!root) return;
-    root.setAttribute('aria-hidden', 'true');
-    root.setAttribute('inert', '');
+    if (root && overlayEngine.modal.getActive() === root) overlayEngine.modal.close();
   }
 
   return { open, close };

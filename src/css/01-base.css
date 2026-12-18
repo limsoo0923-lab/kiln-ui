@@ -86,7 +86,7 @@
   border-radius: var(--kiln-radius-xs);
   background: var(--kiln-bg-surface);
   color: var(--kiln-text-secondary);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
 }
 
 /* Zero-specificity base link defaults so component classes always win cleanly */
@@ -153,6 +153,10 @@
 /* Scroll lock when modal or drawer is open (lock root only to avoid breaking body margin collapsing) */
 html.kiln-modal-open {
   overflow: hidden;
+}
+
+body.kiln-modal-open {
+  box-sizing: border-box;
 }
 
 /* Screen-reader only */

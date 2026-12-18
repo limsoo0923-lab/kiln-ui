@@ -145,7 +145,7 @@
   border-radius: var(--kiln-radius-pill);
   background: var(--kiln-bg-muted);
   color: var(--kiln-text-muted);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;

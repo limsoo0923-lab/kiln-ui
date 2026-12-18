@@ -1,13 +1,13 @@
 # Kiln UI
 
-轻量级、零依赖的 **WordPress 插件后台 UI 组件库与设计规范**。基于纯 CSS 变量和浏览器原生 JavaScript 构建，提供 30+ 后台高频组件、统一的 `KilnUI` 交互引擎以及 4 套即拿即用的 WordPress 后台页面模板。
+**2.0.0-dev.4 开发版**。普通 Web 和 WordPress 共用原生 CSS、JavaScript 与 SVG。WordPress 按页面追加适配资源。已有 1.3.0 项目继续使用与安装包相符的说明，升级时核对[冻结基线](docs/phase-1/baseline/README.md)。
 
-**给 AI Agent 开发插件后台**：请先让 AI 阅读 [AI 严格开发指南](docs/AI-DEVELOPMENT-GUIDE.md)（含核心禁令、组件强制映射、可直接复制到目标插件的规则模板与交付自检表），再按 [WordPress 插件接入指南](docs/INTEGRATION.md) 拷贝 `dist/`、对照[最小设置页插件](docs/examples/kiln-example.php) 挂载资源，并从[组件手册](docs/SPEC.md)复制标记。仓库维护者请读 [AGENTS.md](AGENTS.md)。
+从[日志设置双端示例](docs/phase-2/log-settings-result.md)开始。接入时按顺序查阅 [AI 开发指南](docs/AI-DEVELOPMENT-GUIDE.md)、[接入指南](docs/INTEGRATION.md)和[组件手册](docs/SPEC.md)。[独立后台外壳](docs/phase-3/shell-result.md)已接入[自适应订单列表](docs/phase-3/orders-result.md)，支持日期筛选、备注编辑、归档和失败恢复。
 
 ## 特性
 
 - **零前端框架依赖**：无需 React/Vue/Tailwind 构建链，构建产物可直接拷贝进任意 WordPress 插件。
-- **样式作用域隔离**：主题变量和基础排版限定在 `.kiln-admin` 与 `.kiln-portal` 内，不会污染 WordPress 原生后台页面；同时内置兼容层美化 WP 原生 `.button`。
+- **样式作用域隔离**：主题变量和基础排版限定在 `.kiln-admin` 与 `.kiln-portal` 内，不会污染 WordPress 原生后台页面；WP 适配层负责 WP 原生 `.button`。
 - **完整后台组件矩阵**：覆盖页面骨架、面包屑、指标卡、数据表格（筛选栏/批量勾选/紧凑密度/分页）、增强下拉（Listbox）、开关/分段器/单选卡片/上传区、Tabs、平滑折叠区、Notice、Toast、Modal、自动挂载的异步 Confirm、Drawer 抽屉、Dropdown 菜单、Popover 与 Tooltip。
 - **统一的 `KilnUI` API**：支持动态 AJAX 渲染 DOM 后的幂等初始化 `KilnUI.init(root)`、自定义图标地址与文案国际化。
 
@@ -27,9 +27,13 @@ npm run check
 npm test
 ```
 
+### 在普通 Web 中接入
+
+加载 `dist/css/kiln-ui.min.css` 和 `dist/js/kiln-ui.min.js`，保留同目录层级下的 `icons/`。使用 `.kiln-admin` 包裹内容，独立页可给 body 添加 `.kiln-standalone`。以 PHP 启动本地示例时运行 `npm run preview:app`，访问 [独立后台](http://127.0.0.1:18917/)、[已有外壳示例](http://127.0.0.1:18917/existing/orders) 或 [日志设置](http://127.0.0.1:18917/logs)。前端无需 PHP，示例用 PHP 渲染与读写本机数据。
+
 ### 在 WordPress 插件中接入
 
-将 `dist/css/`、`dist/js/` 和 `dist/icons/` 一起复制到目标插件的 `assets/kiln-ui/`。在菜单注册时保存返回的页面 hook，仅在插件使用组件的页面加载。整页用 `.wrap.kiln-admin` 和 `.kiln-shell`，元框、列表单元格和分类表单用 `.kiln-admin.kiln-admin--embedded`。[接入指南](docs/INTEGRATION.md) · [示例主文件](docs/examples/kiln-example.php)
+将完整 `dist/` 的内容（含 manifest.json、核心、WP 适配和图标）一起复制到目标插件的 `assets/kiln-ui/`。在菜单注册时保存返回的页面 hook，仅在插件使用组件的页面加载。整页用 `.wrap.kiln-admin` 和 `.kiln-shell`，元框、列表单元格和分类表单用 `.kiln-admin.kiln-admin--embedded`。[接入指南](docs/INTEGRATION.md) · [示例主文件](docs/examples/kiln-example.php)
 
 加载反馈可以先在[交互示例](index.html#progress)里切换首次读取、局部刷新和失败重试，再从[加载状态选型](docs/SPEC.md#loading-patterns)选择对应实现。
 

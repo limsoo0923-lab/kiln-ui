@@ -1,0 +1,171 @@
+[
+  {
+    "request": "845f2478-a734-4f94-b7ce-952deb7470ee",
+    "op": "detail",
+    "ids": [
+      "K02"
+    ],
+    "version": 1,
+    "failed": []
+  },
+  {
+    "request": "aa6ad848-d657-4ca6-96c8-6048ee7af2ab",
+    "op": "save",
+    "ids": [
+      "K02"
+    ],
+    "unknown": true,
+    "failed": []
+  },
+  {
+    "request": "9e447d11-6779-4539-9c5d-b1394c4f3761",
+    "op": "detail",
+    "ids": [
+      "K02"
+    ],
+    "version": 1,
+    "failed": []
+  },
+  {
+    "request": "c3af8313-6ffc-4715-bf69-cdef8862a17d",
+    "op": "save",
+    "ids": [
+      "K02"
+    ],
+    "version": 2,
+    "failed": []
+  },
+  {
+    "request": "3be70572-6a03-4998-8046-96a598fe6633",
+    "op": "detail",
+    "ids": [
+      "K02"
+    ],
+    "version": 2,
+    "failed": []
+  },
+  {
+    "request": "5dd6b1a3-19d2-4f9b-a67f-4d056e041857",
+    "op": "detail",
+    "ids": [
+      "K02"
+    ],
+    "version": 2,
+    "failed": []
+  },
+  {
+    "request": "c88f05d6-177a-4216-a4ef-8fb076341f0d",
+    "op": "archive",
+    "ids": [
+      "K01",
+      "K03"
+    ],
+    "done": [
+      "K01"
+    ],
+    "failed": [
+      "K03"
+    ]
+  },
+  {
+    "request": "6512e601-d237-4084-8982-fd6888b82e7a",
+    "op": "list",
+    "ids": [],
+    "done": [
+      "K01"
+    ],
+    "failed": [
+      "K03"
+    ],
+    "visible": [
+      "K01",
+      "K02",
+      "K03",
+      "K04"
+    ],
+    "counts": {
+      "": 12,
+      "已付款": 5,
+      "待处理": 5,
+      "已归档": 2
+    }
+  },
+  {
+    "request": "0b3917bd-2644-4835-a716-e7160ff74bfa",
+    "op": "list",
+    "ids": [],
+    "done": [
+      "K01"
+    ],
+    "failed": [
+      "K03"
+    ],
+    "visible": [
+      "K05",
+      "K06",
+      "K07",
+      "K08"
+    ],
+    "counts": {
+      "": 12,
+      "已付款": 5,
+      "待处理": 5,
+      "已归档": 2
+    }
+  },
+  {
+    "request": "cf4de309-913f-4a29-8f6e-312fc9c9e8e4",
+    "op": "archive",
+    "ids": [
+      "K03"
+    ],
+    "done": [
+      "K01",
+      "K03"
+    ],
+    "failed": []
+  },
+  {
+    "request": "c07bfe0b-a66b-4b02-8b59-66eb790de1b5",
+    "op": "list",
+    "ids": [],
+    "done": [
+      "K01",
+      "K03"
+    ],
+    "failed": [],
+    "visible": [
+      "K05",
+      "K06",
+      "K07",
+      "K08"
+    ],
+    "counts": {
+      "": 12,
+      "已付款": 4,
+      "待处理": 5,
+      "已归档": 3
+    }
+  },
+  {
+    "request": "01a19955-26f5-4f28-ae75-6598fbda91df",
+    "op": "list",
+    "ids": [],
+    "done": [
+      "K01",
+      "K03"
+    ],
+    "failed": [],
+    "visible": [
+      "K01",
+      "K03",
+      "K12"
+    ],
+    "counts": {
+      "": 12,
+      "已付款": 4,
+      "待处理": 5,
+      "已归档": 3
+    }
+  }
+]

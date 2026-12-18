@@ -162,7 +162,7 @@
 .kiln-tabs--vertical > .kiln-tabs__list {
   grid-column: 1;
   position: sticky;
-  top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--kiln-space-4));
+  top: calc(var(--kiln-host-top, 0px) + var(--kiln-space-4));
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;

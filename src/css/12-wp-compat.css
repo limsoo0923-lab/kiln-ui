@@ -3,13 +3,19 @@
    STRICTLY without overriding Kiln UI component states (error, disabled, input-group, attached btn-group). */
 
 body.wp-admin :is(.kiln-admin, .kiln-portal) {
-  --wp-admin--admin-bar--height: 32px;
+  --kiln-host-top: var(--kiln-wp-top, 0px);
+}
+
+/* Keep fixed WordPress admin bar aligned when modal/drawer locks root scroll */
+html.kiln-modal-open #wpadminbar {
+  padding-right: var(--kiln-scrollbar-compensation, 0px);
+  box-sizing: border-box;
 }
 
 body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
   margin-left: -20px;
   padding: 0 20px 32px;
-  min-height: calc(100vh - 32px);
+  min-height: calc(100vh - var(--kiln-host-top));
   overflow-x: clip;
 }
 
@@ -22,10 +28,10 @@ body.wp-admin:has(.wrap.kiln-admin--fullbleed) {
   padding-left: 0;
 }
 
-body.wp-admin .wrap.kiln-admin--fullbleed {
+body.wp-admin .wrap.kiln-admin.kiln-admin--fullbleed {
   margin: 0;
   padding: 0 var(--kiln-space-6) var(--kiln-space-8);
-  min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px));
+  min-height: 0;
 }
 
 /* Compact embedded WP Meta Box surface (post/CPT editor sidebars) */
@@ -64,15 +70,12 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
 }
 
 @media (max-width: 782px) {
-  body.wp-admin :is(.kiln-admin, .kiln-portal) {
-    --wp-admin--admin-bar--height: 46px;
-  }
   body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
     margin-left: -10px;
     padding: 0 10px 28px;
   }
 
-  body.wp-admin .wrap.kiln-admin--fullbleed {
+  body.wp-admin .wrap.kiln-admin.kiln-admin--fullbleed {
     padding: 0 var(--kiln-space-4) var(--kiln-space-6);
   }
 }
@@ -97,7 +100,7 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
 .kiln-admin .wrap h1.kiln-editor-bar__title {
   margin: 0;
   padding: 0;
-  font-size: 19px;
+  font-size: var(--kiln-text-xl);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -130,6 +133,19 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
   margin: 0 !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* Keep the native admin mobile checkbox rules out of Kiln tables. */
+body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-table input[type="checkbox"].kiln-checkbox {
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  margin: 0;
+  border-radius: var(--kiln-radius-xs);
+}
+body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-table input.kiln-checkbox:is(:checked, :indeterminate) {
+  background: var(--kiln-primary);
+  border-color: var(--kiln-primary-hover);
 }
 
 /* Core adds context-specific checkbox margins in postboxes and list tables. */
@@ -398,8 +414,6 @@ body.wp-admin .kiln-admin div.error:not(.kiln-notice) {
   border-bottom-right-radius: var(--kiln-radius-control);
 }
 
-.wp-core-ui .kiln-admin .kiln-btn--primary,
-.wp-core-ui .kiln-portal .kiln-btn--primary,
 body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln-btn--primary:not(:disabled):not([aria-disabled="true"]) {
   border-color: transparent;
   background-color: var(--kiln-primary);
@@ -518,20 +532,4 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   color: var(--kiln-text-disabled);
   box-shadow: none;
   cursor: not-allowed;
-}
-
-/* 7A: Align native WordPress .wrap pages (Posts / Pages / Media) header baseline with Kiln pages */
-body.wp-admin:not(.kiln-admin-page) #wpbody-content > .wrap:not(.kiln-admin) {
-  margin: 0;
-  padding: var(--kiln-space-6) var(--kiln-space-8) var(--kiln-space-8);
-  max-width: var(--kiln-shell-width, 1600px);
-  box-sizing: border-box;
-}
-
-body.wp-admin:not(.kiln-admin-page) #wpbody-content > .wrap:not(.kiln-admin) > h1.wp-heading-inline {
-  padding-top: 0;
-  font-size: var(--kiln-text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
 }
