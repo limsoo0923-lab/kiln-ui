@@ -28,12 +28,13 @@
 .kiln-badge--warning { background: var(--kiln-warning-soft); color: var(--kiln-warning-strong); box-shadow: inset 0 0 0 1px var(--kiln-warning-border); }
 .kiln-badge--danger { background: var(--kiln-danger-soft); color: var(--kiln-danger); box-shadow: inset 0 0 0 1px var(--kiln-danger-border); }
 
-/* Status Signal (Dot + Text) */
+/* Status Signal (Dot + Text: semantic dot with restrained neutral label; danger keeps red text) */
 .kiln-status {
+  --kiln-status-dot: var(--kiln-text-muted);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--kiln-text-secondary);
+  color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -45,15 +46,15 @@
   height: 7px;
   flex: 0 0 7px;
   border-radius: var(--kiln-radius-round);
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--kiln-status-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kiln-status-dot) 14%, transparent);
 }
 
-.kiln-status--neutral { color: var(--kiln-text-muted); }
-.kiln-status--info { color: var(--kiln-info); }
-.kiln-status--success { color: var(--kiln-success); }
-.kiln-status--warning { color: var(--kiln-warning); }
-.kiln-status--danger { color: var(--kiln-danger); }
+.kiln-status--neutral { --kiln-status-dot: var(--kiln-text-muted); color: var(--kiln-text-secondary); }
+.kiln-status--info { --kiln-status-dot: var(--kiln-info); }
+.kiln-status--success { --kiln-status-dot: var(--kiln-success); }
+.kiln-status--warning { --kiln-status-dot: var(--kiln-warning); }
+.kiln-status--danger { --kiln-status-dot: var(--kiln-danger); color: var(--kiln-danger); }
 
 /* Tag / Chip (with smooth dismiss transition) */
 .kiln-tag {
@@ -269,7 +270,7 @@
   background: linear-gradient(
     105deg,
     var(--kiln-bg-muted) 28%,
-    color-mix(in srgb, var(--kiln-bg-surface) 78%, var(--kiln-bg-muted)) 50%,
+    color-mix(in srgb, var(--kiln-bg-surface) 64%, var(--kiln-bg-muted)) 50%,
     var(--kiln-bg-muted) 72%
   );
   background-size: 220% 100%;
@@ -281,8 +282,15 @@
 .kiln-table[data-density="compact"] td .kiln-skeleton--text { margin-block: 3px; }
 .kiln-skeleton--title { height: 20px; width: 45%; }
 .kiln-skeleton--circle { width: 36px; height: 36px; border-radius: var(--kiln-radius-round); }
+.kiln-skeleton--thumb { width: 40px; height: 40px; flex: 0 0 40px; border-radius: var(--kiln-radius-md); }
 .kiln-skeleton--pill { height: 22px; width: 64px; border-radius: var(--kiln-radius-pill); }
+.kiln-skeleton--num { height: 14px; width: 64px; margin-left: auto; }
+.kiln-skeleton--btn { height: 28px; width: 64px; border-radius: var(--kiln-radius-control); margin-left: auto; }
 .kiln-skeleton--block { height: 76px; width: 100%; border-radius: var(--kiln-radius-md); }
+.kiln-skeleton-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kiln-skeleton-stack > .kiln-skeleton--text { margin-block: 0; }
+.kiln-skeleton-media { display: flex; align-items: center; gap: var(--kiln-space-3); min-width: 0; }
+.kiln-skeleton-media > .kiln-skeleton-stack { flex: 1 1 auto; }
 
 /* Empty State (restraint: delicate circular ring instead of heavy grey square) */
 .kiln-empty {

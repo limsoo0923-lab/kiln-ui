@@ -1392,13 +1392,13 @@ body.kiln-standalone > .kiln-admin {
   font-size: var(--kiln-text-xs);
 }
 
-/* Unified Card-Top Status Tabs (Shopify-style flush tabs directly above filter bar & table) */
+/* Unified Card-Top Status Tabs (Polaris / Linear-style ghost pill tabs directly above filter bar & table) */
 .kiln-card__tabs {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--kiln-space-3);
-  padding: 0 var(--kiln-space-5);
+  padding: var(--kiln-space-2_5) var(--kiln-space-5);
   border-bottom: 1px solid var(--kiln-border);
   background: var(--kiln-bg-surface);
 }
@@ -1423,9 +1423,9 @@ body.kiln-standalone > .kiln-admin {
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
-  padding: 11px var(--kiln-space-2_5);
+  padding: var(--kiln-space-1_5) var(--kiln-space-2_5);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--kiln-radius-control);
   background: transparent;
   color: var(--kiln-text-muted);
   font-family: var(--kiln-font-sans);
@@ -1434,42 +1434,44 @@ body.kiln-standalone > .kiln-admin {
   line-height: 1.35;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
+  transition: color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
 }
 
 .kiln-card__tab:hover:not(:disabled) {
+  background: var(--kiln-bg-subtle);
   color: var(--kiln-text);
 }
 
 .kiln-card__tab.is-active,
 .kiln-card__tab[aria-selected="true"],
 .kiln-card__tab[aria-pressed="true"] {
-  border-bottom-color: var(--kiln-primary);
+  background: var(--kiln-bg-muted);
   color: var(--kiln-text);
+  font-weight: 600;
+}
+
+.kiln-card__tab:disabled {
+  color: var(--kiln-text-disabled);
+  cursor: not-allowed;
 }
 
 .kiln-card__tab-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--kiln-radius-pill);
-  background: var(--kiln-bg-muted);
-  color: var(--kiln-text-muted);
+  color: var(--kiln-text-subtle);
   font-size: var(--kiln-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+  transition: color var(--kiln-duration-fast) ease;
 }
 
 .kiln-card__tab.is-active .kiln-card__tab-count,
 .kiln-card__tab[aria-selected="true"] .kiln-card__tab-count,
 .kiln-card__tab[aria-pressed="true"] .kiln-card__tab-count {
-  background: var(--kiln-primary-soft);
-  color: var(--kiln-primary-hover);
+  color: var(--kiln-text-secondary);
+  font-weight: 600;
 }
 
 .kiln-card__tabs-meta {
@@ -1815,7 +1817,7 @@ body.kiln-standalone > .kiln-admin {
 
   .kiln-card__body:not(.kiln-card__body--flush) { padding: var(--kiln-space-4); }
   .kiln-card__foot { padding: var(--kiln-space-3) var(--kiln-space-4); }
-  .kiln-card__tabs { padding: 0 var(--kiln-space-4); }
+  .kiln-card__tabs { padding: var(--kiln-space-2_5) var(--kiln-space-4); }
 
   .kiln-stat-grid:not(.kiln-stat-grid--grouped) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kiln-stat-grid--grouped { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); }
@@ -3837,12 +3839,13 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-badge--warning { background: var(--kiln-warning-soft); color: var(--kiln-warning-strong); box-shadow: inset 0 0 0 1px var(--kiln-warning-border); }
 .kiln-badge--danger { background: var(--kiln-danger-soft); color: var(--kiln-danger); box-shadow: inset 0 0 0 1px var(--kiln-danger-border); }
 
-/* Status Signal (Dot + Text) */
+/* Status Signal (Dot + Text: semantic dot with restrained neutral label; danger keeps red text) */
 .kiln-status {
+  --kiln-status-dot: var(--kiln-text-muted);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--kiln-text-secondary);
+  color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -3854,15 +3857,15 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   height: 7px;
   flex: 0 0 7px;
   border-radius: var(--kiln-radius-round);
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--kiln-status-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kiln-status-dot) 14%, transparent);
 }
 
-.kiln-status--neutral { color: var(--kiln-text-muted); }
-.kiln-status--info { color: var(--kiln-info); }
-.kiln-status--success { color: var(--kiln-success); }
-.kiln-status--warning { color: var(--kiln-warning); }
-.kiln-status--danger { color: var(--kiln-danger); }
+.kiln-status--neutral { --kiln-status-dot: var(--kiln-text-muted); color: var(--kiln-text-secondary); }
+.kiln-status--info { --kiln-status-dot: var(--kiln-info); }
+.kiln-status--success { --kiln-status-dot: var(--kiln-success); }
+.kiln-status--warning { --kiln-status-dot: var(--kiln-warning); }
+.kiln-status--danger { --kiln-status-dot: var(--kiln-danger); color: var(--kiln-danger); }
 
 /* Tag / Chip (with smooth dismiss transition) */
 .kiln-tag {
@@ -4078,7 +4081,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   background: linear-gradient(
     105deg,
     var(--kiln-bg-muted) 28%,
-    color-mix(in srgb, var(--kiln-bg-surface) 78%, var(--kiln-bg-muted)) 50%,
+    color-mix(in srgb, var(--kiln-bg-surface) 64%, var(--kiln-bg-muted)) 50%,
     var(--kiln-bg-muted) 72%
   );
   background-size: 220% 100%;
@@ -4090,8 +4093,15 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-table[data-density="compact"] td .kiln-skeleton--text { margin-block: 3px; }
 .kiln-skeleton--title { height: 20px; width: 45%; }
 .kiln-skeleton--circle { width: 36px; height: 36px; border-radius: var(--kiln-radius-round); }
+.kiln-skeleton--thumb { width: 40px; height: 40px; flex: 0 0 40px; border-radius: var(--kiln-radius-md); }
 .kiln-skeleton--pill { height: 22px; width: 64px; border-radius: var(--kiln-radius-pill); }
+.kiln-skeleton--num { height: 14px; width: 64px; margin-left: auto; }
+.kiln-skeleton--btn { height: 28px; width: 64px; border-radius: var(--kiln-radius-control); margin-left: auto; }
 .kiln-skeleton--block { height: 76px; width: 100%; border-radius: var(--kiln-radius-md); }
+.kiln-skeleton-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kiln-skeleton-stack > .kiln-skeleton--text { margin-block: 0; }
+.kiln-skeleton-media { display: flex; align-items: center; gap: var(--kiln-space-3); min-width: 0; }
+.kiln-skeleton-media > .kiln-skeleton-stack { flex: 1 1 auto; }
 
 /* Empty State (restraint: delicate circular ring instead of heavy grey square) */
 .kiln-empty {
@@ -7368,7 +7378,21 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-canvas-tabs .kiln-card__tab {
   padding: 0 2px var(--kiln-space-2_5);
+  border-bottom: 2px solid transparent;
   border-radius: 0;
+  background: transparent;
+  transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
+}
+
+.kiln-canvas-tabs .kiln-card__tab:hover:not(:disabled) {
+  background: transparent;
+}
+
+.kiln-canvas-tabs .kiln-card__tab.is-active,
+.kiln-canvas-tabs .kiln-card__tab[aria-selected="true"],
+.kiln-canvas-tabs .kiln-card__tab[aria-pressed="true"] {
+  border-bottom-color: var(--kiln-primary);
+  background: transparent;
 }
 
 /* Ensure sticky sidebar & phone preview clear the sticky .kiln-editor-bar */
@@ -7588,21 +7612,77 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: block;
 }
 
-/* Embedded interactive phone, shared by the page and modal portal. */
+/* Embedded zero-chrome live preview canvas, shared by the page and modal portal. */
 .kiln-phone--slim {
   padding: 0;
-  border-radius: 20px;
+  border-radius: 22px;
   min-height: 460px;
+  background: var(--kiln-bg-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--kiln-text) 7%, transparent),
+    0 12px 36px -14px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.04);
 }
-.kiln-phone--slim .kiln-phone__bezel { border-radius: 20px; }
-.kiln-phone--slim .kiln-phone__chrome { gap: var(--kiln-space-1); padding: 8px 10px; }
+.kiln-phone--slim .kiln-phone__bezel {
+  position: relative;
+  border-radius: 22px;
+}
+.kiln-phone--slim .kiln-phone__chrome {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--kiln-radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--kiln-duration-fast) ease;
+}
+.kiln-phone--slim:hover .kiln-phone__chrome,
+.kiln-phone--slim:focus-within .kiln-phone__chrome {
+  opacity: 1;
+  pointer-events: auto;
+}
 .kiln-phone--slim .kiln-phone__url {
-  flex: 1; min-width: 0; border: 0; padding-inline: 8px; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kiln-radius-pill);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
 }
 .kiln-phone--slim .kiln-phone__url span {
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: none;
 }
-.kiln-phone--slim .kiln-phone__url:hover { color: var(--kiln-primary); }
+.kiln-phone--slim .kiln-phone__url:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.kiln-phone--slim .kiln-phone__chrome .kiln-btn {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 7px;
+  border-radius: var(--kiln-radius-pill);
+  color: rgba(255, 255, 255, 0.9);
+}
+.kiln-phone--slim .kiln-phone__chrome .kiln-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
 .kiln-phone--slim iframe.kiln-phone__screen { width: 100%; border: 0; padding: 0; }
 .kiln-crop-square {
   border-radius: var(--kiln-radius-md);
