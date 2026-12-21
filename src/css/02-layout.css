@@ -80,6 +80,7 @@ body.kiln-standalone > .kiln-admin {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--kiln-space-5);
+  min-height: var(--kiln-h-md);
   margin: 0 0 var(--kiln-space-6);
 }
 
