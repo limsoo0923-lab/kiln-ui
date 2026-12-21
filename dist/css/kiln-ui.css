@@ -1,4 +1,4 @@
-/*! Kiln UI v2.0.0-dev.5 | Web and WordPress Admin UI */
+/*! Kiln UI v2.0.0 | Web and WordPress Admin UI */
 
 /* === 00-tokens.css === */
 /* Design Tokens — scoped to .kiln-admin and .kiln-portal so WordPress admin remains unaffected. */
@@ -39,6 +39,7 @@
   --kiln-primary-border: rgba(59, 91, 219, 0.24);
   --kiln-focus-color: #2640ab;
   --kiln-focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.18);
+  --kiln-focus-ring-danger: 0 0 0 3px rgba(180, 35, 24, 0.16);
 
   /* Semantic Status Colors (low-saturation refined tints) */
   --kiln-success: #087b78;
@@ -60,6 +61,21 @@
   --kiln-info-strong: #2341c4;
   --kiln-info-soft: #f2f5ff;
   --kiln-info-border: #d4ddfe;
+
+  /* Dark Surface & Feedback Semantic Tokens (Toast, Save Bar, HUD) */
+  --kiln-ink-text: #f8fafc;
+  --kiln-ink-text-secondary: #cbd5e1;
+  --kiln-ink-text-muted: #9fb0c0;
+  --kiln-ink-text-subtle: #7f91a3;
+  --kiln-ink-info: #60a5fa;
+  --kiln-ink-success: #34d399;
+  --kiln-ink-warning: #fbbf24;
+  --kiln-ink-danger: #f87171;
+
+  /* SERP Preview Semantic Tokens */
+  --kiln-serp-text: #202124;
+  --kiln-serp-muted: #4d5156;
+  --kiln-serp-link: #1a0dab;
 
   /* Clean Integer Typography Scale (zero sub-pixel .5px sizes) */
   --kiln-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -127,6 +143,7 @@
   /* Z-Index Scale (safely above WordPress #wpadminbar 99999) */
   --kiln-z-base: 1;
   --kiln-z-sticky: 20;
+  --kiln-z-header: 30;
   --kiln-z-dropdown: 1000;
   --kiln-z-backdrop: 100000;
   --kiln-z-modal: 100010;
@@ -281,6 +298,11 @@
 .kiln-icon--lg {
   width: 20px;
   height: 20px;
+}
+
+.kiln-icon--brand {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* Unified Soft Focus Ring across all interactive elements (keyboard only) */
@@ -1024,7 +1046,7 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-btn--secondary {
   border-color: var(--kiln-border-control);
-  background-color: #ffffff;
+  background-color: var(--kiln-bg-surface);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(15, 23, 42, 0.022) 100%);
   color: var(--kiln-text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--kiln-shadow-control);
@@ -1032,7 +1054,7 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-border-strong);
-  background-color: #ffffff;
+  background-color: var(--kiln-bg-surface);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(15, 23, 42, 0.045) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--kiln-shadow-sm);
 }
@@ -1087,7 +1109,7 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-btn--danger {
   border-color: var(--kiln-danger-border);
-  background-color: #ffffff;
+  background-color: var(--kiln-bg-surface);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(180, 35, 24, 0.025) 100%);
   color: var(--kiln-danger);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--kiln-shadow-control);
@@ -1103,7 +1125,7 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-btn--danger:active:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-danger-strong);
-  background-color: color-mix(in srgb, var(--kiln-danger) 12%, #ffffff);
+  background-color: color-mix(in srgb, var(--kiln-danger) 12%, var(--kiln-bg-surface));
   background-image: none;
   color: var(--kiln-danger-strong);
   box-shadow: inset 0 1px 2px rgba(180, 35, 24, 0.14);
@@ -1167,7 +1189,8 @@ body.kiln-standalone > .kiln-admin {
   height: var(--kiln-h-sm);
   min-height: var(--kiln-h-sm);
   padding: 0 var(--kiln-space-2_5);
-  font-size: var(--kiln-text-xs);
+  font-size: var(--kiln-text-sm);
+  line-height: var(--kiln-leading-none);
 }
 
 .kiln-btn--lg {
@@ -1227,7 +1250,7 @@ body.kiln-standalone > .kiln-admin {
 .kiln-btn--primary.is-loading::before,
 .kiln-btn--danger-solid.is-loading::before {
   border-color: rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
+  border-top-color: var(--kiln-text-on-dark);
 }
 
 .kiln-btn.is-loading > .kiln-icon {
@@ -1742,7 +1765,7 @@ body.kiln-standalone > .kiln-admin {
   align-items: center;
   gap: 2px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--kiln-radius-xs);
   font-size: var(--kiln-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1900,6 +1923,7 @@ body.kiln-standalone > .kiln-admin {
   min-height: var(--kiln-h-sm);
   padding: 0 var(--kiln-space-2_5);
   font-size: var(--kiln-text-sm);
+  line-height: var(--kiln-leading-snug);
 }
 
 .kiln-input--inline {
@@ -1983,7 +2007,7 @@ body.kiln-standalone > .kiln-admin {
 .kiln-textarea[aria-invalid="true"]:focus,
 .kiln-select[aria-invalid="true"]:focus {
   border-color: var(--kiln-danger);
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.16);
+  box-shadow: var(--kiln-focus-ring-danger);
 }
 
 .kiln-input[readonly],
@@ -2390,8 +2414,8 @@ body.kiln-standalone > .kiln-admin {
   left: 50%;
   width: 9px;
   height: 5px;
-  border-left: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
+  border-left: 2px solid var(--kiln-text-on-dark);
+  border-bottom: 2px solid var(--kiln-text-on-dark);
   transform: translate(-50%, -55%) rotate(-45deg);
   animation: kiln-check-pop 160ms var(--kiln-ease-spring) both;
 }
@@ -2403,7 +2427,7 @@ body.kiln-standalone > .kiln-admin {
   left: 50%;
   width: 9px;
   height: 2px;
-  background: #ffffff;
+  background: var(--kiln-text-on-dark);
   transform: translate(-50%, -50%);
 }
 
@@ -2415,7 +2439,7 @@ body.kiln-standalone > .kiln-admin {
   width: 7px;
   height: 7px;
   border-radius: var(--kiln-radius-round);
-  background: #ffffff;
+  background: var(--kiln-text-on-dark);
   transform: translate(-50%, -50%);
   animation: kiln-radio-pop 160ms var(--kiln-ease-spring) both;
 }
@@ -2476,7 +2500,7 @@ input[type="checkbox"].kiln-switch::after {
   width: 16px;
   height: 16px;
   border-radius: var(--kiln-radius-pill);
-  background: linear-gradient(180deg, #ffffff 0%, #f6f8fa 100%);
+  background: linear-gradient(180deg, var(--kiln-bg-surface) 0%, var(--kiln-bg-subtle) 100%);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2), 0 2px 4px rgba(15, 23, 42, 0.12);
   transition:
     transform var(--kiln-duration-base) var(--kiln-ease-spring),
@@ -2801,7 +2825,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   color: var(--kiln-text);
   font-family: var(--kiln-font-sans);
   font-size: var(--kiln-text-md);
-  line-height: 1.4;
+  line-height: var(--kiln-leading-snug);
   text-align: left;
   box-shadow: var(--kiln-shadow-control);
   cursor: pointer;
@@ -2813,6 +2837,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   min-height: var(--kiln-h-sm);
   padding: 0 var(--kiln-space-2_5);
   font-size: var(--kiln-text-sm);
+  line-height: var(--kiln-leading-snug);
 }
 
 .kiln-listbox__trigger:hover:not(:disabled) {
@@ -2833,7 +2858,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
 .kiln-listbox__trigger[aria-invalid="true"]:focus-visible,
 .kiln-listbox__trigger[aria-invalid="true"][aria-expanded="true"] {
   border-color: var(--kiln-danger);
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+  box-shadow: var(--kiln-focus-ring-danger);
 }
 
 .kiln-listbox__trigger:disabled {
@@ -3023,7 +3048,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
 .kiln-combobox__trigger[aria-invalid="true"]:focus-visible,
 .kiln-combobox__trigger[aria-invalid="true"][aria-expanded="true"] {
   border-color: var(--kiln-danger);
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+  box-shadow: var(--kiln-focus-ring-danger);
 }
 
 .kiln-combobox__trigger[aria-disabled="true"] {
@@ -3072,7 +3097,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--kiln-radius-xs);
   background: transparent;
   color: var(--kiln-text-muted);
   cursor: pointer;
@@ -3783,14 +3808,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 /* === 08-data-display.css === */
 /* Data Display: Badge, Status Signal, Tag, Avatar, Progress, Skeleton, Spinner, Empty State, Code Block, Timeline */
 
-/* Badge (precision 5px hairline-bordered micro-badge) */
+/* Badge (precision hairline-bordered micro-badge) */
 .kiln-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-height: 22px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: var(--kiln-radius-xs);
   background: var(--kiln-bg-muted);
   color: var(--kiln-text-secondary);
   box-shadow: inset 0 0 0 1px var(--kiln-border-control);
@@ -4393,7 +4418,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-diff__del {
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--kiln-radius-xs);
   background: var(--kiln-danger-soft);
   color: var(--kiln-danger-strong);
   text-decoration: line-through;
@@ -4401,7 +4426,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-diff__ins {
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--kiln-radius-xs);
   background: var(--kiln-success-soft);
   color: var(--kiln-success-strong);
   text-decoration: none;
@@ -5177,10 +5202,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   transition: transform 170ms var(--kiln-ease-in);
 }
 
-.kiln-modal--sm .kiln-modal__dialog,
-.kiln-modal__dialog--sm { width: min(420px, 100%); }
+.kiln-modal--sm .kiln-modal__dialog { width: min(420px, 100%); }
 .kiln-modal--lg .kiln-modal__dialog { width: min(760px, 100%); }
-.kiln-modal__dialog--wide { width: min(1120px, 100%); }
 
 .kiln-modal[aria-hidden="false"] .kiln-modal__dialog {
   transform: translateY(0) scale(1);
@@ -5561,7 +5584,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-drawer__stage .kiln-phone-wrap__bar .kiln-btn--ghost:hover {
   background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 @media (max-width: 1120px) {
@@ -5913,7 +5936,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--kiln-radius-round);
   background: rgba(23, 33, 43, 0.72);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
   cursor: pointer;
   transition: background-color var(--kiln-duration-fast) ease, transform var(--kiln-duration-fast) ease;
 }
@@ -6104,7 +6127,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-toast {
-  --kiln-toast-accent: #60a5fa;
+  --kiln-toast-accent: var(--kiln-ink-info);
   --kiln-toast-glow: rgba(96, 165, 250, 0.14);
   position: relative;
   overflow: hidden;
@@ -6122,7 +6145,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
     linear-gradient(180deg, rgba(28, 38, 49, 0.96) 0%, rgba(19, 27, 36, 0.98) 100%);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  color: #f8fafc;
+  color: var(--kiln-ink-text);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.13),
     0 18px 40px -8px rgba(15, 23, 42, 0.36),
@@ -6157,23 +6180,23 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-toast--success {
-  --kiln-toast-accent: #34d399;
+  --kiln-toast-accent: var(--kiln-ink-success);
   --kiln-toast-glow: rgba(52, 211, 153, 0.15);
 }
 
 .kiln-toast--warning {
-  --kiln-toast-accent: #fbbf24;
+  --kiln-toast-accent: var(--kiln-ink-warning);
   --kiln-toast-glow: rgba(251, 191, 36, 0.15);
 }
 
 .kiln-toast--error {
-  --kiln-toast-accent: #f87171;
+  --kiln-toast-accent: var(--kiln-ink-danger);
   --kiln-toast-glow: rgba(248, 113, 113, 0.16);
 }
 
 .kiln-toast--info,
 .kiln-toast--loading {
-  --kiln-toast-accent: #60a5fa;
+  --kiln-toast-accent: var(--kiln-ink-info);
   --kiln-toast-glow: rgba(96, 165, 250, 0.16);
 }
 
@@ -6212,7 +6235,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-toast__title {
-  color: #f8fafc;
+  color: var(--kiln-ink-text);
   font-size: var(--kiln-text-sm);
   font-weight: 600;
   line-height: 1.4;
@@ -6220,7 +6243,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-toast__message {
-  color: #9fb0c0;
+  color: var(--kiln-ink-text-muted);
   font-size: var(--kiln-text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -6237,7 +6260,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--kiln-radius-control);
   background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
+  color: var(--kiln-ink-text);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   line-height: 1;
@@ -6249,7 +6272,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-toast__action:hover {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 .kiln-toast__action[hidden] {
@@ -6268,14 +6291,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border: 0;
   border-radius: var(--kiln-radius-control);
   background: transparent;
-  color: #7f91a3;
+  color: var(--kiln-ink-text-subtle);
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
 
 .kiln-toast__close:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 .kiln-toast__close svg {
@@ -6320,9 +6343,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   }
 }
 
-/* === 11b-wp-patterns.css === */
-/* WordPress Localization & SEO High-Frequency Patterns:
-   Sticky Save Bar, Tag Input, Repeater, WP Media Picker, Color Input, Char Meter & SERP Preview */
+/* === 11b-patterns.css === */
+/* High-Frequency Admin Patterns:
+   Sticky Save Bar, Tag Input, Repeater, Media Picker, Color Input, Char Meter, SERP Preview, Gallery, Editor Bar & Phone Preview */
 
 /* 1. Sticky Unsaved Save Bar (glides up cleanly inside dirty forms) */
 .kiln-save-bar {
@@ -6338,7 +6361,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-ink);
-  color: #f8fafc;
+  color: var(--kiln-ink-text);
   box-shadow: var(--kiln-shadow-lg);
 }
 
@@ -6354,7 +6377,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   width: 8px;
   height: 8px;
   border-radius: var(--kiln-radius-round);
-  background: #fbbf24;
+  background: var(--kiln-ink-warning);
   flex: 0 0 8px;
 }
 
@@ -6365,17 +6388,17 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-save-bar .kiln-btn--ghost {
-  color: #cbd5e1;
+  color: var(--kiln-ink-text-secondary);
 }
 
 .kiln-save-bar .kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 .kiln-save-bar .kiln-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
   box-shadow: none;
 }
 
@@ -6609,9 +6632,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   width: 24px;
   height: 24px;
   flex: 0 0 24px;
-  border-radius: 4px;
+  border-radius: var(--kiln-radius-xs);
   border: 1px solid rgba(15, 23, 42, 0.14);
-  background: var(--kiln-swatch, #3b5bdb);
+  background: var(--kiln-swatch, var(--kiln-primary));
   overflow: hidden;
   cursor: pointer;
 }
@@ -6811,14 +6834,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-serp__site-name {
-  color: #202124;
-  font-size: 13px;
+  color: var(--kiln-serp-text);
+  font-size: var(--kiln-text-sm);
   font-weight: 500;
 }
 
 .kiln-serp__url {
-  color: #4d5156;
-  font-size: 12px;
+  color: var(--kiln-serp-muted);
+  font-size: var(--kiln-text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6826,8 +6849,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-admin .kiln-serp__title {
   margin: 0;
-  color: #1a0dab;
-  font-size: 18px;
+  color: var(--kiln-serp-link);
+  font-size: var(--kiln-text-xl);
   font-weight: 400;
   line-height: 1.3;
   overflow: hidden;
@@ -6838,14 +6861,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-admin .kiln-serp[data-device="mobile"] .kiln-serp__title {
-  font-size: 16px;
+  font-size: var(--kiln-text-lg);
   -webkit-line-clamp: 2;
 }
 
 .kiln-serp__desc {
   margin: 0;
-  color: #4d5156;
-  font-size: 13px;
+  color: var(--kiln-serp-muted);
+  font-size: var(--kiln-text-sm);
   line-height: 1.5;
   overflow: hidden;
   display: -webkit-box;
@@ -7203,7 +7226,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-editor-bar {
   position: sticky;
   top: var(--kiln-host-top, 0px);
-  z-index: 30;
+  z-index: var(--kiln-z-header);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7322,7 +7345,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   content: "";
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--kiln-radius-round);
   background: currentColor;
   flex: 0 0 auto;
 }
@@ -7447,7 +7470,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-phone__dock-price {
-  font-size: 16px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
   color: var(--kiln-text);
   font-variant-numeric: tabular-nums;
@@ -7460,9 +7483,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   padding: 0 18px;
   border: 0;
   border-radius: var(--kiln-radius-pill);
-  background: #111827;
-  color: #ffffff;
-  font-size: 12px;
+  background: var(--kiln-bg-ink);
+  color: var(--kiln-text-on-dark);
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.01em;
   pointer-events: none;
@@ -7513,7 +7536,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   background: rgba(15, 23, 42, 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   white-space: nowrap;

@@ -42,6 +42,7 @@
     ownsOverlay: (target) => target.closest('.media-modal, .media-modal-backdrop'),
     mount(scope) {
       trackBar();
+      if (scope.matches?.('.kiln-page-header, .kiln-app-header')) watchHeader(scope);
       scope.querySelectorAll('.kiln-page-header, .kiln-app-header').forEach(watchHeader);
     },
     destroy(scope) {
@@ -58,14 +59,15 @@
     const root = picker.closest('.kiln-admin, .kiln-portal');
     if (!root || event.defaultPrevented) return;
     event.preventDefault();
+    const i18n = window.KilnUI?.getI18n?.(root) || {};
     if (typeof window.wp?.media !== 'function') {
-      window.KilnUI.toast.show({ root, type: 'error', title: '媒体库未加载，请检查此页的媒体资源。' });
+      window.KilnUI.toast.show({ root, type: 'error', title: i18n.wpMediaUnavailable || '' });
       return;
     }
     const frame = window.wp.media({
-      title: picker.dataset.modalTitle || '选择媒体文件',
-      button: { text: picker.dataset.buttonText || '使用所选图片' },
-      library: { type: picker.dataset.mediaType || 'image' },
+      title: picker.dataset.kilnModalTitle || i18n.wpMediaModalTitle || '',
+      button: { text: picker.dataset.kilnButtonText || i18n.wpMediaButtonText || '' },
+      library: { type: picker.dataset.kilnMediaType || 'image' },
       multiple: false,
     });
     frame.on('select', () => {

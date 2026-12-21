@@ -45,10 +45,8 @@
   transition: transform 170ms var(--kiln-ease-in);
 }
 
-.kiln-modal--sm .kiln-modal__dialog,
-.kiln-modal__dialog--sm { width: min(420px, 100%); }
+.kiln-modal--sm .kiln-modal__dialog { width: min(420px, 100%); }
 .kiln-modal--lg .kiln-modal__dialog { width: min(760px, 100%); }
-.kiln-modal__dialog--wide { width: min(1120px, 100%); }
 
 .kiln-modal[aria-hidden="false"] .kiln-modal__dialog {
   transform: translateY(0) scale(1);
@@ -429,7 +427,7 @@
 
 .kiln-drawer__stage .kiln-phone-wrap__bar .kiln-btn--ghost:hover {
   background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 @media (max-width: 1120px) {
@@ -781,7 +779,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--kiln-radius-round);
   background: rgba(23, 33, 43, 0.72);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
   cursor: pointer;
   transition: background-color var(--kiln-duration-fast) ease, transform var(--kiln-duration-fast) ease;
 }

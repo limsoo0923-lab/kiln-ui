@@ -137,6 +137,11 @@
   height: 20px;
 }
 
+.kiln-icon--brand {
+  fill: currentColor;
+  stroke: none;
+}
+
 /* Unified Soft Focus Ring across all interactive elements (keyboard only) */
 .kiln-admin :is(a, button, summary, [tabindex]):focus:not(:focus-visible),
 .kiln-portal :is(a, button, summary, [tabindex]):focus:not(:focus-visible) {

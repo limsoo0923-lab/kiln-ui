@@ -1,80 +1,74 @@
-# Kiln UI — AI 开发者使用规范
+# Kiln UI — AI 编码助手唯一总入口（v2.0.0）
 
-本仓库是轻量级、零依赖的 **Web 与 WordPress 后台 UI 组件库（2.0.0-dev.5 开发版）**。文档职责严格分工：
-- **接入项目的 AI** 从[版本入口](docs/phase-4/start.md)开始，核对[选型表](docs/phase-4/registry.md)，按顺序读 [AI 开发指南](docs/AI-DEVELOPMENT-GUIDE.md)、[接入指南](docs/INTEGRATION.md) 与 [组件手册](docs/SPEC.md)。只用[公开接口](docs/phase-4/public.json)，禁止自造通用样式。缺口和极少数私有样式按[反哺流程](docs/phase-4/feedback.md)在接入项目内登记。
-- **面向人类视觉预览**：`index.html` 与 `docs/templates/*.html` 是给人类在浏览器中直观查看外观与交互的静态示例站，不是接入指令本身。
+Kiln UI 是**面向现代 Web Admin 的轻量级、零依赖后台 UI 组件库，深度适配 WordPress**。
 
----
+- **人类直观预览**：`index.html`（组件画廊，点击组件页右上角「HTML」可在侧栏查看并复制标记）与 [`docs/templates/dashboard.html`](docs/templates/dashboard.html)（12 页完整商城后台 Demo）。**严禁**将文档外壳 `docs/wp-sim.js`、`docs/docs.*` 或演示数据库 `docs/templates/suite-store.js` 引入真实业务项目。
+- **AI 极简阅读链路（无需全仓扫读，忽略 `docs/_archive/`）**：
+  1. **读本页（`AGENTS.md`）**：确认宿主路径、一键初始化命令、10 条红线与 12 页样板骨架。
+  2. **查选型与切片读字典**：按 [`docs/ai/registry.md`](docs/ai/registry.md) 反查组件、43 个易混变体及对应行号；打开 [`docs/SPEC.md`](docs/SPEC.md) 顶部的**行号导航表**，只读取目标组件对应的 30~60 行（勿一次性吞入整份文件）。[`docs/ai/public.json`](docs/ai/public.json) 仅在静态审计报未知类名/属性时按需核对，不必每次前置全量通读；复杂宿主细节查 [`docs/INTEGRATION.md`](docs/INTEGRATION.md)。
 
-## 1. 快速导航（先看哪里）
+## 1. 三秒初始化目标项目（推荐首选）
 
-| 你的目标 | 必读文件 |
-| --- | --- |
-| 让 AI 在其他 WordPress 插件中严格使用 Kiln UI 开发后台 | [`docs/AI-DEVELOPMENT-GUIDE.md`](docs/AI-DEVELOPMENT-GUIDE.md)（强制禁令、组件映射、Prompt 模板与自检表） |
-| 接入现有插件或验证最小安装 | [接入指南](docs/INTEGRATION.md) 与 [可运行的设置页插件](docs/examples/kiln-example.php) |
-| 在 WordPress 插件中引入并使用所有组件 | [`docs/SPEC.md`](docs/SPEC.md)（全组件 HTML/JS 速查手册 + 49 图标白名单 + 完整 API） |
-| 在插件 PHP 中注册资源与输出 SVG 图标 | [`docs/wp-helper.php`](docs/wp-helper.php)（可直接拷贝的 PHP 助手类） |
-| 查看摘要指标、业务状态与近期记录 | [概览页模板](docs/templates/dashboard.html) |
-| 整页搭建「列表管理页 / 设置表单页 / 详情抽屉页」 | [`docs/templates/list-page.html`](docs/templates/list-page.html)、[`settings-page.html`](docs/templates/settings-page.html)、[`detail-drawer.html`](docs/templates/detail-drawer.html) |
-| 普通 Web 或 WP 接入 | [双端接入指南](docs/INTEGRATION.md)。Web 只用核心和图标，WP 追加同构建适配资源 |
-| 交付前静态巡检目标插件是否违规 | `node scripts/audit-plugin.mjs <业务源码目录> --host wp --assets <实际资源目录> --strict`（检查杜撰类名/图标、原生弹窗、内联样式、自定义 CSS 膨胀） |
-| 修改本组件库源码并重新构建 | `src/css/*.css`、`src/js/*.js` → 执行 `npm run build && npm run check && npm test` |
+无需手工拼凑 `cp` 命令或手改 PHP 命名空间，直接在组件库或离线包根目录运行一键脚手架：
 
----
+```sh
+# 现代 Web Admin：自动拷贝精简核心至 <PROJECT_DIR>/assets/kiln-ui（加 --starter 生成起始页）
+node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 
-## 2. 铁律（使用 Kiln UI 编写插件后台时必须遵守）
+# WordPress 插件：自动拷贝核心 + WP 适配层，并生成定制命名空间的 includes/KilnAssets.php（已存在时默认跳过覆盖，加 --force 强制覆盖）
+node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
+```
 
-1. **必须包裹根容器 `.kiln-admin`**：
-   - 插件整页使用 `<div class="wrap kiln-admin"><div class="kiln-shell">...</div></div>`。元框、列表单元格和分类表单内使用 `.kiln-admin.kiln-admin--embedded`，根节点只包裹插件输出。
-   - 组件主题变量和基础样式定义在 `.kiln-admin` 与 `.kiln-portal` 内，切勿把 `.kiln-*` 组件放在 `.kiln-admin` 外部。
-2. **保持 `dist/` 内部相对路径不变**：
-   - 将 `dist/` 下的 `manifest.json`、`css/`、`js/`、`icons/` 一并拷入插件目录（如 `assets/kiln-ui/`），`kiln-ui.min.js` 会自动推导 `../icons/kiln-ui.svg` 路径；若目录结构自定义，在库加载后、使用组件前调用 `KilnUI.configure({ spriteUrl })`。
-3. **禁止杜撰图标名**：
-   - 本库仅内置 **49 个精选 Lucide 图标**（完整白名单见 [`docs/SPEC.md` 第 3 节](docs/SPEC.md#3-图标系统49-个内置-lucide-图标白名单)）。使用未列出的 `#symbol` 会导致图标空白。
-4. **AJAX / 动态 DOM 渲染后必须调用 `KilnUI.init(container)`**：
-   - 替换容器前可调用 `KilnUI.destroy(container)`（或在替换后直接 `KilnUI.init(container)`），`init()` 幂等且自动清理断连的 Portal 浮层。
-5. **自定义品牌主色只覆盖 `--kiln-primary*`**：
-   - 在插件专属根类（如 `.my-plugin.kiln-admin`）覆盖 `--kiln-primary*` 变量，运行时修改后调用 `KilnUI.syncTheme()`，浮层（`.kiln-portal`）会自动同步该主色。
-   - **不要**擅自改成深色模式，Kiln UI 专为亮色 WordPress 后台打造（冷雾底 `#f4f7f7` + 纯白卡片 `#ffffff`）。
-6. **禁止引入外部 UI 框架，禁止自造已有样式与滥用内联 `style`**：
-   - 不需要 Tailwind / Bootstrap / React / Vue / jQuery UI；布局、间距、卡片、徽章、表单、表格、空状态、文字色、等宽数字（`.kiln-num` / `.kiln-mono`）全部直接复用 `.kiln-*` 内置类名，禁止手写 `.my-card` / `.my-badge` / `style="margin-top:..."` 重复造轮子（完整违例黑名单见 [`docs/AI-DEVELOPMENT-GUIDE.md` 第 4 节](docs/AI-DEVELOPMENT-GUIDE.md#4-禁止自造已有样式ai-高频违例黑名单)）。
-   - 插件专属 CSS 理想状态只覆盖 `--kiln-primary*`；确需极少数业务微调时，必须 100% 复用 `--kiln-*` Token，严禁硬编码新色值、圆角或像素间距。
-7. **不要写死高优先级 `.kiln-admin a` 规则**：
-   - 如需在插件里追加样式，切勿用 `.kiln-admin a { color: ... }` 覆盖 `<a class="kiln-btn kiln-btn--primary">` 的白色文字。
-8. **禁止使用原生 `alert()` / `confirm()`**：
-   - 确认操作统一使用 `await KilnUI.confirm({ title, body, confirmLabel, danger })`；操作反馈统一使用 `KilnUI.toast.show({ type, title, message })`。
-   - 业务的取消操作用 `data-kiln-modal-close` 或 `KilnUI.modal.requestClose()`。保存期间在弹窗根节点设置 `aria-busy="true"`，请求结束时清除。
-9. **克制布局与结构减法（防 AI 堆砌味）**：
-   - **禁止盒中套盒**：`.kiln-notice`、`.kiln-disclosure-group`、`.kiln-code-block`、`.kiln-serp`、`.kiln-stat-grid` 自带外框或表面层级，直接置于画布（`.kiln-shell` / `.kiln-stack`）上，切勿再套一层 `.kiln-card`。
-   - **禁止重复操作入口**：长设置表单若已使用吸底保存条（`.kiln-save-bar`），不得在卡片底部重复放置另一套「保存 / 还原」按钮；页头右上角已有主操作时，侧栏不再堆叠同功能「快捷操作」按钮卡。
-   - **禁止空状态假控件**：当空状态代表「无待办 / 无异常」或无真实创建/重置动作时，只展示图标与简短说明，不要硬塞无实质动作的按钮。
-   - **避免不必要的内部滚动条**：弹窗与抽屉内展示日志或明细表时优先加 `data-density="compact"`，控制单屏高度，避免出现轻微溢出的嵌套滚动条。
-   - **合并碎片区块**：同一业务主题下的紧密相关控件放在同一 `.kiln-card` 内分区展示，不要为每个小变体单拆独立卡片与重复小标题。
-10. **视觉呼吸感、留白节奏与密度克制**（详见 [`docs/AI-DEVELOPMENT-GUIDE.md` 第 5 节](docs/AI-DEVELOPMENT-GUIDE.md#5-视觉呼吸感留白节奏与层级规范)）：
-   - **选对画幅**：单栏轻量设置用 `.kiln-shell--narrow`（`780px`）、概览页用 `.kiln-shell--dashboard`（`920px`）、常规页面用 `.kiln-shell`（`1040px`）、多列宽表才用 `.kiln-shell--wide`（`1280px`），禁止把简单表单拉满全屏。
-   - **守住留白梯度，不压扁内边距**：卡片默认 padding（头 `16px 20px` / 体 `20px`）与 `.kiln-shell` 外框留白禁止改小；常规块间距用 `.kiln-stack`（`16px`），大区块与抽屉分节用 `.kiln-stack--lg` / `.kiln-section`（`24px`），优先用留白和微灰表层（`.kiln-summary-grid`）代替满屏横线。
-   - **控制密度与焦点**：同一操作区最多 1 个 `.kiln-btn--primary`；单张设置卡 3~6 个字段，超过 2 张卡用 `.kiln-tabs--vertical.kiln-tabs--pills` 分组；指标卡每行 3~4 个；主表控制在 4~6 列（次要信息收进主副双行或抽屉）；数字加 `.kiln-num`、代码加 `.kiln-mono`。
+改造已有项目时先核对已安装 `assets/kiln-ui/manifest.json` 的 `version` 与 `buildId`，完整保留原有路由、权限、nonce、字段 `name` 与后端保存契约（整项目改造标准 4 阶段提示词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)）。
 
----
+## 2. 双宿主标准挂载矩阵
 
-## 3. 页面骨架选型指南
+| 宿主场景 | 加载资源（保持 `css/` `js/` `icons/` 相对目录） | 页面根容器写法 | 导航与登录归属 |
+| --- | --- | --- | --- |
+| **现代 Web Admin（从零新建）** | `kiln-ui.min.css` + `kiln-ui.min.js` | `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` | 使用内置 [App Shell](docs/SPEC.md#app-shell) 侧栏/顶栏与 `.kiln-entry` 登录/异常页 |
+| **现代 Web Admin（嵌入已有系统）** | 同上（固定顶栏遮挡时设 `--kiln-host-top`） | 在业务主内容区内包裹 `<div class="kiln-admin"><div class="kiln-shell">…</div></div>` | 复用宿主已有顶栏、侧栏、路由与权限 |
+| **WordPress 插件整页** | 核心 + `kiln-ui-wp.min.css`（后） & `kiln-ui-wp.min.js`（前），仅在目标 `hook_suffix` 入队 | `<div class="wrap kiln-admin my-plugin"><div class="kiln-shell">…</div></div>` | 复用 WP 原生菜单、权限与 nonce（见 [`docs/wp-helper.php`](docs/wp-helper.php)），严禁套 `.kiln-app` |
+| **WordPress 元框 / 列表列 / 分类项** | 同上（同时匹配 hook + `post_type`） | `<div class="kiln-admin kiln-admin--embedded my-plugin">…</div>` | 嵌入宿主原生 `<form>` 内，严禁嵌套第二个 `<form>` |
 
-| 业务页面类型 | 推荐布局骨架 | 参考模板 |
+## 3. 十大开发与视觉铁律（违反即静态审计拦截）
+
+1. **严守根作用域 `.kiln-admin`**：所有组件位于 `.kiln-admin` 内（浮层自动移入 `.kiln-portal`）；若 CDN 改变了脚本相对路径，初始化前调用 `KilnUI.configure({ spriteUrl })`。
+2. **零外部 UI 框架、零自造通用 CSS**：禁止引入 Tailwind / Bootstrap / AntD / FontAwesome；间距一律用 `.kiln-stack`（16px, `--sm` 8px / `--lg` 24px）、`.kiln-cluster`（`--between` / `--end`）、`.kiln-grid`（`--3` / `--4`）、`.kiln-split`；数字金额加 `.kiln-num`，单号代码加 `.kiln-mono`，超长文本加 `.kiln-truncate`。
+3. **禁止内联排版 `style="..."`**：仅允许进度条动态 `width` 或色块变量；确需极少数领域专属图形样式时，必须按 [`docs/ai/feedback.md`](docs/ai/feedback.md) 在 `.kiln/private-styles.json` 登记并 100% 引用 `--kiln-*` Token。
+4. **零幻觉类名、属性与图标**：严禁手写 `public.json` 中标记为 `internal` 的运行时私有类（如 `.kiln-toast--success`）；SVG 图标严格限定在 [`docs/SPEC.md` §3](docs/SPEC.md) 的 **152 个 UI 图标 + 8 个品牌图标**白名单内。
+5. **必填结构与按钮契约**：所有非提交 `<button>` 必须显式写 `type="button"`；`[data-kiln-repeater]` 内部**必须包含** `<template data-kiln-repeater-template>`；`[data-kiln-tag-input]` 必须包含 `input[type="hidden"][data-kiln-tag-value]`。
+6. **禁止原生弹窗与假成功**：严禁用 `alert()` / `confirm()` / `prompt()`，统一用 `await KilnUI.confirm({ title, body, confirmLabel, danger }, trigger)`、`KilnUI.prompt(...)` 与 `KilnUI.toast.show(...)`；请求失败须保留用户输入并提供重试。
+7. **动态 DOM 生命周期**：AJAX/局部重绘替换前调用 `KilnUI.destroy(oldNode)`，挂载后调用 `KilnUI.init(host)`；保存成功后调用 `KilnUI.forms.markClean(form)`。弹窗与抽屉声明在局部刷新区外复用，关闭自动归还焦点。
+8. **品牌主色与亮色基调**：保持清爽现代亮色基调（`#f4f7f7` 画布 + `#ffffff` 卡片），仅在业务复合根类（`.my-app.kiln-admin`）覆写 `--kiln-primary*`（动态切换后调 `KilnUI.syncTheme()`）；严禁写高优先级 `.kiln-admin a { color:... }`。
+9. **防 AI 堆砌与禁盒中套盒**：
+   - `.kiln-notice`、`.kiln-disclosure-group`、`.kiln-code-block`、`.kiln-serp`、`.kiln-stat-grid` 自带外框，直接放在 `.kiln-shell` / `.kiln-stack` 下，严禁外包 `.kiln-card`。
+   - `.kiln-card` 内的 `.kiln-card__tabs`、`.kiln-filter-bar`、`.kiln-table-wrap`、`.kiln-card-list` 直接作为 `.kiln-card` 子节点（或套 `.kiln-card__body--flush`），严禁套普通 `.kiln-card__body`；`.kiln-drawer__body` 内严禁套 `.kiln-card`（改用 `.kiln-section` + `.kiln-summary-grid`）。
+   - 同一操作区最多 **1 个** `.kiln-btn--primary`；已用 `.kiln-save-bar` 或 `.kiln-editor-bar` 时严禁重复放底部保存按钮；弹窗/抽屉主按钮统一收口至 `__foot`；无待办空状态不塞假按钮。
+10. **选对画幅、表格模式与四态**：单栏轻量设置用 `.kiln-shell--narrow`（780px）、概览看板用 `.kiln-shell--dashboard`（920px）、常规页用 `.kiln-shell`（1040px）、多列宽表用 `.kiln-shell--wide`（1280px）；逐行管理表配 `data-kiln-table="adaptive"`，横向多列对比配 `data-kiln-table="compare"`；完整覆盖空态、筛选无结果（带重置）、骨架/加载防连点与错误重试四态。
+
+## 4. 完整商城后台 12 页官方样板（写代码前先对照骨架）
+
+| 业务页面场景 | 核心组件骨架组合 | 样板文件（只学结构，勿抄演示数据） |
 | --- | --- | --- |
-| 数据列表、规则管理、日志查询 | `.kiln-shell` + `.kiln-page-header` + `.kiln-stat-grid` + `.kiln-card`（`.kiln-filter-bar` + `.kiln-bulk-bar` + `.kiln-table` + `.kiln-pagination`）+ 编辑弹窗/详情抽屉 | [`docs/templates/list-page.html`](docs/templates/list-page.html) |
-| 插件配置、API 凭证、开关策略 | `.kiln-shell` + `.kiln-split`（左栏 `form[data-kiln-unsaved-guard]` 分组 `.kiln-card` + `.kiln-btn--save-guard`，右栏 `.kiln-kv--stacked` 运行状态与提示） | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
-| 任务详情、审核单、日志审计 | `.kiln-shell` + `.kiln-breadcrumb` + `.kiln-split`（左栏进度/键值/时间线，右栏快捷操作）+ 右侧编辑/大号日志/左侧筛选 `.kiln-drawer` | [`docs/templates/detail-drawer.html`](docs/templates/detail-drawer.html) |
+| **经营概览看板** | `.kiln-shell--dashboard` + `.kiln-segmented` + `.kiln-stat-grid` + `.kiln-split`（待办 `.kiln-card-list` + `.kiln-empty`） | [`docs/templates/dashboard.html`](docs/templates/dashboard.html) |
+| **商品目录管理** | `data-kiln-table="adaptive"` + `data-kiln-table-select` + 状态页签 + 批量栏 + 方头像缩略图 + 调价抽屉 | [`docs/templates/products.html`](docs/templates/products.html) |
+| **双栏发布工作台** | `.kiln-workbench[data-kiln-workbench]` + `data-kiln-unsaved-guard` + `.kiln-editor-bar` + 相册灯箱 + SKU Repeater + 手机实时预览 | [`docs/templates/workbench.html`](docs/templates/workbench.html) |
+| **分类与库存盘点** | `.kiln-tabs` 双面板 + 分类表 + 低库存预警补货表 + 出入库变动流水表 + 分类 Modal | [`docs/templates/categories.html`](docs/templates/categories.html) |
+| **订单列表与代客建单** | 订单五态页签 + 组合筛选分页表 + 发货录入 Modal + 多规格与优惠码算价建单 Modal + 速览 Drawer | [`docs/templates/list-page.html`](docs/templates/list-page.html) |
+| **订单详情与装箱单** | `.kiln-breadcrumb` + `.kiln-stepper` + `.kiln-split`（结算表 + `.kiln-diff` 改址对比 + `.kiln-timeline` + `.kiln-kv--stacked`）+ 打印装箱单 Modal | [`docs/templates/detail-drawer.html`](docs/templates/detail-drawer.html) |
+| **售后退款维权** | 售后指标卡 + 类型筛选表 + 右侧退货仓验货审批 Drawer（含回补库存勾选项） | [`docs/templates/refunds.html`](docs/templates/refunds.html) |
+| **客户档案与 VIP 矩阵** | 会员指标卡 + 客户筛选表 + `data-kiln-table="compare"` 首列固定 VIP 对比矩阵 + 宽幅客户历史订单 Drawer | [`docs/templates/compare.html`](docs/templates/compare.html) |
+| **优惠券与促销公告** | `.kiln-progress` 核销进度表 + 新建/编辑券码 Modal + 带 `.kiln-notice` 实时预览的前台公告表单 | [`docs/templates/marketing.html`](docs/templates/marketing.html) |
+| **资金对账与提现** | 余额指标卡 + 支付渠道占比进度条 + 收支流水检索表 + 快捷预设金额提现 Modal | [`docs/templates/finance.html`](docs/templates/finance.html) |
+| **店铺支付物流设置** | `.kiln-tabs--vertical.kiln-tabs--pills` + `.kiln-secret` + 区域运费 Repeater + `.kiln-save-bar` + 输入确认码危险重置 | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
+| **员工权限与登录态** | `data-kiln-tabs-hash` + 员工岗位切换与在职开关表 + 口令登录表单（字段级 `.kiln-error`）+ 打烊维护开关 | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
 
----
+## 5. 交付前强制静态审计（必跑）
 
-## 4. 维护本仓库本身的约定
+```sh
+node <KILN_DIR>/scripts/audit-plugin.mjs <后台目录或文件> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --expect <关键入口文件> --strict
+```
 
-- **单源码构建**：所有样式修改在 `src/css/`（按编号顺序合并），公共交互逻辑修改在 `src/js/`，WP 适配脚本在 `src/hosts/wp.js`，图标修改在 `src/icons/kiln-ui.svg`；**不要**直接手改 `dist/` 产物，修改后统一执行：
-  ```sh
-  npm run build && npm run check && npm test
-  ```
-- **设计纪律**：
-  - 字号严格使用整数像素（`12 / 13 / 14 / 16 / 18 / 24px`），禁止出现 `.5px` 字号。
-  - 圆角严格遵守 3 级光学层级：控件 `6px`（`--kiln-radius-control`）、浮层与嵌套块 `8px`（`--kiln-radius-md`）、主卡片与弹窗 `10px`（`--kiln-radius-lg`）。
-  - 所有组件必须尊重原生 HTML `hidden` 属性与 `prefers-reduced-motion: reduce`。
-- **文档站结构**：`index.html` 与 4 套模板页共用 [`docs/wp-sim.js`](docs/wp-sim.js) 渲染的真·WordPress 后台顶栏与 `160px / 36px` 侧边栏；新增组件或图标后务必运行 `npm test` 验证所有 SVG 引用有效。
+支持同时传入多个后台目录/文件；前后台混仓或分批改造时，可用 `--exclude <目录或模式>` 或目标项目根目录的 `.kiln/audit.json`（`{ "include": [...], "exclude": [...] }`）排除前台、邮件模板或未改造旧目录。
+
+必须达到 **`static-pass`（0 错误、0 待复核警告）**，并完成浏览器窄屏重排、键盘 `Esc` 关闭浮层与焦点归还、保存回读及失败重试核验后方可交付（规则详见 [`docs/ai/audit.md`](docs/ai/audit.md)；维护本库源码时运行 `npm run build && npm run check && npm test`）。

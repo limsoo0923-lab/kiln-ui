@@ -143,9 +143,17 @@ test('every SVG icon reference in HTML docs/templates exists in dist/icons/kiln-
     'index.html',
     'docs/wp-sim.js',
     'docs/templates/dashboard.html',
+    'docs/templates/products.html',
+    'docs/templates/workbench.html',
+    'docs/templates/categories.html',
     'docs/templates/list-page.html',
-    'docs/templates/settings-page.html',
     'docs/templates/detail-drawer.html',
+    'docs/templates/refunds.html',
+    'docs/templates/compare.html',
+    'docs/templates/marketing.html',
+    'docs/templates/finance.html',
+    'docs/templates/settings-page.html',
+    'docs/templates/entry-states.html',
   ];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(path.join(rootDir, rel), 'utf8');
@@ -166,7 +174,7 @@ test('overview directory and sidebar cover the component demos and report curren
   const sidebar = [...shell.matchAll(/\{ slug: '([^']+)'/g)].map(m => m[1]).sort();
   const links = [...html.matchAll(/class="kiln-dir-link" href="#([^"]+)"/g)].map(m => m[1]).sort();
   assert.deepEqual(sidebar, pages);
-  assert.deepEqual(links, pages.filter(slug => slug !== 'overview'));
+  assert.deepEqual(links, pages);
   for (const ext of ['css', 'js']) {
     const bundle = fs.readFileSync(path.join(rootDir, 'dist', ext, `kiln-ui.min.${ext}`));
     const kb = Math.round(gzipSync(bundle).length / 1024);
@@ -175,7 +183,7 @@ test('overview directory and sidebar cover the component demos and report curren
 });
 
 test('release support files exist', () => {
-  for (const rel of ['AGENTS.md', '.gitignore', 'CHANGELOG.md', 'docs/AI-DEVELOPMENT-GUIDE.md', 'docs/SPEC.md', 'docs/wp-helper.php', 'docs/wp-sim.js']) {
+  for (const rel of ['AGENTS.md', '.gitignore', 'CHANGELOG.md', 'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/registry.md', 'docs/ai/public.json', 'scripts/init-project.mjs', 'docs/wp-helper.php', 'docs/wp-sim.js']) {
     assert.ok(fs.existsSync(path.join(rootDir, rel)), `Missing file: ${rel}`);
   }
 });
@@ -193,7 +201,7 @@ test('integration example and documented icon whitelist match the bundled releas
     .map((match) => match[1]).sort();
   assert.deepEqual(documented, bundled);
 
-  for (const file of ['README.md', 'AGENTS.md', 'docs/AI-DEVELOPMENT-GUIDE.md', 'docs/INTEGRATION.md', 'docs/SPEC.md']) {
+  for (const file of ['README.md', 'AGENTS.md', 'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/registry.md', 'docs/ai/prompts.md', 'docs/ai/audit.md', 'docs/ai/feedback.md']) {
     for (const [, target] of read(file).matchAll(/\[[^\]]+\]\(([^\s)]+)\)/g)) {
       if (target.startsWith('#') || target.includes('://')) continue;
       const resource = path.resolve(rootDir, path.dirname(file), target.split('#')[0]);
@@ -229,16 +237,14 @@ test('the manifest identifies both builds of each asset and WP code stays option
   }
 });
 
-test('drawer widths agree in distribution, docs, and generated example options', () => {
+test('drawer widths agree in distribution and docs', () => {
   const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
   const files = ['dist/css/kiln-ui.css', 'dist/css/kiln-ui.min.css'];
-  const config = read('docs/playground.js').match(/const variantWidths = \{([^}]+)\}/)[1];
-  const variants = [...config.matchAll(/(sm|md|lg): (\d+)/g)];
-  assert.equal(variants.length, 3);
-  for (const [, label, width] of variants) {
+  const variants = [['sm', '380'], ['md', '540'], ['lg', '640']];
+  for (const [label, width] of variants) {
     const selector = new RegExp('\\.kiln-drawer--' + label + '\\s+\\.kiln-drawer__panel\\s*\\{\\s*width:\\s*min\\(' + width + 'px,');
     for (const file of files) assert.match(read(file), selector, file + ' ' + label);
     assert.match(read('docs/SPEC.md'), new RegExp('--' + label + '[^\\n]*?\\b' + width + 'px'));
-    assert.match(read('docs/phase-4/registry.md'), new RegExp('kiln-drawer--' + label + '`（' + width + 'px）'));
+    assert.match(read('docs/ai/registry.md'), new RegExp('kiln-drawer--' + label + '`（' + width + 'px）'));
   }
 });

@@ -88,7 +88,7 @@ const overlayEngine = (() => {
           </div>
         </div>
         <footer class="kiln-modal__foot kiln-confirm__actions">
-          <button type="button" class="kiln-btn" data-kiln-modal-close data-confirm-cancel></button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close data-confirm-cancel></button>
           <button type="button" class="kiln-btn" data-confirm-submit></button>
         </footer>
       </div>`;
@@ -589,7 +589,7 @@ const overlayEngine = (() => {
 
   registerModule((scope) => {
     bindGlobalListeners();
-    scope.querySelectorAll('[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
+    queryAllWithSelf(scope, '[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
       if (modal.dataset.kilnOverlayReady === 'true') return;
       modal.dataset.kilnOverlayReady = 'true';
       modal.setAttribute('aria-hidden', 'true');

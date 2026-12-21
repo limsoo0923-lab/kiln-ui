@@ -293,14 +293,14 @@ const formsApi = (() => {
     bindGlobal();
 
     // 1. Progress bars
-    scope.querySelectorAll('[data-kiln-progress], [data-progress-value]').forEach((el) => {
+    queryAllWithSelf(scope, '[data-kiln-progress], [data-progress-value]').forEach((el) => {
       const raw = el.dataset.kilnProgress ?? el.dataset.progressValue ?? '0';
       const val = Math.min(100, Math.max(0, Number(raw) || 0));
       el.style.setProperty('--kiln-progress', `${val}%`);
     });
 
     // 2. Table overflow tabindex & real-overflow scroll hint
-    scope.querySelectorAll('.kiln-table-wrap').forEach(wrap => {
+    queryAllWithSelf(scope, '.kiln-table-wrap').forEach(wrap => {
       syncTableWrapOverflow(wrap);
       watchSize(wrap, () => syncTableWrapOverflow(wrap));
       const table = wrap.querySelector('.kiln-table');
@@ -308,7 +308,7 @@ const formsApi = (() => {
     });
 
     // 3. Table select-all + bulk bar (skips hidden filtered rows & disabled checkboxes!)
-    scope.querySelectorAll('[data-kiln-table-select]').forEach((container) => {
+    queryAllWithSelf(scope, '[data-kiln-table-select]').forEach((container) => {
       if (container.dataset.kilnTableSelectReady === 'true') return;
       container.dataset.kilnTableSelectReady = 'true';
       const master = container.querySelector('[data-kiln-select-all]');
@@ -390,7 +390,7 @@ const formsApi = (() => {
     });
 
     // 4. Search input clear button (with form reset sync)
-    scope.querySelectorAll('.kiln-search').forEach((wrap) => {
+    queryAllWithSelf(scope, '.kiln-search').forEach((wrap) => {
       if (wrap.dataset.kilnSearchReady === 'true') return;
       wrap.dataset.kilnSearchReady = 'true';
       const input = wrap.querySelector('input');
@@ -409,7 +409,7 @@ const formsApi = (() => {
     });
 
     // 5. Secret field reveal toggle (with form reset sync back to password)
-    scope.querySelectorAll('.kiln-secret').forEach((wrap) => {
+    queryAllWithSelf(scope, '.kiln-secret').forEach((wrap) => {
       if (wrap.dataset.kilnSecretReady === 'true') return;
       wrap.dataset.kilnSecretReady = 'true';
       const input = wrap.querySelector('input');
@@ -452,7 +452,7 @@ const formsApi = (() => {
     });
 
     // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
-    scope.querySelectorAll('[data-kiln-segmented]').forEach((group) => {
+    queryAllWithSelf(scope, '[data-kiln-segmented]').forEach((group) => {
       if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
       group.dataset.kilnSegmentedReady = 'true';
       const items = [...group.querySelectorAll('.kiln-segmented__item')];
@@ -497,7 +497,7 @@ const formsApi = (() => {
     });
 
     // 7. File Dropzones
-    scope.querySelectorAll('[data-kiln-dropzone]').forEach((zone) => {
+    queryAllWithSelf(scope, '[data-kiln-dropzone]').forEach((zone) => {
       if (zone.dataset.kilnDropzoneReady === 'true') return;
       zone.dataset.kilnDropzoneReady = 'true';
       const input = zone.querySelector('input[type="file"]');
@@ -532,7 +532,7 @@ const formsApi = (() => {
     });
 
     // 8. Unsaved form guard
-    scope.querySelectorAll('form[data-kiln-unsaved-guard], form[data-unsaved-guard]').forEach((form) => {
+    queryAllWithSelf(scope, 'form[data-kiln-unsaved-guard]').forEach((form) => {
       if (formEntries.has(form)) return;
       const controller = new AbortController();
       const { signal } = controller;

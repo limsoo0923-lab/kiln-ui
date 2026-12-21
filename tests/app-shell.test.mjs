@@ -37,6 +37,12 @@ function fixture() {
   sidebar.querySelectorAll = selector => selector === 'details' ? [group] : [];
   vm.runInNewContext(source, {
     document, AbortController,
+    queryAllWithSelf(scope, selector) {
+      const results = [];
+      if (scope?.matches?.(selector)) results.push(scope);
+      scope?.querySelectorAll?.(selector).forEach((el) => results.push(el));
+      return results;
+    },
     registerModule(init) { f.init = () => init(app); },
     registerCleanup(cleanup) { f.destroy = () => cleanup(app); },
     watchSize(element, resize) { assert.equal(element, app); f.resize = resize; },

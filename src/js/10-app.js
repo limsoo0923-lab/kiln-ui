@@ -87,8 +87,7 @@
       if (apps.has(app)) apps.get(app).revealCurrent();
       else mount(app);
     }
-    if (scope.matches?.('[data-kiln-app]')) init(scope);
-    scope.querySelectorAll('[data-kiln-app]').forEach(init);
+    queryAllWithSelf(scope, '[data-kiln-app]').forEach(init);
   });
 
   registerCleanup(scope => {

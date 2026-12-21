@@ -1,34 +1,59 @@
-# Kiln UI 全组件使用规范与开发手册 (v2.0.0-dev.5)
+# Kiln UI 全组件使用规范与开发手册 (v2.0.0)
 
-[AI 接入入口](phase-4/start.md) · [选型与反例](phase-4/registry.md) · [精确类名与属性](phase-4/public.json)
+[AI 总入口](../AGENTS.md) · [选型与反例](ai/registry.md) · [精确类名与属性](ai/public.json)
 
-本文是组件标记、事件与公共 API 的参考。首次集成请从[插件接入指南](INTEGRATION.md)和[可运行的 PHP 插件](examples/kiln-example.php)开始。
+本文是组件标记、事件与公共 API 的参考。首次集成请先看[双宿主接入指南](INTEGRATION.md)；独立 Web 后台可对照[独立后台示例](examples/web.php)，WordPress 插件可对照[可运行的 PHP 插件](examples/kiln-example.php)。
+
+## AI 按行切片速查目录（请按需读取对应行号区间，勿整篇吞入）
+
+| 查阅主题 | 行号区间 (`StartLine–EndLine`) |
+| --- | --- |
+| §1 接入与全局作用域规则 | `25–65` |
+| §2 Design Tokens 与布局工具类 (.kiln-shell / stack / grid / split) | `69–98` |
+| §3 图标白名单（152 个 UI 图标 + 8 个品牌图标完整列表） | `102–129` |
+| §4.1 布局与导航（App Shell / Workbench / Entry / 页头 / Stepper / Tabs / Disclosure） | `135–359` |
+| §4.2 按钮与下拉菜单（Button / Dropdown） | `363–394` |
+| §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone） | `398–535` |
+| §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `539–799` |
+| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `803–958` |
+| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `962–1097` |
+| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1101–1213` |
+| §6 WordPress 宿主防冲突与常见坑 | `1217–1225` |
 
 ---
 
 ## 1. 接入与全局规则
 
-### 1.1 在 WordPress 插件中注册资源
+### 1.1 资源注册与双宿主挂载
 
-保留 dist 里的 manifest.json 和 css/、js/、icons/ 目录结构。WP 样式在核心之后加载，WP 脚本在核心之前加载。普通 Web 仅用核心与图标，见[双端接入指南](INTEGRATION.md)。菜单注册后取得实际 hook suffix，仅在匹配的后台页面加载对应版本。可参照[示例主文件](examples/kiln-example.php)的 admin_menu 和 admin_enqueue_scripts，也可按宿主命名空间改写 [PHP 助手](wp-helper.php)。
+保留 `dist/` 里的 `manifest.json` 和 `css/`、`js/`、`icons/` 相对目录结构（可用 `scripts/init-project.mjs` 一键拷贝至项目目录），详见[双宿主接入指南](INTEGRATION.md)：
 
-### 1.2 根容器与多插件共存安全
+- **现代 Web Admin（默认首选）**：仅引入核心 `kiln-ui.min.css`、`kiln-ui.min.js` 与 `icons/`。从零搭建独立后台使用 `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]`；嵌入已有后台时在主内容区包裹 `<div class="kiln-admin"><div class="kiln-shell">…</div></div>`（宿主存在固定顶栏时覆写 `--kiln-host-top`）。
+- **WordPress 插件深度适配**：除核心资源外，额外引入适配层——`kiln-ui-wp.min.css` 必须在核心 CSS **之后**加载，`kiln-ui-wp.min.js` 必须在核心 JS **之前**加载。注册菜单后取得实际 `hook_suffix`，仅在匹配的后台页面入队，可参照[示例主文件](examples/kiln-example.php)或使用 [PHP 助手](wp-helper.php)。
 
-- 插件整页位于 `.kiln-admin` 容器内，WordPress 后台标准写法：
+### 1.2 根容器、局部嵌入与多实例共存
+
+- **现代 Web Admin 常规根容器**：所有组件必须位于 `.kiln-admin` 容器内：
   ```html
-  <div class="wrap kiln-admin my-plugin-root">
+  <div class="kiln-admin my-app">
     <div class="kiln-shell">...</div>
   </div>
   ```
-- **局部嵌入**：文章元框、列表单元格和分类字段使用 `.kiln-admin.kiln-admin--embedded` 包裹插件输出。该容器保留主题变量及控件兼容样式，沿用宿主的背景、留白与高度。参照[原生页面接入示例](INTEGRATION.md#wp-embedded)。
-- **防重复加载**：多款插件同时引入 `kiln-ui.js` 时，通过 `window.KilnUI.__kilnLoaded` 自动跳过重复绑定。
-- **AJAX 局部刷新**：插入新 DOM 后调用 `KilnUI.init(container)`（幂等且自动回收断连 Portal 节点）；替换旧 DOM 前可显式调用 `KilnUI.destroy(container)`。
+- **WordPress 插件整页与局部嵌入**：
+  - 整页插件：`div.wrap.kiln-admin.my-plugin-root > div.kiln-shell`（复用 WP 原生菜单与顶栏，严禁嵌套 `.kiln-app`）。
+  - 局部嵌入：文章元框、列表单元格和分类字段使用 `.kiln-admin.kiln-admin--embedded` 包裹输出，保留主题变量与控件兼容样式，沿用宿主背景、留白与原生 `<form>`（见[原生页面接入示例](INTEGRATION.md#wp-embedded)）。
+  - **WordPress 专用类（`wpOnly`，仅限已加载 `kiln-ui-wp.css` 的 WP 后台，Web Admin 严禁使用）**：
+    - `.kiln-admin--fullbleed`：叠加于 `.wrap.kiln-admin.kiln-admin--fullbleed`，消除 WP `#wpcontent` 左侧留白并让页面画布通栏铺底。
+    - `.kiln-admin--metabox`：叠加于 `.kiln-admin.kiln-admin--embedded.kiln-admin--metabox`，为文章/CPT 侧栏元框提供紧凑纵向网格与 `13px` 正文字号。
+    - `.kiln-metabox-result`：元框内带边框浅底的可滚动结果框（最高 `360px`），用于展示诊断或回执输出。
+- **防重复加载**：多模块或多插件同时引入 `kiln-ui.js` 时，通过 `window.KilnUI.__kilnLoaded` 自动跳过重复绑定，并核对 `buildId` 提示版本冲突。
+- **AJAX 局部刷新**：插入新 DOM 后调用 `KilnUI.init(container)`（幂等且自动回收断连 Portal 节点）；替换旧 DOM 前显式调用 `KilnUI.destroy(container)`。
 - **原生 `hidden` 属性**：`.kiln-admin [hidden]` 与 `.kiln-portal [hidden]` 强制 `display: none !important`，任意组件均可直接通过 `el.hidden = true/false` 显隐。
 
-### 1.3 按插件自定义主题主色（自动同步浮层）
+### 1.3 按业务自定义主题主色（自动同步浮层）
 
 ```css
-.my-plugin-root.kiln-admin {
+.my-app.kiln-admin {
   --kiln-primary: #2271b1;
   --kiln-primary-hover: #135e96;
   --kiln-primary-active: #0a4b78;
@@ -49,31 +74,34 @@
 | --- | --- | --- | --- |
 | **背景** | `--kiln-bg-canvas` / `--kiln-bg-surface` / `--kiln-bg-subtle` / `--kiln-bg-muted` / `--kiln-bg-ink` | `#f4f7f7` / `#ffffff` / `#f8fafa` / `#edf2f4` / `#17212b` | 画布 / 卡片 / 浅表层 / 控件底 / 深墨浮条与 Tooltip |
 | **文字** | `--kiln-text` / `--kiln-text-secondary` / `--kiln-text-muted` / `--kiln-text-subtle` | `#17212b` / `#3c4a57` / `#5c6975` / `#6e7b87` | 主文本 / 次文本 / 辅助说明 / 弱化标签 |
-| **语义色** | `--kiln-primary` / `--kiln-success` / `--kiln-warning` / `--kiln-danger` / `--kiln-info` | `#3b5bdb` / `#087b78` / `#a65f00` / `#b42318` / `#2f54eb` | 主色 / 成功 / 警告 / 危险 / 信息（均配有 `-soft` 与 `-border`） |
+| **语义色** | `--kiln-primary` / `--kiln-success` / `--kiln-warning` / `--kiln-danger` / `--kiln-info` | `#3b5bdb` / `#087b78` / `#a65f00` / `#b42318` / `#2f54eb` | 主色 / 成功 / 警告 / 危险 / 信息（均配有 `-soft` 与 `-border`；错误焦点环 `--kiln-focus-ring-danger`） |
+| **深墨与预览** | `--kiln-ink-text*` / `--kiln-ink-info|success|warning|danger` / `--kiln-serp-text|muted|link` | 暗色高对比度色阶 / 搜索结果语义色 | 深墨 Toast、吸底条与搜索预览专属语义色 |
 | **整数字号** | `--kiln-text-xs` / `sm` / `md` / `lg` / `xl` / `2xl` | `12 / 13 / 14 / 16 / 18 / 24px` | 严格整数像素，禁止 `.5px` |
-| **三级圆角** | `--kiln-radius-control` / `--kiln-radius-md` / `--kiln-radius-lg` | `6px` / `8px` / `10px` | 控件 / 浮层与嵌套块 / 主卡片与弹窗 |
-| **层级** | `--kiln-z-backdrop` / `modal` / `popover` / `toast` / `tooltip` | `100000` ~ `100200` | 安全高于 WP `#wpadminbar (99999)` |
+| **圆角体系** | `--kiln-radius-xs` / `--kiln-radius-control` / `--kiln-radius-md` / `--kiln-radius-lg` | `4px` / `6px` / `8px` / `10px` | 徽章与小标签 / 控件 / 浮层与嵌套块 / 主卡片与弹窗 |
+| **层级** | `--kiln-z-header` / `--kiln-z-backdrop` / `modal` / `popover` / `toast` / `tooltip` | `30` / `100000` ~ `100200` | 吸顶页头 / 浮层体系安全高于 WP `#wpadminbar (99999)` |
 
 ### 2.2 布局容器与工具类
 
 | 类名 | 用途 |
 | --- | --- |
 | `.kiln-shell` / `.kiln-shell--narrow` / `.kiln-shell--dashboard` / `.kiln-shell--wide` | 页面居中定宽容器（`1040px` / `780px` / `920px` / `1280px`） |
-| `.kiln-stack` / `--sm` / `--lg` | 纵向等距堆叠（`16px` / `8px` / `24px`） |
-| `.kiln-cluster` / `.kiln-cluster--between` | 横向换行排布 / 两端对齐 |
+| `.kiln-stack` / `.kiln-stack--sm` / `.kiln-stack--lg` | 纵向等距堆叠（`16px` / `8px` / `24px`） |
+| `.kiln-cluster` / `.kiln-cluster--between` / `.kiln-cluster--end` | 横向换行排布 / 两端对齐 / 右对齐 |
 | `.kiln-grid` / `.kiln-grid--3` / `.kiln-grid--4` | 响应式 2 列 / 3 列 / 4 列网格（移动端自动单列） |
-| `.kiln-form-row` / `--3` / `--2-1` / `--inline-action` | 多列表单行（2 列 / 3 列 / 2:1 / 输入 + 尾部操作钮，移动端自动单列） |
-| `.kiln-split` / `.kiln-sticky` | 主从两栏布局（支持 `--kiln-split-aside` 自定义侧栏宽）与随滚动吸顶辅助栏 |
+| `.kiln-form-row` / `.kiln-form-row--3` / `.kiln-form-row--2-1` / `.kiln-form-row--inline-action` | 多列表单行（2 列 / 3 列 / 2:1 / 输入 + 尾部操作钮，移动端自动单列） |
+| `.kiln-split` / `.kiln-split--sidebar-left` / `.kiln-sticky` | 主从两栏布局（默认右侧辅助栏，`--sidebar-left` 切换左侧辅助栏，支持 `--kiln-split-aside` 自定义宽）与随滚动吸顶 |
+| `.kiln-divider` / `.kiln-kicker` | 水平分割线（位于 `.kiln-stack` 内自动收口间距） / 大写眉标小标题 |
 | `.kiln-editor-bar`（`.is-scrolled`） | 编辑页单行吸顶顶栏（返回钮 + 面包屑 + 操作区；滚动后加 `.is-scrolled` 显通栏毛玻璃底边） |
 | `.kiln-dirty-dot` | 编辑页操作区的「未保存」标记。初始加 `hidden`，监听表单 `kiln:dirty-change`，按 `event.detail.dirty` 显隐。保存成功后调用 `KilnUI.forms.markClean(form)`。 |
 | `.kiln-canvas-tabs` | 卡片外的下划线页签。沿用下方 `data-kiln-tabs` 的角色、属性和面板结构，列表类换成 `.kiln-canvas-tabs`，按钮类换成 `.kiln-card__tab`。 |
-| `.kiln-num` / `.kiln-mono` / `.kiln-truncate` / `.kiln-text-muted` | 等宽数字 / 等宽代码 / 单行省略 / 次要文字 |
+| `.kiln-num` / `.kiln-mono` / `.kiln-truncate` / `.kiln-sr-only` / `.kiln-quiet-link` | 等宽数字 / 等宽代码 / 单行省略 / 仅读屏可见文本 / 低噪音文字链接 |
+| `.kiln-text-muted` / `.kiln-text-subtle` / `.kiln-text-success` / `.kiln-text-warning` / `.kiln-text-danger` | 辅助文字 / 弱化文字 / 成功、警告、危险语义文字色 |
 
 ---
 
-## 3. 图标系统（49 个内置 Lucide 图标白名单）
+## 3. 图标系统（152 个内置 Lucide 图标 + 8 个平台品牌图标）
 
-图标通过 SVG `<use>` 引用，尺寸可选默认 `16px`、`.kiln-icon--sm`（`14px`）、`.kiln-icon--lg`（`20px`）：
+核心 UI 图标通过 SVG `<use>` 引用 `kiln-ui.svg`，尺寸可选默认 `16px`、`.kiln-icon--sm`（`14px`）、`.kiln-icon--lg`（`20px`）：
 
 ```html
 <svg class="kiln-icon" aria-hidden="true">
@@ -81,11 +109,24 @@
 </svg>
 ```
 
-**可用图标完整列表（49 个，切勿使用此列表之外的名称）**：
+可选单色平台品牌标识位于独立的 `kiln-brands.svg`（包含 openai / claude / gemini / perplexity / deepseek / meta / google / bing 共 8 个符号），使用时需叠加 `.kiln-icon--brand`（填充 `currentColor`、关闭描边）：
+
+```html
+<svg class="kiln-icon kiln-icon--brand" aria-hidden="true">
+  <use href="./dist/icons/kiln-brands.svg#openai"></use>
+</svg>
+```
+
+**可用图标完整列表（152 个核心 UI 图标，切勿使用此列表之外的名称）**：
 - **导航与方向**：`arrow-left`、`arrow-right`、`arrow-up-right`、`chevron-down`、`chevron-up`、`chevron-left`、`chevron-right`、`external-link`、`menu`
 - **状态与安全**：`check`、`circle-check`、`circle-alert`、`triangle-alert`、`info`、`shield-check`
-- **操作与编辑**：`plus`、`x`、`search`、`filter`、`sliders-horizontal`、`copy`、`eye`、`eye-off`、`pencil`、`trash-2`、`refresh-cw`、`download`、`upload`、`more-horizontal`、`more-vertical`、`settings`
-- **对象与业务**：`inbox`、`file-text`、`file-check`、`file-warning`、`folder`、`link`、`tag`、`book-open`、`bell`、`calendar`、`clock`、`key`、`database`、`globe`、`user`、`code`、`image`、`languages`
+- **通用操作与编辑**：`plus`、`x`、`search`、`filter`、`sliders-horizontal`、`copy`、`eye`、`eye-off`、`pencil`、`trash-2`、`refresh-cw`、`download`、`upload`、`more-horizontal`、`more-vertical`
+- **后台对象与工具**：`settings`、`inbox`、`file-text`、`file-check`、`file-warning`、`folder`、`link`、`tag`、`book-open`、`bell`、`calendar`、`clock`、`key`、`database`、`globe`、`user`、`code`、`image`、`languages`
+- **布局与界面控制**：`home`、`layout-dashboard`、`layout-grid`、`minus`、`arrow-up`、`arrow-down`、`arrow-up-down`、`grip-vertical`、`rotate-ccw`、`save`、`users`、`lock`、`log-out`、`circle-help`
+- **电商与订单履约**：`shopping-bag`、`shopping-cart`、`store`、`package`、`package-check`、`truck`、`warehouse`、`boxes`、`barcode`、`credit-card`、`wallet`、`receipt`、`percent`、`ticket`、`badge-dollar-sign`、`tags`、`star`、`heart`
+- **AI & Automation**：`sparkles`、`bot`、`brain`、`wand-sparkles`、`cpu`、`workflow`、`message-square`、`send`、`zap`、`loader-circle`
+- **Tools & Utilities**：`wrench`、`hammer`、`terminal`、`braces`、`file-code`、`file-json`、`file-spreadsheet`、`scissors`、`crop`、`clipboard-check`、`maximize-2`、`share-2`
+- **SEO & GEO**：`trending-up`、`trending-down`、`bar-chart-3`、`line-chart`、`target`、`radar`、`scan-search`、`link-2`、`unlink`、`list-tree`、`network`、`quote`、`hash`、`compass`、`map-pin`、`flag`、`sun`、`moon`、`panel-left`、`mail`、`phone`、`archive`、`pin`、`bookmark`、`coins`、`banknote`、`gift`、`shopping-basket`、`qr-code`、`undo-2`、`repeat`、`message-circle`、`mic`、`paperclip`、`sliders-vertical`、`activity`、`layers`、`calculator`、`ruler`、`palette`、`type`、`eraser`、`printer`、`chart-pie`、`gauge`、`rss`、`award`、`route`、`search-check`
 
 ---
 
@@ -97,32 +138,123 @@
 
 #### 独立后台外壳（App Shell）
 
-仅供没有主导航的 Web 后台选用。[完整 HTML 结构与真实链接](examples/web.php) · [桌面与移动验收](phase-3/shell-result.md)。`.kiln-shell` 控制内容宽度，可以单独使用。`.kiln-app-header` 适合页头和局部导航。
+仅供没有主导航的 Web 后台选用（完整实现见[独立后台示例](examples/web.php)）。`.kiln-shell` 控制内容宽度，可单独使用；已有外壳的后台只需接入内容区 `.kiln-admin`。
 
-- `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` 下依次放跳转链接 `.kiln-app__skip`、侧栏容器 `.kiln-app__dock`、工作区 `.kiln-app__workspace` 和左抽屉 `.kiln-drawer.kiln-drawer--left.kiln-app-drawer[data-kiln-drawer]`。
-- 侧栏容器内放一个 `.kiln-app__sidebar`，包含品牌、带 `data-kiln-drawer-close` 的关闭按钮、`nav.kiln-app__nav` 及 `button.kiln-app__collapse`。收起按钮用 `aria-controls` 指向导航，`data-kiln-collapse` 和 `data-kiln-expand` 标记两种动作的文案。可选的 `data-kiln-app="项目专属键"` 记住桌面宽度偏好，空值不读写 localStorage。默认宽 232px，收起后 96px，保留文字。
-- 真实链接及原生 `details > summary` 使用 `.kiln-app__item`，子项装入 `.kiln-app__children`。项目按权限生成链接，在导航内只给当前链接标记 `aria-current="page"`。切换路由后更新链接和标题再执行 `KilnUI.init(app)`，自动展开新当前项的上级。替换整个外壳前执行 `KilnUI.destroy(app)`。
-- 工作区放 `.kiln-app__bar` 和唯一的 main。顶栏放 `button.kiln-app__menu`、面包屑和项目提供的账户入口。菜单按钮设置可读名称、`aria-haspopup="dialog"`、`aria-expanded="false"` 及指向左抽屉的 `aria-controls`。左抽屉沿用 Drawer 结构，保留有名称的 dialog 和空的 `.kiln-drawer__body`，初始 `aria-hidden="true" inert`。
-- 容器宽度 ≤ 820px 时，同一侧栏移入抽屉。Tab 在菜单内循环，Esc 关闭后焦点回到菜单按钮。全页导航和跳转链接用 `#kiln-main` 指向 `<h1 id="kiln-main" tabindex="-1">`。项目自有路由接管跳转时，在页面就绪后自行聚焦新标题。菜单沿用抽屉的 `kiln:modal-open` 和 `kiln:modal-close` 事件。
+```html
+<body class="kiln-standalone">
+  <div class="kiln-admin">
+    <div class="kiln-app" data-kiln-app="my.app.sidebar">
+      <a class="kiln-app__skip" href="#kiln-main">跳到主内容</a>
+      <div class="kiln-app__dock">
+        <aside class="kiln-app__sidebar">
+          <div class="kiln-app__brand">
+            <span class="kiln-app__mark" aria-hidden="true">K</span>
+            <span class="kiln-app__name">管理控制台</span>
+            <button type="button" class="kiln-drawer__close kiln-app__close" data-kiln-drawer-close aria-label="关闭菜单"><svg class="kiln-icon"><use href=".../kiln-ui.svg#x"></use></svg></button>
+          </div>
+          <nav class="kiln-app__nav" id="app-nav" aria-label="主导航">
+            <details open>
+              <summary class="kiln-app__item">业务管理 <svg class="kiln-icon kiln-icon--sm kiln-app__caret" aria-hidden="true"><use href=".../kiln-ui.svg#chevron-right"></use></svg></summary>
+              <div class="kiln-app__children">
+                <a class="kiln-app__item" href="/overview" aria-current="page">经营概览</a>
+                <a class="kiln-app__item" href="/orders">订单列表</a>
+              </div>
+            </details>
+          </nav>
+          <button type="button" class="kiln-btn kiln-btn--ghost kiln-app__collapse" aria-controls="app-nav" aria-expanded="true">
+            <span data-kiln-collapse>收起侧栏</span><span data-kiln-expand hidden>展开</span>
+          </button>
+        </aside>
+      </div>
+      <div class="kiln-app__workspace">
+        <header class="kiln-app__bar">
+          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon kiln-app__menu" aria-label="打开菜单" aria-controls="app-menu" aria-haspopup="dialog" aria-expanded="false"><svg class="kiln-icon"><use href=".../kiln-ui.svg#menu"></use></svg></button>
+          <ol class="kiln-breadcrumb"><li>业务管理</li><li aria-current="page">经营概览</li></ol>
+          <button type="button" class="kiln-btn kiln-btn--ghost kiln-app__account">林溪</button>
+        </header>
+        <main><div class="kiln-shell"><h1 class="kiln-title" id="kiln-main" tabindex="-1">经营概览</h1></div></main>
+      </div>
+      <div class="kiln-drawer kiln-drawer--left kiln-app-drawer" id="app-menu" data-kiln-drawer aria-hidden="true" inert>
+        <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-label="导航菜单"><div class="kiln-drawer__body"></div></div>
+      </div>
+    </div>
+  </div>
+</body>
+```
+
+- `data-kiln-app="项目专属键"` 记住桌面收起偏好（空值不读写 localStorage），默认宽 `232px`、收起后 `96px`。
+- 导航内仅给当前链接标 `aria-current="page"`；切换路由后调用 `KilnUI.init(app)` 自动展开上级分组，替换外壳前调用 `KilnUI.destroy(app)`。
+- 容器宽度 `≤ 820px` 时侧栏自动移入左抽屉（沿用 `kiln:modal-open` / `kiln:modal-close` 事件，Esc 关闭归还焦点至 `.kiln-app__menu`）。
 
 <a id="workbench"></a>
 
-#### 独立编辑与预览
+#### 独立编辑与预览（Workbench）
 
-[工作台结构](examples/orders.php)中的 `render_workspace()` 与[交互示例](examples/orders.js)共用一个表单。公共核心只管理面板可见性、焦点和预览按钮文案。调用方读取数据、生成预览、校验版本并保存。
+适用于双栏发布/配置工作台（完整交互见[工作台示例](examples/orders.php)与[交互脚本](examples/orders.js)）。核心仅管理面板可见性、焦点与按钮文案；业务侧负责读写数据与生成预览。
 
-- 外层用 `.kiln-shell.kiln-workbench[data-kiln-workbench]`。在 `form[data-kiln-unsaved-guard]` 内放 `.kiln-editor-bar` 及 `.kiln-workbench__panes`。只在顶栏提供一次保存。预览按钮使用 `type="button"`，避免提交表单。
-- 两个面板用 `data-kiln-edit`、`data-kiln-preview`，各有可读名称和 `tabindex="-1"`。初始化前隐藏预览。按钮用 `data-kiln-preview-toggle` 和指向预览 ID 的 `aria-controls`，提供 `data-preview-label="预览"`、`data-edit-label="返回编辑"`、`data-hide-label="收起预览"`。如含图标，给文字节点加 `data-kiln-preview-label`。组件同步 `aria-expanded`。
-- 视口超过 1120px 且工作台宽度至少 780px 时并排显示，支持收起预览。其余宽度默认编辑，点击按钮切换，按 Esc 从预览回到编辑。两种布局共用同一组控件。更新预览时用 `textContent`，`.kiln-workbench__preview` 保留换行，`.kiln-multiline` 可断开连续长文本。
-- 初次加载及核对保存成功后调用 `KilnUI.forms.markClean(form)`。冲突和结果未知时保留草稿，先读回再决定是否重试。动态替换前调用 `KilnUI.destroy(container)`，挂载后调用 `KilnUI.init(container)`。
+```html
+<div class="kiln-shell kiln-workbench" data-kiln-workbench>
+  <form data-kiln-unsaved-guard class="kiln-stack">
+    <header class="kiln-editor-bar">
+      <div class="kiln-editor-bar__left">
+        <a class="kiln-editor-bar__back" href="/items" aria-label="返回列表"><svg class="kiln-icon"><use href=".../kiln-ui.svg#arrow-left"></use></svg></a>
+        <div class="kiln-editor-bar__crumb">
+          <a class="kiln-editor-bar__parent" href="/items">商品管理</a>
+          <span class="kiln-editor-bar__sep" aria-hidden="true">/</span>
+          <h1 class="kiln-editor-bar__title" id="kiln-main" tabindex="-1">编辑商品</h1>
+        </div>
+      </div>
+      <div class="kiln-editor-bar__actions">
+        <span class="kiln-dirty-dot" hidden>未保存</span>
+        <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-preview-toggle data-kiln-preview-label="预览" data-kiln-edit-label="返回编辑" data-kiln-hide-label="收起预览" aria-controls="item-preview">
+          <svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#eye"></use></svg><span data-kiln-preview-label>预览</span>
+        </button>
+        <button type="submit" class="kiln-btn kiln-btn--primary">保存更改</button>
+      </div>
+    </header>
+    <div class="kiln-workbench__panes">
+      <section data-kiln-edit class="kiln-stack" tabindex="-1" aria-label="编辑表单"><!-- 表单卡片 --></section>
+      <aside id="item-preview" data-kiln-preview class="kiln-workbench__preview" tabindex="-1" aria-label="实时预览" hidden><!-- 预览内容 --></aside>
+    </div>
+  </form>
+</div>
+```
 
-#### 登录和系统页
+- 切换按钮使用 `data-kiln-preview-toggle` 与指向预览区 ID 的 `aria-controls`，并通过 `data-kiln-preview-label`、`data-kiln-edit-label`、`data-kiln-hide-label` 指定三种状态文案（按钮含图标时给文字节点加空属性 `data-kiln-preview-label`）。
+- 视口 `> 1120px` 且工作台宽 `≥ 780px` 时双栏并排显示，可收起预览；更窄时单栏切换并支持 Esc 回到编辑。预览正文配合 `.kiln-multiline` 保留换行并断开长串。
+- 初次加载及保存成功后调用 `KilnUI.forms.markClean(form)`；动态替换前调用 `KilnUI.destroy(container)`，挂载后调用 `KilnUI.init(container)`。
 
-独立 Web 使用 `body.kiln-standalone > .kiln-admin > main.kiln-entry.kiln-stack`，放品牌和一张含标题、说明及有效操作的卡片。见[独立入口](examples/entry.php)。项目控制 HTTP 状态、身份和返回目标。已有后台、WP 继续交给宿主。局部读取错误在原区域使用 `.kiln-notice`。
+#### 登录和系统页（Entry）
+
+仅限独立现代 Web Admin 使用（完整示例见[独立入口](examples/entry.php)）；已有后台或 WordPress 继续沿用宿主登录与异常页，局部错误改用页内 `.kiln-notice`。
+
+```html
+<body class="kiln-standalone">
+  <div class="kiln-admin">
+    <main class="kiln-entry kiln-stack">
+      <div class="kiln-app__brand"><span class="kiln-app__mark" aria-hidden="true">K</span><span class="kiln-app__name">管理控制台</span></div>
+      <section class="kiln-card">
+        <div class="kiln-card__body kiln-stack">
+          <div>
+            <p class="kiln-kicker">SIGN IN</p>
+            <h1 class="kiln-title">登录工作台</h1>
+            <p class="kiln-subtitle">输入工作邮箱与登录密码以继续。</p>
+          </div>
+          <form method="post" action="/login" class="kiln-stack">
+            <label class="kiln-field"><span class="kiln-label">邮箱</span><input class="kiln-input" type="email" name="email" required></label>
+            <label class="kiln-field"><span class="kiln-label">密码</span><input class="kiln-input" type="password" name="password" required></label>
+            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">登录</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+```
 
 #### Page Shell 页头、通栏应用页头、面包屑与子导航
 
-- **通栏纯白应用页头（`.kiln-app-header`）**：置于 `.kiln-admin` 顶部（位于 `.kiln-shell` 之前，或使用 `.kiln-app-header--bleed` 贴合 WP `.wrap` 顶部通栏），含大写眉标、标题、说明、右侧操作与贴底 `2px` 主色下划线导航：
+- **通栏纯白应用页头（`.kiln-app-header`）**：置于 `.kiln-admin` 顶部（位于 `.kiln-shell` 之前；内宽默认 `1040px`，可选 `.kiln-app-header--narrow` `780px`、`.kiln-app-header--wide` `1280px`；贴合 WP `.wrap` 顶部通栏加 `.kiln-app-header--bleed`），含大写眉标、标题、说明、右侧操作与贴底 `2px` 主色下划线导航：
 ```html
 <header class="kiln-app-header">
   <div class="kiln-app-header__inner">
@@ -186,7 +318,7 @@
   </li>
 </ol>
 ```
-- 状态类：`.is-done`（已完成）、`.is-active`（当前步骤）、无类（未开始）。
+- 状态类：`.is-done`（已完成）、`.is-active`（当前步骤）、无类（未开始）；可点击切换的步骤条在 `<ol>` 上加 `.kiln-stepper--interactive` 并在每步内放 `<button type="button" class="kiln-stepper__btn">`。
 
 #### Tabs 标签页（自动滑动墨条 / 胶囊 / 左侧垂直 + 键盘导航）
 ```html
@@ -300,11 +432,11 @@
     </button>
   </div>
 
-  <!-- 多行文本域（等宽代码加 .kiln-input--mono） -->
-  <textarea class="kiln-textarea kiln-input--mono" rows="3"></textarea>
+  <!-- 多行文本域（等宽代码加 .kiln-textarea--mono） -->
+  <textarea class="kiln-textarea kiln-textarea--mono" rows="3"></textarea>
 </div>
 ```
-- 紧凑高度修饰符：`.kiln-input--sm`（30px，适用于表格筛选栏）。
+- 紧凑高度修饰符：`.kiln-input--sm`（30px，适用于表格筛选栏）；隐藏数字框上下微调箭头加 `.kiln-input--no-spin`。
 
 #### Secret 密钥输入 & Copyable 只读复制框
 ```html
@@ -316,8 +448,8 @@
 </div>
 
 <div class="kiln-copyable">
-  <code class="kiln-copyable__value">https://yoursite.com/wp-json/plugin/v1/hook</code>
-  <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://yoursite.com/wp-json/plugin/v1/hook" data-copy-success="已复制端点" aria-label="复制">
+  <code class="kiln-copyable__value">https://api.example.com/v1/webhooks/orders</code>
+  <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://api.example.com/v1/webhooks/orders" data-copy-success="已复制端点" aria-label="复制">
     <svg class="kiln-icon"><use href=".../kiln-ui.svg#copy"></use></svg>
   </button>
 </div>
@@ -325,7 +457,7 @@
 
 #### Listbox 增强下拉（基于原生 `<select>`）
 ```html
-<!-- 筛选条可用 .kiln-select--sm；校验错误加 aria-invalid="true"；支持 optgroup 与 disabled -->
+<!-- 筛选条可用 .kiln-select--sm（运行时自动生成紧凑包装 .kiln-listbox--sm）；校验错误加 aria-invalid="true"；支持 optgroup 与 disabled -->
 <select class="kiln-select" name="region" data-kiln-listbox>
   <optgroup label="常用">
     <option value="sh" selected>华东（上海）</option>
@@ -333,7 +465,7 @@
   </optgroup>
 </select>
 ```
-- 选中变化自动触发原生 `<select>` 的 `change` 事件（`bubbles: true`），可直接随 `<form>` 提交。
+- 选中变化自动触发原生 `<select>` 的 `change` 事件（`bubbles: true`），可直接随 `<form>` 提交。注意：`.kiln-listbox*`（含 `.kiln-listbox--sm`）均由脚本运行时生成，严禁手写。
 
 #### Switch、Checkbox、Radio、Choice Card、Setting Row 与脏表单守卫
 ```html
@@ -412,25 +544,30 @@
 
 #### Card 卡片、一体化状态页签、分节与摘要卡
 ```html
-<!-- 静默浅底卡片加 .kiln-card--subtle -->
+<!-- 静默浅底卡片加 .kiln-card--subtle；需允许内部浮层或徽标溢出时加 .kiln-card--overflow-visible -->
 <section class="kiln-card">
-  <!-- 列表卡顶部一体化状态 Tabs（Shopify 范式，点击派发 kiln:change { value }） -->
+  <!-- 列表卡顶部一体化状态 Tabs（点击派发 kiln:change { value }）；右侧附加信息放 .kiln-card__tabs-meta -->
   <div class="kiln-card__tabs" data-kiln-card-tabs role="group" aria-label="状态筛选">
     <div class="kiln-card__tabs-list">
       <button type="button" class="kiln-card__tab is-active" data-value="all" aria-pressed="true">全部 <span class="kiln-card__tab-count">12</span></button>
       <button type="button" class="kiln-card__tab" data-value="pending" aria-pressed="false">待处理 <span class="kiln-card__tab-count">3</span></button>
     </div>
+    <div class="kiln-card__tabs-meta">最近更新 10:42</div>
   </div>
   <header class="kiln-card__head">
     <div><h2 class="kiln-card__title">标题</h2><p class="kiln-card__desc">副标题</p></div>
-    <span class="kiln-badge kiln-badge--success">正常</span>
+    <!-- 头部操作组 .kiln-card__actions（短操作阻止换行加 .kiln-card__actions--nowrap） -->
+    <div class="kiln-card__actions kiln-card__actions--nowrap">
+      <span class="kiln-badge kiln-badge--success">正常</span>
+    </div>
   </header>
+  <!-- 零内边距正文（直接承载表格/列表）用 .kiln-card__body--flush -->
   <div class="kiln-card__body">
     <!-- 抽屉/侧栏 24px 呼吸分节 + 无横线微灰底双列摘要卡（窄栏可用 --1col） -->
     <section class="kiln-section">
       <div class="kiln-section__head"><h3 class="kiln-section__title">基础信息</h3></div>
       <dl class="kiln-summary-grid">
-        <div class="kiln-summary-grid__item"><dt>版本</dt><dd><code>v1.3.0</code></dd></div>
+        <div class="kiln-summary-grid__item"><dt>版本</dt><dd><code>v2.0.0</code></dd></div>
         <div class="kiln-summary-grid__item"><dt>状态</dt><dd><span class="kiln-badge kiln-badge--success">正常</span></dd></div>
       </dl>
     </section>
@@ -444,7 +581,7 @@
 
 #### Stat 指标卡
 
-在一张卡片内显示多项相关指标时，用 `<dl class="kiln-stat-grid kiln-stat-grid--grouped">`，每个 `.kiln-stat` 包含 `dt.kiln-stat__label` 与 `dd.kiln-stat__value`。可选的 `.kiln-stat__mark` 放在 `dt` 内的文字 `span` 前，并设 `aria-hidden="true"`。概览页整行摘要、主辅栏和通栏明细见[概览模板](templates/dashboard.html)。
+在一张卡片内显示多项相关指标时，用 `<dl class="kiln-stat-grid kiln-stat-grid--grouped">`，每个 `.kiln-stat` 包含 `dt.kiln-stat__label` 与 `dd.kiln-stat__value`。可选的 `.kiln-stat__mark` 放在 `dt` 内的文字 `span` 前并设 `aria-hidden="true"`；独立卡片头部图标使用 `.kiln-stat__icon`。概览页整行摘要、主辅栏和通栏明细见[概览模板](templates/dashboard.html)。
 
 卡片内的任务或状态列表可用 `ul.kiln-card-list`，行用 `li.kiln-card-list__row`，可换行的正文用 `.kiln-card-list__body`，操作链接作为同级元素。页脚的简短键值可用 `dl.kiln-cluster.kiln-meta-list`。
 ```html
@@ -460,7 +597,7 @@
 
 <a id="adaptive-table"></a>
 
-#### 自适应数据表格（2.0.0-dev.5）
+#### 自适应数据表格（2.0.0）
 
 将 `data-kiln-table` 放在包住筛选、批量栏、表格和分页的容器上。抽屉内短表另放容器。按区域的内容宽度判断，无需监听设备或重建 DOM。可运行的[订单列表与金额对比](examples/orders.php)及[集成说明](INTEGRATION.md)使用同一份核心。
 
@@ -524,19 +661,20 @@
 
 #### Badge、Status、Tag、Avatar
 ```html
-<!-- Badge 语义：默认 | --info | --success | --warning | --danger -->
+<!-- Badge 语义：默认 | .kiln-badge--info | .kiln-badge--success | .kiln-badge--warning | .kiln-badge--danger；紧凑版 .kiln-badge--sm -->
 <span class="kiln-badge kiln-badge--success">已启用</span>
+<span class="kiln-badge kiln-badge--info kiln-badge--sm">Beta</span>
 
-<!-- Status 圆点信号：--neutral | --info | --success | --warning | --danger -->
+<!-- Status 圆点信号：.kiln-status--neutral | .kiln-status--info | .kiln-status--success | .kiln-status--warning | .kiln-status--danger -->
 <span class="kiln-status kiln-status--warning">重试中</span>
 
 <!-- Tag 可平滑缩合移除 -->
 <span class="kiln-tag kiln-tag--primary">
-  <span>woocommerce</span>
+  <span>core-api</span>
   <button type="button" class="kiln-tag__remove" data-kiln-tag-remove aria-label="移除"><svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#x"></use></svg></button>
 </span>
 
-<!-- Avatar：--sm | 默认 | --lg | --square -->
+<!-- Avatar：.kiln-avatar--sm | 默认 | .kiln-avatar--lg | .kiln-avatar--square -->
 <span class="kiln-avatar kiln-avatar--sm">AD</span>
 ```
 - 移除 Tag 时派发 `kiln:tag-remove` 事件。
@@ -609,16 +747,16 @@ async function refreshQueue(updateQueue) {
 
 #### Progress、Spinner、Skeleton
 ```html
-<!-- Progress 语义：默认 | --success | --warning | --danger -->
+<!-- Progress 语义：默认 | .kiln-progress--success | .kiln-progress--warning | .kiln-progress--danger -->
 <div class="kiln-progress kiln-progress--success">
   <div class="kiln-progress__head"><span>进度</span><strong class="kiln-num">68%</strong></div>
   <div class="kiln-progress__track" role="progressbar" aria-label="任务进度" aria-valuenow="68"><div class="kiln-progress__bar" data-kiln-progress="68"></div></div>
 </div>
 
-<!-- Spinner：--sm | 默认 | --lg -->
+<!-- Spinner：.kiln-spinner--sm | 默认 | .kiln-spinner--lg -->
 <span class="kiln-spinner"></span>
 
-<!-- Skeleton：--circle | --title | --text | --pill | --block -->
+<!-- Skeleton：.kiln-skeleton--circle | .kiln-skeleton--title | .kiln-skeleton--text | .kiln-skeleton--pill | .kiln-skeleton--block -->
 <span class="kiln-skeleton kiln-skeleton--block"></span>
 ```
 - 动态更新时同步修改轨道的 aria-valuenow、文字和进度条的 data-kiln-progress，然后设置 `bar.style.setProperty('--kiln-progress', '85%')`，自带平滑宽度过渡。
@@ -649,13 +787,24 @@ async function refreshQueue(updateQueue) {
 </div>
 ```
 
+#### Code Block 代码块（自带外框，严禁外包 `.kiln-card`）
+```html
+<div class="kiln-code-block">
+  <div class="kiln-code-block__head">
+    <span>Webhook Payload</span>
+    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-copy='{"event":"order.paid"}'>复制</button>
+  </div>
+  <pre><code>{"event": "order.paid", "id": "ord_9021"}</code></pre>
+</div>
+```
+
 ---
 
 ### 4.5 反馈与浮层
 
 #### Notice 内联横幅（支持 WAAPI 平滑折叠关闭）
 ```html
-<!-- 语义：--info | --success | --warning | --danger；浅底变体加 .kiln-notice--soft -->
+<!-- 语义：.kiln-notice--info | .kiln-notice--success | .kiln-notice--warning | .kiln-notice--danger；浅底变体加 .kiln-notice--soft -->
 <div class="kiln-notice kiln-notice--warning kiln-notice--soft">
   <svg class="kiln-icon kiln-notice__icon"><use href=".../kiln-ui.svg#triangle-alert"></use></svg>
   <div class="kiln-notice__content">
@@ -712,6 +861,7 @@ function showSyncError() {
     </header>
     <div class="kiln-modal__body">主体内容（若含 form[data-kiln-unsaved-guard] 且已脏，关闭时自动二次确认）</div>
     <footer class="kiln-modal__foot">
+      <!-- 可选左侧辅助操作/提示放 .kiln-modal__foot-start -->
       <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
       <button type="button" class="kiln-btn kiln-btn--primary">保存</button>
     </footer>
@@ -729,7 +879,7 @@ function showSyncError() {
   }, triggerButton);
   ```
 
-正文可用空行分段（多段时自动收进左对齐提示卡）。可通过 `icon` 覆盖默认语义图标（需为内置 49 图标之一），通过 `details` 传入影响清单，或传入 `verification: { label, code }` 要求输入指定文字后才能确认。
+正文可用空行分段（多段时自动收进左对齐提示卡）。可通过 `icon` 覆盖默认语义图标（需为内置 152 个核心 UI 图标之一），通过 `details` 传入影响清单，或传入 `verification: { label, code }` 要求输入指定文字后才能确认。
 
 <a id="modal-dismissal"></a>
 
@@ -743,7 +893,7 @@ function showSyncError() {
 
 #### 表格弹窗与抽屉内明细
 
-需要为可编辑多列表格留出更多空间时，在 `.kiln-modal__dialog` 上增加 `.kiln-modal__dialog--wide`。同一浮层容器切换正文时，可按面板增加 `.kiln-modal__dialog--sm` 或 `.kiln-modal__dialog--wide`。
+需要为可编辑多列表格留出更多空间时，在 `.kiln-modal` 根节点上使用 `.kiln-modal--lg`（`760px`）；紧凑确认/短表单场景使用 `.kiln-modal--sm`（`420px`）。
 
 [投递记录示例](../index.html#modal) 支持按事件、状态码搜索以及只看失败。将筛选栏和表格放在同一个正文区，记录较多时正文滚动，标题和关闭操作始终可见。
 
@@ -765,7 +915,7 @@ function showSyncError() {
 ```html
 <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="my-drawer">查看详情</button>
 
-<!-- 方向：默认右侧 | .kiln-drawer--left；宽度：--sm (380px) | 默认 (480px) | --md (540px) | --lg (640px) -->
+<!-- 方向：默认右侧 | .kiln-drawer--left；宽度：.kiln-drawer--sm (380px) | 默认 (480px) | .kiln-drawer--md (540px) | .kiln-drawer--lg (640px) -->
 <div class="kiln-drawer" id="my-drawer" data-kiln-drawer aria-hidden="true" inert>
   <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="my-drawer-title">
     <header class="kiln-drawer__head">
@@ -774,12 +924,13 @@ function showSyncError() {
     </header>
     <div class="kiln-drawer__body">内容</div>
     <footer class="kiln-drawer__foot">
+      <!-- 可选左侧辅助操作/状态放 .kiln-drawer__foot-start -->
       <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
     </footer>
   </div>
 </div>
 ```
-- **双画布详情抽屉**：顶栏/底栏可加 `.kiln-drawer__head--glass` / `.kiln-drawer__foot--glass`；正文用 `.kiln-drawer__body--flush` 分段排布 `.kiln-drawer__banner`（`--warning` / `--info` / `--danger`）、纯白事实区 `.kiln-drawer__surface` 与浅灰操作台 `.kiln-drawer__workbench`（可内置 `.kiln-stepper.kiln-stepper--interactive`）。
+- **双画布详情抽屉**：顶栏/底栏可加 `.kiln-drawer__head--glass` / `.kiln-drawer__foot--glass`；正文用 `.kiln-drawer__body--flush` 分段排布 `.kiln-drawer__banner`（`.kiln-drawer__banner--warning` / `.kiln-drawer__banner--info` / `.kiln-drawer__banner--danger`）、纯白事实区 `.kiln-drawer__surface` 与浅灰操作台 `.kiln-drawer__workbench`（可内置 `.kiln-stepper.kiln-stepper--interactive`）。
 - **伴随实时预览舞台**：在 `.kiln-drawer` 内与 `.kiln-drawer__panel` 并列放置 `.kiln-drawer__stage`（内嵌 `.kiln-phone-wrap`），宽屏（> 1120px）下自动展示毛玻璃背景与实时预览壳。
 - **实时预览工作台弹窗**：给弹窗根节点加 `.kiln-modal--preview`（宽 `1080px`），内部配合 `.kiln-split` + `.kiln-sticky` + `.kiln-phone--slim`。
 
@@ -808,7 +959,7 @@ function showSyncError() {
 
 ---
 
-### 4.6 SEO 与本地化插件高频组件
+### 4.6 复合业务控件
 
 #### Sticky Save Bar 吸底保存浮条（自动联动脏表单守卫）
 ```html
@@ -828,32 +979,32 @@ function showSyncError() {
 ```
 - 无需手写显隐代码：`form[data-kiln-unsaved-guard]` 一旦变脏即平滑滑出，调用 `KilnUI.forms.markClean(form)` 或点击 `reset` 后自动收起。
 
-#### Tag Input 标签/关键词输入（SEO 焦点词、本地化免译规则）
+#### Tag Input 标签/关键词输入（商品标签、白名单、豁免词）
 ```html
 <div class="kiln-tag-input" data-kiln-tag-input>
   <div class="kiln-tag-input__list"></div>
   <input type="text" class="kiln-tag-input__entry" placeholder="输入后按 Enter 或逗号…">
-  <input type="hidden" name="focus_keywords" data-kiln-tag-value value="WordPress SEO,多语言站点">
+  <input type="hidden" name="tags" data-kiln-tag-value value="限时折扣,VIP专享">
 </div>
 ```
 - 支持回车/中英文逗号拆词、去重、空输入退格删末尾标签，自动同步至隐藏 `<input>` 并派发 `kiln:tags-change`（`detail: { values }`）。
 
-#### Repeater 动态规则行（301 重定向、多语言术语表）
+#### Repeater 动态规则行（区域运费、字段映射、键值对配置）
 ```html
 <!-- 2 列用 .kiln-repeater--2col，3 列用 .kiln-repeater--3col；data-min-rows 控制最少保留行数 -->
 <div class="kiln-repeater kiln-repeater--2col" data-kiln-repeater data-min-rows="1">
-  <div class="kiln-repeater__head"><span>源文</span><span>译文</span><span></span></div>
+  <div class="kiln-repeater__head"><span>配送区域</span><span>基础运费 (元)</span><span></span></div>
   <div class="kiln-repeater__list">
     <div class="kiln-repeater__row">
-      <input class="kiln-input" name="terms[0][src]" value="仪表盘">
-      <input class="kiln-input" name="terms[0][dst]" value="Dashboard">
+      <input class="kiln-input" name="shipping[0][region]" value="江浙沪">
+      <input class="kiln-input kiln-num" name="shipping[0][fee]" value="0">
       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除"><svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#trash-2"></use></svg></button>
     </div>
   </div>
   <template data-kiln-repeater-template>
     <div class="kiln-repeater__row">
-      <input class="kiln-input" name="terms[__INDEX__][src]" placeholder="源文">
-      <input class="kiln-input" name="terms[__INDEX__][dst]" placeholder="译文">
+      <input class="kiln-input" name="shipping[__INDEX__][region]" placeholder="配送区域">
+      <input class="kiln-input kiln-num" name="shipping[__INDEX__][fee]" placeholder="运费">
       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除"><svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#trash-2"></use></svg></button>
     </div>
   </template>
@@ -865,10 +1016,10 @@ function showSyncError() {
 ```
 - 新增行自动替换 `__INDEX__` 并调用 `KilnUI.init(row)`（行内包含 `data-kiln-listbox` 也会自动生效），派发 `kiln:repeater-change`（`detail: { count }`）。
 
-#### WP Media Picker 媒体库预览槽位（OG 封面图、Logo、自定义国旗）
+#### Media Picker 媒体预览与选择槽位（封面图、品牌 Logo、头像）
 ```html
-<!-- 正方形 Logo/国旗槽位加 .kiln-media-picker--square -->
-<div class="kiln-media-picker" data-kiln-media-picker data-empty-name="未设置封面图" data-empty-hint="推荐 1200 × 630 px">
+<!-- 正方形 Logo/头像槽位加 .kiln-media-picker--square -->
+<div class="kiln-media-picker" data-kiln-media-picker data-kiln-empty-name="未设置封面图" data-kiln-empty-hint="推荐 1200 × 630 px" data-kiln-pick-label="选择图片" data-kiln-replace-label="更换图片">
   <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href=".../kiln-ui.svg#image"></use></svg></div>
   <div class="kiln-media-picker__meta">
     <span class="kiln-media-picker__name">未设置封面图</span>
@@ -878,40 +1029,41 @@ function showSyncError() {
     <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
     <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
   </div>
-  <input type="hidden" name="og_image_id" data-kiln-media-id>
-  <input type="hidden" name="og_image_url" data-kiln-media-url>
+  <input type="hidden" name="cover_image_id" data-kiln-media-id>
+  <input type="hidden" name="cover_image_url" data-kiln-media-url>
 </div>
 ```
-- WordPress 后台使用 WP 适配并调用 `wp_enqueue_media()` 后点击自动唤起原生 `wp.media()` 弹窗并回填附件 ID 与 URL；脱离 WP 环境自动降级本地文件预览；派发 `kiln:media-change`（`{ id, url, filename }`）。
+- 现代 Web Admin 可监听 `kiln:media-pick` 并调用 `event.preventDefault()` 接管自有上传器（再用 `event.detail.apply({ id, url, filename, meta })` 回填）；默认降级本地文件预览并派发 `kiln:media-change`（`{ id, url, filename }`）。
+- WordPress 后台加载 `kiln-ui-wp.js` 并调用 `wp_enqueue_media()` 后自动唤起原生 `wp.media()`，可通过 `data-kiln-modal-title`、`data-kiln-button-text`、`data-kiln-media-type` 定制媒体弹窗。
 
 #### Color Input 轻量颜色选择器
 ```html
 <div class="kiln-color" data-kiln-color>
   <div class="kiln-color__control">
-    <span class="kiln-color__swatch"><input type="color" value="#2271b1" aria-label="取色"></span>
-    <input type="text" class="kiln-color__hex" name="accent_color" value="#2271b1" maxlength="7">
+    <span class="kiln-color__swatch"><input type="color" value="#3b5bdb" aria-label="取色"></span>
+    <input type="text" class="kiln-color__hex" name="accent_color" value="#3b5bdb" maxlength="7">
   </div>
   <div class="kiln-color__presets">
-    <button type="button" class="kiln-color__preset" style="--swatch:#2271b1" data-kiln-color-preset="#2271b1" aria-label="WP Blue"></button>
+    <button type="button" class="kiln-color__preset" style="--swatch:#3b5bdb" data-kiln-color-preset="#3b5bdb" aria-label="Indigo"></button>
     <button type="button" class="kiln-color__preset" style="--swatch:#087b78" data-kiln-color-preset="#087b78" aria-label="Teal"></button>
   </div>
 </div>
 ```
 - 双向同步原生取色器、Hex 输入与预设圆点，派发 `kiln:color-change`（`detail: { value }`）。
 
-#### SEO SERP 实时预览 & 字符长度计量条
+#### 搜索结果预览（SERP）与字符长度计量条
 ```html
-<div class="kiln-serp" data-kiln-serp data-device="desktop" data-serp-base-url="https://example.com/" data-serp-title-for="seo-title" data-serp-slug-for="seo-slug" data-serp-desc-for="seo-desc">
+<div class="kiln-serp" data-kiln-serp data-device="desktop" data-serp-base-url="https://example.com/" data-serp-title-for="page-title" data-serp-slug-for="page-slug" data-serp-desc-for="page-desc">
   <div class="kiln-serp__site">
     <span class="kiln-serp__favicon">S</span>
-    <div class="kiln-serp__site-copy"><span class="kiln-serp__site-name">Site</span><span class="kiln-serp__url"></span></div>
+    <div class="kiln-serp__site-copy"><span class="kiln-serp__site-name">Store</span><span class="kiln-serp__url"></span></div>
   </div>
   <h3 class="kiln-serp__title"></h3>
   <p class="kiln-serp__desc"></p>
 </div>
 
-<input class="kiln-input" id="seo-title" value="文章标题">
-<div class="kiln-meter" data-kiln-meter-for="seo-title" data-min="15" data-ideal-max="35" data-max="42">
+<input class="kiln-input" id="page-title" value="页面标题">
+<div class="kiln-meter" data-kiln-meter-for="page-title" data-min="15" data-ideal-max="35" data-max="42">
   <div class="kiln-meter__meta"><span class="kiln-meter__status" data-kiln-meter-status></span><span data-kiln-meter-count></span></div>
   <div class="kiln-meter__track"><div class="kiln-meter__fill"></div></div>
 </div>
@@ -922,37 +1074,37 @@ function showSyncError() {
 
 #### 多图相册、行内小图/色卡、拖拽排序与移动端预览壳
 - **多图相册网格**：`.kiln-gallery-grid` > `.kiln-gallery-tile`（支持 `.is-dragging` / `.is-drop-target`、角标 `.kiln-gallery-tile__badge`、右上移除 `.kiln-gallery-tile__del`、左下动作 `.kiln-gallery-tile__action`）。
-- **主图和空相册**：给网格追加 `.kiln-gallery-grid--hero`，首张图片占两行两列。网格末尾用 `button.kiln-gallery-add`，无图时用 `button.kiln-gallery-empty` 替代整个网格。插件负责增删、调整顺序和同步主图角标。
+- **主图和空相册**：给网格追加 `.kiln-gallery-grid--hero`，首张图片占两行两列。网格末尾用 `button.kiln-gallery-add`，无图时用 `button.kiln-gallery-empty` 替代整个网格。业务侧负责增删、调整顺序和同步主图角标。
 - **行内小图与色卡触发块**：`.kiln-inline-thumb`（`36px`；紧凑版 `.kiln-inline-thumb--sm` `32px`；状态类 `.has-img` / `.has-swatch` / `.has-override`）与 `14px` 行内色点 `.kiln-color-dot`。
 - **拖拽排序与方形裁切**：列表项使用 `.kiln-sortable-item`（`.is-dragging` / `.is-drop-before` / `.is-drop-after`）+ `.kiln-drag-handle`；1:1 媒体焦点裁切画布使用 `.kiln-crop-square`。
-- **移动端实时预览壳**：`.kiln-phone-wrap`（顶条 `.kiln-phone-wrap__bar` + `.kiln-phone-wrap__title`）+ `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（`.kiln-phone__url`）+ `.kiln-phone__screen`（可内置 `.kiln-phone-gallery` 主图与缩略图条）+ `.kiln-phone__dock`。
+- **移动端实时预览壳**：`.kiln-phone-wrap`（顶条 `.kiln-phone-wrap__bar` + `.kiln-phone-wrap__title`）+ `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（`.kiln-phone__url`）+ `.kiln-phone__screen`（内置相册 `.kiln-phone-gallery` > `.kiln-phone-gallery__stage`、`.kiln-phone-gallery__img`、`.kiln-phone-gallery__tag` 与缩略图条 `.kiln-phone-gallery__thumbs` > `.kiln-phone-gallery__thumb`）+ `.kiln-phone__dock`（`.kiln-phone__dock-meta`、`.kiln-phone__dock-label`、`.kiln-phone__dock-price`、`.kiln-phone__dock-cta`）。
 
 #### Combobox 搜索多选/单选下拉
 
 在原生 `<select>`（可带 `multiple`）上添加 `data-kiln-combobox`，自动渲染可搜索浮层与可删标签回显，并同步原生 `change` 事件与脏表单守卫：
 
 ```html
-<select data-kiln-combobox multiple data-placeholder="选择目标语言…" data-search-placeholder="搜索语言…">
-  <option value="en_US" selected>英语（United States）</option>
-  <option value="ja">日语（日本語）</option>
+<select data-kiln-combobox multiple data-placeholder="选择配送渠道…" data-search-placeholder="搜索渠道…">
+  <option value="express" selected>顺丰特快</option>
+  <option value="cold">冷链专线</option>
 </select>
 ```
 
 #### Batch 批量任务进度卡、Diff 对比 & Log 日志流
 
-- **批量任务进度卡**：`.kiln-batch`（状态类 `is-running` / `is-done` / `is-warning` / `is-error`），内部组合 `.kiln-batch__head`（`.kiln-batch__dot` + `.kiln-batch__title` + `.kiln-batch__actions`）、`.kiln-progress` 与 `.kiln-batch__metrics` 分项计数行。
-- **双栏变更对比**：`.kiln-diff` 内放置两个 `.kiln-diff__pane`（可加 `.kiln-diff__pane--removed` / `.kiln-diff__pane--added`，行内高亮用 `<del class="kiln-diff__del">` 与 `<ins class="kiln-diff__ins">`）。
-- **结构化日志流**：`.kiln-log` > `.kiln-log__head` + `.kiln-log__body`，每行 `.kiln-log__row`（支持 `--success` / `--warning` / `--error`）包含 `.kiln-log__time`、`.kiln-log__level`、`.kiln-log__msg`。
+- **批量任务进度卡**：`.kiln-batch`（状态类 `is-running` / `is-done` / `is-warning` / `is-error`），内部组合 `.kiln-batch__head`（`.kiln-batch__dot` + `.kiln-batch__title-wrap` 含 `.kiln-batch__title` 与 `.kiln-batch__meta` + `.kiln-batch__actions`）、`.kiln-progress` 与 `.kiln-batch__metrics`（单项 `.kiln-batch__metric`，语义修饰 `.kiln-batch__metric--success` / `.kiln-batch__metric--warning` / `.kiln-batch__metric--danger`）。
+- **双栏变更对比**：`.kiln-diff` 内放置两个 `.kiln-diff__pane`（可加 `.kiln-diff__pane--removed` / `.kiln-diff__pane--added`，每栏含 `.kiln-diff__head` 与 `.kiln-diff__body`，行内高亮用 `<del class="kiln-diff__del">` 与 `<ins class="kiln-diff__ins">`）。
+- **结构化日志流**：`.kiln-log` > `.kiln-log__head` + `.kiln-log__body`，每行 `.kiln-log__row`（支持 `.kiln-log__row--success` / `.kiln-log__row--warning` / `.kiln-log__row--error`）包含 `.kiln-log__time`、`.kiln-log__level`、`.kiln-log__msg`。
 
 ---
 
 ## 5. 完整 JavaScript API（TypeScript 签名）
 
-[可用方法索引](phase-4/public.json)的 `methods` 以 `KilnUI` 为根。静态检查识别直接调用，别名和动态取值需自行验证。
+[可用方法索引](ai/public.json)的 `methods` 以 `KilnUI` 为根（2.0.0 已移除历史全局别名 `window.KilnToast` / `window.KilnModal` / `window.KilnConfirm`，统一通过 `KilnUI.*` 调用）。静态检查识别直接调用，别名和动态取值需自行验证。
 
 **浮层与动态字段**　打开抽屉或弹窗时节点会移动到 Portal。初始化时保留浮层根引用，后续用 `drawer.querySelector(...)` 取字段，将表单事件绑定在表单或浮层内。不要在原页面根反复查找已移走的字段。切换记录后核对 ID、草稿、关闭焦点和再次打开。`kiln:modal-open` 和 `kiln:modal-close` 从浮层冒泡，`kiln:modal-discard` 由被放弃的表单自身接收，勿模拟派发来跳过确认。
 
-**媒体选择**　普通 Web 可在选择器上监听 `kiln:media-pick`，调用 `event.preventDefault()` 接管选择，再用 `event.detail.apply({ id, url, filename, meta })` 回填。默认本地预览不会上传。WP 由适配层接管并依赖该页加载的媒体库。
+**媒体选择**　现代 Web Admin 可在选择器上监听 `kiln:media-pick`，调用 `event.preventDefault()` 接管选择，再用 `event.detail.apply({ id, url, filename, meta })` 回填。默认本地预览不会上传。WP 由适配层接管并依赖该页加载的媒体库。
 
 ```ts
 interface ToastAction {
@@ -964,12 +1116,18 @@ interface ToastAction {
 interface KilnUI {
   readonly __kilnLoaded: true;
   readonly version: string;
+  readonly buildId: string;
 
+  /** 全局或按指定 .kiln-admin 根容器配置 spriteUrl、toastPosition 与 i18n 文案 */
   configure(options: {
+    root?: Element | null;
     spriteUrl?: string;
     toastPosition?: 'top' | 'bottom-right';
     i18n?: Partial<Record<string, string>>;
   }): KilnUI;
+
+  /** 读取当前（或指定 .kiln-admin 根容器的）完整合并后 i18n 词典 */
+  getI18n(root?: Element | null): Record<string, string>;
 
   /** 幂等初始化容器内的所有交互组件（自动回收断连 Portal 节点） */
   init(root?: Document | Element): void;
@@ -1064,3 +1222,4 @@ interface KilnUI {
 4. **AJAX 替换列表或表单后不要漏调 `KilnUI.init(root)`**：否则新插入的 Listbox、Dropdown、Tabs、Segmented、Unsaved Guard 不会自动绑定。
 5. **嵌套浮层键盘顺序**：在 Modal / Drawer 内打开 Listbox、Dropdown 或 Popover 时，按 `Escape` 会优先关闭最内层浮层，再按一次才关闭外层 Modal / Drawer，无需业务侧手动拦截。
 6. **WP 核心表单覆写已内置处理**：`src/css/12-wp-compat.css` 已压制 WordPress `forms.css` 在 `checkbox/radio:checked::before` 插入 Dashicons 勾号，以及 `.wp-core-ui select` 的 `max-width: 25rem` 限制。
+7. **`wpOnly` 类严禁用于纯 Web Admin**：`.kiln-admin--fullbleed`、`.kiln-admin--metabox` 与 `.kiln-metabox-result` 定义在 `12-wp-compat.css` 中，仅在加载了 WP 适配层的 WordPress 后台生效。

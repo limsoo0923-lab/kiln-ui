@@ -24,6 +24,27 @@ const defaultI18n = {
   hideSecret: '隐藏内容',
   copySuccess: '已复制到剪贴板',
   copyError: '复制失败，请手动复制',
+  removeLabel: '移除',
+  comboboxPlaceholder: '请选择…',
+  comboboxSearchPlaceholder: '搜索选项…',
+  comboboxEmptyText: '没有匹配的选项',
+  mediaEmptyName: '未选择图片',
+  mediaEmptyHint: '推荐 JPG / PNG / WebP',
+  mediaSelectedName: '已选择图片',
+  mediaReplaceLabel: '更换图片',
+  mediaPickLabel: '选择图片',
+  mediaLocalPreview: '本地预览',
+  meterLow: '偏短',
+  meterOver: '超出上限，可能被截断',
+  meterWarn: '接近上限',
+  meterGood: '长度理想',
+  meterEmpty: '未填写',
+  meterCharsUnit: '字符',
+  serpFallbackTitle: '未填写 SEO 标题',
+  serpFallbackDesc: '请输入 Meta Description 以预览搜索结果摘要…',
+  wpMediaUnavailable: '媒体库未加载，请检查此页的媒体资源。',
+  wpMediaModalTitle: '选择媒体文件',
+  wpMediaButtonText: '使用所选图片',
 };
 
 const hostAdapter = window.KilnUIHost || {};
@@ -86,8 +107,22 @@ function sourceConfig(source) {
   return rootConfigs.get(sourceRoot(source)) || config;
 }
 
+function getI18n(source) {
+  return sourceConfig(source).i18n;
+}
+
 function t(key, source) {
-  return sourceConfig(source).i18n[key] ?? defaultI18n[key] ?? '';
+  return getI18n(source)[key] ?? defaultI18n[key] ?? '';
+}
+
+function queryAllWithSelf(scope, selector) {
+  if (!scope || typeof scope.querySelectorAll !== 'function') return [];
+  const results = [];
+  if (typeof scope.matches === 'function' && scope.matches(selector)) {
+    results.push(scope);
+  }
+  scope.querySelectorAll(selector).forEach((el) => results.push(el));
+  return results;
 }
 
 function reducedMotion() {

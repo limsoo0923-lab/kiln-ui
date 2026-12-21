@@ -13,7 +13,7 @@ test('one workbench survives viewport changes, docking, repeated init and teardo
   const root = node(), edit = node(), preview = node(), button = node(), media = node();
   const label = {};
   Object.assign(button, {
-    dataset: { previewLabel: '预览', hideLabel: '收起预览', editLabel: '返回编辑' },
+    dataset: { kilnPreviewLabel: '预览', kilnHideLabel: '收起预览', kilnEditLabel: '返回编辑' },
     querySelector: () => label,
     setAttribute(key, value) { this[key] = value; },
   });
@@ -23,6 +23,12 @@ test('one workbench survives viewport changes, docking, repeated init and teardo
   vm.runInNewContext(fs.readFileSync(new URL('../src/js/11-workbench.js', import.meta.url), 'utf8'), {
     window: { matchMedia(query) { assert.equal(query, '(max-width: 1120px)'); return media; } },
     AbortController, document: doc,
+    queryAllWithSelf(scope, selector) {
+      const results = [];
+      if (scope?.matches?.(selector)) results.push(scope);
+      scope?.querySelectorAll?.(selector).forEach((el) => results.push(el));
+      return results;
+    },
     registerModule(fn) { init = fn; },
     registerCleanup(fn) { destroy = fn; },
     watchSize(_, fn) { resize = fn; },

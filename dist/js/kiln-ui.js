@@ -1,12 +1,12 @@
-/*! Kiln UI v2.0.0-dev.5 | Web and WordPress Admin UI */
+/*! Kiln UI v2.0.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '4f173ffde9f2dafe5d24628ccd4fbe2125f51e8599cddf9571b6435d8c095023';
+  const KILN_BUILD = '1dd3a531e6aa00aa571df9962486e2eb072417d3d907e35ae4f9051743353214';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
   }
-  const KILN_UI_VERSION = "2.0.0-dev.5";
+  const KILN_UI_VERSION = "2.0.0";
 
   /* === 00-core.js === */
   /* Core namespace, config, safe sprite resolver, portal theme sync, floating coordinator & lifecycle */
@@ -35,6 +35,27 @@
     hideSecret: '隐藏内容',
     copySuccess: '已复制到剪贴板',
     copyError: '复制失败，请手动复制',
+    removeLabel: '移除',
+    comboboxPlaceholder: '请选择…',
+    comboboxSearchPlaceholder: '搜索选项…',
+    comboboxEmptyText: '没有匹配的选项',
+    mediaEmptyName: '未选择图片',
+    mediaEmptyHint: '推荐 JPG / PNG / WebP',
+    mediaSelectedName: '已选择图片',
+    mediaReplaceLabel: '更换图片',
+    mediaPickLabel: '选择图片',
+    mediaLocalPreview: '本地预览',
+    meterLow: '偏短',
+    meterOver: '超出上限，可能被截断',
+    meterWarn: '接近上限',
+    meterGood: '长度理想',
+    meterEmpty: '未填写',
+    meterCharsUnit: '字符',
+    serpFallbackTitle: '未填写 SEO 标题',
+    serpFallbackDesc: '请输入 Meta Description 以预览搜索结果摘要…',
+    wpMediaUnavailable: '媒体库未加载，请检查此页的媒体资源。',
+    wpMediaModalTitle: '选择媒体文件',
+    wpMediaButtonText: '使用所选图片',
   };
 
   const hostAdapter = window.KilnUIHost || {};
@@ -97,8 +118,22 @@
     return rootConfigs.get(sourceRoot(source)) || config;
   }
 
+  function getI18n(source) {
+    return sourceConfig(source).i18n;
+  }
+
   function t(key, source) {
-    return sourceConfig(source).i18n[key] ?? defaultI18n[key] ?? '';
+    return getI18n(source)[key] ?? defaultI18n[key] ?? '';
+  }
+
+  function queryAllWithSelf(scope, selector) {
+    if (!scope || typeof scope.querySelectorAll !== 'function') return [];
+    const results = [];
+    if (typeof scope.matches === 'function' && scope.matches(selector)) {
+      results.push(scope);
+    }
+    scope.querySelectorAll(selector).forEach((el) => results.push(el));
+    return results;
   }
 
   function reducedMotion() {
@@ -333,9 +368,9 @@
       loading: '<svg class="kiln-toast__spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.16" stroke-width="2.2"/><path d="M12 3a9 9 0 0 1 8.485 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.485 9a9 9 0 0 1-.82 7.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/></svg>',
     };
 
-    function applyPosition() {
+    function applyPosition(root = null) {
       if (!region) return;
-      region.dataset.position = sourceConfig(active?.root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
+      region.dataset.position = sourceConfig(active?.root || root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
     }
 
     function getRegion() {
@@ -597,8 +632,8 @@
     });
 
     registerModule((scope) => {
-      scope.querySelectorAll('[data-kiln-toast-on-load], [data-toast-on-load]').forEach((marker) => {
-        const type = marker.dataset.kilnToastOnLoad || marker.dataset.toastOnLoad || 'info';
+      queryAllWithSelf(scope, '[data-kiln-toast-on-load]').forEach((marker) => {
+        const type = marker.dataset.kilnToastOnLoad || 'info';
         show({
           root: sourceRoot(marker),
           type,
@@ -702,7 +737,7 @@
             </div>
           </div>
           <footer class="kiln-modal__foot kiln-confirm__actions">
-            <button type="button" class="kiln-btn" data-kiln-modal-close data-confirm-cancel></button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close data-confirm-cancel></button>
             <button type="button" class="kiln-btn" data-confirm-submit></button>
           </footer>
         </div>`;
@@ -1203,7 +1238,7 @@
 
     registerModule((scope) => {
       bindGlobalListeners();
-      scope.querySelectorAll('[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
+      queryAllWithSelf(scope, '[data-kiln-modal], [data-kiln-drawer], [data-modal]').forEach((modal) => {
         if (modal.dataset.kilnOverlayReady === 'true') return;
         modal.dataset.kilnOverlayReady = 'true';
         modal.setAttribute('aria-hidden', 'true');
@@ -1416,7 +1451,7 @@
 
     registerModule((scope) => {
       bindGlobal();
-      scope.querySelectorAll('select[data-kiln-listbox]').forEach((select) => {
+      queryAllWithSelf(scope, 'select[data-kiln-listbox]').forEach((select) => {
         if (select.dataset.kilnListboxReady === 'true') return;
         select.dataset.kilnListboxReady = 'true';
         const controller = new AbortController();
@@ -1582,7 +1617,8 @@
       const { select, trigger, valuesEl, searchInput } = inst;
       const isMulti = select.multiple;
       const selected = [...select.selectedOptions];
-      const placeholder = select.dataset.placeholder || '请选择…';
+      const i18n = getI18n(select);
+      const placeholder = select.dataset.placeholder || i18n.comboboxPlaceholder;
       trigger.setAttribute('aria-disabled', String(select.disabled));
       trigger.tabIndex = select.disabled ? -1 : 0;
 
@@ -1606,8 +1642,8 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'kiln-combobox__chip-remove';
-          btn.setAttribute('aria-label', `移除 ${opt.textContent.trim()}`);
-          btn.appendChild(createIconSvg('x'));
+          btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
+          btn.appendChild(createIconSvg('x', 'kiln-icon', select));
           btn.addEventListener('click', (event) => {
             event.stopPropagation();
             if (select.disabled) return;
@@ -1662,7 +1698,7 @@
 
     registerModule((scope) => {
       bindComboGlobals();
-      scope.querySelectorAll('select[data-kiln-combobox]').forEach((select) => {
+      queryAllWithSelf(scope, 'select[data-kiln-combobox]').forEach((select) => {
         if (select.dataset.kilnComboboxReady === 'true') return;
         select.dataset.kilnComboboxReady = 'true';
         const controller = new AbortController();
@@ -1698,12 +1734,13 @@
 
         const searchWrap = document.createElement('div');
         searchWrap.className = 'kiln-combobox__search-wrap';
+        const i18n = getI18n(select);
         const searchInput = document.createElement('input');
         searchInput.type = 'search';
         searchInput.className = 'kiln-combobox__search';
-        searchInput.placeholder = select.dataset.searchPlaceholder || '搜索选项…';
+        searchInput.placeholder = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
         searchInput.autocomplete = 'off';
-        searchWrap.append(createIconSvg('search'), searchInput);
+        searchWrap.append(createIconSvg('search', 'kiln-icon', select), searchInput);
 
         const listEl = document.createElement('div');
         listEl.className = 'kiln-combobox__list';
@@ -1712,7 +1749,7 @@
 
         const emptyEl = document.createElement('div');
         emptyEl.className = 'kiln-combobox__empty';
-        emptyEl.textContent = select.dataset.emptyText || '没有匹配的选项';
+        emptyEl.textContent = select.dataset.emptyText || i18n.comboboxEmptyText;
         emptyEl.hidden = true;
 
         menu.append(searchWrap, listEl, emptyEl);
@@ -1913,7 +1950,7 @@
     registerModule((scope) => {
       bindGlobal();
 
-      scope.querySelectorAll('[data-kiln-dropdown]').forEach((container) => {
+      queryAllWithSelf(scope, '[data-kiln-dropdown]').forEach((container) => {
         if (container.dataset.kilnDropdownReady === 'true') return;
         const trigger = container.querySelector('[data-kiln-dropdown-trigger]');
         const panel = container.querySelector('[data-kiln-dropdown-menu], .kiln-dropdown__menu');
@@ -1940,7 +1977,7 @@
         });
       });
 
-      scope.querySelectorAll('[data-kiln-popover]').forEach((container) => {
+      queryAllWithSelf(scope, '[data-kiln-popover]').forEach((container) => {
         if (container.dataset.kilnPopoverReady === 'true') return;
         const trigger = container.querySelector('[data-kiln-popover-trigger]');
         const panel = container.querySelector('[data-kiln-popover-panel], .kiln-popover__panel');
@@ -1965,15 +2002,32 @@
   /* === 05-tabs.js === */
   /* Accessible Tabs Controller with GPU Sliding Ink Bar & Directional Panel Cross-Fade */
   (() => {
+    const tabCleanups = new Map();
+
+    registerCleanup((scope) => {
+      for (const [group, cleanup] of [...tabCleanups]) {
+        if (!group.isConnected || (scope && scope.contains(group))) {
+          cleanup();
+          tabCleanups.delete(group);
+        }
+      }
+    });
+
     registerModule((scope) => {
-      scope.querySelectorAll('[data-kiln-tabs]').forEach((group) => {
+      queryAllWithSelf(scope, '[data-kiln-tabs]').forEach((group) => {
         if (group.dataset.kilnTabsReady === 'true') return resizeMounts.get(group.querySelector('.kiln-tabs__list'))?.();
         group.dataset.kilnTabsReady = 'true';
+
+        const controller = new AbortController();
+        const { signal } = controller;
 
         const list = [...group.querySelectorAll('.kiln-tabs__list')].find((el) => el.closest('[data-kiln-tabs]') === group) || null;
         const tabs = [...group.querySelectorAll('[role="tab"][data-kiln-tab]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
         const panels = [...group.querySelectorAll('[role="tabpanel"][data-kiln-panel]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
-        if (!tabs.length) return;
+        if (!tabs.length) {
+          delete group.dataset.kilnTabsReady;
+          return;
+        }
 
         let ink = null;
         if (list) {
@@ -1982,6 +2036,13 @@
           ink.setAttribute('aria-hidden', 'true');
           list.appendChild(ink);
         }
+
+        tabCleanups.set(group, () => {
+          controller.abort();
+          ink?.remove();
+          list?.classList.remove('has-ink');
+          delete group.dataset.kilnTabsReady;
+        });
 
         const isVertical = () => {
           if (!list) return false;
@@ -2063,7 +2124,7 @@
           tab.addEventListener('click', () => {
             if (tab.disabled) return;
             activate(tab.dataset.kilnTab || '', { updateHash: true });
-          });
+          }, { signal });
 
           tab.addEventListener('keydown', (event) => {
             const vertical = isVertical();
@@ -2080,17 +2141,25 @@
               : event.key === nextKey ? (cur + 1) % enabledTabs.length
               : (cur - 1 + enabledTabs.length) % enabledTabs.length;
             activate(enabledTabs[nextIdx].dataset.kilnTab || '', { focus: true, updateHash: true });
-          });
+          }, { signal });
         });
 
         if (list) watchSize(list, () => syncInk(true));
 
-        if (group.hasAttribute('data-kiln-tabs-hash') && window.location.hash) {
-          const hashName = decodeURIComponent(window.location.hash.slice(1));
-          if (tabs.some((tab) => tab.dataset.kilnTab === hashName && !tab.disabled)) {
-            activate(hashName, { animate: false });
-            return;
-          }
+        if (group.hasAttribute('data-kiln-tabs-hash')) {
+          const syncFromHash = (animate = false) => {
+            if (!window.location.hash) return false;
+            const hashName = decodeURIComponent(window.location.hash.slice(1));
+            if (tabs.some((tab) => tab.dataset.kilnTab === hashName && !tab.disabled)) {
+              activate(hashName, { animate });
+              return true;
+            }
+            return false;
+          };
+          window.addEventListener('hashchange', () => {
+            if (group.isConnected) syncFromHash(true);
+          }, { signal });
+          if (syncFromHash(false)) return;
         }
         syncInk(true);
         window.requestAnimationFrame(() => syncInk(true));
@@ -2209,14 +2278,19 @@
     let hideTimer = 0;
     let bound = false;
 
-    function getLayer() {
-      if (layer && layer.isConnected) return layer;
+    function getLayer(trigger = null) {
+      const portal = getPortal(trigger);
+      if (layer && layer.isConnected) {
+        if (!portal.contains(layer)) portal.appendChild(layer);
+        else syncPortalTheme(trigger);
+        return layer;
+      }
       layer = document.createElement('div');
       layer.id = 'kiln-tooltip-layer';
-      layer.className = 'kiln-portal kiln-tooltip';
+      layer.className = 'kiln-tooltip';
       layer.setAttribute('role', 'tooltip');
       layer.hidden = true;
-      document.body.appendChild(layer);
+      portal.appendChild(layer);
       return layer;
     }
 
@@ -2252,10 +2326,10 @@
     }
 
     function show(trigger) {
-      const text = trigger?.getAttribute('data-kiln-tooltip') || trigger?.getAttribute('data-tooltip') || '';
+      const text = trigger?.getAttribute('data-kiln-tooltip') || '';
       if (!text) return;
       window.clearTimeout(hideTimer);
-      const tip = getLayer();
+      const tip = getLayer(trigger);
       if (activeTrigger !== trigger) {
         hide(true);
         activeTrigger = trigger;
@@ -2276,8 +2350,22 @@
 
     function resolveTrigger(node) {
       if (!(node instanceof Element)) return null;
-      return node.closest('[data-kiln-tooltip], [data-tooltip]');
+      return node.closest('[data-kiln-tooltip]');
     }
+
+    registerFloatingController({
+      isOpen: () => Boolean(activeTrigger && layer && !layer.hidden),
+      close: () => hide(true),
+    });
+
+    registerCleanup((scope) => {
+      if (activeTrigger && (!activeTrigger.isConnected || (scope && scope.contains(activeTrigger)))) {
+        hide(true);
+      }
+      if (!scope && layer && !layer.isConnected) {
+        layer = null;
+      }
+    });
 
     function bindGlobal() {
       if (bound) return;
@@ -2288,7 +2376,7 @@
 
       document.addEventListener('mouseenter', (event) => {
         if (!(event.target instanceof Element)) return;
-        if (!event.target.matches('[data-kiln-tooltip], [data-tooltip]')) return;
+        if (!event.target.matches('[data-kiln-tooltip]')) return;
         if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
         show(event.target);
       }, true);
@@ -2307,7 +2395,11 @@
       });
 
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && activeTrigger) hide();
+        if (event.key === 'Escape' && activeTrigger && !event.defaultPrevented) {
+          event.preventDefault();
+          event.stopPropagation();
+          hide();
+        }
       });
     }
 
@@ -2611,14 +2703,14 @@
       bindGlobal();
 
       // 1. Progress bars
-      scope.querySelectorAll('[data-kiln-progress], [data-progress-value]').forEach((el) => {
+      queryAllWithSelf(scope, '[data-kiln-progress], [data-progress-value]').forEach((el) => {
         const raw = el.dataset.kilnProgress ?? el.dataset.progressValue ?? '0';
         const val = Math.min(100, Math.max(0, Number(raw) || 0));
         el.style.setProperty('--kiln-progress', `${val}%`);
       });
 
       // 2. Table overflow tabindex & real-overflow scroll hint
-      scope.querySelectorAll('.kiln-table-wrap').forEach(wrap => {
+      queryAllWithSelf(scope, '.kiln-table-wrap').forEach(wrap => {
         syncTableWrapOverflow(wrap);
         watchSize(wrap, () => syncTableWrapOverflow(wrap));
         const table = wrap.querySelector('.kiln-table');
@@ -2626,7 +2718,7 @@
       });
 
       // 3. Table select-all + bulk bar (skips hidden filtered rows & disabled checkboxes!)
-      scope.querySelectorAll('[data-kiln-table-select]').forEach((container) => {
+      queryAllWithSelf(scope, '[data-kiln-table-select]').forEach((container) => {
         if (container.dataset.kilnTableSelectReady === 'true') return;
         container.dataset.kilnTableSelectReady = 'true';
         const master = container.querySelector('[data-kiln-select-all]');
@@ -2708,7 +2800,7 @@
       });
 
       // 4. Search input clear button (with form reset sync)
-      scope.querySelectorAll('.kiln-search').forEach((wrap) => {
+      queryAllWithSelf(scope, '.kiln-search').forEach((wrap) => {
         if (wrap.dataset.kilnSearchReady === 'true') return;
         wrap.dataset.kilnSearchReady = 'true';
         const input = wrap.querySelector('input');
@@ -2727,7 +2819,7 @@
       });
 
       // 5. Secret field reveal toggle (with form reset sync back to password)
-      scope.querySelectorAll('.kiln-secret').forEach((wrap) => {
+      queryAllWithSelf(scope, '.kiln-secret').forEach((wrap) => {
         if (wrap.dataset.kilnSecretReady === 'true') return;
         wrap.dataset.kilnSecretReady = 'true';
         const input = wrap.querySelector('input');
@@ -2770,7 +2862,7 @@
       });
 
       // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
-      scope.querySelectorAll('[data-kiln-segmented]').forEach((group) => {
+      queryAllWithSelf(scope, '[data-kiln-segmented]').forEach((group) => {
         if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
         group.dataset.kilnSegmentedReady = 'true';
         const items = [...group.querySelectorAll('.kiln-segmented__item')];
@@ -2815,7 +2907,7 @@
       });
 
       // 7. File Dropzones
-      scope.querySelectorAll('[data-kiln-dropzone]').forEach((zone) => {
+      queryAllWithSelf(scope, '[data-kiln-dropzone]').forEach((zone) => {
         if (zone.dataset.kilnDropzoneReady === 'true') return;
         zone.dataset.kilnDropzoneReady = 'true';
         const input = zone.querySelector('input[type="file"]');
@@ -2850,7 +2942,7 @@
       });
 
       // 8. Unsaved form guard
-      scope.querySelectorAll('form[data-kiln-unsaved-guard], form[data-unsaved-guard]').forEach((form) => {
+      queryAllWithSelf(scope, 'form[data-kiln-unsaved-guard]').forEach((form) => {
         if (formEntries.has(form)) return;
         const controller = new AbortController();
         const { signal } = controller;
@@ -2893,17 +2985,27 @@
       syncTables: () => document.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow),
     };
   })();
-  /* === 09-wp-patterns.js === */
+  /* === 09-patterns.js === */
   const localPreviews = new Map();
   registerCleanup((scope) => {
     for (const [picker, revoke] of localPreviews) {
       if (!picker.isConnected || scope?.contains(picker)) revoke();
     }
   });
-  /* WordPress Localization & SEO High-Frequency Component Controllers:
-     Sticky Save Bar, Tag Input, Repeater, WP Media Picker, Color Input, Char Meter & SERP Preview */
+  /* High-Frequency Admin Component Controllers:
+     Sticky Save Bar, Tag Input, Repeater, Media Picker, Color Input, Char Meter, SERP Preview, Card Tabs & Lightbox */
   (() => {
     const saveBarAnims = new WeakMap();
+    const patternCleanups = new Map();
+
+    registerCleanup((scope) => {
+      for (const [node, abort] of [...patternCleanups]) {
+        if (!node.isConnected || (scope && scope.contains(node))) {
+          abort();
+          patternCleanups.delete(node);
+        }
+      }
+    });
 
     function setSaveBarVisible(bar, show) {
       if (!bar) return;
@@ -2959,10 +3061,10 @@
 
     registerModule((scope) => {
       // 1. Sticky Save Bar bound to form[data-kiln-unsaved-guard]
-      scope.querySelectorAll('[data-kiln-save-bar]').forEach((bar) => {
+      queryAllWithSelf(scope, '[data-kiln-save-bar]').forEach((bar) => {
         if (bar.dataset.kilnSaveBarReady === 'true') return;
         bar.dataset.kilnSaveBarReady = 'true';
-        const form = bar.closest('form[data-kiln-unsaved-guard], form[data-unsaved-guard]');
+        const form = bar.closest('form[data-kiln-unsaved-guard]');
         if (!form) return;
         bar.hidden = form.dataset.dirty !== 'true';
         form.addEventListener('kiln:dirty-change', (e) => {
@@ -2971,9 +3073,15 @@
       });
 
       // 2. Tag Input / Token Field
-      scope.querySelectorAll('[data-kiln-tag-input]').forEach((wrap) => {
+      queryAllWithSelf(scope, '[data-kiln-tag-input]').forEach((wrap) => {
         if (wrap.dataset.kilnTagInputReady === 'true') return;
         wrap.dataset.kilnTagInputReady = 'true';
+        const tagCtrl = new AbortController();
+        const tagSig = { signal: tagCtrl.signal };
+        patternCleanups.set(wrap, () => {
+          tagCtrl.abort();
+          delete wrap.dataset.kilnTagInputReady;
+        });
 
         const list = wrap.querySelector('.kiln-tag-input__list') || wrap;
         const entry = wrap.querySelector('.kiln-tag-input__entry');
@@ -3002,12 +3110,18 @@
           const tag = document.createElement('span');
           tag.className = 'kiln-tag kiln-tag--primary';
           tag.dataset.tagVal = clean;
-          tag.innerHTML = `<span></span><button type="button" class="kiln-tag__remove" aria-label="移除">${iconMarkup('x', 'kiln-icon kiln-icon--sm')}</button>`;
-          tag.querySelector('span').textContent = clean;
-          tag.querySelector('.kiln-tag__remove').addEventListener('click', (ev) => {
+          const textSpan = document.createElement('span');
+          textSpan.textContent = clean;
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'kiln-tag__remove';
+          removeBtn.setAttribute('aria-label', getI18n(wrap).removeLabel);
+          removeBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
+          removeBtn.addEventListener('click', (ev) => {
             ev.stopPropagation();
             removeTag(tag);
           });
+          tag.append(textSpan, removeBtn);
           if (list === wrap) wrap.insertBefore(tag, entry);
           else list.appendChild(tag);
           if (animate && !reducedMotion() && typeof tag.animate === 'function') {
@@ -3067,7 +3181,7 @@
 
         wrap.addEventListener('click', (e) => {
           if (e.target === wrap) entry.focus();
-        });
+        }, tagSig);
         entry.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
             e.preventDefault();
@@ -3077,21 +3191,27 @@
             const last = tags[tags.length - 1];
             if (last) removeTag(last);
           }
-        });
-        entry.addEventListener('blur', commitEntry);
+        }, tagSig);
+        entry.addEventListener('blur', commitEntry, tagSig);
       });
 
       // 3. Repeater (Dynamic Rules / 301 Redirects / Glossary Rows)
-      scope.querySelectorAll('[data-kiln-repeater]').forEach((repeater) => {
+      queryAllWithSelf(scope, '[data-kiln-repeater]').forEach((repeater) => {
         if (repeater.dataset.kilnRepeaterReady === 'true') return;
-        repeater.dataset.kilnRepeaterReady = 'true';
-
         const list = repeater.querySelector('.kiln-repeater__list');
         const tpl = repeater.querySelector('template[data-kiln-repeater-template]');
         const addBtn = repeater.querySelector('[data-kiln-repeater-add]');
         const countEl = repeater.querySelector('[data-kiln-repeater-count]');
         const minRows = Number(repeater.dataset.minRows || 0);
         if (!list || !tpl) return;
+        repeater.dataset.kilnRepeaterReady = 'true';
+        const repCtrl = new AbortController();
+        const repSig = { signal: repCtrl.signal };
+        patternCleanups.set(repeater, () => {
+          repCtrl.abort();
+          delete repeater.dataset.kilnRepeaterReady;
+          repeater.querySelectorAll('[data-kiln-rm-bound]').forEach((b) => delete b.dataset.kilnRmBound);
+        });
 
         let seq = list.querySelectorAll('.kiln-repeater__row').length;
 
@@ -3135,7 +3255,7 @@
               row.remove();
               syncRows(true);
             };
-          });
+          }, repSig);
         };
 
         list.querySelectorAll('.kiln-repeater__row').forEach(bindRemove);
@@ -3166,11 +3286,11 @@
             anim.onfinish = () => { row.style.overflow = ''; };
           }
           row.querySelector('input, select, textarea')?.focus();
-        });
+        }, repSig);
       });
 
       // 4. Media picker with host-provided selection or local file preview
-      scope.querySelectorAll('[data-kiln-media-picker]').forEach((picker) => {
+      queryAllWithSelf(scope, '[data-kiln-media-picker]').forEach((picker) => {
         if (picker.dataset.kilnMediaReady === 'true') return;
         picker.dataset.kilnMediaReady = 'true';
 
@@ -3181,8 +3301,9 @@
         const clearBtn = picker.querySelector('[data-kiln-media-clear]');
         const idInput = picker.querySelector('[data-kiln-media-id]');
         const urlInput = picker.querySelector('[data-kiln-media-url]');
-        const emptyName = picker.dataset.emptyName || '未选择图片';
-        const emptyHint = picker.dataset.emptyHint || hintEl?.textContent || '推荐 JPG / PNG / WebP';
+        const i18n = getI18n(picker);
+        const emptyName = picker.dataset.kilnEmptyName || i18n.mediaEmptyName;
+        const emptyHint = picker.dataset.kilnEmptyHint || hintEl?.textContent || i18n.mediaEmptyHint;
 
         let objectUrl = null;
         const cleanup = () => {
@@ -3195,6 +3316,7 @@
           if (idInput) idInput.value = String(id || '');
           if (urlInput) urlInput.value = String(url || '');
           const hasMedia = Boolean(url);
+          const curI18n = getI18n(picker);
 
           if (thumb) {
             if (hasMedia) {
@@ -3206,9 +3328,9 @@
               thumb.replaceChildren(createIconSvg('image', 'kiln-icon kiln-icon--lg', picker));
             }
           }
-          if (nameEl) nameEl.textContent = hasMedia ? (filename || url.split('/').pop() || '已选择图片') : emptyName;
+          if (nameEl) nameEl.textContent = hasMedia ? (filename || url.split('/').pop() || curI18n.mediaSelectedName) : emptyName;
           if (hintEl) hintEl.textContent = hasMedia ? (meta || url) : emptyHint;
-          if (pickBtn) pickBtn.textContent = hasMedia ? (picker.dataset.replaceLabel || '更换图片') : (picker.dataset.pickLabel || '选择图片');
+          if (pickBtn) pickBtn.textContent = hasMedia ? (picker.dataset.kilnReplaceLabel || curI18n.mediaReplaceLabel) : (picker.dataset.kilnPickLabel || curI18n.mediaPickLabel);
           if (clearBtn) clearBtn.hidden = !hasMedia;
 
           if (emit) {
@@ -3235,7 +3357,7 @@
             objectUrl = URL.createObjectURL(file);
             localPreviews.set(picker, cleanup);
             const kb = Math.max(1, Math.round(file.size / 1024));
-            applyMedia({ id: 'local', url: objectUrl, filename: file.name, meta: `${kb} KB · 本地预览` });
+            applyMedia({ id: 'local', url: objectUrl, filename: file.name, meta: `${kb} KB · ${getI18n(picker).mediaLocalPreview}` });
           });
           fileInput.click();
         });
@@ -3247,7 +3369,7 @@
       });
 
       // 5. Color Input (Native Swatch + Hex Input + Preset Dots)
-      scope.querySelectorAll('[data-kiln-color]').forEach((wrap) => {
+      queryAllWithSelf(scope, '[data-kiln-color]').forEach((wrap) => {
         if (wrap.dataset.kilnColorReady === 'true') return;
         wrap.dataset.kilnColorReady = 'true';
 
@@ -3289,7 +3411,7 @@
       });
 
       // 6. SEO Character Length Meter
-      scope.querySelectorAll('[data-kiln-meter-for]').forEach((meter) => {
+      queryAllWithSelf(scope, '[data-kiln-meter-for]').forEach((meter) => {
         if (meter.dataset.kilnMeterReady === 'true') return;
         meter.dataset.kilnMeterReady = 'true';
 
@@ -3304,24 +3426,25 @@
         const fillEl = meter.querySelector('.kiln-meter__fill');
 
         const update = () => {
+          const i18n = getI18n(meter);
           const len = (target.value || '').trim().length;
           const pct = Math.min(100, Math.round((len / max) * 100));
           let state = 'low';
-          let label = '偏短';
+          let label = i18n.meterLow;
           if (len > max) {
             state = 'over';
-            label = '超出上限，可能被截断';
+            label = i18n.meterOver;
           } else if (len > idealMax) {
             state = 'warn';
-            label = '接近上限';
+            label = i18n.meterWarn;
           } else if (len >= min) {
             state = 'good';
-            label = '长度理想';
+            label = i18n.meterGood;
           } else if (len === 0) {
-            label = '未填写';
+            label = i18n.meterEmpty;
           }
           meter.dataset.state = state;
-          if (countEl) countEl.textContent = `${len} / ${idealMax} 字符`;
+          if (countEl) countEl.textContent = `${len} / ${idealMax} ${i18n.meterCharsUnit}`;
           if (statusEl) statusEl.textContent = label;
           if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${pct}%`);
         };
@@ -3331,7 +3454,7 @@
       });
 
       // 7. Live SEO SERP Preview Card
-      scope.querySelectorAll('[data-kiln-serp]').forEach((serp) => {
+      queryAllWithSelf(scope, '[data-kiln-serp]').forEach((serp) => {
         if (serp.dataset.kilnSerpReady === 'true') return;
         serp.dataset.kilnSerpReady = 'true';
 
@@ -3344,15 +3467,16 @@
         const baseUrl = serp.dataset.serpBaseUrl || 'https://example.com/';
 
         const sync = () => {
+          const i18n = getI18n(serp);
           if (titleSrc && titleOut) {
-            titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || '未填写 SEO 标题';
+            titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || i18n.serpFallbackTitle;
           }
           if (slugSrc && urlOut) {
             const slug = slugSrc.value.trim().replace(/^\/+/, '');
             urlOut.textContent = `${baseUrl}${slug}`;
           }
           if (descSrc && descOut) {
-            descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || '请输入 Meta Description 以预览搜索结果摘要…';
+            descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || i18n.serpFallbackDesc;
           }
         };
 
@@ -3361,7 +3485,7 @@
       });
 
       // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs])
-      scope.querySelectorAll('[data-kiln-card-tabs]').forEach((group) => {
+      queryAllWithSelf(scope, '[data-kiln-card-tabs]').forEach((group) => {
         if (group.dataset.kilnCardTabsReady === 'true') return;
         group.dataset.kilnCardTabsReady = 'true';
         const tabs = [...group.querySelectorAll('.kiln-card__tab')];
@@ -3404,7 +3528,7 @@
       });
 
       // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
-      scope.querySelectorAll('[data-kiln-lightbox]').forEach((el) => {
+      queryAllWithSelf(scope, '[data-kiln-lightbox]').forEach((el) => {
         if (el.dataset.kilnLightboxReady === 'true') return;
         el.dataset.kilnLightboxReady = 'true';
         if (!el.matches('button, a, input')) {
@@ -3626,8 +3750,7 @@
         if (apps.has(app)) apps.get(app).revealCurrent();
         else mount(app);
       }
-      if (scope.matches?.('[data-kiln-app]')) init(scope);
-      scope.querySelectorAll('[data-kiln-app]').forEach(init);
+      queryAllWithSelf(scope, '[data-kiln-app]').forEach(init);
     });
 
     registerCleanup(scope => {
@@ -3666,7 +3789,7 @@
         preview.hidden = !expanded;
         button.setAttribute('aria-expanded', String(expanded));
         const label = button.querySelector('[data-kiln-preview-label]') || button;
-        label.textContent = expanded ? (single ? button.dataset.editLabel : button.dataset.hideLabel) : button.dataset.previewLabel;
+        label.textContent = expanded ? (single ? button.dataset.kilnEditLabel : button.dataset.kilnHideLabel) : button.dataset.kilnPreviewLabel;
       }
       button.addEventListener('click', () => {
         expanded = !expanded;
@@ -3687,8 +3810,7 @@
       sync();
     }
     registerModule(scope => {
-      if (scope.matches?.('[data-kiln-workbench]')) mount(scope);
-      scope.querySelectorAll('[data-kiln-workbench]').forEach(mount);
+      queryAllWithSelf(scope, '[data-kiln-workbench]').forEach(mount);
     });
     registerCleanup(scope => {
       for (const [root, controller] of mounts) {
@@ -3708,11 +3830,14 @@
       if (options.root) {
         const { root, spriteUrl, toastPosition, i18n } = options;
         const previous = rootConfigs.get(root) || config;
+        const validPosition = toastPosition === 'top' || toastPosition === 'bottom-right';
         rootConfigs.set(root, {
-          spriteUrl: spriteUrl || previous.spriteUrl,
-          toastPosition: toastPosition || previous.toastPosition,
-          i18n: { ...previous.i18n, ...i18n },
+          spriteUrl: typeof spriteUrl === 'string' && spriteUrl ? spriteUrl : previous.spriteUrl,
+          toastPosition: validPosition ? toastPosition : previous.toastPosition,
+          i18n: i18n && typeof i18n === 'object' ? { ...previous.i18n, ...i18n } : { ...previous.i18n },
         });
+        if (validPosition) toastApi.syncPosition(root);
+        syncPortalTheme(root);
         return KilnUI;
       }
       if (typeof options.spriteUrl === 'string' && options.spriteUrl) {
@@ -3727,6 +3852,9 @@
       }
       syncPortalTheme();
       return KilnUI;
+    },
+    getI18n(root) {
+      return { ...defaultI18n, ...getI18n(root) };
     },
     init: initAll,
     destroy: destroyScope,
@@ -3750,11 +3878,6 @@
   };
 
   window.KilnUI = KilnUI;
-
-  // Convenient backwards-compatible globals
-  window.KilnToast = KilnUI.toast;
-  window.KilnModal = KilnUI.modal;
-  window.KilnConfirm = KilnUI.confirm;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initAll(document), { once: true });

@@ -1,4 +1,4 @@
-/* Kiln UI Documentation Router (View Transitions + WAAPI), Smooth Code Accordion & Interactive Demos */
+/* Kiln UI Documentation Router & Pure Visual Gallery Interactions (AGENTS.md entry reference) */
 document.addEventListener('DOMContentLoaded', () => {
   const shell = window.KilnDocsShell;
   const rawPages = [...document.querySelectorAll('article[data-doc-page]')];
@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSlug = '';
   let activePageAnim = null;
 
-  document.querySelectorAll('[data-doc-version]').forEach(node => {
+  document.querySelectorAll('[data-doc-version]').forEach((node) => {
     node.textContent = window.KilnUI?.version || '资源未加载';
   });
 
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pagerPrev.hidden = !prev;
       if (prev) {
         pagerPrev.href = `#${prev.dataset.docPage}`;
-        pagerPrev.innerHTML = `<kbd>←</kbd> ${prev.dataset.docTitle}`;
+        pagerPrev.innerHTML = `← ${prev.dataset.docTitle}`;
       }
     }
     if (pagerNext) {
@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pagerNext.hidden = !next;
       if (next) {
         pagerNext.href = `#${next.dataset.docPage}`;
-        pagerNext.innerHTML = `${next.dataset.docTitle} <kbd>→</kbd>`;
+        pagerNext.innerHTML = `${next.dataset.docTitle} →`;
       }
     }
 
@@ -57,7 +57,6 @@ document.addEventListener('DOMContentLoaded', () => {
       window.history.pushState(null, '', `#${targetSlug}`);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
-    // Sync Tabs ink bars & Segmented thumbs synchronously BEFORE paint so frame 0 never jumps
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -82,10 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
       activePageAnim?.cancel();
       activePageAnim = nextPage.animate(
         [
-          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 0, transform: 'translateY(5px)' },
           { opacity: 1, transform: 'translateY(0)' },
         ],
-        { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
       );
       activePageAnim.onfinish = () => { activePageAnim = null; };
     }
@@ -97,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     focusHeading(slug);
   });
 
-  document.addEventListener('click', event => {
+  document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const slug = link.hash.slice(1);
@@ -116,139 +115,105 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Keyboard navigation: Left/Right arrows (or [ / ]) switch to previous/next component page
-  document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    const isPrev = e.key === 'ArrowLeft' || e.key === '[';
-    const isNext = e.key === 'ArrowRight' || e.key === ']';
-    if (!isPrev && !isNext) return;
-    if (window.KilnUI?.modal.getActive() || window.KilnUI?.drawer.getActive()) return;
-
-    const activeEl = document.activeElement;
-    if (activeEl instanceof Element) {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) || activeEl.isContentEditable) return;
-      if (activeEl.closest('[role="tablist"], [role="listbox"], [role="menu"], .kiln-segmented, .kiln-combobox, .kiln-tag-input')) return;
-    }
-
-    const idx = pages.findIndex((p) => p.dataset.docPage === currentSlug);
-    const target = pages[idx + (isNext ? 1 : -1)];
-    if (!target) return;
-    e.preventDefault();
-    activatePage(target.dataset.docPage, { pushHash: true });
-  });
-
-  // Inject breadcrumbs & per-component "Copy AI Prompt" button on every component doc page
-  if (shell?.navGroups) {
-    const slugToGroup = new Map();
-    shell.navGroups.forEach((group) => {
-      group.items.forEach((item) => {
-        if (item.slug) slugToGroup.set(item.slug, group.label);
+  const dirGrid = document.getElementById('docs-directory-grid');
+  if (dirGrid && dirGrid.childElementCount > 0) {
+    dirGrid.querySelectorAll('a.kiln-dir-link[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        activatePage((a.getAttribute('href') || '').slice(1), { pushHash: true });
       });
     });
+  }
 
-    pages.forEach((page) => {
-      const slug = page.dataset.docPage || '';
-      const title = page.dataset.docTitle || slug;
-      const groupLabel = slugToGroup.get(slug);
-      const head = page.querySelector('.kiln-doc-head');
-      const headMain = head?.querySelector(':scope > div');
-      if (headMain && groupLabel && slug !== 'overview' && !headMain.querySelector('.kiln-doc-crumb')) {
-        const crumb = document.createElement('div');
-        crumb.className = 'kiln-doc-crumb';
-        crumb.innerHTML = `<span>${groupLabel}</span><span class="kiln-doc-crumb__sep">/</span><span>${title}</span>`;
-        headMain.prepend(crumb);
-      }
+  // Markdown & Asset File Preview Drawer (prevents ugly browser raw-text navigation or .php download)
+  const mdDrawer = document.getElementById('docs-md-drawer');
+  const mdTitle = document.getElementById('docs-md-title');
+  const mdPath = document.getElementById('docs-md-path');
+  const mdBody = document.getElementById('docs-md-body');
+  const mdCopyPath = document.getElementById('docs-md-copy-path');
+  const mdCopyBody = document.getElementById('docs-md-copy-body');
 
-      if (head && !page.hasAttribute('data-doc-guide') && !page.querySelector('[data-doc-lab]') && !['overview', 'tokens', 'icons'].includes(slug) && !head.querySelector('[data-doc-ai-prompt]')) {
-        const promptText = `使用 Kiln UI ${window.KilnUI?.version}（buildId ${window.KilnUI?.buildId}）的「${title}」（${groupLabel || '组件'} / #${slug}）组件实现此功能：请严格遵循 Kiln UI 仓库中的 docs/phase-4/start.md、docs/AI-DEVELOPMENT-GUIDE.md、docs/INTEGRATION.md 与 docs/SPEC.md，核对安装版本，不要手写覆盖样式。缺口按 docs/phase-4/feedback.md 登记并交付审计结果。`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm';
-        btn.setAttribute('data-doc-ai-prompt', '');
-        btn.innerHTML = `<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg><span>复制 AI 提示词</span>`;
-        btn.addEventListener('click', () => {
-          window.KilnUI?.copy(promptText, { successMessage: `已复制「${title}」AI 提示词` });
-        });
-        const existingCluster = head.querySelector(':scope > .kiln-cluster');
-        if (existingCluster) {
-          existingCluster.appendChild(btn);
-        } else {
-          const extras = [...head.children].slice(1);
-          if (extras.length) {
-            const group = document.createElement('div');
-            group.className = 'kiln-cluster';
-            group.style.gap = '8px';
-            extras.forEach((node) => group.appendChild(node));
-            group.appendChild(btn);
-            head.appendChild(group);
-          } else {
-            head.appendChild(btn);
-          }
-        }
+  if (mdDrawer && mdBody) {
+    document.addEventListener('click', async (event) => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const rawHref = link.getAttribute('href') || '';
+      if (!rawHref || rawHref.startsWith('#') || /^[a-z]+:/i.test(rawHref)) return;
+      const cleanPath = rawHref.split('#')[0].replace(/^\.\//, '');
+      if (!/\.(md|json|php)$/i.test(cleanPath)) return;
+
+      event.preventDefault();
+      if (mdTitle) mdTitle.textContent = cleanPath.split('/').pop() || cleanPath;
+      if (mdPath) mdPath.textContent = cleanPath;
+      if (mdCopyPath) mdCopyPath.hidden = false;
+      mdBody.textContent = '正在读取文件内容…';
+      mdDrawer.dataset.mode = 'file';
+      mdDrawer.dataset.currentPath = cleanPath;
+      window.KilnUI?.drawer.open(mdDrawer.id, link);
+
+      try {
+        const res = await window.fetch(cleanPath);
+        if (!res.ok) throw new Error(String(res.status));
+        mdBody.textContent = await res.text();
+      } catch {
+        mdBody.textContent = `无法读取 ${cleanPath}，请在本地仓库中直接打开该文件。`;
       }
     });
 
-    // Render Overview structured directory index from NAV_GROUPS (adopt SSR markup to prevent CLS)
-    const dirGrid = document.getElementById('docs-directory-grid');
-    if (dirGrid) {
-      if (dirGrid.childElementCount > 0) {
-        dirGrid.querySelectorAll('a.kiln-dir-link[href^="#"]').forEach((a) => {
-          a.addEventListener('click', (e) => {
-            e.preventDefault();
-            activatePage((a.getAttribute('href') || '').slice(1), { pushHash: true });
-          });
-        });
-      } else {
-        shell.navGroups
-          .map((g) => ({ ...g, items: g.items.filter((item) => item.slug && item.slug !== 'overview') }))
-          .filter((g) => g.items.length)
-          .forEach((group) => {
-            const row = document.createElement('div');
-            row.className = 'kiln-dir-row';
-            const head = document.createElement('div');
-            head.className = 'kiln-dir-row__cat';
-            head.innerHTML = `<strong>${group.label}</strong><span>${group.items.length}</span>`;
-            const links = document.createElement('div');
-            links.className = 'kiln-dir-row__links';
-            group.items.forEach((item) => {
-              const a = document.createElement('a');
-              a.className = 'kiln-dir-link';
-              a.textContent = item.label;
-              a.href = `#${item.slug}`;
-              a.addEventListener('click', (e) => {
-                e.preventDefault();
-                activatePage(item.slug, { pushHash: true });
-              });
-              links.appendChild(a);
-            });
-            row.append(head, links);
-            dirGrid.appendChild(row);
-          });
-      }
-    }
+    mdCopyPath?.addEventListener('click', () => {
+      const p = mdDrawer.dataset.currentPath || '';
+      if (p) window.KilnUI?.copy(p, { successMessage: `已复制路径 ${p}` });
+    });
+
+    mdCopyBody?.addEventListener('click', () => {
+      if (mdBody.textContent) window.KilnUI?.copy(mdBody.textContent, { successMessage: '已复制全文内容' });
+    });
   }
 
-  // Render Icon Browser before first route commit so cold-loading #icons causes 0 CLS
+  // Icon Browser with instant search filter + click-to-copy icon name
   const iconGrid = document.getElementById('docs-icon-grid');
+  const brandGrid = document.getElementById('docs-brand-icon-grid');
+  const iconSearch = document.getElementById('docs-icon-search');
+  const iconCount = document.getElementById('docs-icon-count');
   if (iconGrid) {
-    const symbols = [
-      'arrow-left', 'arrow-right', 'arrow-up-right', 'chevron-down', 'chevron-up', 'chevron-left', 'chevron-right',
-      'external-link', 'menu', 'check', 'circle-check', 'circle-alert', 'triangle-alert', 'info', 'shield-check',
-      'plus', 'x', 'search', 'filter', 'sliders-horizontal', 'copy', 'eye', 'eye-off', 'pencil', 'trash-2',
-      'refresh-cw', 'download', 'upload', 'more-horizontal', 'more-vertical', 'settings', 'inbox', 'file-text',
-      'file-check', 'file-warning', 'folder', 'link', 'tag', 'book-open', 'bell', 'calendar', 'clock', 'key',
-      'database', 'globe', 'user', 'code', 'image', 'languages',
-    ];
+    const symbols = ['arrow-left', 'arrow-right', 'arrow-up-right', 'chevron-down', 'chevron-up', 'chevron-left', 'chevron-right', 'external-link', 'menu', 'check', 'circle-check', 'circle-alert', 'triangle-alert', 'info', 'shield-check', 'plus', 'x', 'search', 'filter', 'sliders-horizontal', 'copy', 'eye', 'eye-off', 'pencil', 'trash-2', 'refresh-cw', 'download', 'upload', 'more-horizontal', 'more-vertical', 'settings', 'inbox', 'file-text', 'file-check', 'file-warning', 'folder', 'link', 'tag', 'book-open', 'bell', 'calendar', 'clock', 'key', 'database', 'globe', 'user', 'code', 'image', 'languages', 'home', 'layout-dashboard', 'layout-grid', 'minus', 'arrow-up', 'arrow-down', 'arrow-up-down', 'grip-vertical', 'rotate-ccw', 'save', 'users', 'lock', 'log-out', 'circle-help', 'shopping-bag', 'shopping-cart', 'store', 'package', 'package-check', 'truck', 'warehouse', 'boxes', 'barcode', 'credit-card', 'wallet', 'receipt', 'percent', 'ticket', 'badge-dollar-sign', 'tags', 'star', 'heart', 'sparkles', 'bot', 'brain', 'wand-sparkles', 'cpu', 'workflow', 'message-square', 'send', 'zap', 'loader-circle', 'wrench', 'hammer', 'terminal', 'braces', 'file-code', 'file-json', 'file-spreadsheet', 'scissors', 'crop', 'clipboard-check', 'maximize-2', 'share-2', 'trending-up', 'trending-down', 'bar-chart-3', 'line-chart', 'target', 'radar', 'scan-search', 'link-2', 'unlink', 'list-tree', 'network', 'quote', 'hash', 'compass', 'map-pin', 'flag', 'sun', 'moon', 'panel-left', 'mail', 'phone', 'archive', 'pin', 'bookmark', 'coins', 'banknote', 'gift', 'shopping-basket', 'qr-code', 'undo-2', 'repeat', 'message-circle', 'mic', 'paperclip', 'sliders-vertical', 'activity', 'layers', 'calculator', 'ruler', 'palette', 'type', 'eraser', 'printer', 'chart-pie', 'gauge', 'rss', 'award', 'route', 'search-check'];
     symbols.forEach((name) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'kiln-icon-tile';
+      btn.dataset.iconName = name;
       btn.innerHTML = `<svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#${name}"></use></svg><span>${name}</span>`;
       btn.addEventListener('click', () => {
-        const snippet = `<svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#${name}"></use></svg>`;
-        window.KilnUI?.copy(snippet, { successMessage: `已复制 ${name}` });
+        window.KilnUI?.copy(name, { successMessage: `已复制 UI 图标名：${name}` });
       });
       iconGrid.appendChild(btn);
+    });
+
+    iconSearch?.addEventListener('input', () => {
+      const q = iconSearch.value.trim().toLowerCase();
+      let visible = 0;
+      iconGrid.querySelectorAll('.kiln-icon-tile').forEach((tile) => {
+        const match = !q || (tile.dataset.iconName || '').includes(q);
+        tile.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (iconCount) {
+        iconCount.textContent = q ? `${visible} / ${symbols.length}` : `${symbols.length} 个图标，点击复制`;
+      }
+    });
+  }
+  if (brandGrid) {
+    const brands = ['openai', 'claude', 'gemini', 'perplexity', 'deepseek', 'meta', 'google', 'bing'];
+    brands.forEach((name) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kiln-icon-tile';
+      btn.dataset.iconName = name;
+      btn.innerHTML = `<svg class="kiln-icon kiln-icon--lg kiln-icon--brand" aria-hidden="true"><use href="./dist/icons/kiln-brands.svg#${name}"></use></svg><span>${name}</span>`;
+      btn.addEventListener('click', () => {
+        window.KilnUI?.copy(name, { successMessage: `已复制品牌图标名：${name}` });
+      });
+      brandGrid.appendChild(btn);
     });
   }
 
@@ -259,64 +224,38 @@ document.addEventListener('DOMContentLoaded', () => {
   activatePage(window.location.hash.slice(1) || 'overview', { animate: false });
   document.documentElement.removeAttribute('data-doc-booting');
 
-  // Theme accent live switcher (synced to .kiln-portal via KilnUI.syncTheme())
-  const accentPresets = {
-    indigo: {
-      '--kiln-primary': '#3b5bdb',
-      '--kiln-primary-hover': '#2f4cc4',
-      '--kiln-primary-active': '#2640ab',
-      '--kiln-primary-soft': 'rgba(59, 91, 219, 0.08)',
-      '--kiln-primary-border': 'rgba(59, 91, 219, 0.24)',
-      '--kiln-focus-color': '#2640ab',
-      '--kiln-focus-ring': '0 0 0 3px rgba(59, 91, 219, 0.18)',
-    },
-    wpblue: {
-      '--kiln-primary': '#2271b1',
-      '--kiln-primary-hover': '#135e96',
-      '--kiln-primary-active': '#0a4b78',
-      '--kiln-primary-soft': 'rgba(34, 113, 177, 0.09)',
-      '--kiln-primary-border': 'rgba(34, 113, 177, 0.26)',
-      '--kiln-focus-color': '#135e96',
-      '--kiln-focus-ring': '0 0 0 3px rgba(34, 113, 177, 0.18)',
-    },
-    teal: {
-      '--kiln-primary': '#087b78',
-      '--kiln-primary-hover': '#066360',
-      '--kiln-primary-active': '#054e4c',
-      '--kiln-primary-soft': 'rgba(8, 123, 120, 0.09)',
-      '--kiln-primary-border': 'rgba(8, 123, 120, 0.26)',
-      '--kiln-focus-color': '#066360',
-      '--kiln-focus-ring': '0 0 0 3px rgba(8, 123, 120, 0.18)',
-    },
-    slate: {
-      '--kiln-primary': '#1e293b',
-      '--kiln-primary-hover': '#0f172a',
-      '--kiln-primary-active': '#020617',
-      '--kiln-primary-soft': 'rgba(30, 41, 59, 0.08)',
-      '--kiln-primary-border': 'rgba(30, 41, 59, 0.22)',
-      '--kiln-focus-color': '#0f172a',
-      '--kiln-focus-ring': '0 0 0 3px rgba(30, 41, 59, 0.16)',
-    },
-  };
-
-  document.querySelectorAll('[data-accent-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const preset = accentPresets[btn.dataset.accentPreset];
-      const root = document.querySelector('.kiln-admin');
-      if (!preset || !root) return;
-      Object.entries(preset).forEach(([k, v]) => root.style.setProperty(k, v));
-      window.KilnUI?.syncTheme();
-      const label = btn.textContent.trim() || btn.title || btn.dataset.accentPreset;
-      document.querySelectorAll('[data-accent-preset]').forEach((b) => {
-        const active = b.dataset.accentPreset === btn.dataset.accentPreset;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
+  // Theme accent live switcher
+  // App Shell Embedded Preview Navigation (#shell)
+  document.querySelectorAll('#demo-standalone-app .kiln-app__item[data-demo-nav]').forEach((item) => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('#demo-standalone-app .kiln-app__item[data-demo-nav]').forEach((el) => {
+        if (el === item) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
       });
-      window.KilnUI?.toast.show({ id: 'docs-theme', type: 'info', title: `主色已切换：${label}` });
+      const crumb = document.getElementById('demo-standalone-crumb');
+      const title = document.getElementById('demo-standalone-title');
+      const label = item.dataset.demoNav || item.textContent.trim();
+      if (crumb) crumb.textContent = label;
+      if (title) title.textContent = label;
+      if (window.KilnUI?.drawer.getActive()?.id === 'demo-standalone-menu') {
+        window.KilnUI.drawer.close();
+      }
     });
   });
 
-  // Interactive App Header nav demo on #shell
+  const shellSwitch = document.getElementById('docs-shell-header-switch');
+  if (shellSwitch) {
+    const panes = [...document.querySelectorAll('#docs-shell-headers-window [data-shell-target]')];
+    shellSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-shell-pane]');
+      if (!btn) return;
+      const key = btn.dataset.shellPane;
+      panes.forEach((p) => { p.hidden = p.dataset.shellTarget !== key; });
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+
   const demoAppNav = document.getElementById('demo-app-header-nav');
   if (demoAppNav) {
     const links = [...demoAppNav.querySelectorAll('.kiln-app-header__link')];
@@ -333,17 +272,55 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 1. Interactive Stepper Wizard (progresses through all-done state)
+  // Workbench Live Sync (#workbench)
+  const wbForm = document.getElementById('demo-workbench-form');
+  if (wbForm) {
+    const wbTitleIn = document.getElementById('demo-wb-title-in');
+    const wbDeliveryIn = document.getElementById('demo-wb-delivery-in');
+    const wbNoteIn = document.getElementById('demo-wb-note-in');
+    const wbTitleOut = document.getElementById('demo-wb-title-out');
+    const wbDeliveryOut = document.getElementById('demo-wb-delivery-out');
+    const wbNoteOut = document.getElementById('demo-wb-note-out');
+    const wbDirtyOut = document.getElementById('demo-wb-dirty');
+
+    const syncWb = () => {
+      if (wbTitleOut && wbTitleIn) wbTitleOut.textContent = wbTitleIn.value || '未命名订单';
+      if (wbDeliveryOut && wbDeliveryIn) {
+        wbDeliveryOut.textContent = wbDeliveryIn.selectedOptions[0]?.textContent || wbDeliveryIn.value;
+      }
+      if (wbNoteOut && wbNoteIn) wbNoteOut.textContent = wbNoteIn.value || '暂无备注';
+    };
+
+    wbForm.addEventListener('input', syncWb);
+    wbForm.addEventListener('change', syncWb);
+    wbForm.addEventListener('kiln:dirty-change', (e) => {
+      const dirty = Boolean(e.detail?.dirty);
+      if (wbDirtyOut) {
+        wbDirtyOut.textContent = dirty ? '草稿未保存' : '已同步';
+        wbDirtyOut.className = dirty ? 'kiln-badge kiln-badge--warning' : 'kiln-badge kiln-badge--success';
+      }
+      const saveBtn = wbForm.querySelector('[type="submit"]');
+      if (saveBtn) saveBtn.disabled = !dirty;
+    });
+    wbForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      window.KilnUI?.forms.markClean(wbForm);
+      window.KilnUI?.toast.show({ type: 'success', title: '工作台变更已保存' });
+    });
+    syncWb();
+  }
+
+  // Interactive Stepper Wizard
   const wizardSteps = [...document.querySelectorAll('#demo-wizard-stepper .kiln-stepper__step')];
   const wizardDesc = document.getElementById('demo-wizard-desc');
   const wizardPrev = document.getElementById('demo-stepper-prev');
   const wizardNext = document.getElementById('demo-stepper-next');
   if (wizardSteps.length && wizardPrev && wizardNext) {
     const stepTexts = [
-      '第 1 步：输入远端 API 凭证并验证站点连通性。',
-      '第 2 步：配置 WooCommerce 订单与自定义字段映射规则。',
-      '第 3 步：确认首次增量同步计划并启动后台队列。',
-      '初始化已完成：所有 3 个步骤均已校验通过。',
+      '第 1 步：填写接口凭证并校验服务端连通性。',
+      '第 2 步：配置订单字段与库存状态映射规则。',
+      '第 3 步：确认同步周期并启用后台任务队列。',
+      '初始化完成：全部 3 个步骤均已校验通过。',
     ];
     let stepIdx = 1;
     const renderWizard = () => {
@@ -381,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderWizard();
   }
 
-  // 1b. Interactive Page Shell Section Nav & Attached Button Group
+  // Page Shell Section Nav & Attached Button Group
   document.querySelectorAll('#demo-section-nav .kiln-section-nav__link').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
@@ -404,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 2. Interactive Async Loading Button
+  // Async Loading Button
   const asyncBtn = document.getElementById('demo-btn-async');
   if (asyncBtn) {
     asyncBtn.addEventListener('click', () => {
@@ -415,11 +392,26 @@ document.addEventListener('DOMContentLoaded', () => {
         asyncBtn.classList.remove('is-loading');
         asyncBtn.disabled = false;
         window.KilnUI?.toast.show({ type: 'success', title: '缓存已刷新' });
-      }, 1100);
+      }, 900);
     });
   }
 
-  // 3. Interactive Listbox Live Value Mirror
+  // Input Search Clear Demo
+  document.querySelectorAll('.kiln-search').forEach((box) => {
+    const input = box.querySelector('input');
+    const clear = box.querySelector('.kiln-search__clear');
+    if (!input || !clear || input.id === 'delivery-search') return;
+    const syncClear = () => { clear.hidden = !input.value; };
+    input.addEventListener('input', syncClear);
+    clear.addEventListener('click', () => {
+      input.value = '';
+      syncClear();
+      input.focus();
+    });
+    syncClear();
+  });
+
+  // Listbox Live Value Mirror
   const liveListbox = document.getElementById('demo-listbox-live');
   const liveListboxOut = document.getElementById('demo-listbox-output');
   if (liveListbox && liveListboxOut) {
@@ -429,26 +421,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 4. Interactive Segmented View Switcher
+  // Segmented View Switcher
   const viewSeg = document.getElementById('demo-segmented-view');
   const viewPanels = [...document.querySelectorAll('[data-seg-view]')];
   if (viewSeg && viewPanels.length) {
     viewSeg.addEventListener('kiln:change', (e) => {
       const val = e.detail.value;
       viewPanels.forEach((panel) => {
-        const show = panel.dataset.segView === val;
-        panel.hidden = !show;
-        if (show && !reducedMotion() && typeof panel.animate === 'function') {
-          panel.animate(
-            [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-            { duration: 190, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-          );
-        }
+        panel.hidden = panel.dataset.segView !== val;
       });
     });
   }
 
-  // 5. Interactive Table Density & Real Pagination
+  // Table Density, Adaptive Pagination & Unified Rich Detail Drawer (#demo-drawer)
   const demoDensity = document.getElementById('demo-density-toggle');
   const demoTable = document.getElementById('demo-table');
   if (demoDensity && demoTable) {
@@ -462,17 +447,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const demoPagination = document.getElementById('demo-table-pagination');
   const demoPageInfo = document.getElementById('demo-table-page-info');
+  const richDrawer = document.getElementById('demo-drawer');
+
+  function openRichJobDrawer(record, trigger) {
+    if (!richDrawer || !record) return;
+    const titleEl = document.getElementById('demo-drawer-title');
+    const descEl = document.getElementById('demo-drawer-desc');
+    const statusEl = document.getElementById('demo-drawer-status');
+    const hookEl = document.getElementById('demo-drawer-hook');
+    const afterStatusEl = document.getElementById('demo-drawer-after-status');
+    const afterCountEl = document.getElementById('demo-drawer-after-count');
+    const jsonEl = document.getElementById('demo-drawer-json');
+
+    if (titleEl) titleEl.textContent = `${record.title} ${record.sub}`;
+    if (descEl) descEl.textContent = `${record.http} · ${record.ms.toLocaleString()} ms`;
+    if (statusEl) statusEl.innerHTML = `<span class="kiln-status kiln-status--${record.cls}">${record.status}</span>`;
+    if (hookEl) hookEl.textContent = record.hook;
+    if (afterStatusEl) afterStatusEl.textContent = record.status;
+    if (afterCountEl) afterCountEl.textContent = record.items;
+    if (jsonEl) jsonEl.textContent = JSON.stringify({ job: record.sub, ok: record.cls === 'success', latency_ms: record.ms }, null, 2);
+
+    window.KilnUI?.drawer.open(richDrawer.id, trigger);
+  }
+
   if (demoPagination && demoTable) {
     const pageData = {
       1: [
-        { id: '101', title: '商品增量同步', sub: '#JOB-1042', cls: 'success', status: '已完成', ms: 142 },
-        { id: '102', title: '媒体 WebP 转换', sub: '#JOB-1041', cls: 'warning', status: '重试中', ms: 1820 },
-        { id: '103', title: '缓存瞬态清理', sub: '#JOB-1040', cls: 'info', status: '队列中', ms: 58 },
+        { id: '101', title: '商品增量同步', sub: '#JOB-1042', cls: 'success', status: '已完成', ms: 142, http: 'HTTP 200', hook: 'catalog.item.updated', items: '14 件' },
+        { id: '102', title: '图片格式转换', sub: '#JOB-1041', cls: 'warning', status: '重试中', ms: 1820, http: 'HTTP 429', hook: 'media.asset.uploaded', items: '6 件' },
+        { id: '103', title: '过期缓存清理', sub: '#JOB-1040', cls: 'info', status: '队列中', ms: 58, http: '等待调度', hook: 'system.cache.gc', items: '0 件' },
       ],
       2: [
-        { id: '104', title: '多语言词条校验', sub: '#JOB-1039', cls: 'success', status: '已完成', ms: 214 },
-        { id: '105', title: 'XML 站点地图重建', sub: '#JOB-1038', cls: 'success', status: '已完成', ms: 390 },
-        { id: '106', title: '订单回调重试', sub: '#JOB-1037', cls: 'danger', status: '失败', ms: 3004 },
+        { id: '104', title: '多语言词条校验', sub: '#JOB-1039', cls: 'success', status: '已完成', ms: 214, http: 'HTTP 200', hook: 'locale.bundle.verify', items: '128 条' },
+        { id: '105', title: '站点地图重建', sub: '#JOB-1038', cls: 'success', status: '已完成', ms: 390, http: 'HTTP 200', hook: 'sitemap.index.rebuild', items: '420 页' },
+        { id: '106', title: '订单回调重发', sub: '#JOB-1037', cls: 'danger', status: '失败', ms: 3004, http: 'HTTP 502', hook: 'order.paid.webhook', items: '0 单' },
       ],
     };
     let currentPage = 1;
@@ -481,10 +489,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const tbody = demoTable.querySelector('tbody');
       if (tbody && pageData[pageNum]) {
         tbody.innerHTML = pageData[pageNum].map((r) => `<tr>
-          <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${r.id}" aria-label="选择 ${r.id}"></td>
-          <td><strong>${r.title}</strong><span class="kiln-table__cell-sub">${r.sub}</span></td>
-          <td><span class="kiln-status kiln-status--${r.cls}">${r.status}</span></td>
-          <td class="is-numeric" data-sort-value="${r.ms}">${r.ms.toLocaleString()}</td>
+          <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${r.id}" aria-label="选择 ${r.sub}"></td>
+          <th scope="row" class="kiln-table__primary"><strong>${r.title}</strong><span class="kiln-table__cell-sub">${r.sub}</span><span class="kiln-table__summary">${r.hook} · ${r.ms.toLocaleString()} ms</span></th>
+          <td data-priority="2"><code>${r.hook}</code></td>
+          <td class="kiln-table__status"><span class="kiln-status kiln-status--${r.cls}">${r.status}</span></td>
+          <td class="kiln-table__value is-numeric" data-sort-value="${r.ms}">${r.ms.toLocaleString()}</td>
           <td class="is-actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-doc-job="${r.id}">详情</button></td>
         </tr>`).join('');
         demoTable.closest('[data-kiln-table-select]')?.dispatchEvent(new Event('kiln:table-sync'));
@@ -501,17 +510,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (nextBtn) nextBtn.disabled = pageNum >= 2;
       if (demoPageInfo) demoPageInfo.textContent = `第 ${pageNum} / 2 页 · 共 6 条`;
     };
-    const detail = document.getElementById('docs-job-detail');
-    demoTable.addEventListener('click', event => {
+    demoTable.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-doc-job]');
       if (!trigger) return;
-      const record = pageData[currentPage].find(job => job.id === trigger.dataset.docJob);
-      if (!record) return;
-      detail.querySelector('h2').textContent = '任务详情 ' + record.sub;
-      detail.querySelector('[data-doc-job-name]').textContent = record.title;
-      detail.querySelector('[data-doc-job-status]').textContent = record.status;
-      detail.querySelector('[data-doc-job-time]').textContent = record.ms.toLocaleString() + ' ms';
-      window.KilnUI.drawer.open(detail.id, trigger);
+      const record = pageData[currentPage].find((job) => job.id === trigger.dataset.docJob);
+      openRichJobDrawer(record, trigger);
     });
     renderTablePage(1);
     demoPagination.addEventListener('click', (e) => {
@@ -522,7 +525,61 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 5b. Real Recoverable Empty State Demo
+  // Clickable Order Table -> Dynamic Dual-Canvas Drawer + Interactive Stepper
+  const clickableTable = document.getElementById('demo-clickable-table');
+  const dualDrawer = document.getElementById('demo-drawer-dual');
+  if (clickableTable && dualDrawer) {
+    const orderMap = {
+      'MC-2026-0814': { id: '#MC-2026-0814', item: 'Aura 恒温花洒 · 2 件', customer: 'Elena Vance', amount: '$8,450', city: 'Beverly Hills, CA', banner: '银行转账待核销，确认到账后解锁排期。', step: 1 },
+      'MC-2026-0811': { id: '#MC-2026-0811', item: '哑光黑龙头套装', customer: 'Marcus Chen', amount: '$3,290', city: 'Seattle, WA', banner: '款项已到账，等待预约上门量尺。', step: 1 },
+      'MC-2026-0809': { id: '#MC-2026-0809', item: '定制岩板台盆 1200mm', customer: 'Claire Lin', amount: '$5,120', city: 'Austin, TX', banner: '量尺已完成，待客户确认深化图纸。', step: 2 },
+      'MC-2026-0798': { id: '#MC-2026-0798', item: '全屋五金定制包', customer: 'Studio K', amount: '$14,600', city: 'New York, NY', banner: '全部批次已交付验收。', step: 3 },
+    };
+
+    const stepperItems = [...dualDrawer.querySelectorAll('.kiln-stepper__step')];
+    const renderDualStep = (activeIdx) => {
+      stepperItems.forEach((li, idx) => {
+        const done = idx < activeIdx;
+        const active = idx === activeIdx;
+        li.classList.toggle('is-done', done);
+        li.classList.toggle('is-active', active);
+        li.classList.remove('is-warning');
+        const badge = li.querySelector('.kiln-stepper__badge');
+        if (badge) {
+          badge.innerHTML = done
+            ? '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg>'
+            : String(idx + 1);
+        }
+      });
+    };
+
+    stepperItems.forEach((li, idx) => {
+      li.querySelector('button')?.addEventListener('click', () => renderDualStep(idx));
+    });
+
+    clickableTable.addEventListener('click', (e) => {
+      const row = e.target.closest('tr[data-order-id]');
+      if (!row) return;
+      const rec = orderMap[row.dataset.orderId];
+      if (!rec) return;
+      const t = document.getElementById('demo-drawer-dual-title');
+      const d = document.getElementById('demo-drawer-dual-desc');
+      const b = document.getElementById('demo-drawer-dual-banner');
+      const c = document.getElementById('demo-drawer-dual-customer');
+      const a = document.getElementById('demo-drawer-dual-amount');
+      const city = document.getElementById('demo-drawer-dual-city');
+      if (t) t.textContent = `订单 ${rec.id}`;
+      if (d) d.textContent = rec.item;
+      if (b) b.textContent = rec.banner;
+      if (c) c.textContent = rec.customer;
+      if (a) a.textContent = rec.amount;
+      if (city) city.textContent = rec.city;
+      renderDualStep(rec.step);
+      window.KilnUI?.drawer.open('demo-drawer-dual', row);
+    });
+  }
+
+  // Recoverable Empty State Demo
   const emptyStateBox = document.getElementById('demo-empty-state');
   const emptyRestoredBox = document.getElementById('demo-empty-restored');
   document.getElementById('demo-empty-restore')?.addEventListener('click', () => {
@@ -538,11 +595,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 6. Interactive Removable Tags Add / Reset
+  // Removable Tags Add
   const tagPool = document.getElementById('demo-tag-pool');
   const addTagBtn = document.getElementById('demo-tag-add');
   if (tagPool && addTagBtn) {
-    const samples = ['woocommerce', 'cron-job', 'rest-api', 'multisite', 'cache-purge', 'webhook'];
+    const samples = ['order-paid', 'inventory-low', 'rest-api', 'daily-report', 'cache-purge', 'webhook'];
     let tagCursor = 0;
     addTagBtn.addEventListener('click', () => {
       const label = samples[tagCursor % samples.length];
@@ -551,60 +608,55 @@ document.addEventListener('DOMContentLoaded', () => {
       span.className = 'kiln-tag kiln-tag--primary';
       span.innerHTML = `<span>${label}</span><button type="button" class="kiln-tag__remove" data-kiln-tag-remove aria-label="移除 ${label}"><svg class="kiln-icon kiln-icon--sm"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>`;
       tagPool.appendChild(span);
-      if (!reducedMotion() && typeof span.animate === 'function') {
-        span.animate(
-          [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'scale(1)' }],
-          { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-        );
-      }
     });
   }
 
-  // 7. Interactive Smooth Progress Controller
+  // Progress & Loading Controller
   const loadingExample = document.getElementById('loading-example');
-  const region = loadingExample.querySelector('.kiln-loading-region');
-  const records = region.querySelector('[data-load-content]');
-  const skeleton = region.querySelector('[data-load-skeleton]');
-  const overlay = region.querySelector('.kiln-loading-overlay');
-  const status = loadingExample.querySelector('[data-load-status]');
-  const failure = loadingExample.querySelector('[data-load-failure]');
-  const retry = loadingExample.querySelector('[data-load-retry]');
-  const loadButtons = [...loadingExample.querySelectorAll('[data-load-mode]')];
-  let lastMode = 'first';
+  if (loadingExample) {
+    const region = loadingExample.querySelector('.kiln-loading-region');
+    const records = region.querySelector('[data-load-content]');
+    const skeleton = region.querySelector('[data-load-skeleton]');
+    const overlay = region.querySelector('.kiln-loading-overlay');
+    const status = loadingExample.querySelector('[data-load-status]');
+    const failure = loadingExample.querySelector('[data-load-failure]');
+    const retry = loadingExample.querySelector('[data-load-retry]');
+    const loadButtons = [...loadingExample.querySelectorAll('[data-load-mode]')];
+    let lastMode = 'first';
 
-  async function previewLoad(mode, simulateError) {
-    if (region.getAttribute('aria-busy') === 'true') return;
-    lastMode = mode;
-    const showSkeleton = mode === 'first' || records.hidden;
-    region.setAttribute('aria-busy', 'true');
-    loadButtons.forEach(button => { button.disabled = true; });
-    failure.disabled = true;
-    retry.hidden = true;
-    records.hidden = showSkeleton;
-    skeleton.hidden = !showSkeleton;
-    overlay.hidden = showSkeleton;
-    region.querySelector('.kiln-table-wrap').inert = !showSkeleton;
-    status.textContent = showSkeleton ? '正在读取同步队列…' : '正在刷新记录…';
-    // Only the gallery simulates latency. Host plugins await their own requests.
-    await new Promise(resolve => window.setTimeout(resolve, 1600));
-    skeleton.hidden = true;
-    overlay.hidden = true;
-    region.querySelector('.kiln-table-wrap').inert = false;
-    records.hidden = simulateError && showSkeleton;
-    region.setAttribute('aria-busy', 'false');
-    loadButtons.forEach(button => { button.disabled = false; });
-    failure.disabled = false;
-    retry.hidden = !simulateError;
-    if (simulateError) {
-      status.textContent = showSkeleton ? '读取失败，请重试。' : '刷新失败，已保留上次结果。';
-      failure.checked = false;
-    } else {
-      status.textContent = '已更新，共 3 个任务。';
+    async function previewLoad(mode, simulateError) {
+      if (region.getAttribute('aria-busy') === 'true') return;
+      lastMode = mode;
+      const showSkeleton = mode === 'first' || records.hidden;
+      region.setAttribute('aria-busy', 'true');
+      loadButtons.forEach((button) => { button.disabled = true; });
+      failure.disabled = true;
+      retry.hidden = true;
+      records.hidden = showSkeleton;
+      skeleton.hidden = !showSkeleton;
+      overlay.hidden = showSkeleton;
+      region.querySelector('.kiln-table-wrap').inert = !showSkeleton;
+      status.textContent = showSkeleton ? '正在读取同步队列…' : '正在刷新记录…';
+      await new Promise((resolve) => window.setTimeout(resolve, 1100));
+      skeleton.hidden = true;
+      overlay.hidden = true;
+      region.querySelector('.kiln-table-wrap').inert = false;
+      records.hidden = simulateError && showSkeleton;
+      region.setAttribute('aria-busy', 'false');
+      loadButtons.forEach((button) => { button.disabled = false; });
+      failure.disabled = false;
+      retry.hidden = !simulateError;
+      if (simulateError) {
+        status.textContent = showSkeleton ? '读取失败，请重试。' : '刷新失败，已保留上次结果。';
+        failure.checked = false;
+      } else {
+        status.textContent = '已更新，共 3 个任务。';
+      }
     }
-  }
 
-  loadButtons.forEach(button => button.addEventListener('click', () => previewLoad(button.dataset.loadMode, failure.checked)));
-  retry.addEventListener('click', () => previewLoad(lastMode, failure.checked));
+    loadButtons.forEach((button) => button.addEventListener('click', () => previewLoad(button.dataset.loadMode, failure.checked)));
+    retry.addEventListener('click', () => previewLoad(lastMode, failure.checked));
+  }
 
   const liveProgWrap = document.getElementById('demo-live-progress');
   const liveProgBar = document.getElementById('demo-live-progress-bar');
@@ -629,24 +681,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 8. Interactive Notice Dismiss & Restore (tests silky WAAPI collapse!)
+  // Notice Dismiss & Restore
   const noticeStack = document.getElementById('demo-notice-stack');
   const noticeRestore = document.getElementById('demo-notice-restore');
   if (noticeStack && noticeRestore) {
     const initialNoticeHtml = noticeStack.innerHTML;
     noticeRestore.addEventListener('click', () => {
       noticeStack.innerHTML = initialNoticeHtml;
-      window.KilnUI?.toast.show({ id: 'notice-reset', type: 'info', title: '已恢复示例横幅' });
+      window.KilnUI?.toast.show({ id: 'notice-reset', type: 'info', title: '已恢复横幅列表' });
     });
   }
 
-  // 9. Toast Demos
+  // Toast Demos
   document.getElementById('demo-toast-pos')?.addEventListener('kiln:change', (e) => {
     window.KilnUI.configure({ toastPosition: e.detail.value });
     window.KilnUI.toast.show({ type: 'info', title: e.detail.value === 'bottom-right' ? '已切换至右下角' : '已切换至顶部居中' });
   });
   document.getElementById('demo-toast-success')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'success', title: '设置已保存', message: '缓存已自动刷新。' });
+    window.KilnUI.toast.show({ type: 'success', title: '设置已保存', message: '新规则已同步至后台队列。' });
   });
   document.getElementById('demo-toast-short')?.addEventListener('click', () => {
     window.KilnUI.toast.show({ type: 'success', title: '已复制到剪贴板' });
@@ -667,9 +719,9 @@ document.addEventListener('DOMContentLoaded', () => {
           toast.update(item.id, { type: 'loading', title: '正在重新连接…' });
           window.setTimeout(() => {
             if (item.element.classList.contains('is-visible') && item.type === 'loading') {
-              toast.update(item.id, { type: 'success', title: '已恢复连接' });
+              toast.update(item.id, { type: 'success', title: '连接已恢复' });
             }
-          }, 1200);
+          }, 1000);
         },
       },
     });
@@ -677,19 +729,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('demo-toast-loading')?.addEventListener('click', () => {
     window.KilnUI.toast.show({ id: 'demo-sync', type: 'loading', title: '正在同步数据…' });
     window.setTimeout(() => {
-      window.KilnUI.toast.update('demo-sync', { type: 'success', title: '同步完成', message: '共更新 18 条记录。' });
-    }, 1300);
+      window.KilnUI.toast.update('demo-sync', { type: 'success', title: '同步完成', message: '共更新 18 条商品记录。' });
+    }, 1100);
   });
   document.getElementById('demo-toast-queue')?.addEventListener('click', () => {
     window.KilnUI.toast.show({ type: 'info', title: '步骤 1/2：已校验配置', duration: 1200 });
-    window.KilnUI.toast.show({ type: 'success', title: '步骤 2/2：全部节点已上线', duration: 2400 });
+    window.KilnUI.toast.show({ type: 'success', title: '步骤 2/2：节点已生效', duration: 2400 });
   });
 
-  // 10. Confirm, Modal & Drawer Demos
+  // Confirm, Modal & Drawer Demos
   document.getElementById('demo-confirm-normal')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: '重建索引？',
-      body: '将在后台队列执行，前台访问不受影响。',
+      title: '重建商品索引？',
+      body: '任务将在后台队列执行，不影响前台正常访问。',
       confirmLabel: '开始重建',
     }, event.currentTarget);
     if (ok) window.KilnUI.toast.show({ type: 'success', title: '已加入后台队列' });
@@ -697,10 +749,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('demo-confirm-multi')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: '批量同步商品库存',
+      title: '批量同步仓库库存',
       description: '华东主仓 SKU',
       icon: 'refresh-cw',
-      body: '确认批量同步待处理商品库存？\n\n系统会按当前真实进度继续处理，已锁定的活动库存不会覆盖，已完成的 SKU 不会重复同步。',
+      body: '确认同步待处理商品库存？\n\n已锁定的活动库存不会被覆盖，已完成同步的记录不会重复执行。',
       confirmLabel: '开始同步',
     }, event.currentTarget);
     if (ok) window.KilnUI.toast.show({ type: 'success', title: '已启动库存同步任务' });
@@ -708,46 +760,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('demo-confirm-warning')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: '覆盖当前配置？',
-      description: '建议先导出备份',
-      body: '导入的新配置文件将替换当前 12 条自定义映射规则。',
+      title: '覆盖当前映射规则？',
+      description: '建议先导出当前配置备份',
+      body: '导入的新配置文件将替换现有的 12 条自定义规则。',
       confirmLabel: '确认覆盖',
       warning: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'warning', title: '已覆盖配置' });
+    if (ok) window.KilnUI.toast.show({ type: 'warning', title: '已更新映射配置' });
   });
 
   document.getElementById('demo-confirm-danger')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: '清空所有日志？',
+      title: '清空历史投递日志？',
       description: '此操作不可撤销。',
-      body: '将永久删除近 90 天的全部投递记录。',
+      body: '将永久删除近 90 天的全部回调记录。',
       confirmLabel: '确认清空',
       danger: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: '已清空日志' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: '已清空历史日志' });
   });
 
   document.getElementById('demo-confirm-verify')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: '永久重置插件数据？',
+      title: '永久重置站点数据？',
       description: '此操作不可撤销。',
       icon: 'trash-2',
-      body: '将清空当前站点的全部同步配置与运行缓存：',
+      body: '将清空当前站点的全部同步配置与队列缓存：',
       details: ['Webhook 投递明细（1,284 条）', '失败重试队列中的 4 条待处理任务'],
       verification: { label: '请输入 DELETE 以确认', code: 'DELETE' },
       confirmLabel: '永久重置',
       danger: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: '已重置插件数据' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: '已重置站点数据' });
   });
 
   document.getElementById('demo-prompt-rename')?.addEventListener('click', async (event) => {
     const name = await window.KilnUI.prompt({
       title: '重命名商品分组',
-      description: '仅修改分组名称，不会影响已关联的商品列表。',
+      description: '仅修改分组显示名称，不影响已关联的商品。',
       label: '新分组名称',
-      placeholder: '例如：首页热销推荐',
+      placeholder: '例如：春季新品推荐',
       defaultValue: '春季上新',
       confirmLabel: '保存名称',
       validate: (value) => (value.trim().length < 2 ? '分组名称至少输入 2 个字符。' : true),
@@ -760,43 +812,45 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('demo-guarded-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     window.KilnUI.forms.markClean(e.currentTarget);
-    window.KilnUI.toast.show({ type: 'success', title: '已保存' });
+    window.KilnUI.toast.show({ type: 'success', title: '设置已保存' });
   });
 
   const deliveryLog = document.getElementById('delivery-log');
-  const deliverySearch = document.getElementById('delivery-search');
-  const failedOnly = document.getElementById('delivery-failed');
-  const deliveryRows = [...deliveryLog.querySelectorAll('tbody tr')];
-  const deliveryTable = document.getElementById('delivery-results');
-  const deliveryEmpty = document.getElementById('delivery-empty');
-  const deliveryCount = document.getElementById('delivery-count');
+  if (deliveryLog) {
+    const deliverySearch = document.getElementById('delivery-search');
+    const failedOnly = document.getElementById('delivery-failed');
+    const deliveryRows = [...deliveryLog.querySelectorAll('tbody tr')];
+    const deliveryTable = document.getElementById('delivery-results');
+    const deliveryEmpty = document.getElementById('delivery-empty');
+    const deliveryCount = document.getElementById('delivery-count');
 
-  function filterDeliveries() {
-    const query = deliverySearch.value.trim().toLowerCase();
-    let visible = 0;
-    for (const row of deliveryRows) {
-      row.hidden = (failedOnly.checked && row.dataset.result !== 'failed') ||
-        !row.textContent.toLowerCase().includes(query);
-      if (!row.hidden) visible++;
+    function filterDeliveries() {
+      const query = deliverySearch.value.trim().toLowerCase();
+      let visible = 0;
+      for (const row of deliveryRows) {
+        row.hidden = (failedOnly.checked && row.dataset.result !== 'failed') ||
+          !row.textContent.toLowerCase().includes(query);
+        if (!row.hidden) visible += 1;
+      }
+      deliveryTable.hidden = visible === 0;
+      deliveryEmpty.hidden = visible > 0;
+      deliveryCount.textContent = `显示 ${visible} / ${deliveryRows.length} 条`;
     }
-    deliveryTable.hidden = visible === 0;
-    deliveryEmpty.hidden = visible > 0;
-    deliveryCount.textContent = `显示 ${visible} / ${deliveryRows.length} 条`;
-  }
 
-  function resetDeliveries() {
-    failedOnly.checked = false;
-    deliverySearch.value = '';
-    deliverySearch.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+    function resetDeliveries() {
+      failedOnly.checked = false;
+      deliverySearch.value = '';
+      deliverySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
-  deliverySearch.addEventListener('input', filterDeliveries);
-  failedOnly.addEventListener('change', filterDeliveries);
-  deliveryLog.addEventListener('kiln:modal-open', resetDeliveries);
-  document.getElementById('delivery-reset').addEventListener('click', () => {
-    resetDeliveries();
-    deliverySearch.focus();
-  });
+    deliverySearch.addEventListener('input', filterDeliveries);
+    failedOnly.addEventListener('change', filterDeliveries);
+    deliveryLog.addEventListener('kiln:modal-open', resetDeliveries);
+    document.getElementById('delivery-reset')?.addEventListener('click', () => {
+      resetDeliveries();
+      deliverySearch.focus();
+    });
+  }
 
   document.getElementById('demo-modal-save')?.addEventListener('click', () => {
     const form = document.getElementById('demo-modal-form');
@@ -810,7 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KilnUI.toast.show({ type: 'success', title: '已触发重新执行' });
   });
 
-  // 11. SEO SERP Device Switcher & Sticky Save Bar Demo Form
+  // SEO SERP Device Switcher & Sticky Save Bar
   document.getElementById('demo-serp-device')?.addEventListener('kiln:change', (e) => {
     const card = document.getElementById('demo-serp-card');
     if (card) card.dataset.device = e.detail.value;
@@ -819,28 +873,30 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('demo-savebar-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     window.KilnUI.forms.markClean(e.currentTarget);
-    window.KilnUI.toast.show({ type: 'success', title: '商店配置已保存' });
+    window.KilnUI.toast.show({ type: 'success', title: '元数据配置已保存' });
   });
 
-  // 12. Editor Bar Scroll State Toggle
+  // Editor Bar Scroll State Toggle
   const editor = document.getElementById('demo-editor');
-  editor.addEventListener('kiln:dirty-change', (e) => {
-    editor.querySelector('.kiln-dirty-dot').hidden = !e.detail.dirty;
-    editor.querySelector('[type="submit"]').disabled = !e.detail.dirty;
-  });
-  editor.addEventListener('submit', (e) => {
-    e.preventDefault();
-    window.KilnUI.forms.markClean(editor);
-    window.KilnUI.toast.show({ type: 'success', title: '示例配置已保存' });
-  });
+  if (editor) {
+    editor.addEventListener('kiln:dirty-change', (e) => {
+      editor.querySelector('.kiln-dirty-dot').hidden = !e.detail.dirty;
+      editor.querySelector('[type="submit"]').disabled = !e.detail.dirty;
+    });
+    editor.addEventListener('submit', (e) => {
+      e.preventDefault();
+      window.KilnUI.forms.markClean(editor);
+      window.KilnUI.toast.show({ type: 'success', title: '商品配置已保存' });
+    });
+  }
   document.getElementById('demo-editor-bar-toggle')?.addEventListener('click', (e) => {
     const bar = document.getElementById('demo-editor-bar');
     if (!bar) return;
     const scrolled = bar.classList.toggle('is-scrolled');
-    e.currentTarget.textContent = scrolled ? '恢复顶部透明态' : '切换滚动毛玻璃态';
+    e.currentTarget.textContent = scrolled ? '恢复常态' : '预览吸顶态';
   });
 
-  // 13. Card-Top Status Tabs + Clickable Table Filter
+  // Card-Top Status Tabs + Clickable Table Filter
   document.getElementById('demo-card-tabs')?.addEventListener('kiln:change', (e) => {
     const status = e.detail?.value || 'all';
     const table = document.getElementById('demo-clickable-table');
@@ -850,42 +906,44 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // 14. Keep the cover and the lightbox in the same DOM order.
+  // Product Gallery & Lightbox
   const gallery = document.getElementById('demo-gallery-grid');
-  const cover = gallery.querySelector('.kiln-gallery-tile__badge');
-  const restore = gallery.querySelector('.kiln-gallery-add');
-  const empty = document.getElementById('demo-gallery-empty');
-  const removed = [];
-  function syncGallery() {
-    const tiles = gallery.querySelectorAll('.kiln-gallery-tile');
-    gallery.hidden = !tiles.length;
-    empty.hidden = !!tiles.length;
-    restore.hidden = !removed.length;
-    document.getElementById('demo-lightbox-btn').disabled = !tiles.length;
-    if (tiles.length) tiles[0].prepend(cover);
-    tiles.forEach((tile, index) => {
-      tile.querySelector('.kiln-gallery-tile__action').hidden = index === 0;
+  if (gallery) {
+    const cover = gallery.querySelector('.kiln-gallery-tile__badge');
+    const restore = gallery.querySelector('.kiln-gallery-add');
+    const empty = document.getElementById('demo-gallery-empty');
+    const removed = [];
+    function syncGallery() {
+      const tiles = gallery.querySelectorAll('.kiln-gallery-tile');
+      gallery.hidden = !tiles.length;
+      empty.hidden = !!tiles.length;
+      restore.hidden = !removed.length;
+      document.getElementById('demo-lightbox-btn').disabled = !tiles.length;
+      if (tiles.length) tiles[0].prepend(cover);
+      tiles.forEach((tile, index) => {
+        tile.querySelector('.kiln-gallery-tile__action').hidden = index === 0;
+      });
+    }
+    gallery.addEventListener('click', (e) => {
+      const tile = e.target.closest('.kiln-gallery-tile');
+      if (!tile) return;
+      if (e.target.closest('.kiln-gallery-tile__del')) {
+        removed.push(tile);
+        tile.remove();
+      } else if (e.target.closest('.kiln-gallery-tile__action')) {
+        gallery.prepend(tile);
+      } else return;
+      syncGallery();
+    });
+    restore.addEventListener('click', () => {
+      restore.before(removed.pop());
+      syncGallery();
+    });
+    empty.addEventListener('click', () => {
+      restore.before(...removed.splice(0));
+      syncGallery();
     });
   }
-  gallery.addEventListener('click', (e) => {
-    const tile = e.target.closest('.kiln-gallery-tile');
-    if (!tile) return;
-    if (e.target.closest('.kiln-gallery-tile__del')) {
-      removed.push(tile);
-      tile.remove();
-    } else if (e.target.closest('.kiln-gallery-tile__action')) {
-      gallery.prepend(tile);
-    } else return;
-    syncGallery();
-  });
-  restore.addEventListener('click', () => {
-    restore.before(removed.pop());
-    syncGallery();
-  });
-  empty.addEventListener('click', () => {
-    restore.before(...removed.splice(0));
-    syncGallery();
-  });
   document.getElementById('demo-lightbox-btn')?.addEventListener('click', () => {
     const tiles = [...document.querySelectorAll('#demo-gallery-grid [data-kiln-lightbox]')];
     const items = tiles.map((el) => ({
@@ -895,11 +953,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (items.length) window.KilnUI.lightbox.open(items, 0);
   });
 
-  // 15. Phone Preview Gallery Thumbnails & Live Field Sync
-  document.querySelectorAll('[data-demo-phone-gallery]').forEach((gallery) => {
-    const mainImg = gallery.querySelector('[data-gallery-main]');
-    const tagEl = gallery.querySelector('.kiln-phone-gallery__tag');
-    const thumbs = [...gallery.querySelectorAll('[data-gallery-thumb]')];
+  // Phone Preview Gallery Thumbnails & Live Field Sync
+  document.querySelectorAll('[data-demo-phone-gallery]').forEach((phoneGallery) => {
+    const mainImg = phoneGallery.querySelector('[data-gallery-main]');
+    const tagEl = phoneGallery.querySelector('.kiln-phone-gallery__tag');
+    const thumbs = [...phoneGallery.querySelectorAll('[data-gallery-thumb]')];
     thumbs.forEach((btn) => {
       btn.addEventListener('click', () => {
         const img = btn.querySelector('img');
@@ -912,6 +970,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         thumbs.forEach((t) => t.classList.toggle('is-active', t === btn));
       });
+    });
+  });
+
+  document.querySelectorAll('.kiln-phone__dock-cta').forEach((cta) => {
+    cta.addEventListener('click', () => {
+      window.KilnUI?.toast.show({ type: 'info', title: '预览交互已触发' });
     });
   });
 
@@ -929,5 +993,271 @@ document.addEventListener('DOMContentLoaded', () => {
   bindText('demo-preview-price-input', 'demo-preview-price', (v) => {
     const num = Number(v);
     return Number.isFinite(num) ? `$${num.toLocaleString('en-US')}` : '$0';
+  });
+
+  // Zero-Clutter Component HTML Drawer Viewer (1 button in page header + hover-only card icon)
+  const nonComponentPages = new Set(['overview', 'choose', 'ai', 'tokens', 'icons']);
+
+  function dedentHtml(raw) {
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    while (lines.length && !lines[0].trim()) lines.shift();
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    let minIndent = Infinity;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const m = line.match(/^(\s*)/);
+      if (m && m[1].length < minIndent) minIndent = m[1].length;
+    }
+    const stripped = Number.isFinite(minIndent) && minIndent > 0
+      ? lines.map((l) => (l.trim() ? l.slice(minIndent) : ''))
+      : lines;
+    return stripped.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  const SAFE_INLINE_STYLE_PROP = /^(?:--[a-z0-9-]+|width|background(?:-color)?)$/i;
+  const ID_REF_ATTRS = [
+    'for',
+    'form',
+    'aria-controls',
+    'aria-labelledby',
+    'aria-describedby',
+    'data-kiln-modal-open',
+    'data-kiln-drawer-open',
+    'data-kiln-meter-for',
+  ];
+
+  function sanitizeInlineStyle(rawStyle) {
+    if (!rawStyle) return '';
+    const kept = rawStyle
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .filter((decl) => {
+        const idx = decl.indexOf(':');
+        if (idx === -1) return false;
+        const prop = decl.slice(0, idx).trim();
+        return SAFE_INLINE_STYLE_PROP.test(prop);
+      });
+    return kept.join('; ');
+  }
+
+  function sanitizeClone(node, referencedDemoIds = null) {
+    node.querySelectorAll('.docs-card-code-btn, .docs-page-code-btn, .kiln-doc-crumb').forEach((el) => el.remove());
+    node.querySelectorAll('[data-kiln-tag-input] .kiln-tag-input__chip, [data-kiln-combobox] .kiln-combobox__chip').forEach((el) => el.remove());
+
+    const all = [node, ...node.querySelectorAll('*')];
+    const refIds = referencedDemoIds || new Set();
+    if (!referencedDemoIds) {
+      for (const el of all) {
+        if (!el.attributes) continue;
+        for (const attrName of ID_REF_ATTRS) {
+          const val = el.getAttribute(attrName);
+          if (!val) continue;
+          val.split(/\s+/).forEach((token) => {
+            if (token.startsWith('demo-')) refIds.add(token);
+          });
+        }
+      }
+    }
+
+    for (const el of all) {
+      if (!el.attributes) continue;
+      for (const attr of [...el.attributes]) {
+        const name = attr.name.toLowerCase();
+        if (
+          /^on[a-z]+$/.test(name) ||
+          /^data-kiln-.*-ready$/.test(name) ||
+          ['data-kiln-rm-bound', 'data-tag-val', 'data-kiln-orig-icon'].includes(name)
+        ) {
+          el.removeAttribute(attr.name);
+          continue;
+        }
+        if (name === 'style') {
+          const cleanStyle = sanitizeInlineStyle(attr.value);
+          if (cleanStyle) el.setAttribute('style', cleanStyle);
+          else el.removeAttribute('style');
+          continue;
+        }
+        if (name === 'id' && attr.value.startsWith('demo-')) {
+          if (refIds.has(attr.value)) el.setAttribute('id', attr.value.slice(5));
+          else el.removeAttribute('id');
+          continue;
+        }
+        if (ID_REF_ATTRS.includes(name) && attr.value.includes('demo-')) {
+          const rewritten = attr.value
+            .split(/\s+/)
+            .map((token) => (token.startsWith('demo-') ? token.slice(5) : token))
+            .join(' ');
+          el.setAttribute(attr.name, rewritten);
+        }
+      }
+      if (el.classList?.contains('kiln-card__actions') && el.childElementCount === 0) {
+        el.remove();
+      }
+    }
+    return node;
+  }
+
+  function extractCleanDemoHtml(targetEl) {
+    const overlayIds = new Set();
+    targetEl.querySelectorAll('[data-kiln-modal-open], [data-kiln-drawer-open]').forEach((btn) => {
+      const id = btn.getAttribute('data-kiln-modal-open') || btn.getAttribute('data-kiln-drawer-open');
+      if (id && id !== 'docs-md-drawer') overlayIds.add(id);
+    });
+
+    const clone = sanitizeClone(targetEl.cloneNode(true));
+    let html = '';
+    if (clone.classList?.contains('docs-app-frame') || clone.classList?.contains('docs-workbench-frame')) {
+      html = dedentHtml(clone.innerHTML);
+    } else if (clone.classList?.contains('kiln-card')) {
+      const demoBody = clone.querySelector(':scope > .kiln-card__body.kiln-demo');
+      const hasFoot = clone.querySelector(':scope > .kiln-card__foot');
+      if (demoBody && !hasFoot) {
+        const rows = [...demoBody.querySelectorAll(':scope > .kiln-demo__row')];
+        html = rows.length
+          ? rows.map((r) => dedentHtml(r.innerHTML)).join('\n\n')
+          : dedentHtml(demoBody.innerHTML);
+      } else {
+        html = dedentHtml(clone.outerHTML);
+      }
+    } else {
+      html = dedentHtml(clone.outerHTML);
+    }
+
+    const overlaySnippets = [];
+    overlayIds.forEach((id) => {
+      const ov = document.getElementById(id);
+      if (!ov) return;
+      const ovRefIds = new Set(id.startsWith('demo-') ? [id] : []);
+      ov.querySelectorAll('*').forEach((el) => {
+        for (const attrName of ID_REF_ATTRS) {
+          const val = el.getAttribute(attrName);
+          if (!val) continue;
+          val.split(/\s+/).forEach((token) => {
+            if (token.startsWith('demo-')) ovRefIds.add(token);
+          });
+        }
+      });
+      const ovClone = sanitizeClone(ov.cloneNode(true), ovRefIds);
+      ovClone.classList.remove('is-open');
+      ovClone.setAttribute('aria-hidden', 'true');
+      ovClone.setAttribute('inert', '');
+      overlaySnippets.push(dedentHtml(ovClone.outerHTML));
+    });
+    if (overlaySnippets.length) {
+      html += '\n\n<!-- 对应弹层容器（置于页面底部复用） -->\n' + overlaySnippets.join('\n\n');
+    }
+    return html;
+  }
+
+  function openHtmlDrawer(titleText, subtitlePath, codeText, triggerEl) {
+    if (!mdDrawer || !mdBody) return;
+    if (mdTitle) mdTitle.textContent = titleText;
+    if (mdPath) mdPath.textContent = subtitlePath;
+    if (mdCopyPath) mdCopyPath.hidden = true;
+    mdBody.textContent = codeText;
+    mdDrawer.dataset.mode = 'html';
+    mdDrawer.dataset.currentPath = '';
+    window.KilnUI?.drawer.open(mdDrawer.id, triggerEl);
+  }
+
+  function collectPageDemoBlocks(page) {
+    const slug = page.dataset.docPage || '';
+    if (slug === 'shell') {
+      const appFrame = page.querySelector('.docs-app-frame');
+      const out = appFrame ? [{ label: '独立后台外壳', el: appFrame }] : [];
+      page.querySelectorAll('[data-shell-target]').forEach((pane) => {
+        const inner = pane.querySelector('.docs-preview-window__canvas') || pane;
+        out.push({ label: pane.dataset.shellLabel || '页头', el: inner });
+      });
+      return out;
+    }
+    const items = [];
+    page.querySelectorAll('.kiln-card').forEach((card, idx) => {
+      if (card.closest('.docs-app-frame, .docs-workbench-frame')) return;
+      if (card.querySelector('[data-doc-lab]')) return;
+      const label = card.querySelector(':scope > .kiln-card__head .kiln-card__title')?.textContent?.trim()
+        || card.getAttribute('aria-label')
+        || `示例 ${idx + 1}`;
+      items.push({ label, el: card, card });
+    });
+    const standalone = [
+      ...page.querySelectorAll(':scope > .docs-workbench-frame, :scope > .kiln-disclosure-group, :scope > .kiln-stat-grid, :scope > .kiln-serp, :scope > form.kiln-stack'),
+      ...(slug === 'diff-log' || slug === 'notice' ? [...page.querySelectorAll(':scope > .kiln-stack')] : []),
+    ];
+    standalone.forEach((el, idx) => {
+      const prevH2 = el.previousElementSibling?.matches?.('.kiln-doc-section-title')
+        ? el.previousElementSibling.textContent.trim()
+        : `结构片段 ${idx + 1}`;
+      items.push({ label: prevH2, el });
+    });
+    return items;
+  }
+
+  pages.forEach((page) => {
+    const slug = page.dataset.docPage || '';
+    if (nonComponentPages.has(slug)) return;
+
+    const blocks = collectPageDemoBlocks(page);
+    if (!blocks.length) return;
+
+    // 1. Single quiet "HTML" button in page header (.kiln-doc-head)
+    const docHead = page.querySelector(':scope > .kiln-doc-head');
+    if (docHead) {
+      const pageBtn = document.createElement('button');
+      pageBtn.type = 'button';
+      pageBtn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm docs-page-code-btn';
+      pageBtn.innerHTML = '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#code"></use></svg><span>HTML</span>';
+      pageBtn.addEventListener('click', () => {
+        const combined = blocks.length === 1
+          ? extractCleanDemoHtml(blocks[0].el)
+          : blocks.map((b) => `<!-- ${b.label} -->\n${extractCleanDemoHtml(b.el)}`).join('\n\n');
+        openHtmlDrawer(`${page.dataset.docTitle || slug} · HTML`, `index.html#${slug}`, combined, pageBtn);
+      });
+
+      if (docHead.children.length >= 2) {
+        const rightWrap = document.createElement('div');
+        rightWrap.className = 'kiln-cluster kiln-cluster--sm';
+        while (docHead.children.length > 1) {
+          rightWrap.appendChild(docHead.children[1]);
+        }
+        rightWrap.appendChild(pageBtn);
+        docHead.appendChild(rightWrap);
+      } else {
+        docHead.appendChild(pageBtn);
+      }
+    }
+
+    // 2. Hover-only subtle icon button on individual headed cards when a page has >= 2 demo blocks
+    if (blocks.length >= 2) {
+      blocks.forEach((b) => {
+        const head = b.card?.querySelector(':scope > .kiln-card__head');
+        if (!head) return;
+        const iconBtn = document.createElement('button');
+        iconBtn.type = 'button';
+        iconBtn.className = 'kiln-btn kiln-btn--ghost kiln-btn--icon kiln-btn--sm docs-card-code-btn';
+        iconBtn.title = `查看「${b.label}」HTML`;
+        iconBtn.setAttribute('aria-label', `查看「${b.label}」HTML`);
+        iconBtn.innerHTML = '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#code"></use></svg>';
+        iconBtn.addEventListener('click', () => {
+          openHtmlDrawer(b.label, `index.html#${slug}`, extractCleanDemoHtml(b.el), iconBtn);
+        });
+
+        const actions = head.querySelector(':scope > .kiln-card__actions');
+        if (actions) {
+          actions.appendChild(iconBtn);
+        } else if (head.children.length >= 2) {
+          const wrap = document.createElement('div');
+          wrap.className = 'kiln-card__actions kiln-card__actions--nowrap';
+          while (head.children.length > 1) {
+            wrap.appendChild(head.children[1]);
+          }
+          wrap.appendChild(iconBtn);
+          head.appendChild(wrap);
+        } else {
+          head.appendChild(iconBtn);
+        }
+      });
+    }
   });
 });

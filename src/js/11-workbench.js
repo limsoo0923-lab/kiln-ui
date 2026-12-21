@@ -25,7 +25,7 @@
       preview.hidden = !expanded;
       button.setAttribute('aria-expanded', String(expanded));
       const label = button.querySelector('[data-kiln-preview-label]') || button;
-      label.textContent = expanded ? (single ? button.dataset.editLabel : button.dataset.hideLabel) : button.dataset.previewLabel;
+      label.textContent = expanded ? (single ? button.dataset.kilnEditLabel : button.dataset.kilnHideLabel) : button.dataset.kilnPreviewLabel;
     }
     button.addEventListener('click', () => {
       expanded = !expanded;
@@ -46,8 +46,7 @@
     sync();
   }
   registerModule(scope => {
-    if (scope.matches?.('[data-kiln-workbench]')) mount(scope);
-    scope.querySelectorAll('[data-kiln-workbench]').forEach(mount);
+    queryAllWithSelf(scope, '[data-kiln-workbench]').forEach(mount);
   });
   registerCleanup(scope => {
     for (const [root, controller] of mounts) {

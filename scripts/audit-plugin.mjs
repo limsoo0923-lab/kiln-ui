@@ -2,6 +2,7 @@
 // Static Web and WordPress integration audit.
 import { registryFor, identify, auditStyles, applyReviews } from './audit-policy.mjs';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +25,7 @@ const KILN_ASSET_NAMES = new Set([
   'kiln-ui.js',
   'kiln-ui.min.js',
   'kiln-ui.svg',
+  'kiln-brands.svg',
   'kiln-ui-wp.css',
   'kiln-ui-wp.min.css',
   'kiln-ui-wp.js',
@@ -42,24 +44,219 @@ function lineNumberAt(content, index) {
   return content.slice(0, index).split('\n').length;
 }
 
-function collectFiles(target, base, installed, skipped, gaps) {
+function toPosix(p) {
+  return p.split(path.sep).join('/');
+}
+
+function globToRegExp(glob) {
+  let re = '^';
+  for (let i = 0; i < glob.length; i += 1) {
+    const ch = glob[i];
+    if (ch === '*') {
+      if (glob[i + 1] === '*') {
+        if (glob[i + 2] === '/') {
+          re += '(?:.*/)?';
+          i += 2;
+        } else {
+          re += '.*';
+          i += 1;
+        }
+      } else {
+        re += '[^/]*';
+      }
+    } else if (ch === '?') {
+      re += '[^/]';
+    } else if ('.+^$()|[]\\{}'.includes(ch)) {
+      re += '\\' + ch;
+    } else {
+      re += ch;
+    }
+  }
+  return new RegExp(re + '$');
+}
+
+function compilePattern(rawPattern) {
+  let pat = toPosix(String(rawPattern).trim()).replace(/^\.\//, '');
+  const dirOnly = pat.endsWith('/');
+  pat = pat.replace(/\/+$/, '');
+  if (!pat) return null;
+  const hasSlash = pat.includes('/');
+  const hasWildcard = /[*?]/.test(pat);
+  const regex = globToRegExp(pat);
+  const prefixRegex = globToRegExp(pat + '/**');
+  const firstWild = pat.search(/[*?]/);
+  const literalPrefix = firstWild === -1 ? pat : pat.slice(0, firstWild).replace(/\/$/, '');
+
+  return {
+    raw: rawPattern,
+    pat,
+    dirOnly,
+    hasSlash,
+    hasWildcard,
+    matches(relPath, isDir) {
+      const norm = toPosix(relPath).replace(/^\.\//, '').replace(/\/+$/, '');
+      if (!norm || norm === '.') return false;
+      const segments = norm.split('/');
+      const baseName = segments[segments.length - 1];
+      if (!hasSlash) {
+        if (dirOnly) {
+          if (isDir && regex.test(baseName)) return true;
+          return segments.slice(0, isDir ? segments.length : -1).some(seg => regex.test(seg));
+        }
+        if (hasWildcard) {
+          return regex.test(baseName) || regex.test(norm);
+        }
+        if (baseName === pat || norm === pat) return true;
+        return segments.slice(0, -1).includes(pat);
+      }
+      if (regex.test(norm)) return true;
+      if (prefixRegex.test(norm)) return true;
+      return false;
+    },
+    couldMatchInside(relDir) {
+      const norm = toPosix(relDir).replace(/^\.\//, '').replace(/\/+$/, '');
+      if (!norm || norm === '.') return true;
+      if (this.matches(norm, true)) return true;
+      if (!hasSlash) return true;
+      if (!literalPrefix) return true;
+      return literalPrefix.startsWith(norm + '/') || norm.startsWith(literalPrefix + '/') || literalPrefix === norm;
+    },
+  };
+}
+
+function commonDir(dirs) {
+  const splitDirs = dirs.map(d => path.resolve(d).split(path.sep));
+  let i = 0;
+  while (splitDirs.every(parts => i < parts.length && parts[i] === splitDirs[0][i])) {
+    i += 1;
+  }
+  const joined = splitDirs[0].slice(0, i).join(path.sep);
+  return joined || path.sep;
+}
+
+function inferConfigRoot(configPath) {
+  const dir = path.dirname(configPath);
+  return path.basename(dir) === '.kiln' ? path.dirname(dir) : dir;
+}
+
+function findAuditConfigPath(base, installedDir) {
+  const direct = path.join(base, '.kiln/audit.json');
+  if (fs.existsSync(direct)) return direct;
+  if (installedDir) {
+    const normAssets = toPosix(installedDir);
+    if (normAssets.endsWith('/assets/kiln-ui')) {
+      const assetRoot = path.dirname(path.dirname(installedDir));
+      const candidate = path.join(assetRoot, '.kiln/audit.json');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  const home = os.homedir();
+  let current = path.dirname(base);
+  while (current && current !== path.dirname(current) && current !== home) {
+    const candidate = path.join(current, '.kiln/audit.json');
+    if (fs.existsSync(candidate)) return candidate;
+    current = path.dirname(current);
+  }
+  return null;
+}
+
+function loadAuditConfig(base, configOption, installedDir, gaps) {
+  let configPath = null;
+  if (configOption) {
+    configPath = path.resolve(configOption);
+    if (!fs.existsSync(configPath)) {
+      gaps.push('指定的审计配置文件不存在：' + configOption);
+      return { configPath: null, configRoot: base, include: [], exclude: [] };
+    }
+  } else {
+    configPath = findAuditConfigPath(base, installedDir);
+    if (!configPath) {
+      return { configPath: null, configRoot: base, include: [], exclude: [] };
+    }
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch {
+    gaps.push('审计配置文件 JSON 格式无效：' + configPath);
+    return { configPath, configRoot: inferConfigRoot(configPath), include: [], exclude: [] };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    gaps.push('审计配置文件须为 JSON 对象：' + configPath);
+    return { configPath, configRoot: inferConfigRoot(configPath), include: [], exclude: [] };
+  }
+  const include = [];
+  const exclude = [];
+  if (parsed.include !== undefined) {
+    if (!Array.isArray(parsed.include) || !parsed.include.every(x => typeof x === 'string' && x.trim())) {
+      gaps.push('审计配置文件中的 include 须为非空字符串数组：' + configPath);
+    } else {
+      include.push(...parsed.include);
+    }
+  }
+  if (parsed.exclude !== undefined) {
+    if (!Array.isArray(parsed.exclude) || !parsed.exclude.every(x => typeof x === 'string' && x.trim())) {
+      gaps.push('审计配置文件中的 exclude 须为非空字符串数组：' + configPath);
+    } else {
+      exclude.push(...parsed.exclude);
+    }
+  }
+  return { configPath, configRoot: inferConfigRoot(configPath), include, exclude };
+}
+
+function collectFiles(targets, base, installed, skipped, gaps, filter) {
   const results = [];
+  const seen = new Set();
+  const targetSet = new Set(targets);
+  const { configRoot, configIncludes, configExcludes, cliExcludes } = filter;
+
   function walk(file) {
-    const relative = path.relative(base, file) || '.';
-    const stat = fs.lstatSync(file);
-    const name = path.basename(file);
+    const resolved = path.resolve(file);
+    if (seen.has(resolved)) return;
+    seen.add(resolved);
+
+    const relative = toPosix(path.relative(base, resolved) || '.');
+    const relConfig = toPosix(path.relative(configRoot, resolved) || '.');
+    const stat = fs.lstatSync(resolved);
+    const name = path.basename(resolved);
+    const isDir = stat.isDirectory();
+    const isRootTarget = targetSet.has(resolved);
+
+    // Check explicit excludes before symlink / extension / directory traversal checks
+    if (!isRootTarget || !isDir) {
+      const excludedByConfig = configExcludes.some(m => m.matches(relConfig, isDir));
+      const excludedByCli = cliExcludes.some(m => m.matches(relative, isDir) || m.matches(relConfig, isDir));
+      if (excludedByConfig || excludedByCli) {
+        skipped.push({ file: relative, reason: 'excluded' });
+        return;
+      }
+    }
+
+    // Check config.include filter before symlink / extension checks
+    if (configIncludes.length > 0 && !(isRootTarget && isDir && relConfig === '.')) {
+      if (isDir) {
+        if (!configIncludes.some(m => m.couldMatchInside(relConfig))) {
+          skipped.push({ file: relative, reason: 'not included' });
+          return;
+        }
+      } else if (!configIncludes.some(m => m.matches(relConfig, false))) {
+        skipped.push({ file: relative, reason: 'not included' });
+        return;
+      }
+    }
+
     let reason;
     if (stat.isSymbolicLink()) reason = 'symlink';
-    else if (stat.isDirectory()) {
-      if (file !== target && IGNORED_DIRS.has(name)) reason = 'excluded directory';
+    else if (isDir) {
+      if (!isRootTarget && IGNORED_DIRS.has(name)) reason = 'excluded directory';
       else {
-        for (const entry of fs.readdirSync(file).sort()) walk(path.join(file, entry));
+        for (const entry of fs.readdirSync(resolved).sort()) walk(path.join(resolved, entry));
         return;
       }
     } else if (!stat.isFile()) reason = 'special file';
-    else if (KILN_ASSET_NAMES.has(name) && installed && file === path.join(installed, path.extname(name).slice(1), name)) reason = 'library asset';
+    else if (KILN_ASSET_NAMES.has(name) && installed && resolved === path.join(installed, path.extname(name).slice(1), name)) reason = 'library asset';
     else if (!SCAN_EXTS.has(path.extname(name).toLowerCase())) reason = 'unsupported extension';
-    if (!reason) results.push(file);
+    if (!reason) results.push(resolved);
     else {
       skipped.push({ file: relative, reason });
       if (/\.(?:vue|svelte|astro|twig|hbs|liquid|scss|less|sass|phtml|erb)$/i.test(name) || reason === 'symlink') {
@@ -67,7 +264,7 @@ function collectFiles(target, base, installed, skipped, gaps) {
       }
     }
   }
-  walk(target);
+  for (const target of targets) walk(target);
   return results;
 }
 
@@ -83,7 +280,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
   const ext = path.extname(filePath).toLowerCase();
   const gap = reason => manual.add(relPath + ' · ' + reason);
   const official = path.dirname(filePath) === path.join(rootDir, 'docs/templates')
-    && ['dashboard.html', 'list-page.html', 'detail-drawer.html', 'settings-page.html'].includes(path.basename(filePath));
+    && ['dashboard.html', 'products.html', 'workbench.html', 'categories.html', 'list-page.html', 'detail-drawer.html', 'refunds.html', 'compare.html', 'marketing.html', 'finance.html', 'settings-page.html', 'entry-states.html'].includes(path.basename(filePath));
   const push = (severity, rule, line, message, details = {}) => {
     findings.push({ severity, rule, file: relPath, line, message, ...details });
   };
@@ -97,7 +294,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
       push('error', 'external-ui', at(m.index), '移除额外 UI 样式或脚本，复用组件选型表中的方案。');
     }
     if (!official) {
-      for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
+      for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
         push('error', 'demo-dependency', at(m.index), '移除文档站依赖，使用匹配宿主的 dist 资源。');
       }
     }
@@ -106,13 +303,24 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
         const key = attr[1], value = attr[2] ?? attr[3] ?? attr[4];
         const line = at(m.index + attr.index + 1);
         if (!registry.attributes.has(key)) {
-          push('error', 'unknown-kiln-attribute', line, key + ' 未公开，请查 docs/phase-4/public.json。');
+          push('error', 'unknown-kiln-attribute', line, key + ' 未公开，请查 docs/ai/public.json。');
         } else if (registry.policy.values[key]) {
           if (value && /[<{`]/.test(value)) gap(key + ' 动态值需核对');
           else if (!registry.policy.values[key].includes(value)) {
             push('error', 'invalid-kiln-value', line, key + ' 仅支持 ' + registry.policy.values[key].join(' / '));
           }
         }
+      }
+    }
+    // Structural integrity checks for dynamic widgets that silently fail without required child slots
+    for (const m of content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-repeater(?:\s|=|>)/g)) {
+      if (!content.includes('data-kiln-repeater-template')) {
+        push('error', 'missing-repeater-template', at(m.index), '[data-kiln-repeater] 容器内必须提供 <template data-kiln-repeater-template> 克隆模板。');
+      }
+    }
+    for (const m of content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-tag-input(?:\s|=|>)/g)) {
+      if (!content.includes('data-kiln-tag-value') && !/type\s*=\s*["']hidden["']/i.test(content)) {
+        push('error', 'missing-tag-input-value', at(m.index), '[data-kiln-tag-input] 容器内必须包含 input[type="hidden"][data-kiln-tag-value] 隐藏表单域。');
       }
     }
   }
@@ -134,7 +342,18 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
         'error',
         'unknown-kiln-icon',
         lineNumberAt(content, m.index),
-        `图标 "#${iconName}" 不在 Kiln UI 49 个内置图标白名单中`
+        `图标 "#${iconName}" 不在 Kiln UI 152 个内置 UI 图标白名单中`
+      );
+    }
+  }
+  for (const m of content.matchAll(/kiln-brands\.svg#([a-z0-9-]+)(?=["'`\s>])/gi)) {
+    const brandName = m[1];
+    if (registry.validBrandIcons && !registry.validBrandIcons.has(brandName)) {
+      push(
+        'error',
+        'unknown-kiln-icon',
+        lineNumberAt(content, m.index),
+        `品牌图标 "#${brandName}" 不在 kiln-brands.svg 白名单中`
       );
     }
   }
@@ -316,21 +535,36 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
 }
 
 export function auditPlugin(targetPath, options = {}) {
-  const resolvedTarget = path.resolve(targetPath);
-  if (!fs.existsSync(resolvedTarget)) {
-    throw new Error(`Target path does not exist: ${resolvedTarget}`);
+  const rawTargets = Array.isArray(targetPath) ? targetPath : [targetPath];
+  if (!rawTargets.length) {
+    throw new Error('At least one target path is required.');
+  }
+  const resolvedTargets = rawTargets.map(t => path.resolve(t));
+  for (const resolvedTarget of resolvedTargets) {
+    if (!fs.existsSync(resolvedTarget)) {
+      throw new Error(`Target path does not exist: ${resolvedTarget}`);
+    }
   }
   const root = options.kilnRoot || rootDir;
   const registry = loadKilnRegistry(root, options.host);
-  const base = fs.statSync(resolvedTarget).isDirectory() ? resolvedTarget : path.dirname(resolvedTarget);
+  const targetDirs = resolvedTargets.map(t => (fs.statSync(t).isDirectory() ? t : path.dirname(t)));
+  const base = commonDir(targetDirs);
   const gaps = [], skipped = [], findings = [];
   const manual = new Set(['运行时加载、权限、请求回读、焦点和窄屏行为须单独验证。']);
   const identity = identify(root, base, options, registry, gaps);
-  const files = collectFiles(resolvedTarget, base, identity.directory, skipped, gaps);
+  const auditConfig = loadAuditConfig(base, options.config, identity.directory, gaps);
+  const filter = {
+    configRoot: auditConfig.configRoot,
+    configIncludes: auditConfig.include.map(compilePattern).filter(Boolean),
+    configExcludes: auditConfig.exclude.map(compilePattern).filter(Boolean),
+    cliExcludes: (options.exclude || []).map(compilePattern).filter(Boolean),
+  };
+  const files = collectFiles(resolvedTargets, base, identity.directory, skipped, gaps, filter);
   if (!files.length) gaps.push('未扫描任何业务文件。');
-  const scanned = files.map(file => path.relative(base, file));
+  const scanned = files.map(file => toPosix(path.relative(base, file)));
   for (const expected of options.expect || []) {
-    if (!scanned.includes(expected)) gaps.push('未覆盖指定文件 ' + expected);
+    const normExpected = toPosix(expected);
+    if (!scanned.includes(normExpected)) gaps.push('未覆盖指定文件 ' + expected);
   }
   if (identity.verified) {
     files.forEach((file, index) => auditFile(file, scanned[index], registry, findings, manual, options.host));
@@ -338,37 +572,52 @@ export function auditPlugin(targetPath, options = {}) {
     scanned.forEach(file => skipped.push({ file, reason: 'unverified version' }));
     scanned.length = 0;
   }
-  const exceptions = applyReviews(base, identity, findings);
+  const exceptions = applyReviews(base, identity, findings, auditConfig.configRoot);
   const errors = findings.filter(f => f.severity === 'error');
   const warnings = findings.filter(f => f.severity === 'warn');
   const status = gaps.length ? 'uncovered' : errors.length ? 'error' : warnings.length ? 'review' : 'static-pass';
-  return { target: resolvedTarget, identity, status, scannedFiles: scanned.length, scanned, skipped,
-    errors, warnings, exceptions, gaps, manual: [...manual], findings };
+  return {
+    target: resolvedTargets.length === 1 ? resolvedTargets[0] : base,
+    targets: resolvedTargets,
+    config: auditConfig.configPath,
+    identity,
+    status,
+    scannedFiles: scanned.length,
+    scanned,
+    skipped,
+    errors,
+    warnings,
+    exceptions,
+    gaps,
+    manual: [...manual],
+    findings,
+  };
 }
 
-const usage = 'node scripts/audit-plugin.mjs <dir-or-file> --host web|wp [--assets <installed-dir>] [--expect <relative-file>] [--strict] [--json]';
+const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--strict] [--json]';
 function runCli() {
   const args = process.argv.slice(2);
-  let target;
-  const options = { expect: [] };
+  const targets = [];
+  const options = { expect: [], exclude: [] };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--strict' || arg === '--json') options[arg.slice(2)] = true;
     else if (arg === '-h' || arg === '--help') return console.log(usage);
-    else if (['--host', '--assets', '--expect'].includes(arg) && args[i + 1] && !args[i + 1].startsWith('-')) {
+    else if (['--host', '--assets', '--expect', '--exclude', '--config'].includes(arg) && args[i + 1] && !args[i + 1].startsWith('-')) {
       const value = args[++i];
       if (arg === '--expect') options.expect.push(value);
+      else if (arg === '--exclude') options.exclude.push(value);
       else options[arg.slice(2)] = value;
-    } else if (!target && !arg.startsWith('-')) target = arg;
+    } else if (!arg.startsWith('-')) targets.push(arg);
     else throw new Error(usage);
   }
-  if (!target || (options.host && !['web', 'wp'].includes(options.host))) throw new Error(usage);
-  const report = auditPlugin(target, options);
+  if (!targets.length || (options.host && !['web', 'wp'].includes(options.host))) throw new Error(usage);
+  const report = auditPlugin(targets.length === 1 ? targets[0] : targets, options);
   if (options.json) console.log(JSON.stringify(report, null, 2));
   else {
     const { identity } = report;
     console.log('Kiln UI', report.status, identity.host, identity.installed?.version, identity.installed?.buildId);
-    console.log('目标', report.target, '扫描', report.scannedFiles, '跳过', report.skipped.length, '项');
+    console.log('目标', report.targets.length > 1 ? report.targets.join(', ') : report.target, '扫描', report.scannedFiles, '跳过', report.skipped.length, '项');
     for (const f of [...report.findings, ...report.exceptions]) {
       console.log('['+f.severity+']', f.file+':'+f.line, f.rule, f.message, f.selector || '', f.sha256 || '');
     }

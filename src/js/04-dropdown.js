@@ -116,7 +116,7 @@
   registerModule((scope) => {
     bindGlobal();
 
-    scope.querySelectorAll('[data-kiln-dropdown]').forEach((container) => {
+    queryAllWithSelf(scope, '[data-kiln-dropdown]').forEach((container) => {
       if (container.dataset.kilnDropdownReady === 'true') return;
       const trigger = container.querySelector('[data-kiln-dropdown-trigger]');
       const panel = container.querySelector('[data-kiln-dropdown-menu], .kiln-dropdown__menu');
@@ -143,7 +143,7 @@
       });
     });
 
-    scope.querySelectorAll('[data-kiln-popover]').forEach((container) => {
+    queryAllWithSelf(scope, '[data-kiln-popover]').forEach((container) => {
       if (container.dataset.kilnPopoverReady === 'true') return;
       const trigger = container.querySelector('[data-kiln-popover-trigger]');
       const panel = container.querySelector('[data-kiln-popover-panel], .kiln-popover__panel');

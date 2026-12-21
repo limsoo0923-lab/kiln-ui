@@ -1,14 +1,31 @@
 /* Accessible Tabs Controller with GPU Sliding Ink Bar & Directional Panel Cross-Fade */
 (() => {
+  const tabCleanups = new Map();
+
+  registerCleanup((scope) => {
+    for (const [group, cleanup] of [...tabCleanups]) {
+      if (!group.isConnected || (scope && scope.contains(group))) {
+        cleanup();
+        tabCleanups.delete(group);
+      }
+    }
+  });
+
   registerModule((scope) => {
-    scope.querySelectorAll('[data-kiln-tabs]').forEach((group) => {
+    queryAllWithSelf(scope, '[data-kiln-tabs]').forEach((group) => {
       if (group.dataset.kilnTabsReady === 'true') return resizeMounts.get(group.querySelector('.kiln-tabs__list'))?.();
       group.dataset.kilnTabsReady = 'true';
+
+      const controller = new AbortController();
+      const { signal } = controller;
 
       const list = [...group.querySelectorAll('.kiln-tabs__list')].find((el) => el.closest('[data-kiln-tabs]') === group) || null;
       const tabs = [...group.querySelectorAll('[role="tab"][data-kiln-tab]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
       const panels = [...group.querySelectorAll('[role="tabpanel"][data-kiln-panel]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
-      if (!tabs.length) return;
+      if (!tabs.length) {
+        delete group.dataset.kilnTabsReady;
+        return;
+      }
 
       let ink = null;
       if (list) {
@@ -17,6 +34,13 @@
         ink.setAttribute('aria-hidden', 'true');
         list.appendChild(ink);
       }
+
+      tabCleanups.set(group, () => {
+        controller.abort();
+        ink?.remove();
+        list?.classList.remove('has-ink');
+        delete group.dataset.kilnTabsReady;
+      });
 
       const isVertical = () => {
         if (!list) return false;
@@ -98,7 +122,7 @@
         tab.addEventListener('click', () => {
           if (tab.disabled) return;
           activate(tab.dataset.kilnTab || '', { updateHash: true });
-        });
+        }, { signal });
 
         tab.addEventListener('keydown', (event) => {
           const vertical = isVertical();
@@ -115,17 +139,25 @@
             : event.key === nextKey ? (cur + 1) % enabledTabs.length
             : (cur - 1 + enabledTabs.length) % enabledTabs.length;
           activate(enabledTabs[nextIdx].dataset.kilnTab || '', { focus: true, updateHash: true });
-        });
+        }, { signal });
       });
 
       if (list) watchSize(list, () => syncInk(true));
 
-      if (group.hasAttribute('data-kiln-tabs-hash') && window.location.hash) {
-        const hashName = decodeURIComponent(window.location.hash.slice(1));
-        if (tabs.some((tab) => tab.dataset.kilnTab === hashName && !tab.disabled)) {
-          activate(hashName, { animate: false });
-          return;
-        }
+      if (group.hasAttribute('data-kiln-tabs-hash')) {
+        const syncFromHash = (animate = false) => {
+          if (!window.location.hash) return false;
+          const hashName = decodeURIComponent(window.location.hash.slice(1));
+          if (tabs.some((tab) => tab.dataset.kilnTab === hashName && !tab.disabled)) {
+            activate(hashName, { animate });
+            return true;
+          }
+          return false;
+        };
+        window.addEventListener('hashchange', () => {
+          if (group.isConnected) syncFromHash(true);
+        }, { signal });
+        if (syncFromHash(false)) return;
       }
       syncInk(true);
       window.requestAnimationFrame(() => syncInk(true));

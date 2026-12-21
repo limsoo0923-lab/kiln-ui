@@ -7,11 +7,14 @@ const KilnUI = {
     if (options.root) {
       const { root, spriteUrl, toastPosition, i18n } = options;
       const previous = rootConfigs.get(root) || config;
+      const validPosition = toastPosition === 'top' || toastPosition === 'bottom-right';
       rootConfigs.set(root, {
-        spriteUrl: spriteUrl || previous.spriteUrl,
-        toastPosition: toastPosition || previous.toastPosition,
-        i18n: { ...previous.i18n, ...i18n },
+        spriteUrl: typeof spriteUrl === 'string' && spriteUrl ? spriteUrl : previous.spriteUrl,
+        toastPosition: validPosition ? toastPosition : previous.toastPosition,
+        i18n: i18n && typeof i18n === 'object' ? { ...previous.i18n, ...i18n } : { ...previous.i18n },
       });
+      if (validPosition) toastApi.syncPosition(root);
+      syncPortalTheme(root);
       return KilnUI;
     }
     if (typeof options.spriteUrl === 'string' && options.spriteUrl) {
@@ -26,6 +29,9 @@ const KilnUI = {
     }
     syncPortalTheme();
     return KilnUI;
+  },
+  getI18n(root) {
+    return { ...defaultI18n, ...getI18n(root) };
   },
   init: initAll,
   destroy: destroyScope,
@@ -49,11 +55,6 @@ const KilnUI = {
 };
 
 window.KilnUI = KilnUI;
-
-// Convenient backwards-compatible globals
-window.KilnToast = KilnUI.toast;
-window.KilnModal = KilnUI.modal;
-window.KilnConfirm = KilnUI.confirm;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => initAll(document), { once: true });

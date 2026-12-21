@@ -143,9 +143,11 @@ export function build() {
   ].join('\n');
 
   // Hash the final templates before embedding the ID to avoid a circular digest.
+  const brandsSvgPath = path.join(iconsDir, 'kiln-brands.svg');
   const buildId = digest(JSON.stringify([
     cssBundle, cssMin, wpCss, minifyCss(wpCss), wpJs, minifyJs(wpJs),
     jsTemplate, minifyJs(jsTemplate), fs.readFileSync(path.join(iconsDir, 'kiln-ui.svg'), 'utf8'),
+    fs.existsSync(brandsSvgPath) ? fs.readFileSync(brandsSvgPath, 'utf8') : '',
   ]));
   const jsBundle = jsTemplate.replace('__KILN_BUILD__', buildId);
   const jsMin = `${banner}\n${minifyJs(jsBundle)}\n`;
@@ -175,6 +177,9 @@ export function build() {
   console.log(`  dist/js/kiln-ui.js       ${formatSize(Buffer.from(jsBundle))}`);
   console.log(`  dist/js/kiln-ui.min.js   ${formatSize(Buffer.from(jsMin))}`);
   console.log(`  dist/icons/kiln-ui.svg   ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
+  if (fs.existsSync(path.join(distDir, 'icons', 'kiln-brands.svg'))) {
+    console.log(`  dist/icons/kiln-brands.svg ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);
+  }
 }
 
 const isCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

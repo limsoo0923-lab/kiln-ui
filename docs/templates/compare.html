@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客户与会员等级 · 岚物生活商城 — Kiln UI</title>
+  <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script src="../../dist/js/kiln-ui.js" defer></script>
+  <script src="suite-store.js" defer></script>
+</head>
+<body class="kiln-wp-shell kiln-docs-shell" data-wp-template="compare">
+  <script src="../wp-sim.js" defer></script>
+
+  <main class="kiln-admin wp-sim__content">
+    <div class="kiln-shell kiln-stack kiln-stack--lg">
+      <div>
+        <ol class="kiln-breadcrumb">
+          <li><a href="dashboard.html">岚物生活商城</a></li>
+          <li aria-current="page">客户与会员等级</li>
+        </ol>
+        <header class="kiln-page-header">
+          <div class="kiln-page-header__copy">
+            <h1 class="kiln-title">客户档案与会员等级体系</h1>
+            <p class="kiln-subtitle">实时聚合每位买家的历史订单与累计消费额，支持查阅 360° 会员抽屉档案、一键代客建单及配置 VIP 折扣门槛。</p>
+          </div>
+          <div class="kiln-page-actions">
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="cus-export-csv">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
+              <span>导出会员 CSV</span>
+            </button>
+            <button type="button" class="kiln-btn kiln-btn--primary" id="cus-open-create">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
+              <span>新增会员客户</span>
+            </button>
+          </div>
+        </header>
+      </div>
+
+      <section class="kiln-stat-grid" aria-label="会员运营统计">
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">建档会员总数</span></div>
+          <div class="kiln-stat__value kiln-num" id="cus-kpi-total">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up" id="cus-kpi-repurchase">高复购</span><span>实名绑定手机</span></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">金卡与黑金 VIP</span></div>
+          <div class="kiln-stat__value kiln-num" id="cus-kpi-vip">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint" id="cus-kpi-vip-share">核心高净值客群</span></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">会员累计贡献消费</span></div>
+          <div class="kiln-stat__value kiln-num" id="cus-kpi-spent">¥0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint" id="cus-kpi-avg">人均 LTV ¥0</span></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">全店可用积分池</span></div>
+          <div class="kiln-stat__value kiln-num" id="cus-kpi-points">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint">支持积分兑礼与抵现</span></div>
+        </div>
+      </section>
+
+      <div class="kiln-tabs" data-kiln-tabs data-kiln-tabs-hash>
+        <div class="kiln-tabs__list" role="tablist" aria-label="客户与会员模块切换">
+          <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="customers">全部会员客户档案</button>
+          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="vip">VIP 等级折扣与权益矩阵</button>
+        </div>
+
+        <div class="kiln-tabs__panels">
+          <div class="kiln-tabs__panel kiln-stack kiln-stack--lg" role="tabpanel" data-kiln-panel="customers">
+            <section class="kiln-card" data-kiln-table="adaptive">
+              <div class="kiln-filter-bar">
+                <div class="kiln-filter-bar__controls">
+                  <div class="kiln-search">
+                    <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
+                    <input class="kiln-input kiln-input--sm" id="cus-search" type="search" placeholder="搜客户姓名、手机号、城市或偏好标签…">
+                    <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
+                      <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
+                    </button>
+                  </div>
+                  <select class="kiln-select kiln-select--sm" id="cus-tier-filter" aria-label="按会员等级筛选">
+                    <option value="all">全部会员等级</option>
+                    <option value="black">黑金 VIP</option>
+                    <option value="gold">金卡会员</option>
+                    <option value="silver">银卡会员</option>
+                    <option value="member">普通会员</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="kiln-table-wrap" id="cus-table-wrap">
+                <table class="kiln-table" aria-label="会员客户列表">
+                  <thead>
+                    <tr>
+                      <th scope="col">客户姓名与联系方式</th>
+                      <th scope="col">会员等级</th>
+                      <th scope="col" data-priority="2">客户标签与城市</th>
+                      <th scope="col" class="is-numeric">累计成交单数</th>
+                      <th scope="col" class="is-numeric">累计消费总额</th>
+                      <th scope="col" class="is-numeric" data-priority="2">可用积分</th>
+                      <th scope="col" class="is-actions">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cus-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="kiln-empty" id="cus-empty" hidden>
+                <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#users"></use></svg></div>
+                <div class="kiln-empty__title">未找到匹配的会员档案</div>
+                <p class="kiln-empty__desc">尝试切换会员等级筛选或清空关键字重试。</p>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="cus-reset-btn">重置筛选</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="kiln-tabs__panel kiln-stack kiln-stack--lg" role="tabpanel" data-kiln-panel="vip" hidden>
+            <section class="kiln-card" data-kiln-table="compare" aria-labelledby="vip-matrix-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="vip-matrix-head">商城四级 VIP 会员权益对比与规则配置</h2>
+                  <p class="kiln-card__desc">客户累计实付达标后自动晋升等级；点击底部按钮可修改对应等级的全场折扣率与成长门槛。</p>
+                </div>
+              </header>
+              <div class="kiln-table-wrap">
+                <table class="kiln-table" aria-label="会员等级权益矩阵">
+                  <thead>
+                    <tr>
+                      <th scope="col">等级权益维度</th>
+                      <th scope="col">普通会员</th>
+                      <th scope="col">银卡会员</th>
+                      <th scope="col">金卡会员</th>
+                      <th scope="col">黑金 VIP <span class="kiln-badge kiln-badge--success">高价值</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="vip-matrix-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增客户弹窗 -->
+    <div class="kiln-modal" id="cus-create-modal" data-kiln-modal aria-hidden="true" inert>
+      <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="cus-create-title">
+        <header class="kiln-modal__head">
+          <h2 class="kiln-modal__title" id="cus-create-title">新增会员客户档案</h2>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <form id="cus-create-form" class="kiln-modal__body kiln-field-group">
+          <div class="kiln-grid">
+            <label class="kiln-field">
+              <span class="kiln-label">客户姓名 <span class="kiln-label__required">*</span></span>
+              <input class="kiln-input" name="name" required placeholder="例如：温知意">
+            </label>
+            <label class="kiln-field">
+              <span class="kiln-label">手机号码 <span class="kiln-label__required">*</span></span>
+              <input class="kiln-input kiln-input--mono" name="phone" required placeholder="139-0012-8899">
+            </label>
+          </div>
+          <div class="kiln-grid">
+            <label class="kiln-field">
+              <span class="kiln-label">初始会员等级</span>
+              <select class="kiln-select" name="tier">
+                <option value="member">普通会员</option>
+                <option value="silver">银卡会员</option>
+                <option value="gold">金卡会员</option>
+                <option value="black">黑金 VIP</option>
+              </select>
+            </label>
+            <label class="kiln-field">
+              <span class="kiln-label">所在城市</span>
+              <input class="kiln-input" name="city" value="上海市">
+            </label>
+          </div>
+          <label class="kiln-field">
+            <span class="kiln-label">默认收货详细地址</span>
+            <input class="kiln-input" name="address" required placeholder="用于代客下单时自动带出收货地址">
+          </label>
+          <label class="kiln-field">
+            <span class="kiln-label">客户偏好标签（逗号分隔）</span>
+            <input class="kiln-input" name="tags" placeholder="例如：门店VIP,茶器爱好者">
+          </label>
+        </form>
+        <footer class="kiln-modal__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
+          <button type="submit" form="cus-create-form" class="kiln-btn kiln-btn--primary">保存客户档案</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- 客户 360° 详情抽屉 -->
+    <div class="kiln-drawer kiln-drawer--lg" id="cus-detail-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cus-d-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="cus-d-title">客户 360° 档案</h2>
+            <p class="kiln-drawer__desc" id="cus-d-sub">会员消费统计与历史购买记录</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <form id="cus-edit-form" class="kiln-drawer__body kiln-stack">
+          <input type="hidden" name="id">
+          <section class="kiln-section kiln-field-group">
+            <h3 class="kiln-section__title">等级、联系方式与收货资料维护</h3>
+            <div class="kiln-grid">
+              <label class="kiln-field">
+                <span class="kiln-label">客户姓名</span>
+                <input class="kiln-input" name="name" required>
+              </label>
+              <label class="kiln-field">
+                <span class="kiln-label">联系电话</span>
+                <input class="kiln-input kiln-input--mono" name="phone" required>
+              </label>
+            </div>
+            <div class="kiln-grid">
+              <label class="kiln-field">
+                <span class="kiln-label">会员等级</span>
+                <select class="kiln-select" name="tier">
+                  <option value="member">普通会员</option>
+                  <option value="silver">银卡会员</option>
+                  <option value="gold">金卡会员</option>
+                  <option value="black">黑金 VIP</option>
+                </select>
+              </label>
+              <label class="kiln-field">
+                <span class="kiln-label">账户可用积分</span>
+                <input class="kiln-input kiln-num" type="number" name="points" min="0">
+              </label>
+            </div>
+            <label class="kiln-field">
+              <span class="kiln-label">偏好画像标签</span>
+              <input class="kiln-input" name="tags">
+            </label>
+            <label class="kiln-field">
+              <span class="kiln-label">默认收货地址</span>
+              <input class="kiln-input" name="address">
+            </label>
+            <label class="kiln-field">
+              <span class="kiln-label">客服跟进备注</span>
+              <textarea class="kiln-textarea" name="note" rows="2"></textarea>
+            </label>
+          </section>
+
+          <section class="kiln-section kiln-stack kiln-stack--sm">
+            <h3 class="kiln-section__title">该客户在本店的订单记录</h3>
+            <div class="kiln-table-wrap kiln-table-wrap--framed">
+              <table class="kiln-table" data-density="compact" aria-label="客户历史订单">
+                <thead>
+                  <tr>
+                    <th scope="col">订单号</th>
+                    <th scope="col">购买商品</th>
+                    <th scope="col" class="is-numeric">实付</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody id="cus-orders-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </form>
+        <footer class="kiln-drawer__foot">
+          <div class="kiln-drawer__foot-start">
+            <a class="kiln-btn kiln-btn--secondary" id="cus-create-order-link" href="list-page.html#create">代此客户新建订单 →</a>
+          </div>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+          <button type="submit" form="cus-edit-form" class="kiln-btn kiln-btn--primary">保存客户资料</button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const store = window.StoreDB;
+      if (!store) return;
+      const esc = store.esc;
+
+      const search = document.getElementById('cus-search');
+      const tierFilter = document.getElementById('cus-tier-filter');
+      const tbody = document.getElementById('cus-tbody');
+      const editForm = document.getElementById('cus-edit-form');
+      const createForm = document.getElementById('cus-create-form');
+      let currentList = [];
+
+      function openCustomerDrawer(cid, trigger) {
+        const cust = store.getCustomersWithStats().find((c) => c.id === cid);
+        if (!cust) return;
+        document.getElementById('cus-d-title').textContent = `${cust.name} · ${store.VIP_META[cust.tier]?.label}`;
+        document.getElementById('cus-d-sub').textContent = `${cust.phone} · 入会日期 ${cust.joinedAt} · 累计消费 ¥${cust.totalSpent.toLocaleString()}`;
+        editForm.elements.id.value = cust.id;
+        editForm.elements.name.value = cust.name;
+        editForm.elements.phone.value = cust.phone;
+        editForm.elements.tier.value = cust.tier;
+        editForm.elements.points.value = String(cust.points);
+        editForm.elements.tags.value = cust.tags || '';
+        editForm.elements.address.value = cust.address || '';
+        editForm.elements.note.value = cust.note || '';
+        document.getElementById('cus-create-order-link').href = `list-page.html#create-${cust.id}`;
+
+        const ordBody = document.getElementById('cus-orders-tbody');
+        ordBody.innerHTML = cust.recentOrders.length
+          ? cust.recentOrders.map((o) => {
+              const st = store.ORDER_STATUS[o.status] || store.ORDER_STATUS.unshipped;
+              return `<tr>
+                <td class="kiln-mono"><a href="detail-drawer.html#${esc(o.id)}">#${esc(o.id)}</a></td>
+                <td>${esc(o.items[0].title)}${o.items.length > 1 ? ` 等 ${o.items.length} 款` : ''}</td>
+                <td class="is-numeric kiln-num">¥${o.paidAmount.toLocaleString()}</td>
+                <td><span class="kiln-status kiln-status--${esc(st.tone)}">${esc(st.label)}</span></td>
+              </tr>`;
+            }).join('')
+          : '<tr><td colspan="4" class="kiln-hint">暂无近期线上订单记录，可点击左下角代此客户建单</td></tr>';
+
+        KilnUI.drawer.open('cus-detail-drawer', trigger);
+      }
+
+      function render() {
+        const all = store.getCustomersWithStats();
+        const vipCount = all.filter((c) => c.tier === 'black' || c.tier === 'gold').length;
+        const totalSpent = all.reduce((s, c) => s + c.totalSpent, 0);
+        const totalPoints = all.reduce((s, c) => s + (Number(c.points) || 0), 0);
+        const multiBuyers = all.filter((c) => c.totalOrders >= 2).length;
+
+        document.getElementById('cus-kpi-total').textContent = `${all.length} 人`;
+        document.getElementById('cus-kpi-repurchase').textContent = `复购率 ${Math.round((multiBuyers / Math.max(1, all.length)) * 100)}%`;
+        document.getElementById('cus-kpi-vip').textContent = `${vipCount} 人`;
+        document.getElementById('cus-kpi-vip-share').textContent = `占会员总量 ${Math.round((vipCount / Math.max(1, all.length)) * 100)}%`;
+        document.getElementById('cus-kpi-spent').textContent = '¥' + totalSpent.toLocaleString();
+        document.getElementById('cus-kpi-avg').textContent = `人均 LTV ¥${Math.round(totalSpent / Math.max(1, all.length)).toLocaleString()}`;
+        document.getElementById('cus-kpi-points').textContent = totalPoints.toLocaleString();
+
+        const q = search.value.trim().toLowerCase();
+        const tf = tierFilter.value;
+
+        const list = all.filter((c) => {
+          if (tf !== 'all' && c.tier !== tf) return false;
+          if (!q) return true;
+          return `${c.name} ${c.phone} ${c.email} ${c.city} ${c.tags}`.toLowerCase().includes(q);
+        });
+        currentList = list;
+
+        document.getElementById('cus-table-wrap').hidden = list.length === 0;
+        document.getElementById('cus-empty').hidden = list.length > 0;
+
+        tbody.innerHTML = list.map((c) => {
+          const vip = store.VIP_META[c.tier] || store.VIP_META.member;
+          return `
+            <tr>
+              <th scope="row">
+                <div class="kiln-cluster">
+                  <span class="kiln-avatar">${esc(c.name.slice(0, 1))}</span>
+                  <div>
+                    <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" data-cus-open="${esc(c.id)}">${esc(c.name)}</button>
+                    <div class="kiln-hint kiln-mono">${esc(c.phone)}</div>
+                  </div>
+                </div>
+              </th>
+              <td><span class="kiln-status kiln-status--${esc(vip.badge)}">${esc(vip.label)}</span></td>
+              <td data-priority="2">
+                <div>${esc(c.city)}</div>
+                <div class="kiln-hint">${esc(c.tags || '普通客群')}</div>
+              </td>
+              <td class="is-numeric kiln-num">${c.totalOrders} 笔</td>
+              <td class="is-numeric kiln-num"><strong>¥${c.totalSpent.toLocaleString()}</strong></td>
+              <td class="is-numeric kiln-num" data-priority="2">${c.points.toLocaleString()}</td>
+              <td class="is-actions">
+                <div class="kiln-table__row-actions">
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cus-open="${esc(c.id)}">档案与订单</button>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="list-page.html#create-${esc(c.id)}">代下单</a>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        const tiers = store.getState().vipTiers;
+        const memberCounts = tiers.map((t) => all.filter((c) => c.tier === t.key).length);
+        document.getElementById('vip-matrix-tbody').innerHTML = `
+          <tr>
+            <th scope="row">当前该等级会员人数</th>
+            ${memberCounts.map((n) => `<td class="kiln-num"><strong>${n} 人</strong></td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">累计消费升级门槛</th>
+            ${tiers.map((t) => `<td class="kiln-num">${t.minSpend === 0 ? '注册即享' : `满 ¥${t.minSpend.toLocaleString()}`}</td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">商城正价商品专属折扣</th>
+            ${tiers.map((t) => `<td class="kiln-num"><strong>${t.discount === 100 ? '原价 (100%)' : `${(t.discount / 10).toFixed(1)} 折`}</strong></td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">无门槛顺丰包邮特权</th>
+            ${tiers.map((t) => `<td><span class="kiln-status kiln-status--${t.freeShip ? 'success' : 'neutral'}">${t.freeShip ? '全年免邮' : '满额免邮'}</span></td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">消费积分回馈倍率</th>
+            ${tiers.map((t) => `<td class="kiln-num">${esc(t.pointsRate)}</td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">会员专属权益说明</th>
+            ${tiers.map((t) => `<td>${esc(t.perks)}</td>`).join('')}
+          </tr>
+          <tr>
+            <th scope="row">调整等级规则</th>
+            ${tiers.map((t) => `<td>
+              <div class="kiln-cluster">
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-vip-edit="${esc(t.key)}">改折扣</button>
+                ${t.key !== 'member' ? `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-vip-min="${esc(t.key)}">改门槛</button>` : ''}
+              </div>
+            </td>`).join('')}
+          </tr>`;
+      }
+
+      search.addEventListener('input', render);
+      tierFilter.addEventListener('change', render);
+
+      document.getElementById('cus-reset-btn').addEventListener('click', () => {
+        search.value = '';
+        tierFilter.value = 'all';
+        render();
+      });
+
+      document.getElementById('cus-export-csv').addEventListener('click', () => {
+        if (!currentList.length) {
+          KilnUI.toast.show({ type: 'warning', title: '当前筛选下没有可导出的会员档案' });
+          return;
+        }
+        store.downloadCsv(
+          'looma-customers.csv',
+          ['客户编号', '姓名', '手机号', '会员等级', '所在城市', '默认地址', '偏好标签', '累计订单数', '累计消费额', '可用积分', '入会日期'],
+          currentList.map((c) => [
+            c.id, c.name, c.phone, store.VIP_META[c.tier]?.label || c.tier, c.city, c.address,
+            c.tags || '', c.totalOrders, c.totalSpent, c.points, c.joinedAt,
+          ])
+        );
+        KilnUI.toast.show({ type: 'success', title: `已导出 ${currentList.length} 位会员档案 CSV` });
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cus-open]');
+        if (btn) openCustomerDrawer(btn.dataset.cusOpen, btn);
+      });
+
+      document.getElementById('vip-matrix-tbody').addEventListener('click', async (e) => {
+        const discBtn = e.target.closest('[data-vip-edit]');
+        if (discBtn) {
+          const tier = store.getState().vipTiers.find((t) => t.key === discBtn.dataset.vipEdit);
+          if (!tier) return;
+          const nextDisc = await KilnUI.prompt({
+            title: `调整「${tier.name}」专属折扣率`,
+            description: '输入 50~100 之间的整数（例如输入 85 代表全场 8.5 折，100 代表不打折）。',
+            label: '折扣百分比 (%)',
+            defaultValue: String(tier.discount),
+            confirmLabel: '保存等级折扣',
+            validate: (v) => {
+              const n = Number(v);
+              return (!Number.isNaN(n) && n >= 50 && n <= 100) || '请输入 50 到 100 之间的数字';
+            },
+          }, discBtn);
+          if (nextDisc && store.updateVipTier(tier.key, { discount: Math.round(Number(nextDisc)) })) {
+            KilnUI.toast.show({ type: 'success', title: `已更新「${tier.name}」折扣权益` });
+          }
+          return;
+        }
+
+        const minBtn = e.target.closest('[data-vip-min]');
+        if (minBtn) {
+          const tier = store.getState().vipTiers.find((t) => t.key === minBtn.dataset.vipMin);
+          if (!tier) return;
+          const nextMin = await KilnUI.prompt({
+            title: `调整「${tier.name}」累计消费晋升门槛`,
+            description: '客户在本店累计实付金额达到此门槛后自动晋升该等级。',
+            label: '累计消费门槛金额 (¥)',
+            defaultValue: String(tier.minSpend),
+            confirmLabel: '保存晋升门槛',
+            validate: (v) => (!Number.isNaN(Number(v)) && Number(v) >= 100) || '请输入不低于 100 的门槛金额',
+          }, minBtn);
+          if (nextMin && store.updateVipTier(tier.key, { minSpend: Math.round(Number(nextMin)) })) {
+            KilnUI.toast.show({ type: 'success', title: `已更新「${tier.name}」晋升门槛为 ¥${Math.round(Number(nextMin)).toLocaleString()}` });
+          }
+        }
+      });
+
+      document.getElementById('cus-open-create').addEventListener('click', (e) => {
+        createForm.reset();
+        KilnUI.modal.open('cus-create-modal', e.currentTarget);
+      });
+
+      createForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const saved = store.saveCustomer({
+          name: createForm.elements.name.value,
+          phone: createForm.elements.phone.value,
+          tier: createForm.elements.tier.value,
+          city: createForm.elements.city.value,
+          address: createForm.elements.address.value,
+          tags: createForm.elements.tags.value,
+        });
+        if (saved) {
+          KilnUI.modal.close();
+          KilnUI.toast.show({ type: 'success', title: `新客户「${saved.name}」已建档，可在代客下单中直接选用` });
+        }
+      });
+
+      editForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const saved = store.saveCustomer({
+          id: editForm.elements.id.value,
+          name: editForm.elements.name.value,
+          phone: editForm.elements.phone.value,
+          tier: editForm.elements.tier.value,
+          points: editForm.elements.points.value,
+          tags: editForm.elements.tags.value,
+          address: editForm.elements.address.value,
+          note: editForm.elements.note.value,
+        });
+        if (saved) {
+          KilnUI.drawer.close();
+          KilnUI.toast.show({ type: 'success', title: `客户「${saved.name}」档案已更新` });
+        }
+      });
+
+      function checkHashCustomer() {
+        const h = window.location.hash.replace(/^#/, '').trim();
+        if (h.startsWith('CUS-')) {
+          window.setTimeout(() => openCustomerDrawer(h, null), 60);
+        }
+      }
+
+      window.addEventListener('hashchange', checkHashCustomer);
+      window.addEventListener('storedb:change', render);
+      render();
+      checkHashCustomer();
+    });
+  </script>
+</body>
+</html>

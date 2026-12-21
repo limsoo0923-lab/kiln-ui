@@ -12,7 +12,7 @@ import { packAI } from '../scripts/pack-ai.mjs';
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
 const dist = path.join(repo, 'dist');
-const policy = JSON.parse(read('docs/phase-4/public.json'));
+const policy = JSON.parse(read('docs/ai/public.json'));
 const manifest = JSON.parse(read('dist/manifest.json'));
 
 function project(t) {
@@ -40,16 +40,44 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
     const camel = attr.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
     assert.ok((js + css).includes(attr) || js.includes('dataset.' + camel), attr);
   }
-  const candidates = read('docs/phase-1/reference.md').split('## 变体复核队列')[1].split('## 基础变量')[0].match(/kiln-[\w-]+/g);
+  const candidates = read('docs/_archive/phase-1/reference.md').split('## 变体复核队列')[1].split('## 基础变量')[0].match(/kiln-[\w-]+/g);
   assert.equal(candidates.length, 43);
-  const guide = read('docs/phase-4/registry.md');
+  const guide = read('docs/ai/registry.md');
   for (const name of candidates) {
     assert.ok(guide.includes('`' + name + '`'), name);
     assert.ok((name.startsWith('kiln-toast--') ? policy.internal : policy.classes).includes(name), name);
   }
-  const topics = new Set([...guide.matchAll(/index\.html#([\w-]+)/g)].map(m => m[1]));
-  assert.equal(topics.size, 31);
-  for (const topic of topics) assert.ok(read('index.html').includes('data-doc-page="' + topic + '"'), topic);
+  assert.doesNotMatch(guide, /index\.html#/);
+  const specLines = read('docs/SPEC.md').split('\n').length;
+  const specRefs = [...guide.matchAll(/L(\d+)[–-](\d+)/g)];
+  assert.ok(specRefs.length >= 31, `Expected at least 31 SPEC line-range refs, got ${specRefs.length}`);
+  for (const [, startStr, endStr] of specRefs) {
+    const start = Number(startStr), end = Number(endStr);
+    assert.ok(start >= 1 && end >= start && end <= specLines, `Invalid SPEC line range L${start}-${end}`);
+  }
+});
+
+test('prompts.md and playground.js stay aligned on 3 core scenarios and complete audit commands', () => {
+  const prompts = read('docs/ai/prompts.md');
+  const playground = read('docs/playground.js');
+  assert.doesNotMatch(playground, /kiln-grid--2|variantWidths/);
+  for (const snippet of [
+    '整项目',
+    '从零',
+    '单页',
+    '只读盘点与方案确认',
+    '旧页面 → Kiln 骨架映射表',
+    'scripts/init-project.mjs <PROJECT_DIR> --host',
+    'scripts/audit-plugin.mjs',
+    '--assets <PROJECT_DIR>/assets/kiln-ui --strict',
+    '--exclude',
+    '.kiln/audit.json',
+    'KilnUI.destroy',
+    'KilnUI.init',
+  ]) {
+    assert.ok(prompts.includes(snippet), `prompts.md missing: ${snippet}`);
+    assert.ok(playground.includes(snippet), `playground.js missing: ${snippet}`);
+  }
 });
 
 test('offline distribution has local onboarding, complete hashes and a runnable isolated auditor', t => {
@@ -59,7 +87,7 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
   const catalog = JSON.parse(fs.readFileSync(path.join(kit, 'kit.json')));
   assert.equal(catalog.buildId, manifest.buildId);
   for (const [file, hash] of Object.entries(catalog.files)) {
-    assert.doesNotMatch(file, /trials|brief|pilot|drills|phase-[12356]|evidence/);
+    assert.doesNotMatch(file, /trials|brief|pilot|drills|_archive|phase-[123456]|evidence/);
     const bytes = fs.readFileSync(path.join(kit, file));
     assert.equal(digest(bytes), hash);
     if (file.endsWith('.md')) {
@@ -70,11 +98,11 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
       }
     }
   }
-  for (const file of ['index.html', 'docs/templates/list-page.html']) {
+  for (const file of ['index.html', 'docs/templates/dashboard.html', 'docs/templates/products.html', 'docs/templates/workbench.html', 'docs/templates/categories.html', 'docs/templates/list-page.html', 'docs/templates/detail-drawer.html', 'docs/templates/refunds.html', 'docs/templates/compare.html', 'docs/templates/marketing.html', 'docs/templates/finance.html', 'docs/templates/settings-page.html', 'docs/templates/entry-states.html']) {
     const html = fs.readFileSync(path.join(kit, file), 'utf8');
     for (const [, href] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
-      if (!href || /^[a-z]+:/i.test(href)) continue;
-      const resolved = path.posix.join(path.posix.dirname(file), href);
+      if (!href || /^[a-z]+:/i.test(href) || href.includes('${')) continue;
+      const resolved = path.posix.join(path.posix.dirname(file), href.split('?')[0]);
       assert.ok(catalog.files[resolved], file + ' ' + href);
     }
   }

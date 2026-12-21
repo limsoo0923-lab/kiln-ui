@@ -6,14 +6,19 @@
   let hideTimer = 0;
   let bound = false;
 
-  function getLayer() {
-    if (layer && layer.isConnected) return layer;
+  function getLayer(trigger = null) {
+    const portal = getPortal(trigger);
+    if (layer && layer.isConnected) {
+      if (!portal.contains(layer)) portal.appendChild(layer);
+      else syncPortalTheme(trigger);
+      return layer;
+    }
     layer = document.createElement('div');
     layer.id = 'kiln-tooltip-layer';
-    layer.className = 'kiln-portal kiln-tooltip';
+    layer.className = 'kiln-tooltip';
     layer.setAttribute('role', 'tooltip');
     layer.hidden = true;
-    document.body.appendChild(layer);
+    portal.appendChild(layer);
     return layer;
   }
 
@@ -49,10 +54,10 @@
   }
 
   function show(trigger) {
-    const text = trigger?.getAttribute('data-kiln-tooltip') || trigger?.getAttribute('data-tooltip') || '';
+    const text = trigger?.getAttribute('data-kiln-tooltip') || '';
     if (!text) return;
     window.clearTimeout(hideTimer);
-    const tip = getLayer();
+    const tip = getLayer(trigger);
     if (activeTrigger !== trigger) {
       hide(true);
       activeTrigger = trigger;
@@ -73,8 +78,22 @@
 
   function resolveTrigger(node) {
     if (!(node instanceof Element)) return null;
-    return node.closest('[data-kiln-tooltip], [data-tooltip]');
+    return node.closest('[data-kiln-tooltip]');
   }
+
+  registerFloatingController({
+    isOpen: () => Boolean(activeTrigger && layer && !layer.hidden),
+    close: () => hide(true),
+  });
+
+  registerCleanup((scope) => {
+    if (activeTrigger && (!activeTrigger.isConnected || (scope && scope.contains(activeTrigger)))) {
+      hide(true);
+    }
+    if (!scope && layer && !layer.isConnected) {
+      layer = null;
+    }
+  });
 
   function bindGlobal() {
     if (bound) return;
@@ -85,7 +104,7 @@
 
     document.addEventListener('mouseenter', (event) => {
       if (!(event.target instanceof Element)) return;
-      if (!event.target.matches('[data-kiln-tooltip], [data-tooltip]')) return;
+      if (!event.target.matches('[data-kiln-tooltip]')) return;
       if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
       show(event.target);
     }, true);
@@ -104,7 +123,11 @@
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && activeTrigger) hide();
+      if (event.key === 'Escape' && activeTrigger && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        hide();
+      }
     });
   }
 

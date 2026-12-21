@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>售后退款维权 · 岚物生活商城 — Kiln UI</title>
+  <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script src="../../dist/js/kiln-ui.js" defer></script>
+  <script src="suite-store.js" defer></script>
+</head>
+<body class="kiln-wp-shell kiln-docs-shell" data-wp-template="refunds">
+  <script src="../wp-sim.js" defer></script>
+
+  <main class="kiln-admin wp-sim__content">
+    <div class="kiln-shell kiln-stack kiln-stack--lg">
+      <div>
+        <ol class="kiln-breadcrumb">
+          <li><a href="dashboard.html">岚物生活商城</a></li>
+          <li><a href="list-page.html">订单管理</a></li>
+          <li aria-current="page">售后退款维权</li>
+        </ol>
+        <header class="kiln-page-header">
+          <div class="kiln-page-header__copy">
+            <h1 class="kiln-title">售后退款与退货维权</h1>
+            <p class="kiln-subtitle">审批买家仅退款与退货退款申请；支持打开工单详情抽屉核验退货仓验收情况，可选是否回补商品可售库存。</p>
+          </div>
+          <div class="kiln-page-actions">
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="rfd-export-csv">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
+              <span>导出售后单 CSV</span>
+            </button>
+            <a class="kiln-btn kiln-btn--secondary" href="settings-page.html#ship">配置退货仓地址</a>
+          </div>
+        </header>
+      </div>
+
+      <section class="kiln-stat-grid" aria-label="售后指标概览">
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">待商家审核</span></div>
+          <div class="kiln-stat__value kiln-num" id="rfd-kpi-pending">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint">48h 内超时将自动同意</span></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">待退货收货验收</span></div>
+          <div class="kiln-stat__value kiln-num" id="rfd-kpi-returning">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint">买家已寄回在途</span></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">累计已退款总额</span></div>
+          <div class="kiln-stat__value kiln-num" id="rfd-kpi-amount">¥0</div>
+          <div class="kiln-stat__foot"><a href="finance.html">核对财务退款流水 →</a></div>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">已驳回不合规申请</span></div>
+          <div class="kiln-stat__value kiln-num" id="rfd-kpi-rejected">0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint">含生鲜冷链不退换商品</span></div>
+        </div>
+      </section>
+
+      <section class="kiln-card" data-kiln-table="adaptive">
+        <div class="kiln-card__tabs" id="rfd-tabs" data-kiln-card-tabs>
+          <div class="kiln-card__tabs-list" role="tablist" aria-label="售后单状态">
+            <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部售后 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="pending">待商家审核 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="returning">待收货验收 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="refunded">已退款完成 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="rejected">已拒绝 <span class="kiln-card__tab-count">0</span></button>
+          </div>
+        </div>
+
+        <div class="kiln-filter-bar">
+          <div class="kiln-filter-bar__controls">
+            <div class="kiln-search">
+              <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
+              <input class="kiln-input kiln-input--sm" id="rfd-search" type="search" placeholder="搜售后单号、原订单号、买家姓名或退货商品…">
+              <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
+                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
+              </button>
+            </div>
+            <select class="kiln-select kiln-select--sm" id="rfd-type-filter" aria-label="售后类型筛选">
+              <option value="all">全部售后类型</option>
+              <option value="仅退款">仅退款</option>
+              <option value="退货退款">退货退款</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kiln-table-wrap" id="rfd-table-wrap">
+          <table class="kiln-table" aria-label="售后退款列表">
+            <thead>
+              <tr>
+                <th scope="col">售后单号 / 关联订单</th>
+                <th scope="col">退货商品与买家诉求</th>
+                <th scope="col">售后类型</th>
+                <th scope="col" class="is-numeric">申请退款额</th>
+                <th scope="col">处理状态</th>
+                <th scope="col" class="is-actions">审批操作</th>
+              </tr>
+            </thead>
+            <tbody id="rfd-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="kiln-empty" id="rfd-empty" hidden>
+          <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
+          <div class="kiln-empty__title">没有匹配的售后退款工单</div>
+          <p class="kiln-empty__desc">当前筛选条件下暂无待办或历史售后记录。</p>
+          <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="rfd-reset-btn">重置筛选条件</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 售后工单详情与验货审批抽屉 -->
+    <div class="kiln-drawer kiln-drawer--md" id="rfd-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="rfd-d-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="rfd-d-title">售后工单审批</h2>
+            <p class="kiln-drawer__desc" id="rfd-d-sub">退货验收与原路退款核对</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-drawer__body kiln-stack">
+          <section class="kiln-section kiln-stack kiln-stack--sm">
+            <h3 class="kiln-section__title">退款申请与原订单核验</h3>
+            <dl class="kiln-kv">
+              <div class="kiln-kv__row"><dt>售后单号</dt><dd class="kiln-mono" id="rfd-kv-id"></dd></div>
+              <div class="kiln-kv__row"><dt>关联原订单</dt><dd id="rfd-kv-order"></dd></div>
+              <div class="kiln-kv__row"><dt>申请买家</dt><dd id="rfd-kv-buyer"></dd></div>
+              <div class="kiln-kv__row"><dt>涉事商品</dt><dd id="rfd-kv-prod"></dd></div>
+              <div class="kiln-kv__row"><dt>申请退款金额</dt><dd class="kiln-num" id="rfd-kv-amt"></dd></div>
+              <div class="kiln-kv__row"><dt>买家申请理由</dt><dd id="rfd-kv-reason"></dd></div>
+              <div class="kiln-kv__row"><dt>退货寄回仓库</dt><dd id="rfd-kv-warehouse"></dd></div>
+              <div class="kiln-kv__row"><dt>当前处理进度</dt><dd id="rfd-kv-state"></dd></div>
+            </dl>
+          </section>
+
+          <section class="kiln-section kiln-stack kiln-stack--sm" id="rfd-restock-box">
+            <h3 class="kiln-section__title">仓库验收入库选项</h3>
+            <label class="kiln-choice">
+              <input type="checkbox" class="kiln-checkbox" id="rfd-restock-chk" checked>
+              <div class="kiln-choice__text">
+                <span>同意退款后自动回补商品可售库存</span>
+                <p class="kiln-choice__desc">若寄回商品包装破损或属于损耗报废品，可取消勾选以免瑕疵品重新上架销售。</p>
+              </div>
+            </label>
+          </section>
+        </div>
+        <footer class="kiln-drawer__foot">
+          <div class="kiln-drawer__foot-start">
+            <button type="button" class="kiln-btn kiln-btn--danger-ghost" id="rfd-drawer-reject">驳回申请</button>
+          </div>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" id="rfd-drawer-approve">同意原路退款</button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const store = window.StoreDB;
+      if (!store) return;
+      const esc = store.esc;
+
+      const tabs = document.getElementById('rfd-tabs');
+      const search = document.getElementById('rfd-search');
+      const typeFilter = document.getElementById('rfd-type-filter');
+      const tbody = document.getElementById('rfd-tbody');
+      const approveBtn = document.getElementById('rfd-drawer-approve');
+      const rejectBtn = document.getElementById('rfd-drawer-reject');
+      const restockChk = document.getElementById('rfd-restock-chk');
+      let filter = 'all';
+      let currentMatches = [];
+      let activeRefundId = '';
+
+      function openRefundDrawer(refundId, trigger) {
+        const db = store.getState();
+        const r = db.refunds.find((x) => x.id === refundId);
+        if (!r) return;
+        activeRefundId = r.id;
+        const st = store.REFUND_STATUS[r.status] || store.REFUND_STATUS.pending;
+        const origOrder = store.findOrder(r.orderId);
+        const actionable = r.status === 'pending' || r.status === 'returning';
+
+        document.getElementById('rfd-d-title').textContent = `售后单 #${r.id} · ${r.type}`;
+        document.getElementById('rfd-d-sub').textContent = `申请时间：${r.createdAt || '近期'} · 状态：${st.label}`;
+        document.getElementById('rfd-kv-id').textContent = `#${r.id}`;
+        document.getElementById('rfd-kv-order').innerHTML = `<a class="kiln-mono" href="detail-drawer.html#${esc(r.orderId)}">#${esc(r.orderId)}</a>${origOrder ? `（原单实付 ¥${origOrder.paidAmount.toLocaleString()}）` : ''}`;
+        document.getElementById('rfd-kv-buyer').textContent = r.buyerName;
+        document.getElementById('rfd-kv-prod').textContent = `${r.productTitle}（${r.spec} × ${r.qty}）`;
+        document.getElementById('rfd-kv-amt').textContent = `¥${r.amount.toLocaleString()}`;
+        document.getElementById('rfd-kv-reason').textContent = r.reason;
+        document.getElementById('rfd-kv-warehouse').textContent = db.settings.returnAddress;
+        document.getElementById('rfd-kv-state').textContent = r.rejectReason
+          ? `${st.label}（驳回说明：${r.rejectReason}）`
+          : `${st.label}${r.handledAt ? ` · 办结于 ${r.handledAt}` : ''}`;
+
+        document.getElementById('rfd-restock-box').hidden = !actionable;
+        restockChk.checked = true;
+        approveBtn.hidden = !actionable;
+        rejectBtn.hidden = !actionable;
+        approveBtn.textContent = r.status === 'returning' ? '确认验货并原路退款' : '同意原路退款';
+
+        KilnUI.drawer.open('rfd-drawer', trigger);
+      }
+
+      function render() {
+        const list = store.getState().refunds;
+        const dash = store.computeDashboard('30d');
+
+        document.getElementById('rfd-kpi-pending').textContent = String(list.filter((r) => r.status === 'pending').length);
+        document.getElementById('rfd-kpi-returning').textContent = String(list.filter((r) => r.status === 'returning').length);
+        document.getElementById('rfd-kpi-amount').textContent = '¥' + dash.totalRefunded.toLocaleString();
+        document.getElementById('rfd-kpi-rejected').textContent = String(list.filter((r) => r.status === 'rejected').length);
+
+        tabs.querySelectorAll('[data-value]').forEach((btn) => {
+          const v = btn.dataset.value;
+          const c = v === 'all' ? list.length : list.filter((r) => r.status === v).length;
+          btn.querySelector('.kiln-card__tab-count').textContent = String(c);
+        });
+
+        const q = search.value.trim().toLowerCase();
+        const tf = typeFilter.value;
+        const matches = list.filter((r) => {
+          if (filter !== 'all' && r.status !== filter) return false;
+          if (tf !== 'all' && r.type !== tf) return false;
+          if (!q) return true;
+          return `${r.id} ${r.orderId} ${r.buyerName} ${r.productTitle} ${r.reason}`.toLowerCase().includes(q);
+        });
+        currentMatches = matches;
+
+        document.getElementById('rfd-table-wrap').hidden = matches.length === 0;
+        document.getElementById('rfd-empty').hidden = matches.length > 0;
+
+        tbody.innerHTML = matches.map((r) => {
+          const st = store.REFUND_STATUS[r.status] || store.REFUND_STATUS.pending;
+          const actionable = r.status === 'pending' || r.status === 'returning';
+          const actions = actionable
+            ? `<div class="kiln-table__row-actions">
+                <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-rfd-ok="${esc(r.id)}">${r.status === 'returning' ? '验货退款' : '同意退款'}</button>
+                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-no="${esc(r.id)}">驳回</button>
+              </div>`
+            : `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-view="${esc(r.id)}">${esc(r.handledAt || '查看归档')}</button>`;
+
+          return `
+            <tr>
+              <th scope="row">
+                <div><button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm kiln-mono" data-rfd-view="${esc(r.id)}">#${esc(r.id)}</button></div>
+                <div class="kiln-hint">原订单 <a class="kiln-mono" href="detail-drawer.html#${esc(r.orderId)}">#${esc(r.orderId)}</a> · ${esc(r.buyerName)}</div>
+              </th>
+              <td>
+                <div><strong>${esc(r.productTitle)}</strong>（${esc(r.spec)} ×${r.qty}）</div>
+                <div class="kiln-hint">诉求：${esc(r.reason)}${r.rejectReason ? ` ｜ 驳回说明：${esc(r.rejectReason)}` : ''}</div>
+              </td>
+              <td><span class="kiln-badge">${esc(r.type)}</span></td>
+              <td class="is-numeric kiln-num"><strong>¥${r.amount.toLocaleString()}</strong></td>
+              <td><span class="kiln-status kiln-status--${esc(st.tone)}">${esc(st.label)}</span></td>
+              <td class="is-actions">${actions}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      async function handleReject(rfd, trigger) {
+        const reason = await KilnUI.prompt({
+          title: `驳回售后申请 #${rfd.id}`,
+          description: '驳回理由将同步展示在买家售后详情页与原订单时间线中。',
+          label: '驳回理由说明',
+          defaultValue: '寄回商品影响二次销售或不符合退换规则，请补充完好凭证',
+          confirmLabel: '确认驳回',
+          validate: (v) => v.trim().length >= 4 || '请输入至少 4 个字的驳回原因',
+        }, trigger);
+        if (reason && store.rejectRefund(rfd.id, reason)) {
+          KilnUI.drawer.close();
+          KilnUI.toast.show({ type: 'info', title: `已驳回售后单 #${rfd.id}` });
+        }
+      }
+
+      tabs.addEventListener('kiln:change', (e) => {
+        filter = e.detail.value;
+        render();
+      });
+      search.addEventListener('input', render);
+      typeFilter.addEventListener('change', render);
+
+      document.getElementById('rfd-reset-btn').addEventListener('click', () => {
+        search.value = '';
+        typeFilter.value = 'all';
+        filter = 'all';
+        tabs.querySelector('[data-value="all"]').click();
+        render();
+      });
+
+      document.getElementById('rfd-export-csv').addEventListener('click', () => {
+        if (!currentMatches.length) {
+          KilnUI.toast.show({ type: 'warning', title: '当前没有可导出的售后工单' });
+          return;
+        }
+        store.downloadCsv(
+          `looma-refunds-${filter}.csv`,
+          ['售后单号', '原订单号', '买家姓名', '退货商品', '规格', '数量', '售后类型', '退款金额', '处理状态', '买家诉求', '驳回说明'],
+          currentMatches.map((r) => [
+            r.id, r.orderId, r.buyerName, r.productTitle, r.spec, r.qty, r.type, r.amount,
+            store.REFUND_STATUS[r.status]?.label || r.status, r.reason, r.rejectReason || '',
+          ])
+        );
+        KilnUI.toast.show({ type: 'success', title: `已导出 ${currentMatches.length} 条售后记录 CSV` });
+      });
+
+      tbody.addEventListener('click', async (e) => {
+        const viewBtn = e.target.closest('[data-rfd-view]');
+        if (viewBtn) {
+          openRefundDrawer(viewBtn.dataset.rfdView, viewBtn);
+          return;
+        }
+
+        const okBtn = e.target.closest('[data-rfd-ok]');
+        if (okBtn) {
+          const rfd = store.getState().refunds.find((x) => x.id === okBtn.dataset.rfdOk);
+          if (!rfd) return;
+          const confirmed = await KilnUI.confirm({
+            title: `同意退款 ¥${rfd.amount.toLocaleString()} 给买家 ${rfd.buyerName}？`,
+            body: `款项将原路退回买家支付账户，并将「${rfd.productTitle}」×${rfd.qty} 自动回补至商品可售库存（如需不回库损耗处理，请点击单号在抽屉中操作）。`,
+            confirmLabel: '确认退款并回库',
+          }, okBtn);
+          if (confirmed && store.approveRefund(rfd.id, true)) {
+            KilnUI.toast.show({
+              type: 'success',
+              title: `售后单 #${rfd.id} 退款完成`,
+              message: `已退回 ¥${rfd.amount}，库存与财务账本均已同步更新。`,
+            });
+          }
+          return;
+        }
+
+        const noBtn = e.target.closest('[data-rfd-no]');
+        if (noBtn) {
+          const rfd = store.getState().refunds.find((x) => x.id === noBtn.dataset.rfdNo);
+          if (rfd) await handleReject(rfd, noBtn);
+        }
+      });
+
+      approveBtn.addEventListener('click', () => {
+        const rfd = store.getState().refunds.find((x) => x.id === activeRefundId);
+        if (!rfd) return;
+        const doRestock = restockChk.checked;
+        if (store.approveRefund(rfd.id, doRestock)) {
+          KilnUI.drawer.close();
+          KilnUI.toast.show({
+            type: 'success',
+            title: `售后单 #${rfd.id} 已原路退款 ¥${rfd.amount}`,
+            message: doRestock ? '退回商品已验收入库并回补可售库存。' : '已按报损处理，未回补可售库存。',
+          });
+        }
+      });
+
+      rejectBtn.addEventListener('click', async (e) => {
+        const rfd = store.getState().refunds.find((x) => x.id === activeRefundId);
+        if (rfd) await handleReject(rfd, e.currentTarget);
+      });
+
+      function applyHash() {
+        const h = window.location.hash.replace(/^#/, '').trim();
+        if (!h) return;
+        if (h.startsWith('RFD-')) {
+          window.setTimeout(() => openRefundDrawer(h, null), 50);
+          return;
+        }
+        if (['all', 'pending', 'returning', 'refunded', 'rejected'].includes(h)) {
+          filter = h;
+          const tab = tabs.querySelector(`[data-value="${h}"]`);
+          if (tab && !tab.classList.contains('is-active')) tab.click();
+        }
+      }
+
+      window.addEventListener('hashchange', () => { applyHash(); render(); });
+      window.addEventListener('storedb:change', render);
+      render();
+      applyHash();
+    });
+  </script>
+</body>
+</html>

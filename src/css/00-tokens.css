@@ -36,6 +36,7 @@
   --kiln-primary-border: rgba(59, 91, 219, 0.24);
   --kiln-focus-color: #2640ab;
   --kiln-focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.18);
+  --kiln-focus-ring-danger: 0 0 0 3px rgba(180, 35, 24, 0.16);
 
   /* Semantic Status Colors (low-saturation refined tints) */
   --kiln-success: #087b78;
@@ -57,6 +58,21 @@
   --kiln-info-strong: #2341c4;
   --kiln-info-soft: #f2f5ff;
   --kiln-info-border: #d4ddfe;
+
+  /* Dark Surface & Feedback Semantic Tokens (Toast, Save Bar, HUD) */
+  --kiln-ink-text: #f8fafc;
+  --kiln-ink-text-secondary: #cbd5e1;
+  --kiln-ink-text-muted: #9fb0c0;
+  --kiln-ink-text-subtle: #7f91a3;
+  --kiln-ink-info: #60a5fa;
+  --kiln-ink-success: #34d399;
+  --kiln-ink-warning: #fbbf24;
+  --kiln-ink-danger: #f87171;
+
+  /* SERP Preview Semantic Tokens */
+  --kiln-serp-text: #202124;
+  --kiln-serp-muted: #4d5156;
+  --kiln-serp-link: #1a0dab;
 
   /* Clean Integer Typography Scale (zero sub-pixel .5px sizes) */
   --kiln-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -124,6 +140,7 @@
   /* Z-Index Scale (safely above WordPress #wpadminbar 99999) */
   --kiln-z-base: 1;
   --kiln-z-sticky: 20;
+  --kiln-z-header: 30;
   --kiln-z-dropdown: 1000;
   --kiln-z-backdrop: 100000;
   --kiln-z-modal: 100010;

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品管理 · 岚物生活商城 — Kiln UI</title>
+  <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
+  <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
+  <link rel="stylesheet" href="../docs.css">
+  <script src="../../dist/js/kiln-ui.js" defer></script>
+  <script src="suite-store.js" defer></script>
+</head>
+<body class="kiln-wp-shell kiln-docs-shell" data-wp-template="products">
+  <script src="../wp-sim.js" defer></script>
+
+  <main class="kiln-admin wp-sim__content">
+    <div class="kiln-shell kiln-stack kiln-stack--lg">
+      <div>
+        <ol class="kiln-breadcrumb">
+          <li><a href="dashboard.html">岚物生活商城</a></li>
+          <li aria-current="page">商品管理</li>
+        </ol>
+        <header class="kiln-page-header">
+          <div class="kiln-page-header__copy">
+            <h1 class="kiln-title">商品管理</h1>
+            <p class="kiln-subtitle">集中维护商城在售选品、多规格定价、上下架状态、商品复制、CSV 导出与实时库存水位。</p>
+          </div>
+          <div class="kiln-page-actions">
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="prd-export-csv">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
+              <span>导出商品 CSV</span>
+            </button>
+            <a class="kiln-btn kiln-btn--secondary" href="categories.html">分类与盘点</a>
+            <a class="kiln-btn kiln-btn--primary" href="workbench.html#new">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
+              <span>发布新商品</span>
+            </a>
+          </div>
+        </header>
+      </div>
+
+      <section class="kiln-card" data-kiln-table="adaptive" data-kiln-table-select>
+        <div class="kiln-card__tabs" id="prd-tabs" data-kiln-card-tabs>
+          <div class="kiln-card__tabs-list" role="tablist" aria-label="商品状态筛选">
+            <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部商品 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="active">出售中 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="low">库存预警 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="soldout">已售罄 <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="draft">仓库草稿 <span class="kiln-card__tab-count">0</span></button>
+          </div>
+        </div>
+
+        <div class="kiln-filter-bar">
+          <div class="kiln-filter-bar__controls">
+            <div class="kiln-search">
+              <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
+              <input class="kiln-input kiln-input--sm" id="prd-search" type="search" placeholder="搜商品名称、SKU 编码或标签…">
+              <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
+                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
+              </button>
+            </div>
+            <select class="kiln-select kiln-select--sm" id="prd-cat-filter" aria-label="按商品分类筛选">
+              <option value="all">全部分类</option>
+            </select>
+            <select class="kiln-select kiln-select--sm" id="prd-sort" aria-label="商品排序">
+              <option value="default">按最近更新排序</option>
+              <option value="sales_desc">按累计销量从高到低</option>
+              <option value="price_desc">按售价从高到低</option>
+              <option value="stock_asc">按库存从低到高</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kiln-bulk-bar" data-kiln-bulk-bar hidden>
+          <div>已选 <span class="kiln-bulk-bar__count" data-kiln-bulk-count>0</span> 款商品</div>
+          <div class="kiln-btn-group">
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-bulk-clear>取消</button>
+            <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="prd-bulk-up">批量上架</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="prd-bulk-down">批量下架入库</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="prd-bulk-restock">批量补货 +20</button>
+            <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="prd-bulk-del">批量删除</button>
+          </div>
+        </div>
+
+        <div class="kiln-table-wrap" id="prd-table-wrap">
+          <table class="kiln-table" id="prd-table">
+            <thead>
+              <tr>
+                <th class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-select-all aria-label="全选商品"></th>
+                <th scope="col">商品主图与标题</th>
+                <th scope="col" data-priority="2">所属分类</th>
+                <th scope="col" class="is-numeric">销售价 / 原价</th>
+                <th scope="col">实时库存</th>
+                <th scope="col" class="is-numeric" data-priority="2">总销量</th>
+                <th scope="col">上架状态</th>
+                <th scope="col" class="is-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="prd-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="kiln-empty" id="prd-empty" hidden>
+          <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#shopping-bag"></use></svg></div>
+          <div class="kiln-empty__title">未找到匹配的商品</div>
+          <p class="kiln-empty__desc">可重置筛选条件，或直接发布一款新商品。</p>
+          <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="prd-reset-btn">重置筛选</button>
+        </div>
+
+        <div class="kiln-table-foot" id="prd-table-foot">
+          <span id="prd-foot-summary">共 0 款商品</span>
+          <span class="kiln-hint" id="prd-foot-value">在库零售货值 ¥0</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="kiln-drawer kiln-drawer--md" id="prd-quick-drawer" data-kiln-drawer aria-hidden="true" inert>
+      <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="prd-drawer-title">
+        <header class="kiln-drawer__head">
+          <div>
+            <h2 class="kiln-drawer__title" id="prd-drawer-title">快捷改价与调库存</h2>
+            <p class="kiln-drawer__desc" id="prd-drawer-sub">直接调整各 SKU 规格售价与现货库存</p>
+          </div>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <form id="prd-drawer-form" class="kiln-drawer__body kiln-stack">
+          <input type="hidden" name="productId">
+          <section class="kiln-section kiln-field-group">
+            <h3 class="kiln-section__title">基础展示信息</h3>
+            <label class="kiln-field">
+              <span class="kiln-label">商品标题</span>
+              <input class="kiln-input" name="title" required>
+            </label>
+            <div class="kiln-grid">
+              <label class="kiln-field">
+                <span class="kiln-label">划线原价 (¥)</span>
+                <input class="kiln-input kiln-num" type="number" name="comparePrice" min="1">
+              </label>
+              <label class="kiln-field">
+                <span class="kiln-label">销售状态</span>
+                <select class="kiln-select" name="status">
+                  <option value="active">立即上架出售</option>
+                  <option value="draft">放入仓库草稿</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="kiln-section kiln-stack kiln-stack--sm">
+            <h3 class="kiln-section__title">多规格 SKU 价格与库存明细</h3>
+            <div class="kiln-stack kiln-stack--sm" id="prd-drawer-variants"></div>
+          </section>
+        </form>
+        <footer class="kiln-drawer__foot">
+          <button type="button" class="kiln-btn kiln-btn--ghost" id="prd-drawer-dup-btn">复制为草稿副本</button>
+          <a class="kiln-btn kiln-btn--secondary" id="prd-drawer-full-link" href="workbench.html">完整图文工作台 →</a>
+          <button type="submit" form="prd-drawer-form" class="kiln-btn kiln-btn--primary">保存价格与库存</button>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const store = window.StoreDB;
+      if (!store) return;
+      const esc = store.esc;
+
+      const tabs = document.getElementById('prd-tabs');
+      const search = document.getElementById('prd-search');
+      const catFilter = document.getElementById('prd-cat-filter');
+      const sortSel = document.getElementById('prd-sort');
+      const tbody = document.getElementById('prd-tbody');
+      const tableWrap = document.getElementById('prd-table-wrap');
+      const tableFoot = document.getElementById('prd-table-foot');
+      const emptyBox = document.getElementById('prd-empty');
+      const drawer = document.getElementById('prd-quick-drawer');
+      const drawerForm = document.getElementById('prd-drawer-form');
+
+      let tabMode = 'all';
+      let currentFiltered = [];
+
+      function applyHash() {
+        const h = window.location.hash.replace(/^#/, '').trim();
+        if (['all', 'active', 'low', 'soldout', 'draft'].includes(h)) {
+          tabMode = h;
+          const btn = tabs.querySelector(`[data-value="${h}"]`);
+          if (btn && !btn.classList.contains('is-active')) btn.click();
+        }
+      }
+
+      function syncCategories() {
+        const prev = catFilter.value || 'all';
+        const cats = store.getState().categories;
+        catFilter.innerHTML = '<option value="all">全部分类</option>' + cats.map((c) =>
+          `<option value="${esc(c.id)}"${c.id === prev ? ' selected' : ''}>${esc(c.name)}</option>`
+        ).join('');
+      }
+
+      function render() {
+        syncCategories();
+        const db = store.getState();
+        const catMap = new Map(db.categories.map((c) => [c.id, c.name]));
+        const all = db.products;
+
+        const counts = {
+          all: all.length,
+          active: all.filter((p) => p.status === 'active').length,
+          low: all.filter((p) => p.status === 'active' && p.stock > 0 && p.stock <= 8).length,
+          soldout: all.filter((p) => p.stock <= 0).length,
+          draft: all.filter((p) => p.status === 'draft').length,
+        };
+        tabs.querySelectorAll('[data-value]').forEach((btn) => {
+          btn.querySelector('.kiln-card__tab-count').textContent = String(counts[btn.dataset.value] || 0);
+        });
+
+        const q = search.value.trim().toLowerCase();
+        const cid = catFilter.value;
+        const list = all.filter((p) => {
+          if (tabMode === 'active' && p.status !== 'active') return false;
+          if (tabMode === 'low' && !(p.status === 'active' && p.stock > 0 && p.stock <= 8)) return false;
+          if (tabMode === 'soldout' && p.stock > 0) return false;
+          if (tabMode === 'draft' && p.status !== 'draft') return false;
+          if (cid !== 'all' && p.categoryId !== cid) return false;
+          if (q && !`${p.id} ${p.title} ${p.subtitle} ${p.sku} ${p.tags}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (sortSel.value === 'sales_desc') list.sort((a, b) => b.sales - a.sales);
+        else if (sortSel.value === 'price_desc') list.sort((a, b) => b.price - a.price);
+        else if (sortSel.value === 'stock_asc') list.sort((a, b) => a.stock - b.stock);
+
+        currentFiltered = list;
+        tableWrap.hidden = tableFoot.hidden = list.length === 0;
+        emptyBox.hidden = list.length > 0;
+
+        const sumStock = list.reduce((s, p) => s + p.stock, 0);
+        const sumRetail = list.reduce((s, p) => s + p.variants.reduce((vs, v) => vs + v.price * v.stock, 0), 0);
+        document.getElementById('prd-foot-summary').textContent = `当前筛选共 ${list.length} 款商品 · 现货库存合计 ${sumStock.toLocaleString()} 件`;
+        document.getElementById('prd-foot-value').textContent = `在库零售总货值：¥${sumRetail.toLocaleString()}`;
+
+        tbody.innerHTML = list.map((p) => {
+          const thumb = p.gallery[0]?.url || store.PRESET_GALLERY_POOL[0].url;
+          const stockBadge = p.stock <= 0
+            ? '<span class="kiln-status kiln-status--danger">已售罄 (0)</span>'
+            : (p.stock <= 8
+              ? `<span class="kiln-status kiln-status--warning">仅剩 ${p.stock} 件</span>`
+              : `<span class="kiln-status kiln-status--success">${p.stock} 件</span>`);
+          return `
+            <tr data-pid="${esc(p.id)}">
+              <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${esc(p.id)}" aria-label="选择 ${esc(p.title)}"></td>
+              <th scope="row" class="kiln-table__primary">
+                <div class="kiln-cluster">
+                  <span class="kiln-avatar kiln-avatar--lg kiln-avatar--square"><img src='${esc(thumb)}' alt="${esc(p.title)}"></span>
+                  <div>
+                    <div class="kiln-table__cell-main"><a href="workbench.html#${esc(p.id)}">${esc(p.title)}</a></div>
+                    <span class="kiln-table__summary">${esc(p.sku)} · ${p.variants.length} 个规格</span>
+                  </div>
+                </div>
+              </th>
+              <td data-priority="2"><span class="kiln-badge">${esc(catMap.get(p.categoryId) || '未分类')}</span></td>
+              <td class="kiln-table__value is-numeric kiln-num">
+                <strong>¥${p.price.toLocaleString()}</strong>
+                <div class="kiln-hint">原价 ¥${p.comparePrice.toLocaleString()}</div>
+              </td>
+              <td class="kiln-table__status">
+                <div class="kiln-cluster">
+                  ${stockBadge}
+                  ${p.stock <= 8 ? `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-prd-restock="${esc(p.id)}">+20</button>` : ''}
+                </div>
+              </td>
+              <td class="is-numeric kiln-num" data-priority="2">${p.sales.toLocaleString()}</td>
+              <td>
+                <input type="checkbox" class="kiln-switch" role="switch" data-prd-switch="${esc(p.id)}" ${p.status === 'active' ? 'checked' : ''} aria-label="切换 ${esc(p.title)} 上下架状态">
+              </td>
+              <td class="is-actions">
+                <div class="kiln-table__row-actions">
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-prd-quick="${esc(p.id)}">改价调库</button>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="workbench.html#${esc(p.id)}">编辑图文</a>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('prd-table').closest('[data-kiln-table-select]').dispatchEvent(new Event('kiln:table-sync'));
+      }
+
+      tabs.addEventListener('kiln:change', (e) => {
+        tabMode = e.detail.value;
+        render();
+      });
+      search.addEventListener('input', render);
+      catFilter.addEventListener('change', render);
+      sortSel.addEventListener('change', render);
+
+      document.getElementById('prd-reset-btn').addEventListener('click', () => {
+        search.value = '';
+        catFilter.value = 'all';
+        sortSel.value = 'default';
+        tabMode = 'all';
+        tabs.querySelector('[data-value="all"]').click();
+        render();
+      });
+
+      document.getElementById('prd-export-csv').addEventListener('click', () => {
+        const catMap = new Map(store.getState().categories.map((c) => [c.id, c.name]));
+        store.downloadCsv(
+          'looma-products.csv',
+          ['商品ID', '商品名称', '主货号SKU', '所属分类', '销售起售价(¥)', '划线原价(¥)', '总库存(件)', '累计销量', '状态'],
+          currentFiltered.map((p) => [
+            p.id, p.title, p.sku, catMap.get(p.categoryId) || '', p.price, p.comparePrice, p.stock, p.sales, p.status === 'active' ? '出售中' : '仓库草稿',
+          ])
+        );
+      });
+
+      tbody.addEventListener('change', (e) => {
+        const sw = e.target.closest('[data-prd-switch]');
+        if (!sw) return;
+        const pid = sw.dataset.prdSwitch;
+        const next = sw.checked ? 'active' : 'draft';
+        if (store.toggleProductStatus([pid], next)) {
+          KilnUI.toast.show({
+            type: 'info',
+            title: next === 'active' ? '商品已重新上架出售' : '商品已下架移入仓库草稿',
+          });
+        } else {
+          render();
+        }
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const restockBtn = e.target.closest('[data-prd-restock]');
+        if (restockBtn) {
+          const p = store.adjustProductStock(restockBtn.dataset.prdRestock, 20, '商品列表快捷补货');
+          if (p) {
+            KilnUI.toast.show({ type: 'success', title: `「${p.title}」已补货 +20 件`, message: `最新库存 ${p.stock} 件。` });
+          }
+          return;
+        }
+
+        const quickBtn = e.target.closest('[data-prd-quick]');
+        if (quickBtn) {
+          const p = store.findProduct(quickBtn.dataset.prdQuick);
+          if (!p) return;
+          store.setLastProduct(p.id);
+          document.getElementById('prd-drawer-title').textContent = p.title;
+          document.getElementById('prd-drawer-sub').textContent = `商品编号 ${p.id} · 累计销量 ${p.sales} 件`;
+          drawerForm.elements.productId.value = p.id;
+          drawerForm.elements.title.value = p.title;
+          drawerForm.elements.comparePrice.value = String(p.comparePrice);
+          drawerForm.elements.status.value = p.status;
+          document.getElementById('prd-drawer-full-link').href = `workbench.html#${p.id}`;
+
+          document.getElementById('prd-drawer-variants').innerHTML = p.variants.map((v, i) => `
+            <div class="kiln-grid" data-var-row="${i}">
+              <label class="kiln-field">
+                <span class="kiln-label">${esc(v.name)} (${esc(v.sku)}) 售价 ¥</span>
+                <input class="kiln-input kiln-num" type="number" data-var-price="${i}" value="${v.price}" min="1" required>
+              </label>
+              <label class="kiln-field">
+                <span class="kiln-label">现货库存（件）</span>
+                <input class="kiln-input kiln-num" type="number" data-var-stock="${i}" value="${v.stock}" min="0" required>
+              </label>
+            </div>`).join('');
+
+          KilnUI.drawer.open(drawer.id, quickBtn);
+        }
+      });
+
+      document.getElementById('prd-drawer-dup-btn').addEventListener('click', () => {
+        const cloned = store.duplicateProduct(drawerForm.elements.productId.value);
+        if (cloned) {
+          KilnUI.drawer.close();
+          KilnUI.toast.show({
+            type: 'success',
+            title: `已复制草稿商品「${cloned.title}」`,
+            action: { label: '去编辑副本', onClick: () => { window.location.href = `workbench.html#${cloned.id}`; } },
+          });
+        }
+      });
+
+      drawerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = store.findProduct(drawerForm.elements.productId.value);
+        if (!p) return;
+        const nextVariants = p.variants.map((v, i) => ({
+          ...v,
+          price: Number(drawerForm.querySelector(`[data-var-price="${i}"]`)?.value) || v.price,
+          stock: Math.max(0, Number(drawerForm.querySelector(`[data-var-stock="${i}"]`)?.value) || 0),
+        }));
+        const saved = store.saveProduct({
+          id: p.id,
+          title: drawerForm.elements.title.value,
+          comparePrice: drawerForm.elements.comparePrice.value,
+          status: drawerForm.elements.status.value,
+          variants: nextVariants,
+          gallery: p.gallery,
+        });
+        if (saved) {
+          KilnUI.drawer.close();
+          KilnUI.toast.show({ type: 'success', title: '商品价格与多规格库存已保存' });
+        }
+      });
+
+      function selectedIds() {
+        return [...tbody.querySelectorAll('[data-kiln-row-check]:checked')].map((c) => c.value);
+      }
+
+      document.getElementById('prd-bulk-up').addEventListener('click', () => {
+        const n = store.toggleProductStatus(selectedIds(), 'active');
+        if (n) KilnUI.toast.show({ type: 'success', title: `已批量上架 ${n} 款商品` });
+      });
+
+      document.getElementById('prd-bulk-down').addEventListener('click', () => {
+        const n = store.toggleProductStatus(selectedIds(), 'draft');
+        if (n) KilnUI.toast.show({ type: 'info', title: `已将 ${n} 款商品下架放入仓库草稿` });
+      });
+
+      document.getElementById('prd-bulk-restock').addEventListener('click', () => {
+        const ids = selectedIds();
+        ids.forEach((id) => store.adjustProductStock(id, 20, '批量采购入库'));
+        if (ids.length) KilnUI.toast.show({ type: 'success', title: `已为所选 ${ids.length} 款商品各补货 +20 件` });
+      });
+
+      document.getElementById('prd-bulk-del').addEventListener('click', async (e) => {
+        const ids = selectedIds();
+        if (!ids.length) return;
+        const ok = await KilnUI.confirm({
+          title: '永久删除所选商品？',
+          body: `将从商品库彻底删除所选 ${ids.length} 款商品（仅店长可执行）。`,
+          confirmLabel: '确认删除商品',
+          danger: true,
+        }, e.currentTarget);
+        if (ok && store.deleteProducts(ids)) {
+          KilnUI.toast.show({ type: 'warning', title: '所选商品已移除' });
+        }
+      });
+
+      window.addEventListener('hashchange', () => { applyHash(); render(); });
+      window.addEventListener('storedb:change', render);
+      applyHash();
+      render();
+    });
+  </script>
+</body>
+</html>

@@ -14,9 +14,9 @@ const toastApi = (() => {
     loading: '<svg class="kiln-toast__spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.16" stroke-width="2.2"/><path d="M12 3a9 9 0 0 1 8.485 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.485 9a9 9 0 0 1-.82 7.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/></svg>',
   };
 
-  function applyPosition() {
+  function applyPosition(root = null) {
     if (!region) return;
-    region.dataset.position = sourceConfig(active?.root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
+    region.dataset.position = sourceConfig(active?.root || root).toastPosition === 'bottom-right' ? 'bottom-right' : 'top';
   }
 
   function getRegion() {
@@ -278,8 +278,8 @@ const toastApi = (() => {
   });
 
   registerModule((scope) => {
-    scope.querySelectorAll('[data-kiln-toast-on-load], [data-toast-on-load]').forEach((marker) => {
-      const type = marker.dataset.kilnToastOnLoad || marker.dataset.toastOnLoad || 'info';
+    queryAllWithSelf(scope, '[data-kiln-toast-on-load]').forEach((marker) => {
+      const type = marker.dataset.kilnToastOnLoad || 'info';
       show({
         root: sourceRoot(marker),
         type,

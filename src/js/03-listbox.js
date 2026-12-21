@@ -185,7 +185,7 @@
 
   registerModule((scope) => {
     bindGlobal();
-    scope.querySelectorAll('select[data-kiln-listbox]').forEach((select) => {
+    queryAllWithSelf(scope, 'select[data-kiln-listbox]').forEach((select) => {
       if (select.dataset.kilnListboxReady === 'true') return;
       select.dataset.kilnListboxReady = 'true';
       const controller = new AbortController();
@@ -351,7 +351,8 @@
     const { select, trigger, valuesEl, searchInput } = inst;
     const isMulti = select.multiple;
     const selected = [...select.selectedOptions];
-    const placeholder = select.dataset.placeholder || '请选择…';
+    const i18n = getI18n(select);
+    const placeholder = select.dataset.placeholder || i18n.comboboxPlaceholder;
     trigger.setAttribute('aria-disabled', String(select.disabled));
     trigger.tabIndex = select.disabled ? -1 : 0;
 
@@ -375,8 +376,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'kiln-combobox__chip-remove';
-        btn.setAttribute('aria-label', `移除 ${opt.textContent.trim()}`);
-        btn.appendChild(createIconSvg('x'));
+        btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
+        btn.appendChild(createIconSvg('x', 'kiln-icon', select));
         btn.addEventListener('click', (event) => {
           event.stopPropagation();
           if (select.disabled) return;
@@ -431,7 +432,7 @@
 
   registerModule((scope) => {
     bindComboGlobals();
-    scope.querySelectorAll('select[data-kiln-combobox]').forEach((select) => {
+    queryAllWithSelf(scope, 'select[data-kiln-combobox]').forEach((select) => {
       if (select.dataset.kilnComboboxReady === 'true') return;
       select.dataset.kilnComboboxReady = 'true';
       const controller = new AbortController();
@@ -467,12 +468,13 @@
 
       const searchWrap = document.createElement('div');
       searchWrap.className = 'kiln-combobox__search-wrap';
+      const i18n = getI18n(select);
       const searchInput = document.createElement('input');
       searchInput.type = 'search';
       searchInput.className = 'kiln-combobox__search';
-      searchInput.placeholder = select.dataset.searchPlaceholder || '搜索选项…';
+      searchInput.placeholder = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
       searchInput.autocomplete = 'off';
-      searchWrap.append(createIconSvg('search'), searchInput);
+      searchWrap.append(createIconSvg('search', 'kiln-icon', select), searchInput);
 
       const listEl = document.createElement('div');
       listEl.className = 'kiln-combobox__list';
@@ -481,7 +483,7 @@
 
       const emptyEl = document.createElement('div');
       emptyEl.className = 'kiln-combobox__empty';
-      emptyEl.textContent = select.dataset.emptyText || '没有匹配的选项';
+      emptyEl.textContent = select.dataset.emptyText || i18n.comboboxEmptyText;
       emptyEl.hidden = true;
 
       menu.append(searchWrap, listEl, emptyEl);

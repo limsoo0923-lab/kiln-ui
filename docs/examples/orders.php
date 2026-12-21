@@ -292,7 +292,7 @@ function render_workspace( string $sprite, string $endpoint, string $nonce, stri
 					<h1 class="kiln-editor-bar__title" id="kiln-main" tabindex="-1">订单 <?php echo html( $id ); ?></h1>
 				</div>
 				<div class="kiln-editor-bar__actions">
-					<button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-preview-toggle data-preview-label="预览" data-edit-label="返回编辑" data-hide-label="收起预览" aria-controls="delivery-preview" hidden>
+					<button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-preview-toggle data-kiln-preview-label="预览" data-kiln-edit-label="返回编辑" data-kiln-hide-label="收起预览" aria-controls="delivery-preview" hidden>
 						<?php icon( $sprite, 'eye' ); ?><span data-kiln-preview-label>预览</span>
 					</button>
 					<button type="submit" class="kiln-btn kiln-btn--primary" hidden>保存更改</button>

@@ -3,61 +3,394 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>概览页模板 — Kiln UI</title>
+  <title>店铺经营概览 · 岚物生活商城 — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
   <script src="../../dist/js/kiln-ui.js" defer></script>
+  <script src="suite-store.js" defer></script>
 </head>
-<body class="kiln-wp-shell kiln-docs-shell wp-sim" data-wp-template="dashboard">
+<body class="kiln-wp-shell kiln-docs-shell" data-wp-template="dashboard">
   <script src="../wp-sim.js" defer></script>
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-shell--dashboard kiln-stack">
-      <header class="kiln-page-header">
-        <div class="kiln-page-header__copy">
-          <h1 class="kiln-title">任务概览</h1>
-          <p class="kiln-subtitle">查看近 30 天的处理记录和需要跟进的任务。</p>
+    <div class="kiln-shell kiln-shell--dashboard kiln-stack kiln-stack--lg">
+      <div>
+        <ol class="kiln-breadcrumb">
+          <li><a href="dashboard.html" id="dash-store-crumb">岚物生活商城</a></li>
+          <li aria-current="page">店铺经营概览</li>
+        </ol>
+        <header class="kiln-page-header">
+          <div class="kiln-page-header__copy">
+            <div class="kiln-cluster">
+              <h1 class="kiln-title" id="dash-store-title">店铺经营概览</h1>
+              <span class="kiln-badge kiln-badge--success" id="dash-open-badge">正常营业中</span>
+            </div>
+            <p class="kiln-subtitle" id="dash-store-slogan">实时汇总商城交易营收、待发货包裹、售后退款审批与商品库存水位。</p>
+          </div>
+          <div class="kiln-page-actions">
+            <div class="kiln-segmented" id="dash-range-seg" data-kiln-segmented role="group" aria-label="统计周期">
+              <button type="button" class="kiln-segmented__item" data-value="today" aria-pressed="false">今日实时</button>
+              <button type="button" class="kiln-segmented__item" data-value="7d" aria-pressed="false">近 7 天</button>
+              <button type="button" class="kiln-segmented__item is-active" data-value="30d" aria-pressed="true">近 30 天</button>
+            </div>
+            <a class="kiln-btn kiln-btn--secondary" href="workbench.html#new">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
+              <span>发布新商品</span>
+            </a>
+            <a class="kiln-btn kiln-btn--primary" href="list-page.html#unshipped">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#truck"></use></svg>
+              <span id="dash-ship-cta">去处理待发货</span>
+            </a>
+          </div>
+        </header>
+      </div>
+
+      <div class="kiln-notice kiln-notice--info kiln-notice--soft" id="dash-promo-strip" hidden>
+        <svg class="kiln-icon kiln-notice__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#sparkles"></use></svg>
+        <div class="kiln-notice__content">
+          <strong class="kiln-notice__title" id="dash-promo-title">前台活动进行中</strong>
+          <p class="kiln-notice__desc" id="dash-promo-text"></p>
         </div>
-        <div class="kiln-page-actions"><a class="kiln-btn kiln-btn--secondary" href="list-page.html">查看任务</a></div>
-      </header>
-      <section class="kiln-card" aria-labelledby="dashboard-metrics">
-        <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-metrics">处理情况</h2><span class="kiln-hint">近 30 天</span></header>
-        <dl class="kiln-stat-grid kiln-stat-grid--grouped">
-          <div class="kiln-stat">
-            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#file-check"></use></svg><span>已完成</span></dt><dd class="kiln-stat__value">148</dd>
+        <div class="kiln-notice__actions">
+          <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="marketing.html">管理活动与优惠券</a>
+        </div>
+      </div>
+
+      <section class="kiln-stat-grid" aria-label="商城核心经营指标">
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">成交支付总额 (GMV)</span></div>
+          <div class="kiln-stat__value kiln-num" id="dash-gmv">¥0</div>
+          <div class="kiln-stat__foot">
+            <span class="kiln-stat__delta is-up" id="dash-order-count">0 笔成交</span>
+            <span id="dash-avg-ticket">客单价 ¥0</span>
           </div>
-          <div class="kiln-stat">
-            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#clock"></use></svg><span>处理中</span></dt><dd class="kiln-stat__value">7</dd>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">可提现账户余额</span></div>
+          <div class="kiln-stat__value kiln-num" id="dash-balance">¥0</div>
+          <div class="kiln-stat__foot">
+            <span class="kiln-hint" id="dash-pending-settle">待结算 ¥0</span>
+            <a href="finance.html">提现对账 →</a>
           </div>
-          <div class="kiln-stat">
-            <dt class="kiln-stat__label"><svg class="kiln-stat__mark" width="68" height="68" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#file-warning"></use></svg><span>失败</span></dt><dd class="kiln-stat__value">0</dd>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">待发货 / 待审售后</span></div>
+          <div class="kiln-stat__value kiln-num" id="dash-todos-val">0 / 0</div>
+          <div class="kiln-stat__foot">
+            <a href="list-page.html#unshipped">订单发货</a>
+            <span>·</span>
+            <a href="refunds.html">售后审核 →</a>
           </div>
-        </dl>
+        </div>
+        <div class="kiln-stat">
+          <div class="kiln-stat__head"><span class="kiln-stat__label">在售商品 / 库存告急</span></div>
+          <div class="kiln-stat__value kiln-num" id="dash-catalog-val">0 / 0</div>
+          <div class="kiln-stat__foot">
+            <span class="kiln-stat__delta is-down" id="dash-stock-tag">需补货</span>
+            <a href="categories.html#stock">盘点补货 →</a>
+          </div>
+        </div>
       </section>
+
       <div class="kiln-split">
-        <section class="kiln-card" aria-labelledby="dashboard-queues">
-          <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-queues">处理进度</h2></header>
-          <ul class="kiln-card-list">
-            <li class="kiln-card-list__row"><div class="kiln-card-list__body"><strong>图片索引</strong><p class="kiln-hint">已处理 64 项，共 70 项</p></div><a class="kiln-btn kiln-btn--link" href="list-page.html">查看队列</a></li>
-            <li class="kiln-card-list__row"><div class="kiln-card-list__body"><strong>归档</strong><p class="kiln-hint">已处理 16 项，共 17 项</p></div><a class="kiln-btn kiln-btn--link" href="list-page.html">查看队列</a></li>
-          </ul>
-        </section>
-        <section class="kiln-card" aria-labelledby="dashboard-tasks">
-          <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-tasks">需要处理</h2></header>
-          <div class="kiln-empty">
-            <div class="kiln-empty__icon"><svg class="kiln-icon kiln-text-success" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
-            <p class="kiln-empty__title">暂无待处理事项</p>
+        <section class="kiln-card" aria-labelledby="dash-todo-head">
+          <header class="kiln-card__head">
+            <div>
+              <h2 class="kiln-card__title" id="dash-todo-head">商家每日待办工作台</h2>
+              <p class="kiln-card__desc">支持在首页直接一键顺丰发货、同意退款回库或紧急补货，即时清零积压事项。</p>
+            </div>
+            <span class="kiln-badge kiln-badge--warning" id="dash-todo-total">0 项待处理</span>
+          </header>
+          <ul class="kiln-card-list" id="dash-todo-list"></ul>
+          <div class="kiln-empty" id="dash-todo-empty" hidden>
+            <div class="kiln-empty__icon">
+              <svg class="kiln-icon kiln-text-success" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#circle-check"></use></svg>
+            </div>
+            <p class="kiln-empty__title">今日待发货、售后与缺货预警已全部处理完毕</p>
+            <p class="kiln-empty__desc">可前往营销中心配置满减优惠券或创建代客订单体验完整流转。</p>
+            <div class="kiln-cluster">
+              <a class="kiln-btn kiln-btn--primary kiln-btn--sm" href="list-page.html#create">手工代客下单</a>
+              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="marketing.html">配置营销活动</a>
+            </div>
           </div>
+        </section>
+
+        <section class="kiln-card" aria-labelledby="dash-cat-head">
+          <header class="kiln-card__head">
+            <div>
+              <h2 class="kiln-card__title" id="dash-cat-head">各品类销售贡献与现货水位</h2>
+              <p class="kiln-card__desc">按自营类目统计成交占比与当前在库总件数。</p>
+            </div>
+            <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="categories.html">管理分类</a>
+          </header>
+          <div class="kiln-card__body kiln-stack" id="dash-cat-bars"></div>
         </section>
       </div>
-      <section class="kiln-card" aria-labelledby="dashboard-recent">
-        <header class="kiln-card__head"><h2 class="kiln-card__title" id="dashboard-recent">最近完成</h2></header>
-        <div class="kiln-table-wrap"><table class="kiln-table">
-          <thead><tr><th scope="col">任务</th><th scope="col">状态</th><th scope="col">完成时间</th></tr></thead>
-          <tbody><tr><th scope="row">更新媒体索引</th><td><span class="kiln-status kiln-status--success">已完成</span></td><td>今天 10:24</td></tr></tbody>
-        </table></div>
+
+      <section class="kiln-card" aria-labelledby="dash-top-products">
+        <header class="kiln-card__head">
+          <div>
+            <h2 class="kiln-card__title" id="dash-top-products">热销商品排行榜 Top 5</h2>
+            <p class="kiln-card__desc">按累计成交额排序，点击任意商品可直接进入图文与多规格编辑台。</p>
+          </div>
+          <a class="kiln-btn kiln-btn--link kiln-btn--sm" href="products.html">查看全部商品 →</a>
+        </header>
+        <div class="kiln-table-wrap">
+          <table class="kiln-table" aria-label="热销商品排行">
+            <thead>
+              <tr>
+                <th scope="col">商品信息</th>
+                <th scope="col" class="is-numeric">当前售价</th>
+                <th scope="col" class="is-numeric">累计销量</th>
+                <th scope="col" class="is-numeric">预估总成交额</th>
+                <th scope="col">库存状态</th>
+                <th scope="col" class="is-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="dash-top-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="kiln-card" aria-labelledby="dash-recent-orders">
+        <header class="kiln-card__head">
+          <div>
+            <h2 class="kiln-card__title" id="dash-recent-orders">最新实时交易订单</h2>
+            <p class="kiln-card__desc">同步展示小程序、独立站、App 端与后台代客创建的最新订单。</p>
+          </div>
+          <a class="kiln-btn kiln-btn--link kiln-btn--sm" href="list-page.html">进入订单管理 →</a>
+        </header>
+        <div class="kiln-table-wrap">
+          <table class="kiln-table" aria-label="最新实时订单">
+            <thead>
+              <tr>
+                <th scope="col">订单号 / 下单时间</th>
+                <th scope="col">购买商品</th>
+                <th scope="col">买家与渠道</th>
+                <th scope="col" class="is-numeric">实付金额</th>
+                <th scope="col">状态</th>
+                <th scope="col" class="is-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="dash-orders-tbody"></tbody>
+          </table>
+        </div>
       </section>
     </div>
   </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const store = window.StoreDB;
+      if (!store) return;
+      const esc = store.esc;
+
+      let range = '30d';
+      const RANGE_GROWTH = { today: '环比昨日 +14.2%', '7d': '环比上周 +11.8%', '30d': '环比上月 +18.6%' };
+
+      function render() {
+        const db = store.getState();
+        const m = store.computeDashboard(range);
+
+        document.getElementById('dash-store-crumb').textContent = db.settings.storeName;
+        document.getElementById('dash-store-title').textContent = `${db.settings.storeName} · 经营概览`;
+        document.getElementById('dash-store-slogan').textContent = `${db.settings.slogan} · 全场满 ¥${db.settings.freeShippingThreshold} 包邮`;
+
+        const openBadge = document.getElementById('dash-open-badge');
+        openBadge.textContent = db.settings.maintenance ? '打烊维护中' : '正常营业中';
+        openBadge.className = db.settings.maintenance ? 'kiln-badge kiln-badge--danger' : 'kiln-badge kiln-badge--success';
+
+        const promoStrip = document.getElementById('dash-promo-strip');
+        promoStrip.hidden = !db.promoBanner?.enabled;
+        if (db.promoBanner?.enabled) {
+          document.getElementById('dash-promo-title').textContent = `前台大促横幅开启中 · ${db.promoBanner.badge}`;
+          document.getElementById('dash-promo-text').textContent = `${db.promoBanner.text}（生效中优惠券 ${m.activeCouponCount} 张）`;
+        }
+
+        document.getElementById('dash-ship-cta').textContent = m.unshippedCount > 0
+          ? `处理待发货 (${m.unshippedCount})`
+          : '查看全部订单';
+
+        document.getElementById('dash-gmv').textContent = '¥' + m.gmv.toLocaleString();
+        document.getElementById('dash-order-count').textContent = `${m.orderCount} 笔成交 (${RANGE_GROWTH[range]})`;
+        document.getElementById('dash-avg-ticket').textContent = `客单价 ¥${m.avgTicket.toLocaleString()}`;
+
+        document.getElementById('dash-balance').textContent = '¥' + m.availableBalance.toLocaleString();
+        document.getElementById('dash-pending-settle').textContent = `在途担保金 ¥${m.pendingSettlement.toLocaleString()}`;
+        document.getElementById('dash-todos-val').textContent = `${m.unshippedCount} / ${m.pendingRefundCount}`;
+        document.getElementById('dash-catalog-val').textContent = `${m.activeProductCount} / ${m.lowStockCount}`;
+
+        const stockTag = document.getElementById('dash-stock-tag');
+        stockTag.textContent = m.lowStockCount > 0 ? `${m.soldOutCount} 款售罄` : '库存充裕';
+        stockTag.className = m.lowStockCount > 0 ? 'kiln-stat__delta is-down' : 'kiln-stat__delta is-up';
+
+        const todoRows = [];
+        db.orders.filter((o) => o.status === 'unshipped').slice(0, 3).forEach((o) => {
+          todoRows.push(`
+            <li class="kiln-card-list__row">
+              <div class="kiln-card-list__body">
+                <div class="kiln-cluster">
+                  <span class="kiln-badge kiln-badge--info">待发货</span>
+                  <a href="detail-drawer.html#${esc(o.id)}"><strong>#${esc(o.id)} · ${esc(o.buyerName)}（${esc(o.city)}）</strong></a>
+                </div>
+                <p class="kiln-hint">${esc(o.items[0].title)}${o.items.length > 1 ? ` 等 ${o.items.length} 款` : ''} · 实付 ¥${o.paidAmount.toLocaleString()}${o.buyerMemo ? ` · 留言：${esc(o.buyerMemo)}` : ''}</p>
+              </div>
+              <div class="kiln-cluster">
+                <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-quick-ship="${esc(o.id)}">顺丰发货</button>
+                <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="detail-drawer.html#${esc(o.id)}">详情</a>
+              </div>
+            </li>`);
+        });
+
+        db.refunds.filter((r) => r.status === 'pending' || r.status === 'returning').slice(0, 2).forEach((r) => {
+          todoRows.push(`
+            <li class="kiln-card-list__row">
+              <div class="kiln-card-list__body">
+                <div class="kiln-cluster">
+                  <span class="kiln-badge kiln-badge--warning">${esc(r.type)}</span>
+                  <a href="refunds.html#${esc(r.id)}"><strong>#${esc(r.id)} · ${esc(r.buyerName)} 申请退 ¥${r.amount}</strong></a>
+                </div>
+                <p class="kiln-hint">${esc(r.productTitle)} · 原因：${esc(r.reason)}</p>
+              </div>
+              <div class="kiln-cluster">
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-quick-refund="${esc(r.id)}">同意退款</button>
+                <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="refunds.html#${esc(r.id)}">去审核</a>
+              </div>
+            </li>`);
+        });
+
+        db.products.filter((p) => p.status === 'active' && p.stock <= 8).slice(0, 2).forEach((p) => {
+          todoRows.push(`
+            <li class="kiln-card-list__row">
+              <div class="kiln-card-list__body">
+                <div class="kiln-cluster">
+                  <span class="kiln-badge kiln-badge--danger">${p.stock === 0 ? '已售罄' : `仅剩 ${p.stock} 件`}</span>
+                  <a href="workbench.html#${esc(p.id)}"><strong>${esc(p.title)}</strong></a>
+                </div>
+                <p class="kiln-hint">SKU: ${esc(p.sku)} · 累计已售 ${p.sales} 件，建议及时补货避免断货流失。</p>
+              </div>
+              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-quick-restock="${esc(p.id)}">补货 +20 件</button>
+            </li>`);
+        });
+
+        const totalTodos = m.unshippedCount + m.pendingRefundCount + m.lowStockCount;
+        const todoBadge = document.getElementById('dash-todo-total');
+        todoBadge.textContent = `${totalTodos} 项待处理`;
+        todoBadge.className = totalTodos > 0 ? 'kiln-badge kiln-badge--warning' : 'kiln-badge kiln-badge--success';
+
+        const todoList = document.getElementById('dash-todo-list');
+        const todoEmpty = document.getElementById('dash-todo-empty');
+        todoList.hidden = todoRows.length === 0;
+        todoEmpty.hidden = todoRows.length > 0;
+        todoList.innerHTML = todoRows.slice(0, 6).join('');
+
+        document.getElementById('dash-cat-bars').innerHTML = m.categoryBreakdown.map((c) => `
+          <div class="kiln-progress">
+            <div class="kiln-progress__head">
+              <span><strong>${esc(c.name)}</strong> · ${c.productCount} 款商品（在库 ${c.stockSum} 件）</span>
+              <strong class="kiln-num">¥${c.rev.toLocaleString()} (${c.sharePct}%)</strong>
+            </div>
+            <div class="kiln-progress__track"><div class="kiln-progress__bar" style="width: ${Math.max(8, c.sharePct)}%"></div></div>
+          </div>`).join('');
+
+        document.getElementById('dash-top-tbody').innerHTML = m.topProducts.map((p) => {
+          const thumb = p.gallery[0]?.url || store.PRESET_GALLERY_POOL[0].url;
+          const stockStatus = p.stock === 0
+            ? '<span class="kiln-status kiln-status--danger">已售罄 (0)</span>'
+            : (p.stock <= 8
+              ? `<span class="kiln-status kiln-status--warning">紧张 (${p.stock} 件)</span>`
+              : `<span class="kiln-status kiln-status--success">充足 (${p.stock} 件)</span>`);
+          return `
+            <tr>
+              <th scope="row">
+                <div class="kiln-cluster">
+                  <span class="kiln-avatar kiln-avatar--square"><img src='${esc(thumb)}' alt="${esc(p.title)}"></span>
+                  <div>
+                    <a href="workbench.html#${esc(p.id)}"><strong>${esc(p.title)}</strong></a>
+                    <div class="kiln-hint kiln-mono">${esc(p.sku)}</div>
+                  </div>
+                </div>
+              </th>
+              <td class="is-numeric kiln-num">¥${p.price.toLocaleString()}</td>
+              <td class="is-numeric kiln-num">${p.sales.toLocaleString()} 件</td>
+              <td class="is-numeric kiln-num"><strong>¥${(p.price * p.sales).toLocaleString()}</strong></td>
+              <td>${stockStatus}</td>
+              <td class="is-actions"><a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="workbench.html#${esc(p.id)}">编辑商品</a></td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('dash-orders-tbody').innerHTML = db.orders.slice(0, 6).map((o) => {
+          const st = store.ORDER_STATUS[o.status] || store.ORDER_STATUS.unshipped;
+          const first = o.items[0];
+          return `
+            <tr>
+              <th scope="row">
+                <a class="kiln-mono" href="detail-drawer.html#${esc(o.id)}">#${esc(o.id)}</a>
+                <div class="kiln-hint">${esc(o.createdAt)}</div>
+              </th>
+              <td>
+                <div class="kiln-cluster">
+                  <span class="kiln-avatar kiln-avatar--sm kiln-avatar--square"><img src='${esc(first.thumb)}' alt="${esc(first.title)}"></span>
+                  <span>${esc(first.title)} ×${first.qty}${o.items.length > 1 ? ` 等 ${o.items.length} 款` : ''}</span>
+                </div>
+              </td>
+              <td>
+                <div>${esc(o.buyerName)}（${esc(o.city)}）</div>
+                <div class="kiln-hint">${esc(o.payMethod)} · ${esc(o.channel)}</div>
+              </td>
+              <td class="is-numeric kiln-num"><strong>¥${o.paidAmount.toLocaleString()}</strong></td>
+              <td><span class="kiln-status kiln-status--${st.tone}">${st.label}</span></td>
+              <td class="is-actions">
+                <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="detail-drawer.html#${esc(o.id)}">${o.status === 'unshipped' ? '去发货' : '查看订单'}</a>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      document.getElementById('dash-range-seg').addEventListener('kiln:change', (e) => {
+        range = e.detail.value;
+        render();
+      });
+
+      document.getElementById('dash-todo-list').addEventListener('click', async (e) => {
+        const shipBtn = e.target.closest('[data-quick-ship]');
+        if (shipBtn) {
+          const shipped = store.shipOrder(shipBtn.dataset.quickShip, '顺丰速运', '');
+          if (shipped) {
+            KilnUI.toast.show({
+              type: 'success',
+              title: `订单 #${shipped.id} 已顺丰发货`,
+              message: `运单号 ${shipped.trackingNo} 已自动回填并通知买家。`,
+            });
+          }
+          return;
+        }
+
+        const rfdBtn = e.target.closest('[data-quick-refund]');
+        if (rfdBtn) {
+          const ok = await KilnUI.confirm({
+            title: '确认同意该笔售后退款并自动回补库存？',
+            body: '同意后退款金额将原路退回买家账户，并同步记入商城财务退款流水。',
+            confirmLabel: '确认同意退款',
+          }, rfdBtn);
+          if (ok && store.approveRefund(rfdBtn.dataset.quickRefund, true)) {
+            KilnUI.toast.show({ type: 'success', title: '售后退款已完成，商品库存已自动回补' });
+          }
+          return;
+        }
+
+        const stockBtn = e.target.closest('[data-quick-restock]');
+        if (stockBtn) {
+          const prod = store.adjustProductStock(stockBtn.dataset.quickRestock, 20, '首页快捷采购补货');
+          if (prod) {
+            KilnUI.toast.show({ type: 'success', title: `已为「${prod.title}」补货 +20 件`, message: `当前最新库存 ${prod.stock} 件。` });
+          }
+        }
+      });
+
+      window.addEventListener('storedb:change', render);
+      render();
+    });
+  </script>
 </body>
 </html>
