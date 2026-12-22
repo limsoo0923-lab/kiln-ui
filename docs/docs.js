@@ -248,7 +248,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       event.preventDefault();
       if (mdTitle) mdTitle.textContent = cleanPath.split('/').pop() || cleanPath;
-      if (mdPath) mdPath.textContent = cleanPath;
+      if (mdPath) {
+        mdPath.textContent = cleanPath;
+        if (mdPath.parentElement) mdPath.parentElement.hidden = false;
+      }
       if (mdCopyPath) mdCopyPath.hidden = false;
       currentDrawerRawText = '';
       mdBody.classList.remove('docs-md-pre--wrap');
@@ -1380,12 +1383,39 @@ document.addEventListener('DOMContentLoaded', () => {
     return cleanHtmlMarkup(html);
   }
 
-  function openHtmlDrawer(titleText, subtitlePath, codeText, triggerEl) {
+  function openHtmlDrawer(titleText, subtitlePath, codeText, triggerEl, segments) {
     if (!mdDrawer || !mdBody) return;
     if (mdTitle) mdTitle.textContent = titleText;
-    if (mdPath) mdPath.textContent = subtitlePath;
+    if (mdPath) {
+      mdPath.textContent = subtitlePath || '';
+      if (mdPath.parentElement) mdPath.parentElement.hidden = true;
+    }
     if (mdCopyPath) mdCopyPath.hidden = true;
-    renderDrawerCode(codeText, 'html');
+    currentDrawerRawText = String(codeText ?? '');
+    if (Array.isArray(segments) && segments.length >= 2) {
+      mdBody.classList.remove('docs-md-pre--wrap');
+      mdBody.innerHTML = '';
+      segments.forEach((seg, idx) => {
+        const head = document.createElement('div');
+        head.className = 'docs-md-seg-head';
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = `${idx + 1}. ${seg.label}`;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm';
+        copyBtn.textContent = '复制此段';
+        copyBtn.addEventListener('click', () => {
+          window.KilnUI?.copy(seg.code, { successMessage: `已复制「${seg.label}」HTML` });
+        });
+        head.append(titleSpan, copyBtn);
+        const pre = document.createElement('div');
+        pre.className = 'docs-md-seg-pre';
+        pre.innerHTML = highlightCode(seg.code, 'html');
+        mdBody.append(head, pre);
+      });
+    } else {
+      renderDrawerCode(codeText, 'html');
+    }
     mdDrawer.dataset.mode = 'html';
     mdDrawer.dataset.currentPath = '';
     window.KilnUI?.drawer.open(mdDrawer.id, triggerEl);
@@ -1439,10 +1469,11 @@ document.addEventListener('DOMContentLoaded', () => {
       pageBtn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm docs-page-code-btn';
       pageBtn.innerHTML = '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#code"></use></svg><span>HTML</span>';
       pageBtn.addEventListener('click', () => {
-        const combined = blocks.length === 1
-          ? extractCleanDemoHtml(blocks[0].el)
-          : blocks.map((b) => `<!-- ${b.label} -->\n${extractCleanDemoHtml(b.el)}`).join('\n\n');
-        openHtmlDrawer(`${page.dataset.docTitle || slug} · HTML`, `index.html#${slug}`, combined, pageBtn);
+        const segments = blocks.map((b) => ({ label: b.label, code: extractCleanDemoHtml(b.el) }));
+        const combined = segments.length === 1
+          ? segments[0].code
+          : segments.map((s) => `<!-- ${s.label} -->\n${s.code}`).join('\n\n');
+        openHtmlDrawer(`${page.dataset.docTitle || slug} · HTML`, '', combined, pageBtn, segments);
       });
 
       if (docHead.children.length >= 2) {

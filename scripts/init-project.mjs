@@ -82,7 +82,7 @@ function inspectWpHelper(targetDir, latestVersion) {
   const versionMismatch = version !== latestVersion;
   const missingMethods = [];
   if (!content.includes('function brand_icon(')) missingMethods.push('brand_icon');
-  if (!content.includes('$actions_html')) missingMethods.push('open_page($root_class, $actions_html)');
+  if (!content.includes('$actions_html')) missingMethods.push('open_page 新增参数 $root_class / $actions_html');
   return {
     path: helperRel,
     exists: true,

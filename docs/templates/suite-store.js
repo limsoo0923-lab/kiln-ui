@@ -1,6 +1,6 @@
 /* Looma Store Admin — Complete Simulated E-Commerce Database & Transactional Engine */
 (() => {
-  const STORAGE_KEY = 'kiln_looma_store_db_v3';
+  const STORAGE_KEY = 'kiln_looma_store_db_v4';
 
   function artSvg(bg1, bg2, accent, shape, label) {
     let motif = '';
@@ -15,10 +15,11 @@
     } else {
       motif = `<rect x="110" y="78" width="100" height="84" rx="16" fill="${accent}" opacity="0.86"/><circle cx="144" cy="120" r="14" fill="${bg1}" opacity="0.5"/><circle cx="180" cy="120" r="14" fill="${bg1}" opacity="0.5"/>`;
     }
+    const safeLabel = String(label || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">`
       + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>`
       + `<rect width="320" height="240" fill="url(#g)"/>${motif}`
-      + `<text x="160" y="208" text-anchor="middle" fill="${accent}" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="16" font-weight="600">${label}</text></svg>`;
+      + `<text x="160" y="208" text-anchor="middle" fill="${accent}" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="16" font-weight="600">${safeLabel}</text></svg>`;
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
 

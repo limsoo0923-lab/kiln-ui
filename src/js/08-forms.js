@@ -8,6 +8,23 @@ const formsApi = (() => {
 
   function serializeForm(form) {
     const params = new URLSearchParams(new FormData(form));
+    const unnamed = form.elements ? Array.from(form.elements) : [];
+    for (let i = 0; i < unnamed.length; i += 1) {
+      const el = unnamed[i];
+      if (!el || el.disabled || el.name) continue;
+      const tag = el.tagName;
+      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') continue;
+      const type = (el.type || '').toLowerCase();
+      if (type === 'button' || type === 'submit' || type === 'reset' || type === 'image' || type === 'file') continue;
+      const key = `__kiln_unnamed_${el.id || i}`;
+      if (type === 'checkbox' || type === 'radio') {
+        if (el.checked) params.append(key, el.value || 'on');
+      } else if (tag === 'SELECT' && el.multiple) {
+        for (const opt of Array.from(el.selectedOptions)) params.append(key, opt.value);
+      } else {
+        params.append(key, el.value);
+      }
+    }
     params.sort();
     return params.toString();
   }

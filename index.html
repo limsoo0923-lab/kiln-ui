@@ -25,9 +25,6 @@
                 <h1>Kiln UI</h1>
                 <p>面向现代 Web Admin 的轻量级后台 UI 组件库，深度适配 WordPress。</p>
               </div>
-              <div class="kiln-cluster">
-                <a class="kiln-btn kiln-btn--primary kiln-btn--sm" href="./docs/templates/dashboard.html">商城后台 Demo →</a>
-              </div>
             </div>
 
             <div class="kiln-spec-strip" aria-label="核心规格">
@@ -56,8 +53,8 @@
                   <span class="kiln-hint">发送给 AI Agent，自动识别环境并完成配置。</span>
                 </div>
                 <div class="kiln-cluster">
-                  <a class="kiln-hint" href="AGENTS.md">接入指南</a>
-                  <a class="kiln-hint" href="docs/ai/prompts.md">离线提示词</a>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="AGENTS.md">接入指南</a>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="docs/ai/prompts.md">离线提示词</a>
                 </div>
               </header>
               <div class="kiln-card__body">
@@ -756,27 +753,30 @@
             <section class="kiln-card" aria-labelledby="stepper-compact-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="stepper-compact-head">窄版紧凑</h2></header>
               <div class="kiln-card__body kiln-stack">
-                <ol class="kiln-stepper kiln-stepper--compact kiln-stepper--interactive" id="demo-compact-stepper">
-                  <li class="kiln-stepper__step is-done">
-                    <button type="button" class="kiln-stepper__btn">
-                      <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span>
-                      <span class="kiln-stepper__label">提交申请</span>
-                    </button>
-                  </li>
-                  <li class="kiln-stepper__step is-active">
-                    <button type="button" class="kiln-stepper__btn">
-                      <span class="kiln-stepper__badge">2</span>
-                      <span class="kiln-stepper__label">财务复核</span>
-                    </button>
-                  </li>
-                  <li class="kiln-stepper__step">
-                    <button type="button" class="kiln-stepper__btn">
-                      <span class="kiln-stepper__badge">3</span>
-                      <span class="kiln-stepper__label">打款归档</span>
-                    </button>
-                  </li>
-                </ol>
-                <span class="kiln-hint">叠加 <code>.kiln-stepper--compact</code> 按内容宽度自然收紧，适合页头、窄卡片或抽屉内部短流程（点击上方节点可切换阶段）。</span>
+                <div class="kiln-cluster kiln-cluster--between">
+                  <ol class="kiln-stepper kiln-stepper--compact kiln-stepper--interactive" id="demo-compact-stepper">
+                    <li class="kiln-stepper__step is-done">
+                      <button type="button" class="kiln-stepper__btn">
+                        <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span>
+                        <span class="kiln-stepper__label">提交申请</span>
+                      </button>
+                    </li>
+                    <li class="kiln-stepper__step is-active">
+                      <button type="button" class="kiln-stepper__btn">
+                        <span class="kiln-stepper__badge">2</span>
+                        <span class="kiln-stepper__label">财务复核</span>
+                      </button>
+                    </li>
+                    <li class="kiln-stepper__step">
+                      <button type="button" class="kiln-stepper__btn">
+                        <span class="kiln-stepper__badge">3</span>
+                        <span class="kiln-stepper__label">打款归档</span>
+                      </button>
+                    </li>
+                  </ol>
+                  <span class="kiln-badge kiln-badge--info">适合页头或窄抽屉</span>
+                </div>
+                <span class="kiln-hint">叠加 <code>.kiln-stepper--compact</code> 按内容宽度自然收紧，点击上方节点可切换阶段。</span>
               </div>
             </section>
 
@@ -1045,7 +1045,7 @@
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="input-date-range-head">起止日期区间选择</h2>
               </header>
-              <div class="kiln-card__body kiln-grid">
+              <div class="kiln-card__body kiln-stack">
                 <div class="kiln-field">
                   <span class="kiln-label">对账统计周期（含快捷预设与跨度角标）</span>
                   <div class="kiln-date-range" data-kiln-date-range aria-label="对账统计周期">
@@ -1470,54 +1470,56 @@
             <section class="kiln-card" aria-labelledby="media-picker-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="media-picker-head">选图槽位</h2></header>
               <div class="kiln-card__body kiln-stack">
-                <div class="kiln-field">
-                  <span class="kiln-label">社交分享封面图（16:9 横图）</span>
-                  <div class="kiln-media-picker" data-kiln-media-picker data-kiln-empty-name="未设置封面图" data-kiln-empty-hint="推荐 1200 × 630 px，支持 JPG / PNG / WebP">
-                    <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#image"></use></svg></div>
-                    <div class="kiln-media-picker__meta">
-                      <span class="kiln-media-picker__name">未设置封面图</span>
-                      <span class="kiln-media-picker__hint">推荐 1200 × 630 px，支持 JPG / PNG / WebP</span>
+                <div class="kiln-grid">
+                  <div class="kiln-field">
+                    <span class="kiln-label">社交分享封面图（16:9 横图）</span>
+                    <div class="kiln-media-picker" data-kiln-media-picker data-kiln-empty-name="未设置封面图" data-kiln-empty-hint="推荐 1200 × 630 px，支持 JPG / PNG / WebP">
+                      <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#image"></use></svg></div>
+                      <div class="kiln-media-picker__meta">
+                        <span class="kiln-media-picker__name">未设置封面图</span>
+                        <span class="kiln-media-picker__hint">推荐 1200 × 630 px，支持 JPG / PNG / WebP</span>
+                      </div>
+                      <div class="kiln-media-picker__actions">
+                        <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
+                        <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
+                      </div>
+                      <input type="hidden" name="og_image_id" data-kiln-media-id>
+                      <input type="hidden" name="og_image_url" data-kiln-media-url>
                     </div>
-                    <div class="kiln-media-picker__actions">
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
-                    </div>
-                    <input type="hidden" name="og_image_id" data-kiln-media-id>
-                    <input type="hidden" name="og_image_url" data-kiln-media-url>
                   </div>
-                </div>
 
-                <div class="kiln-field">
-                  <span class="kiln-label">品牌标识图标（1:1 棋盘格透明底，防浅色 SVG 隐身）</span>
-                  <div class="kiln-media-picker kiln-media-picker--square kiln-media-picker--checker" data-kiln-media-picker data-kiln-max-mb="5" data-kiln-empty-name="未选择标识" data-kiln-empty-hint="推荐 112 × 112 px 透明 PNG 或 SVG">
-                    <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#languages"></use></svg></div>
-                    <div class="kiln-media-picker__meta">
-                      <span class="kiln-media-picker__name">未选择标识</span>
-                      <span class="kiln-media-picker__hint">推荐 112 × 112 px 透明 PNG 或 SVG</span>
+                  <div class="kiln-field">
+                    <span class="kiln-label">品牌标识图标（1:1 棋盘格透明底，防浅色 SVG 隐身）</span>
+                    <div class="kiln-media-picker kiln-media-picker--square kiln-media-picker--checker" data-kiln-media-picker data-kiln-max-mb="5" data-kiln-empty-name="未选择标识" data-kiln-empty-hint="推荐 112 × 112 px 透明 PNG 或 SVG">
+                      <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#languages"></use></svg></div>
+                      <div class="kiln-media-picker__meta">
+                        <span class="kiln-media-picker__name">未选择标识</span>
+                        <span class="kiln-media-picker__hint">推荐 112 × 112 px 透明 PNG 或 SVG</span>
+                      </div>
+                      <div class="kiln-media-picker__actions">
+                        <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
+                        <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
+                      </div>
+                      <input type="hidden" name="org_logo_id" data-kiln-media-id>
+                      <input type="hidden" name="org_logo_url" data-kiln-media-url>
                     </div>
-                    <div class="kiln-media-picker__actions">
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
-                    </div>
-                    <input type="hidden" name="org_logo_id" data-kiln-media-id>
-                    <input type="hidden" name="org_logo_url" data-kiln-media-url>
                   </div>
-                </div>
 
-                <div class="kiln-field">
-                  <span class="kiln-label">管理员头像（圆形变体 <code>--avatar</code>）</span>
-                  <div class="kiln-media-picker kiln-media-picker--avatar" data-kiln-media-picker data-kiln-max-mb="2" data-kiln-empty-name="未设置头像" data-kiln-empty-hint="推荐 400 × 400 px，支持拖放或粘贴">
-                    <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#user"></use></svg></div>
-                    <div class="kiln-media-picker__meta">
-                      <span class="kiln-media-picker__name">未设置头像</span>
-                      <span class="kiln-media-picker__hint">推荐 400 × 400 px，支持拖放或粘贴</span>
+                  <div class="kiln-field">
+                    <span class="kiln-label">管理员头像（圆形变体 <code>--avatar</code>）</span>
+                    <div class="kiln-media-picker kiln-media-picker--avatar" data-kiln-media-picker data-kiln-max-mb="2" data-kiln-empty-name="未设置头像" data-kiln-empty-hint="推荐 400 × 400 px，支持拖放或粘贴">
+                      <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#user"></use></svg></div>
+                      <div class="kiln-media-picker__meta">
+                        <span class="kiln-media-picker__name">未设置头像</span>
+                        <span class="kiln-media-picker__hint">推荐 400 × 400 px，支持拖放或粘贴</span>
+                      </div>
+                      <div class="kiln-media-picker__actions">
+                        <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
+                        <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
+                      </div>
+                      <input type="hidden" name="avatar_id" data-kiln-media-id>
+                      <input type="hidden" name="avatar_url" data-kiln-media-url>
                     </div>
-                    <div class="kiln-media-picker__actions">
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
-                    </div>
-                    <input type="hidden" name="avatar_id" data-kiln-media-id>
-                    <input type="hidden" name="avatar_url" data-kiln-media-url>
                   </div>
                 </div>
 

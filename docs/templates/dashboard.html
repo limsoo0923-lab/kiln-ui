@@ -21,10 +21,7 @@
         </ol>
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <div class="kiln-cluster">
-              <h1 class="kiln-title" id="dash-store-title">店铺经营概览</h1>
-              <span class="kiln-badge kiln-badge--success" id="dash-open-badge">正常营业中</span>
-            </div>
+            <h1 class="kiln-title" id="dash-store-title">店铺经营概览</h1>
             <p class="kiln-subtitle" id="dash-store-slogan">实时汇总商城交易营收、待发货包裹、售后退款审批与商品库存水位。</p>
           </div>
           <div class="kiln-page-actions">
@@ -70,7 +67,7 @@
           <div class="kiln-stat__value kiln-num" id="dash-balance">¥0</div>
           <div class="kiln-stat__foot">
             <span class="kiln-hint" id="dash-pending-settle">待结算 ¥0</span>
-            <a href="finance.html">提现对账 →</a>
+            <a class="kiln-truncate" href="finance.html">去提现 →</a>
           </div>
         </div>
         <div class="kiln-stat">
@@ -118,7 +115,7 @@
         <section class="kiln-card" aria-labelledby="dash-cat-head">
           <header class="kiln-card__head">
             <div>
-              <h2 class="kiln-card__title" id="dash-cat-head">各品类销售贡献与现货水位</h2>
+              <h2 class="kiln-card__title" id="dash-cat-head">品类销售与现货</h2>
               <p class="kiln-card__desc">按自营类目统计成交占比与当前在库总件数。</p>
             </div>
             <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="categories.html">管理分类</a>
@@ -186,7 +183,7 @@
       const esc = store.esc;
 
       let range = '30d';
-      const RANGE_GROWTH = { today: '环比昨日 +14.2%', '7d': '环比上周 +11.8%', '30d': '环比上月 +18.6%' };
+      const RANGE_GROWTH = { today: '环比 +14.2%', '7d': '环比 +11.8%', '30d': '环比 +18.6%' };
 
       function render() {
         const db = store.getState();
@@ -197,8 +194,10 @@
         document.getElementById('dash-store-slogan').textContent = `${db.settings.slogan} · 全场满 ¥${db.settings.freeShippingThreshold} 包邮`;
 
         const openBadge = document.getElementById('dash-open-badge');
-        openBadge.textContent = db.settings.maintenance ? '打烊维护中' : '正常营业中';
-        openBadge.className = db.settings.maintenance ? 'kiln-badge kiln-badge--danger' : 'kiln-badge kiln-badge--success';
+        if (openBadge) {
+          openBadge.textContent = db.settings.maintenance ? '打烊维护中' : '正常营业中';
+          openBadge.className = db.settings.maintenance ? 'kiln-badge kiln-badge--danger' : 'kiln-badge kiln-badge--success';
+        }
 
         const promoStrip = document.getElementById('dash-promo-strip');
         promoStrip.hidden = !db.promoBanner?.enabled;
@@ -212,7 +211,7 @@
           : '查看全部订单';
 
         document.getElementById('dash-gmv').textContent = '¥' + m.gmv.toLocaleString();
-        document.getElementById('dash-order-count').textContent = `${m.orderCount} 笔成交 (${RANGE_GROWTH[range]})`;
+        document.getElementById('dash-order-count').textContent = `${m.orderCount} 笔 · ${RANGE_GROWTH[range]}`;
         document.getElementById('dash-avg-ticket').textContent = `客单价 ¥${m.avgTicket.toLocaleString()}`;
 
         document.getElementById('dash-balance').textContent = '¥' + m.availableBalance.toLocaleString();
@@ -236,7 +235,7 @@
                 <p class="kiln-hint">${esc(o.items[0].title)}${o.items.length > 1 ? ` 等 ${o.items.length} 款` : ''} · 实付 ¥${o.paidAmount.toLocaleString()}${o.buyerMemo ? ` · 留言：${esc(o.buyerMemo)}` : ''}</p>
               </div>
               <div class="kiln-cluster">
-                <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-quick-ship="${esc(o.id)}">顺丰发货</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-quick-ship="${esc(o.id)}">顺丰发货</button>
                 <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="detail-drawer.html#${esc(o.id)}">详情</a>
               </div>
             </li>`);

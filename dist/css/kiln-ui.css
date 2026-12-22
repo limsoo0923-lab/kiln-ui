@@ -737,11 +737,15 @@ body.kiln-standalone > .kiln-admin {
 .kiln-stepper--vertical .kiln-stepper__step:not(:last-child)::after {
   position: absolute;
   left: 11px;
-  top: 28px;
-  bottom: 4px;
+  top: 24px;
+  bottom: 0;
   width: 2px;
   height: auto;
   flex: none;
+}
+
+.kiln-stepper--vertical.kiln-stepper--interactive .kiln-stepper__btn {
+  align-items: flex-start;
 }
 
 .kiln-stepper--vertical .kiln-stepper__label {
@@ -896,11 +900,15 @@ body.kiln-standalone > .kiln-admin {
   .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:not(:last-child)::after {
     position: absolute;
     left: 11px;
-    top: 28px;
-    bottom: 4px;
+    top: 24px;
+    bottom: 0;
     width: 2px;
     height: auto;
     flex: none;
+  }
+
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__label {
+    white-space: normal;
   }
 }
 
@@ -2207,6 +2215,10 @@ body.kiln-standalone > .kiln-admin {
   z-index: 2;
 }
 
+.kiln-input-group:has([aria-invalid="true"]) .kiln-input-group__addon {
+  border-color: var(--kiln-danger);
+}
+
 /* Unified inline-prefix input (single border, subtle muted prefix inside field, exact --kiln-h-input height) */
 .kiln-input-group--inline-prefix {
   align-items: center;
@@ -3096,6 +3108,14 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   color: var(--kiln-text);
 }
 
+@media (max-width: 768px) {
+  .kiln-admin .kiln-input,
+  .kiln-admin .kiln-select,
+  .kiln-admin .kiln-textarea {
+    font-size: 16px;
+  }
+}
+
 /* === 06-listbox.css === */
 /* Pre-hydration geometry reservation so <select data-kiln-listbox/combobox> causes 0 CLS before JS mounts */
 .kiln-admin select[data-kiln-listbox]:not([aria-hidden="true"]),
@@ -3890,7 +3910,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   align-items: center;
   justify-content: flex-end;
   gap: var(--kiln-space-1);
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity var(--kiln-duration-fast) ease;
 }
 
@@ -4111,6 +4131,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   [data-kiln-table="adaptive"] .kiln-table tbody tr:has(.is-check:not([hidden])) {
     grid-template-columns: 17px minmax(0, 1fr) auto;
   }
+  [data-kiln-table="adaptive"] .kiln-table tbody :where(tr > :is(th, td)) {
+    grid-column: 1 / -1;
+  }
   [data-kiln-table="adaptive"] .kiln-table tbody tr > :is(th, td) {
     padding: 0;
     min-width: 0;
@@ -4118,19 +4141,41 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
     border: 0;
     white-space: normal;
   }
+  [data-kiln-table="adaptive"] .kiln-table tbody :where(tr:has(.is-check:not([hidden])) > :is(th, td):not(.is-check)) {
+    grid-column: 2 / -1;
+  }
   [data-kiln-table="adaptive"] .kiln-table tbody .is-check {
+    grid-column: 1;
+    grid-row: 1 / span 6;
     width: auto;
     padding-top: var(--kiln-space-1);
   }
-  [data-kiln-table="adaptive"] .kiln-table tbody .kiln-table__primary { grid-row: span 2; }
+  [data-kiln-table="adaptive"] .kiln-table tbody .kiln-table__primary {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  [data-kiln-table="adaptive"] .kiln-table tbody tr:has(.is-check:not([hidden])) .kiln-table__primary {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
   [data-kiln-table="adaptive"] .kiln-table tbody .kiln-table__status {
-    text-align: end;
+    text-align: start;
     padding-top: var(--kiln-space-1);
   }
   [data-kiln-table="adaptive"] .kiln-table tbody .kiln-table__value {
-    grid-column: -2;
-    max-width: 32cqi;
+    grid-column: -2 / -1;
+    grid-row: 1;
+    justify-self: end;
+    max-width: 36cqi;
     text-align: end;
+  }
+  [data-kiln-table="adaptive"] .kiln-table tbody .is-actions {
+    text-align: start;
+    padding-top: var(--kiln-space-1);
+  }
+  [data-kiln-table="adaptive"] .kiln-table tbody .is-actions .kiln-table__row-actions {
+    justify-content: flex-start;
+    opacity: 1;
   }
   [data-kiln-table="adaptive"] .kiln-table tbody tr.is-selected {
     background: var(--kiln-primary-soft);

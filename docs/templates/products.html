@@ -318,10 +318,18 @@
         if (!sw) return;
         const pid = sw.dataset.prdSwitch;
         const next = sw.checked ? 'active' : 'draft';
+        const prev = next === 'active' ? 'draft' : 'active';
         if (store.toggleProductStatus([pid], next)) {
           KilnUI.toast.show({
             type: 'info',
             title: next === 'active' ? '商品已重新上架出售' : '商品已下架移入仓库草稿',
+            action: {
+              label: '撤销',
+              onClick: () => {
+                store.toggleProductStatus([pid], prev);
+                KilnUI.toast.show({ type: 'success', title: '已撤销上下架状态变更' });
+              },
+            },
           });
         } else {
           render();
@@ -352,15 +360,21 @@
           document.getElementById('prd-drawer-full-link').href = `workbench.html#${p.id}`;
 
           document.getElementById('prd-drawer-variants').innerHTML = p.variants.map((v, i) => `
-            <div class="kiln-grid" data-var-row="${i}">
-              <label class="kiln-field">
-                <span class="kiln-label">${esc(v.name)} (${esc(v.sku)}) 售价 ¥</span>
-                <input class="kiln-input kiln-num" type="number" data-var-price="${i}" value="${v.price}" min="1" required>
-              </label>
-              <label class="kiln-field">
-                <span class="kiln-label">现货库存（件）</span>
-                <input class="kiln-input kiln-num" type="number" data-var-stock="${i}" value="${v.stock}" min="0" required>
-              </label>
+            <div class="kiln-stack kiln-stack--sm" data-var-row="${i}">
+              <div class="kiln-cluster kiln-cluster--between">
+                <strong>${esc(v.name)}</strong>
+                <span class="kiln-mono kiln-text-subtle">${esc(v.sku)}</span>
+              </div>
+              <div class="kiln-grid">
+                <label class="kiln-field">
+                  <span class="kiln-label">售价 (¥)</span>
+                  <input class="kiln-input kiln-num" type="number" data-var-price="${i}" value="${v.price}" min="1" required>
+                </label>
+                <label class="kiln-field">
+                  <span class="kiln-label">现货库存 (件)</span>
+                  <input class="kiln-input kiln-num" type="number" data-var-stock="${i}" value="${v.stock}" min="0" required>
+                </label>
+              </div>
             </div>`).join('');
 
           KilnUI.drawer.open(drawer.id, quickBtn);

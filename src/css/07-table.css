@@ -392,7 +392,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   align-items: center;
   justify-content: flex-end;
   gap: var(--kiln-space-1);
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity var(--kiln-duration-fast) ease;
 }
 

@@ -246,6 +246,10 @@
   z-index: 2;
 }
 
+.kiln-input-group:has([aria-invalid="true"]) .kiln-input-group__addon {
+  border-color: var(--kiln-danger);
+}
+
 /* Unified inline-prefix input (single border, subtle muted prefix inside field, exact --kiln-h-input height) */
 .kiln-input-group--inline-prefix {
   align-items: center;
@@ -1133,4 +1137,12 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   border-color: var(--kiln-border-strong);
   background-color: var(--kiln-bg-muted);
   color: var(--kiln-text);
+}
+
+@media (max-width: 768px) {
+  .kiln-admin .kiln-input,
+  .kiln-admin .kiln-select,
+  .kiln-admin .kiln-textarea {
+    font-size: 16px;
+  }
 }

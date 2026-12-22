@@ -313,11 +313,15 @@ body.kiln-standalone > .kiln-admin {
 .kiln-stepper--vertical .kiln-stepper__step:not(:last-child)::after {
   position: absolute;
   left: 11px;
-  top: 28px;
-  bottom: 4px;
+  top: 24px;
+  bottom: 0;
   width: 2px;
   height: auto;
   flex: none;
+}
+
+.kiln-stepper--vertical.kiln-stepper--interactive .kiln-stepper__btn {
+  align-items: flex-start;
 }
 
 .kiln-stepper--vertical .kiln-stepper__label {
@@ -472,11 +476,15 @@ body.kiln-standalone > .kiln-admin {
   .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:not(:last-child)::after {
     position: absolute;
     left: 11px;
-    top: 28px;
-    bottom: 4px;
+    top: 24px;
+    bottom: 0;
     width: 2px;
     height: auto;
     flex: none;
+  }
+
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__label {
+    white-space: normal;
   }
 }
 

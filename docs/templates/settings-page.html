@@ -23,7 +23,7 @@
       <header class="kiln-page-header">
         <div class="kiln-page-header__copy">
           <h1 class="kiln-title">店铺基础、支付收款与物流模板</h1>
-          <p class="kiln-subtitle">修改店铺名称、满额包邮门槛或分区域运费行后点击底部保存条，顶栏品牌名与下单算价逻辑立即同步生效。</p>
+          <p class="kiln-subtitle">配置店铺基础信息、收款渠道、满额包邮门槛与分区域运费规则。</p>
         </div>
       </header>
 
@@ -61,11 +61,11 @@
                   <div class="kiln-grid">
                     <label class="kiln-field">
                       <span class="kiln-label">商城名称 <span class="kiln-label__required">*</span></span>
-                      <input class="kiln-input" id="set-store-name" required>
+                      <input class="kiln-input" id="set-store-name" name="storeName" required>
                     </label>
                     <label class="kiln-field">
                       <span class="kiln-label">默认结算币种</span>
-                      <select class="kiln-select" id="set-currency">
+                      <select class="kiln-select" id="set-currency" name="currency">
                         <option value="CNY">人民币 (CNY ¥)</option>
                         <option value="USD">美元 (USD $)</option>
                         <option value="JPY">日元 (JPY ¥)</option>
@@ -74,16 +74,16 @@
                   </div>
                   <label class="kiln-field">
                     <span class="kiln-label">品牌定位副标题 / 标语</span>
-                    <input class="kiln-input" id="set-slogan">
+                    <input class="kiln-input" id="set-slogan" name="slogan">
                   </label>
                   <div class="kiln-grid">
                     <label class="kiln-field">
                       <span class="kiln-label">售后客服邮箱</span>
-                      <input class="kiln-input" type="email" id="set-email">
+                      <input class="kiln-input" type="email" id="set-email" name="supportEmail">
                     </label>
                     <label class="kiln-field">
                       <span class="kiln-label">400 客服热线</span>
-                      <input class="kiln-input kiln-input--mono" id="set-phone">
+                      <input class="kiln-input kiln-input--mono" id="set-phone" name="supportPhone">
                     </label>
                   </div>
                   <div class="kiln-setting-row">
@@ -91,7 +91,7 @@
                       <span class="kiln-setting-row__title">开启商城临时打烊维护模式</span>
                       <span class="kiln-hint">开启后全站顶部显示红色打烊横幅，消费者前台暂停新订单支付。</span>
                     </div>
-                    <input class="kiln-switch" type="checkbox" role="switch" id="set-maint" aria-label="开启打烊维护模式">
+                    <input class="kiln-switch" type="checkbox" role="switch" id="set-maint" name="maintenance" aria-label="开启打烊维护模式">
                   </div>
                 </div>
               </div>
@@ -112,35 +112,35 @@
                         <span class="kiln-setting-row__title">微信支付（小程序 / JSAPI / Native 扫码）</span>
                         <span class="kiln-hint">费率 0.6%，结算周期 T+1 自动入账。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-wechat" checked aria-label="启用微信支付">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-wechat" name="payWechat" checked aria-label="启用微信支付">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
                         <span class="kiln-setting-row__title">支付宝当面付与手机网站支付</span>
                         <span class="kiln-hint">支持花呗分期与企业收银台付款。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-alipay" checked aria-label="启用支付宝">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-alipay" name="payAlipay" checked aria-label="启用支付宝">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
                         <span class="kiln-setting-row__title">Stripe 国际信用卡 (Visa / Mastercard / Amex)</span>
                         <span class="kiln-hint">服务独立站海外订单，开启 3DS 反欺诈风控保护。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-stripe" checked aria-label="启用 Stripe">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-stripe" name="payStripe" checked aria-label="启用 Stripe">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
                         <span class="kiln-setting-row__title">Apple Pay 一键快捷支付</span>
                         <span class="kiln-hint">适用于 iOS App 与 Safari 移动端免输卡号结账。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-apple" checked aria-label="启用 Apple Pay">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-apple" name="payApple" checked aria-label="启用 Apple Pay">
                     </div>
                   </div>
 
                   <label class="kiln-field">
                     <span class="kiln-label">Stripe 生产环境签名密钥</span>
                     <div class="kiln-secret">
-                      <input class="kiln-input kiln-input--mono" type="password" id="pay-stripe-key">
+                      <input class="kiln-input kiln-input--mono" type="password" id="pay-stripe-key" name="stripeKey">
                       <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="显示密钥">
                         <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#eye"></use></svg>
                       </button>
@@ -163,14 +163,14 @@
                     <label class="kiln-field">
                       <span class="kiln-label">全场满额包邮门槛 (¥)</span>
                       <div class="kiln-input-group">
-                        <input class="kiln-input kiln-num" type="number" id="ship-free-min" min="0" value="199">
+                        <input class="kiln-input kiln-num" type="number" id="ship-free-min" name="freeShippingThreshold" min="0" value="199">
                         <span class="kiln-input-group__addon">元包邮</span>
                       </div>
                     </label>
                     <label class="kiln-field">
                       <span class="kiln-label">未满额默认基础运费 (¥)</span>
                       <div class="kiln-input-group">
-                        <input class="kiln-input kiln-num" type="number" id="ship-default-fee" min="0" value="15">
+                        <input class="kiln-input kiln-num" type="number" id="ship-default-fee" name="defaultShippingFee" min="0" value="15">
                         <span class="kiln-input-group__addon">元 / 单</span>
                       </div>
                     </label>
@@ -178,7 +178,7 @@
 
                   <label class="kiln-field">
                     <span class="kiln-label">默认售后退货收件地址</span>
-                    <input class="kiln-input" id="ship-return-addr">
+                    <input class="kiln-input" id="ship-return-addr" name="returnAddress">
                   </label>
 
                   <div class="kiln-field">
@@ -200,9 +200,9 @@
                       </div>
                       <template data-kiln-repeater-template>
                         <div class="kiln-repeater__row">
-                          <input class="kiln-input" name="rules[0][region]" value="新增配送区域（如：港澳台专线）" placeholder="输入配送省份或区域">
-                          <input class="kiln-input kiln-num" name="rules[0][firstFee]" value="18" placeholder="首重运费">
-                          <input class="kiln-input kiln-num" name="rules[0][extraFee]" value="6" placeholder="续重每kg">
+                          <input class="kiln-input" name="rules[__INDEX__][region]" value="新增配送区域（如：港澳台专线）" placeholder="输入配送省份或区域">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][firstFee]" value="18" placeholder="首重运费">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][extraFee]" value="6" placeholder="续重每kg">
                           <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                         </div>
                       </template>
@@ -228,14 +228,14 @@
                         <span class="kiln-setting-row__title">订单发货后自动发送微信/邮件查件通知</span>
                         <span class="kiln-hint">录入快递单号后即时推送承运商与单号给买家。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-ship" checked aria-label="发货自动通知">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-ship" name="notifyShip" checked aria-label="发货自动通知">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
                         <span class="kiln-setting-row__title">商品库存低于 8 件时向商品运营推送补货预警</span>
                         <span class="kiln-hint">同步点亮左侧菜单「商品管理」低库存提醒角标。</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-stock" checked aria-label="低库存补货预警">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-stock" name="notifyLowStock" checked aria-label="低库存补货预警">
                     </div>
                   </div>
 

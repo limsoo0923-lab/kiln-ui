@@ -324,10 +324,24 @@
     ? `<li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← 返回组件文档</span></a></li>`
     : `<li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${tplBase}dashboard.html"><span>商城后台 Demo →</span></a></li>`;
 
+  const sidebarToolsHtml = isTemplate
+    ? `<li class="wp-sim__sidebar-tools">
+        <div class="wp-sim__host-switch" role="group" aria-label="切换宿主外壳">
+          <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
+          <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WP 后台</button>
+        </div>
+        <button type="button" class="wp-sim__reset-btn" data-wp-sim-reset title="一键恢复全店初始商品、订单与财务数据">
+          <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#rotate-ccw"></use></svg>
+          <span>重置演示数据</span>
+        </button>
+      </li>`
+    : '';
+
   sidebar.innerHTML = `
     <ul class="kiln-wp-menu" role="list">
       ${sidebarBackHtml}
       ${groupsHtml}
+      ${sidebarToolsHtml}
       <li class="kiln-wp-sep" aria-hidden="true"></li>
       <li class="kiln-wp-collapse-item">
         <button type="button" class="kiln-wp-collapse" id="wp-collapse-menu" aria-expanded="${isTemplate && hostMode === 'wp' && isFolded ? 'false' : 'true'}">
@@ -395,7 +409,7 @@
   if (isTemplate) {
     window.addEventListener('DOMContentLoaded', syncStoreChrome);
     window.addEventListener('storedb:change', syncStoreChrome);
-    topbar.querySelector('#wp-sim-reset-demo')?.addEventListener('click', async (e) => {
+    const handleReset = async (e) => {
       if (!window.StoreDB || !window.KilnUI) return;
       const ok = await window.KilnUI.confirm({
         title: '恢复全店初始演示数据？',
@@ -407,14 +421,16 @@
         window.StoreDB.resetAll();
         window.KilnUI.toast.show({ type: 'success', title: '商城全部演示数据已恢复至初始状态' });
       }
-    });
+    };
+    topbar.querySelector('#wp-sim-reset-demo')?.addEventListener('click', handleReset);
+    sidebar.querySelector('[data-wp-sim-reset]')?.addEventListener('click', handleReset);
   }
 
-  topbar.querySelectorAll('[data-host-mode]').forEach((btn) => {
+  document.querySelectorAll('[data-host-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextMode = btn.dataset.hostMode;
       applyHostMode(nextMode);
-      topbar.querySelectorAll('[data-host-mode]').forEach((b) => {
+      document.querySelectorAll('[data-host-mode]').forEach((b) => {
         const active = b.dataset.hostMode === hostMode;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-pressed', String(active));
