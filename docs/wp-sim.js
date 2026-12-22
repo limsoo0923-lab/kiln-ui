@@ -13,9 +13,8 @@
       label: '起步',
       icon: 'book-open',
       items: [
-        { slug: 'overview', label: '概览', keywords: 'overview home' },
+        { slug: 'overview', label: '概览', keywords: 'overview home ai AGENTS prompt 一键接入' },
         { slug: 'choose', label: '场景选型', keywords: 'choose 日期范围 date range 未保存 保存失败 选型' },
-        { slug: 'ai', label: 'AI 接入', keywords: 'ai markdown md AGENTS SPEC 缺口 审计 私有样式 离线接入包 prompt' },
         { slug: 'tokens', label: '设计变量', keywords: 'design tokens 主色 字号 圆角' },
         { slug: 'icons', label: '图标库', keywords: 'icons lucide svg 图标 搜索 复制' },
       ],
@@ -28,8 +27,8 @@
       items: [
         { slug: 'button', label: '按钮', en: 'Button', keywords: 'button kiln-btn kiln-btn--danger-ghost 危险幽灵 危险轻按钮 danger ghost' },
         { slug: 'dropdown', label: '下拉菜单', en: 'Dropdown', keywords: 'dropdown menu' },
-        { slug: 'shell', label: '应用壳与页头', en: 'App Shell', keywords: 'app shell header 侧边栏 编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
-        { slug: 'workbench', label: '编辑工作台', en: 'Workbench', keywords: 'workbench kiln-workbench 双栏 并排 实时预览 1120px 1121px' },
+        { slug: 'shell', label: '应用壳与页头', en: 'App Shell', keywords: 'app shell header entry 登录 异常页 403 404 侧边栏 编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
+        { slug: 'workbench', label: '编辑工作台', en: 'Workbench', keywords: 'workbench kiln-workbench phone 手机预览 双栏 并排 实时预览 1120px 1121px' },
         { slug: 'tabs', label: '标签页', en: 'Tabs', keywords: 'tabs vertical pills' },
         { slug: 'stepper', label: '步骤条', en: 'Stepper', keywords: 'stepper wizard' },
         { slug: 'disclosure', label: '折叠面板', en: 'Disclosure', keywords: 'disclosure accordion details' },
@@ -40,7 +39,8 @@
       label: '表单录入',
       icon: 'file-text',
       items: [
-        { slug: 'input', label: '输入框', en: 'Input', keywords: 'input textarea search field' },
+        { slug: 'input', label: '输入框', en: 'Input', keywords: 'input textarea search field ai field 润色 翻译 sparkles' },
+        { slug: 'date-range', label: '区间日历', en: 'Date Range', keywords: 'date range calendar 日期区间 日历 快捷预设 起止时间' },
         { slug: 'secret-copy', label: '密钥与复制', en: 'Secret', keywords: 'secret copy password token' },
         { slug: 'listbox', label: '单选下拉', en: 'Listbox', keywords: 'listbox select 选择器 单选 kiln-select' },
         { slug: 'combobox', label: '搜索多选', en: 'Combobox', keywords: 'combobox multi select 选择器 搜索多选' },
@@ -58,12 +58,12 @@
       label: '数据展示',
       icon: 'database',
       items: [
-        { slug: 'card', label: '卡片与键值表', en: 'Card & KV', keywords: 'card kv summary grid' },
+        { slug: 'card', label: '卡片与键值表', en: 'Card & KV', keywords: 'card kv summary grid card-list meta-list 待办 卡片列表' },
         { slug: 'stat', label: '指标卡', en: 'Stat', keywords: 'stat metric kpi' },
         { slug: 'table', label: '数据表格', en: 'Table', keywords: 'table kiln-table kiln-table--fixed 固定列宽 自适应 adaptive compare' },
         { slug: 'badge', label: '徽章与状态', en: 'Badge', keywords: 'badge status avatar chip' },
         { slug: 'timeline', label: '时间线与空态', en: 'Timeline', keywords: 'timeline empty state' },
-        { slug: 'diff-log', label: '对比与日志', en: 'Diff & Log', keywords: 'diff log viewer' },
+        { slug: 'diff-log', label: '对比与日志', en: 'Diff & Log', keywords: 'diff log viewer code block 代码块' },
       ],
     },
     {

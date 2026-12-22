@@ -1753,10 +1753,10 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 .docs-workbench-frame {
-  padding: 20px 24px 24px;
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-lg);
-  background: var(--kiln-bg-canvas);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .docs-workbench-frame .kiln-workbench {
@@ -1814,18 +1814,34 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 .docs-md-pre {
+  min-height: 100%;
   margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 0;
   background: var(--kiln-bg-code);
   color: var(--kiln-text);
   font-family: var(--kiln-font-mono);
   font-size: 12px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 1.7;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
 }
+
+.docs-md-pre--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Restrained Kiln-native light syntax highlighting inside code drawer */
+.docs-hl-comment { color: #8a96a3; font-style: italic; }
+.docs-hl-punct { color: #6e7b87; }
+.docs-hl-tag { color: var(--kiln-primary, #3b5bdb); font-weight: 500; }
+.docs-hl-attr { color: #087b78; }
+.docs-hl-str { color: #9a5b13; }
+.docs-hl-num { color: #2f54eb; }
+.docs-hl-head { color: #0f172a; font-weight: 600; }
 
 .docs-page-code-btn {
   flex-shrink: 0;
@@ -2018,8 +2034,90 @@ html[data-doc-booting] .kiln-docs__container {
   justify-items: center;
 }
 
-.docs-save-bar-demo {
-  position: static;
+/* Overview Inline One-Click Agent Onboarding */
+.docs-ai-head-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.docs-ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.docs-ai-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f4f6f8;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  user-select: all;
+}
+
+.docs-ai-copy-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--kiln-bg-ink, #17212b);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.docs-ai-copy-btn:hover {
+  background: #0f172a;
+}
+
+.docs-ai-copy-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--kiln-focus-ring);
+}
+
+@media (max-width: 680px) {
+  .docs-ai-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .docs-ai-copy-btn {
+    width: 100%;
+  }
+}
+
+.docs-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 680px) {
+  .kiln-doc-page .kiln-setting-row:has(.docs-trigger-row) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .docs-trigger-row {
+    justify-content: flex-start;
+  }
 }
 
 .docs-quiet-sm { max-width: 110px; }

@@ -163,6 +163,21 @@ body.kiln-standalone > .kiln-admin {
   transition: background-color var(--kiln-duration-base) var(--kiln-ease-out);
 }
 
+.kiln-stepper--compact {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.kiln-stepper--compact .kiln-stepper__step {
+  flex: 0 0 auto;
+}
+
+.kiln-stepper--compact .kiln-stepper__step:not(:last-child)::after {
+  flex: 0 0 24px;
+  width: 24px;
+}
+
 .kiln-stepper__step.is-done:not(:last-child)::after {
   background: var(--kiln-primary);
 }

@@ -461,10 +461,11 @@ registerCleanup((scope) => {
       }, repSig);
     });
 
-    // 4. Media picker with host-provided selection or local file preview
+    // 4. Media picker with host-provided selection, drag-drop, clipboard paste, lightbox zoom & size guard
     queryAllWithSelf(scope, '[data-kiln-media-picker]').forEach((picker) => {
       if (picker.dataset.kilnMediaReady === 'true') return;
       picker.dataset.kilnMediaReady = 'true';
+      if (!picker.hasAttribute('tabindex')) picker.setAttribute('tabindex', '0');
 
       const thumb = picker.querySelector('.kiln-media-picker__thumb');
       const nameEl = picker.querySelector('.kiln-media-picker__name');
@@ -476,6 +477,7 @@ registerCleanup((scope) => {
       const i18n = getI18n(picker);
       const emptyName = picker.dataset.kilnEmptyName || i18n.mediaEmptyName;
       const emptyHint = picker.dataset.kilnEmptyHint || hintEl?.textContent || i18n.mediaEmptyHint;
+      const maxMb = Number(picker.dataset.kilnMaxMb || 0);
 
       let objectUrl = null;
       const cleanup = () => {
@@ -489,6 +491,8 @@ registerCleanup((scope) => {
         if (urlInput) urlInput.value = String(url || '');
         const hasMedia = Boolean(url);
         const curI18n = getI18n(picker);
+        picker.classList.toggle('has-media', hasMedia);
+        picker.classList.remove('is-error');
 
         if (thumb) {
           if (hasMedia) {
@@ -511,10 +515,42 @@ registerCleanup((scope) => {
         }
       };
 
-      // Sync initial clear button visibility
-      if (clearBtn) clearBtn.hidden = !(urlInput?.value || thumb?.querySelector('img'));
+      const handleLocalFile = (file) => {
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          picker.classList.add('is-error');
+          toastEngine.show({ type: 'error', title: '仅支持图片格式（JPG / PNG / WebP / SVG）' }, picker);
+          return;
+        }
+        if (maxMb > 0 && file.size > maxMb * 1024 * 1024) {
+          picker.classList.add('is-error');
+          toastEngine.show({ type: 'error', title: `图片体积超过 ${maxMb} MB 上限` }, picker);
+          return;
+        }
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(file);
+        localPreviews.set(picker, cleanup);
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        const fname = file.name || 'clipboard-image.png';
+        const fallbackMeta = `${kb} KB · ${getI18n(picker).mediaLocalPreview}`;
+        applyMedia({ id: 'local', url: objectUrl, filename: fname, meta: fallbackMeta });
+        if (typeof Image === 'function') {
+          const probe = new Image();
+          probe.onload = () => {
+            if (urlInput?.value === objectUrl && hintEl) {
+              hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
+            }
+          };
+          probe.src = objectUrl;
+        }
+      };
 
-      pickBtn?.addEventListener('click', () => {
+      // Sync initial media state and clear button visibility
+      const initHasMedia = Boolean(urlInput?.value || thumb?.querySelector('img'));
+      picker.classList.toggle('has-media', initHasMedia);
+      if (clearBtn) clearBtn.hidden = !initHasMedia;
+
+      const triggerPick = () => {
         const ev = new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } });
         if (!picker.dispatchEvent(ev)) return;
 
@@ -522,22 +558,119 @@ registerCleanup((scope) => {
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/*';
-        fileInput.addEventListener('change', () => {
-          const file = fileInput.files?.[0];
-          if (!file) return;
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
-          objectUrl = URL.createObjectURL(file);
-          localPreviews.set(picker, cleanup);
-          const kb = Math.max(1, Math.round(file.size / 1024));
-          applyMedia({ id: 'local', url: objectUrl, filename: file.name, meta: `${kb} KB · ${getI18n(picker).mediaLocalPreview}` });
-        });
+        fileInput.addEventListener('change', () => handleLocalFile(fileInput.files?.[0]));
         fileInput.click();
+      };
+
+      pickBtn?.addEventListener('click', triggerPick);
+
+      thumb?.addEventListener('click', () => {
+        const img = thumb.querySelector('img');
+        const src = urlInput?.value || img?.getAttribute('src') || '';
+        if (src) {
+          lightboxApi.open([{ src, caption: nameEl?.textContent?.trim() || '' }], 0, thumb);
+        } else {
+          triggerPick();
+        }
       });
 
       clearBtn?.addEventListener('click', () => {
         cleanup();
         applyMedia({ id: '', url: '' });
       });
+
+      picker.addEventListener('dragover', (event) => {
+        if (!event.dataTransfer) return;
+        event.preventDefault();
+        picker.classList.add('is-dragover');
+      });
+      picker.addEventListener('dragleave', () => picker.classList.remove('is-dragover'));
+      picker.addEventListener('drop', (event) => {
+        event.preventDefault();
+        picker.classList.remove('is-dragover');
+        const file = event.dataTransfer?.files?.[0];
+        if (file) handleLocalFile(file);
+      });
+      picker.addEventListener('paste', (event) => {
+        const item = [...(event.clipboardData?.items || [])].find((it) => it.type && it.type.startsWith('image/'));
+        if (!item) return;
+        event.preventDefault();
+        handleLocalFile(item.getAsFile());
+      });
+    });
+
+    // 4b. Sortable Gallery Grid ([data-kiln-gallery])
+    queryAllWithSelf(scope, '[data-kiln-gallery]').forEach((grid) => {
+      if (grid.dataset.kilnGalleryReady === 'true') return;
+      grid.dataset.kilnGalleryReady = 'true';
+      let draggingTile = null;
+
+      const syncTiles = (emit = false) => {
+        const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
+        tiles.forEach((tile, idx) => {
+          tile.setAttribute('draggable', 'true');
+          const badge = tile.querySelector('.kiln-gallery-tile__badge');
+          const action = tile.querySelector('.kiln-gallery-tile__action');
+          if (badge) badge.hidden = idx !== 0;
+          if (action) action.hidden = idx === 0;
+        });
+        if (emit) {
+          grid.dispatchEvent(new CustomEvent('kiln:gallery-change', { bubbles: true, detail: { count: tiles.length, tiles } }));
+        }
+      };
+
+      grid.addEventListener('click', (event) => {
+        const actionBtn = event.target.closest('.kiln-gallery-tile__action');
+        if (!actionBtn || !grid.contains(actionBtn)) return;
+        const tile = actionBtn.closest('.kiln-gallery-tile');
+        const first = grid.querySelector(':scope > .kiln-gallery-tile');
+        if (tile && first && tile !== first) {
+          grid.insertBefore(tile, first);
+          syncTiles(true);
+        }
+      });
+
+      grid.addEventListener('dragstart', (event) => {
+        const tile = event.target.closest('.kiln-gallery-tile');
+        if (!tile || !grid.contains(tile)) return;
+        draggingTile = tile;
+        tile.classList.add('is-dragging');
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+      });
+      grid.addEventListener('dragend', () => {
+        draggingTile = null;
+        grid.querySelectorAll('.kiln-gallery-tile').forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
+      });
+      grid.addEventListener('dragover', (event) => {
+        if (!draggingTile) return;
+        const target = event.target.closest('.kiln-gallery-tile');
+        if (!target || target === draggingTile || !grid.contains(target)) return;
+        event.preventDefault();
+        grid.querySelectorAll('.kiln-gallery-tile.is-drop-target').forEach((t) => { if (t !== target) t.classList.remove('is-drop-target'); });
+        target.classList.add('is-drop-target');
+      });
+      grid.addEventListener('dragleave', (event) => {
+        const target = event.target.closest('.kiln-gallery-tile');
+        if (target) target.classList.remove('is-drop-target');
+      });
+      grid.addEventListener('drop', (event) => {
+        if (!draggingTile) return;
+        const target = event.target.closest('.kiln-gallery-tile');
+        if (!target || target === draggingTile || !grid.contains(target)) return;
+        event.preventDefault();
+        const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
+        const fromIdx = tiles.indexOf(draggingTile);
+        const toIdx = tiles.indexOf(target);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          grid.insertBefore(draggingTile, fromIdx < toIdx ? target.nextSibling : target);
+          syncTiles(true);
+        }
+        draggingTile.classList.remove('is-dragging');
+        target.classList.remove('is-drop-target');
+        draggingTile = null;
+      });
+
+      syncTiles(false);
     });
 
     // 5. Color Input (Native Swatch + Hex Input + Preset Dots + WCAG White-Text Contrast Guard)

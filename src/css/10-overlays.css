@@ -47,6 +47,13 @@
 
 .kiln-modal--sm .kiln-modal__dialog { width: min(420px, 100%); }
 .kiln-modal--lg .kiln-modal__dialog { width: min(760px, 100%); }
+.kiln-modal--full { padding: var(--kiln-space-3); }
+.kiln-modal--full .kiln-modal__dialog {
+  width: calc(100vw - 24px);
+  height: calc(100dvh - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+}
 
 .kiln-modal[aria-hidden="false"] .kiln-modal__dialog {
   transform: translateY(0) scale(1);
@@ -413,23 +420,6 @@
   color: rgba(255, 255, 255, 0.84);
 }
 
-.kiln-drawer__stage .kiln-phone-wrap__bar {
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.kiln-drawer__stage .kiln-phone-wrap__title {
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.kiln-drawer__stage .kiln-phone-wrap__bar .kiln-btn--ghost {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.kiln-drawer__stage .kiln-phone-wrap__bar .kiln-btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--kiln-text-on-dark);
-}
-
 @media (max-width: 1120px) {
   .kiln-drawer__stage {
     display: none;
@@ -627,6 +617,14 @@
 
 @media (max-width: 600px) {
   .kiln-modal { padding: var(--kiln-space-3); }
+  .kiln-modal--full { padding: 0; }
+  .kiln-modal--full .kiln-modal__dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
 
   .kiln-modal__head,
   .kiln-modal__body,

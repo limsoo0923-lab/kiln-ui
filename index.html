@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kiln UI — 面向现代 Web Admin 的轻量级后台 UI 组件库</title>
-  <link rel="stylesheet" href="./dist/css/kiln-ui.css">
-  <link rel="stylesheet" href="./docs/docs.css?v=20261221e">
+  <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=20261222a">
+  <link rel="stylesheet" href="./docs/docs.css?v=20261222a">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");</script>
-  <script src="./dist/js/kiln-ui.js" defer></script>
-  <script src="./docs/wp-sim.js?v=20261221d" defer></script>
-  <script src="./docs/docs.js?v=20261221c" defer></script>
-  <script src="./docs/playground.js?v=20261221c" defer></script>
+  <script src="./dist/js/kiln-ui.js?v=20261222a" defer></script>
+  <script src="./docs/wp-sim.js?v=20261222a" defer></script>
+  <script src="./docs/docs.js?v=20261222a" defer></script>
+  <script src="./docs/playground.js?v=20261222a" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
@@ -27,18 +27,17 @@
               </div>
               <div class="kiln-cluster">
                 <a class="kiln-btn kiln-btn--primary kiln-btn--sm" href="./docs/templates/dashboard.html">商城后台 Demo →</a>
-                <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="#ai">AI 接入</a>
               </div>
             </div>
 
             <div class="kiln-spec-strip" aria-label="核心规格">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">样式体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">25 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">26 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">37 <small>KB JS</small></strong>
+                <strong class="kiln-spec-strip__val">39 <small>KB JS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">内置图标</span>
@@ -50,15 +49,37 @@
               </div>
             </div>
 
+            <section class="kiln-card" aria-labelledby="overview-ai-title">
+              <header class="kiln-card__head">
+                <div class="docs-ai-head-copy">
+                  <h2 class="kiln-card__title" id="overview-ai-title">Agent 一键接入</h2>
+                  <span class="kiln-hint">发送给 AI Agent，自动识别环境并完成配置。</span>
+                </div>
+                <div class="kiln-cluster">
+                  <a class="kiln-hint" href="AGENTS.md">接入指南</a>
+                  <a class="kiln-hint" href="docs/ai/prompts.md">离线提示词</a>
+                </div>
+              </header>
+              <div class="kiln-card__body">
+                <div class="docs-ai-bar" data-doc-lab="ai">
+                  <div class="docs-ai-box" data-doc-code>请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</div>
+                  <button type="button" class="docs-ai-copy-btn" data-doc-copy>
+                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
+                    <span>复制提示词</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <section class="kiln-card" aria-labelledby="overview-dir-title">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="overview-dir-title">组件目录</h2>
                 <a class="kiln-hint" href="CHANGELOG.md">更新记录</a>
               </header>
               <div class="kiln-dir-list" id="docs-directory-grid">
-                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>起步</strong><span>5</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#overview">概览</a><a class="kiln-dir-link" href="#choose">场景选型</a><a class="kiln-dir-link" href="#ai">AI 接入</a><a class="kiln-dir-link" href="#tokens">设计变量</a><a class="kiln-dir-link" href="#icons">图标库</a></div></div>
+                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>起步</strong><span>4</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#overview">概览</a><a class="kiln-dir-link" href="#choose">场景选型</a><a class="kiln-dir-link" href="#tokens">设计变量</a><a class="kiln-dir-link" href="#icons">图标库</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>通用与导航</strong><span>7</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#button">按钮</a><a class="kiln-dir-link" href="#dropdown">下拉菜单</a><a class="kiln-dir-link" href="#shell">应用壳与页头</a><a class="kiln-dir-link" href="#workbench">编辑工作台</a><a class="kiln-dir-link" href="#tabs">标签页</a><a class="kiln-dir-link" href="#stepper">步骤条</a><a class="kiln-dir-link" href="#disclosure">折叠面板</a></div></div>
-                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>表单录入</strong><span>11</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#input">输入框</a><a class="kiln-dir-link" href="#secret-copy">密钥与复制</a><a class="kiln-dir-link" href="#listbox">单选下拉</a><a class="kiln-dir-link" href="#combobox">搜索多选</a><a class="kiln-dir-link" href="#choice">开关与选框</a><a class="kiln-dir-link" href="#segmented">分段切换</a><a class="kiln-dir-link" href="#tag-input">标签输入</a><a class="kiln-dir-link" href="#repeater">动态规则行</a><a class="kiln-dir-link" href="#media-color">媒体与取色</a><a class="kiln-dir-link" href="#dropzone">文件上传</a><a class="kiln-dir-link" href="#seo-savebar">保存栏与搜索预览</a></div></div>
+                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>表单录入</strong><span>12</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#input">输入框</a><a class="kiln-dir-link" href="#date-range">区间日历</a><a class="kiln-dir-link" href="#secret-copy">密钥与复制</a><a class="kiln-dir-link" href="#listbox">单选下拉</a><a class="kiln-dir-link" href="#combobox">搜索多选</a><a class="kiln-dir-link" href="#choice">开关与选框</a><a class="kiln-dir-link" href="#segmented">分段切换</a><a class="kiln-dir-link" href="#tag-input">标签输入</a><a class="kiln-dir-link" href="#repeater">动态规则行</a><a class="kiln-dir-link" href="#media-color">媒体与取色</a><a class="kiln-dir-link" href="#dropzone">文件上传</a><a class="kiln-dir-link" href="#seo-savebar">保存栏与搜索预览</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>数据展示</strong><span>6</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#card">卡片与键值表</a><a class="kiln-dir-link" href="#stat">指标卡</a><a class="kiln-dir-link" href="#table">数据表格</a><a class="kiln-dir-link" href="#badge">徽章与状态</a><a class="kiln-dir-link" href="#timeline">时间线与空态</a><a class="kiln-dir-link" href="#diff-log">对比与日志</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>反馈与浮层</strong><span>6</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#notice">内联横幅</a><a class="kiln-dir-link" href="#toast">轻提示</a><a class="kiln-dir-link" href="#progress">加载与进度</a><a class="kiln-dir-link" href="#modal">弹窗与确认</a><a class="kiln-dir-link" href="#drawer">侧滑抽屉</a><a class="kiln-dir-link" href="#popover">气泡与提示</a></div></div>
               </div>
@@ -89,38 +110,6 @@
             </section>
           </article>
 
-<article class="kiln-doc-page" data-doc-page="ai" data-doc-title="AI 接入" data-doc-guide hidden>
-            <div class="kiln-doc-head">
-              <div><h1>AI 接入</h1></div>
-            </div>
-            <section class="kiln-card">
-              <header class="kiln-card__head">
-                <h2 class="kiln-card__title">核心文档</h2>
-              </header>
-              <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="AI 文档清单">
-                  <thead><tr><th scope="col">层级</th><th scope="col">文件</th><th scope="col">说明</th></tr></thead>
-                  <tbody>
-                    <tr><td><span class="kiln-badge kiln-badge--info">L1</span></td><td><a href="AGENTS.md"><code>AGENTS.md</code></a></td><td>总入口：初始化命令、挂载规则与 10 条红线</td></tr>
-                    <tr><td><span class="kiln-badge kiln-badge--info">L1</span></td><td><a href="docs/ai/prompts.md"><code>docs/ai/prompts.md</code></a></td><td>新建与改造提示词模板</td></tr>
-                    <tr><td><span class="kiln-badge kiln-badge--success">L2</span></td><td><a href="docs/ai/registry.md"><code>docs/ai/registry.md</code></a></td><td>组件选型与 43 个变体对照</td></tr>
-                    <tr><td><span class="kiln-badge kiln-badge--success">L2</span></td><td><a href="docs/ai/public.json"><code>docs/ai/public.json</code></a></td><td>公开类名、属性与方法白名单</td></tr>
-                    <tr><td><span class="kiln-badge">L3</span></td><td><a href="docs/SPEC.md"><code>docs/SPEC.md</code></a></td><td>带行号索引的 HTML 结构、图标与 JS 字典</td></tr>
-                    <tr><td><span class="kiln-badge">L3</span></td><td><a href="docs/INTEGRATION.md"><code>docs/INTEGRATION.md</code></a> · <a href="docs/wp-helper.php"><code>wp-helper.php</code></a></td><td>Web / WordPress 挂载指南与 PHP 助手</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <footer class="kiln-card__foot">
-                <span>静态校验与登记：<a href="docs/ai/audit.md">audit.md</a> · <a href="docs/ai/feedback.md">feedback.md</a></span>
-              </footer>
-            </section>
-            <section class="kiln-card">
-              <header class="kiln-card__head"><h2 class="kiln-card__title">派活指令</h2></header>
-              <div class="kiln-card__body">
-                <div data-doc-lab="ai"></div>
-              </div>
-            </section>
-          </article>
 
 <article class="kiln-doc-page" data-doc-page="tokens" data-doc-title="设计变量" hidden>
             <div class="kiln-doc-head">
@@ -171,6 +160,23 @@
                 </div>
               </section>
             </div>
+
+            <section class="kiln-card" aria-labelledby="tokens-utils-head">
+              <header class="kiln-card__head"><h2 class="kiln-card__title" id="tokens-utils-head">排版与辅助类</h2></header>
+              <div class="kiln-card__body kiln-stack kiln-stack--sm">
+                <span class="kiln-kicker">SECTION KICKER · 眉标分组</span>
+                <div class="kiln-cluster">
+                  <span class="kiln-mono">ORD-2026-0842</span>
+                  <span class="kiln-num">¥12,480.00</span>
+                  <span class="kiln-text-subtle">弱化说明（subtle）</span>
+                  <span class="kiln-text-warning">库存临近阈值（warning）</span>
+                  <span class="kiln-text-danger">回调签名校验失败（danger）</span>
+                  <a class="kiln-quiet-link" href="#tokens">低调操作链接（quiet-link）</a>
+                </div>
+                <hr class="kiln-divider">
+                <p class="kiln-truncate">超长单行文本自动省略（.kiln-truncate）：适用于表格备注、Webhook 回调地址或商品长标题在窄容器中的防撑爆截断展示。</p>
+              </div>
+            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="icons" data-doc-title="图标库" hidden>
@@ -500,6 +506,16 @@
                   </header>
                 </div>
               </section>
+
+              <section class="kiln-card" aria-labelledby="shell-entry-head">
+                <header class="kiln-card__head">
+                  <h2 class="kiln-card__title" id="shell-entry-head">独立入口与系统异常页（Entry）</h2>
+                  <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="./docs/templates/entry-states.html">打开完整示例</a>
+                </header>
+                <div class="kiln-card__body kiln-stack kiln-stack--sm">
+                  <p class="kiln-text-muted">独立现代 Web Admin 的登录页、403 无权限、404 页面不存在与 503 打烊维护页使用整页级容器 <code>.kiln-entry</code>，居中承载卡片或空态，不嵌套 <code>.kiln-app</code> 侧栏。</p>
+                </div>
+              </section>
             </div>
           </article>
 
@@ -581,6 +597,42 @@
                 </form>
               </div>
             </div>
+
+            <section class="kiln-card" aria-labelledby="wb-phone-head">
+              <header class="kiln-card__head">
+                <h2 class="kiln-card__title" id="wb-phone-head">移动端实时预览画布（Phone）</h2>
+                <span class="kiln-hint">搭配工作台右栏或抽屉预览舞台</span>
+              </header>
+              <div class="kiln-card__body">
+                <div class="kiln-phone-wrap">
+                  <div class="kiln-phone kiln-phone--slim">
+                    <div class="kiln-phone__bezel">
+                      <div class="kiln-phone__chrome">
+                        <span class="kiln-phone__url">store.example.com/p/aura-shower</span>
+                      </div>
+                      <div class="kiln-phone__screen kiln-stack kiln-stack--sm">
+                        <div class="kiln-phone-gallery">
+                          <div class="kiln-phone-gallery__stage">
+                            <span class="kiln-phone-gallery__tag">新品</span>
+                          </div>
+                        </div>
+                        <div class="kiln-phone__body kiln-stack kiln-stack--sm">
+                          <strong>Aura 恒温花洒套装（哑光黑）</strong>
+                          <p class="kiln-text-muted">全铜恒温阀芯 · 预约免费上门安装</p>
+                        </div>
+                      </div>
+                      <div class="kiln-phone__dock">
+                        <div class="kiln-phone__dock-meta">
+                          <span class="kiln-phone__dock-label">活动到手价</span>
+                          <strong class="kiln-phone__dock-price kiln-num">¥1,280</strong>
+                        </div>
+                        <button type="button" class="kiln-phone__dock-cta">立即下单</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="tabs" data-doc-title="标签页" hidden>
@@ -674,7 +726,8 @@
                 <h1>步骤条 <span class="docs-h1-en">Stepper</span></h1>
               </div>
             </div>
-            <section class="kiln-card" aria-label="步骤向导演示">
+            <section class="kiln-card" aria-labelledby="stepper-full-head">
+              <header class="kiln-card__head"><h2 class="kiln-card__title" id="stepper-full-head">标准通栏</h2></header>
               <div class="kiln-card__body">
                 <ol class="kiln-stepper" id="demo-wizard-stepper">
                   <li class="kiln-stepper__step is-done">
@@ -698,6 +751,33 @@
                   <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="demo-stepper-next">下一步</button>
                 </div>
               </footer>
+            </section>
+
+            <section class="kiln-card" aria-labelledby="stepper-compact-head">
+              <header class="kiln-card__head"><h2 class="kiln-card__title" id="stepper-compact-head">窄版紧凑</h2></header>
+              <div class="kiln-card__body kiln-stack">
+                <ol class="kiln-stepper kiln-stepper--compact kiln-stepper--interactive" id="demo-compact-stepper">
+                  <li class="kiln-stepper__step is-done">
+                    <button type="button" class="kiln-stepper__btn">
+                      <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span>
+                      <span class="kiln-stepper__label">提交申请</span>
+                    </button>
+                  </li>
+                  <li class="kiln-stepper__step is-active">
+                    <button type="button" class="kiln-stepper__btn">
+                      <span class="kiln-stepper__badge">2</span>
+                      <span class="kiln-stepper__label">财务复核</span>
+                    </button>
+                  </li>
+                  <li class="kiln-stepper__step">
+                    <button type="button" class="kiln-stepper__btn">
+                      <span class="kiln-stepper__badge">3</span>
+                      <span class="kiln-stepper__label">打款归档</span>
+                    </button>
+                  </li>
+                </ol>
+                <span class="kiln-hint">叠加 <code>.kiln-stepper--compact</code> 按内容宽度自然收紧，适合页头、窄卡片或抽屉内部短流程（点击上方节点可切换阶段）。</span>
+              </div>
             </section>
           </article>
 
@@ -860,9 +940,57 @@
               </div>
             </section>
 
+            <section class="kiln-card" aria-labelledby="input-ai-head">
+              <header class="kiln-card__head">
+                <h2 class="kiln-card__title" id="input-ai-head">AI 辅助输入（AI Field）</h2>
+                <span class="kiln-hint">支持生成加载态与一键撤销</span>
+              </header>
+              <div class="kiln-card__body kiln-stack">
+                <div class="kiln-field">
+                  <span class="kiln-label">单行标题润色</span>
+                  <div class="kiln-ai-field" data-kiln-ai-field>
+                    <input class="kiln-input" type="text" value="恒温花洒 哑光黑 好用不贵" placeholder="输入标题…">
+                    <div class="kiln-ai-field__actions">
+                      <button type="button" class="kiln-ai-field__undo" data-kiln-ai-undo hidden>撤销</button>
+                      <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger aria-label="AI 润色标题">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="kiln-field">
+                  <span class="kiln-label">多行商品卖点（含快捷指令芯片）</span>
+                  <div class="kiln-ai-field" data-kiln-ai-field>
+                    <textarea class="kiln-textarea" rows="3" placeholder="输入正文或中文想法…">全铜恒温花洒，出水很稳，不会忽冷忽热，哑光黑很耐脏，支持上门安装。</textarea>
+                    <div class="kiln-ai-field__bar">
+                      <div class="kiln-ai-field__chips">
+                        <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="translate">译为英文</button>
+                        <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="polish">润色去 AI 味</button>
+                      </div>
+                      <div class="kiln-ai-field__actions">
+                        <button type="button" class="kiln-ai-field__undo" data-kiln-ai-undo hidden>撤销</button>
+                        <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger>
+                          <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                          <span>AI 润色</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </article>
+
+<article class="kiln-doc-page" data-doc-page="date-range" data-doc-title="区间日历" hidden>
+            <div class="kiln-doc-head">
+              <div>
+                <h1>区间日历 <span class="docs-h1-en">Date Range</span></h1>
+              </div>
+            </div>
             <section class="kiln-card" aria-labelledby="input-date-range-head">
               <header class="kiln-card__head">
-                <h2 class="kiln-card__title" id="input-date-range-head">区间日历选择</h2>
+                <h2 class="kiln-card__title" id="input-date-range-head">起止日期区间选择</h2>
               </header>
               <div class="kiln-card__body kiln-grid">
                 <div class="kiln-field">
@@ -1307,12 +1435,12 @@
                 </div>
 
                 <div class="kiln-field">
-                  <span class="kiln-label">品牌标识图标（1:1 方形）</span>
-                  <div class="kiln-media-picker kiln-media-picker--square" data-kiln-media-picker data-kiln-empty-name="未选择标识" data-kiln-empty-hint="推荐 112 × 112 px PNG 或 SVG">
+                  <span class="kiln-label">品牌标识图标（1:1 棋盘格透明底，防浅色 SVG 隐身）</span>
+                  <div class="kiln-media-picker kiln-media-picker--square kiln-media-picker--checker" data-kiln-media-picker data-kiln-max-mb="5" data-kiln-empty-name="未选择标识" data-kiln-empty-hint="推荐 112 × 112 px 透明 PNG 或 SVG">
                     <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#languages"></use></svg></div>
                     <div class="kiln-media-picker__meta">
                       <span class="kiln-media-picker__name">未选择标识</span>
-                      <span class="kiln-media-picker__hint">推荐 112 × 112 px PNG 或 SVG</span>
+                      <span class="kiln-media-picker__hint">推荐 112 × 112 px 透明 PNG 或 SVG</span>
                     </div>
                     <div class="kiln-media-picker__actions">
                       <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
@@ -1320,6 +1448,40 @@
                     </div>
                     <input type="hidden" name="org_logo_id" data-kiln-media-id>
                     <input type="hidden" name="org_logo_url" data-kiln-media-url>
+                  </div>
+                </div>
+
+                <div class="kiln-field">
+                  <span class="kiln-label">管理员头像（圆形变体 <code>--avatar</code>）</span>
+                  <div class="kiln-media-picker kiln-media-picker--avatar" data-kiln-media-picker data-kiln-max-mb="2" data-kiln-empty-name="未设置头像" data-kiln-empty-hint="推荐 400 × 400 px，支持拖放或粘贴">
+                    <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#user"></use></svg></div>
+                    <div class="kiln-media-picker__meta">
+                      <span class="kiln-media-picker__name">未设置头像</span>
+                      <span class="kiln-media-picker__hint">推荐 400 × 400 px，支持拖放或粘贴</span>
+                    </div>
+                    <div class="kiln-media-picker__actions">
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
+                    </div>
+                    <input type="hidden" name="avatar_id" data-kiln-media-id>
+                    <input type="hidden" name="avatar_url" data-kiln-media-url>
+                  </div>
+                </div>
+
+                <div class="kiln-field">
+                  <span class="kiln-label">文章头图（16:9 大画幅封面 <code>--cover</code>）</span>
+                  <div class="kiln-media-picker kiln-media-picker--cover" data-kiln-media-picker data-kiln-max-mb="5" data-kiln-empty-name="拖拽文章封面到此处，或按 ⌘/Ctrl+V 粘贴" data-kiln-empty-hint="推荐 16:9（1600 × 900 px），≤ 5 MB">
+                    <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href="./dist/icons/kiln-ui.svg#upload"></use></svg></div>
+                    <div class="kiln-media-picker__meta">
+                      <span class="kiln-media-picker__name">拖拽文章封面到此处，或按 ⌘/Ctrl+V 粘贴</span>
+                      <span class="kiln-media-picker__hint">推荐 16:9（1600 × 900 px），≤ 5 MB</span>
+                    </div>
+                    <div class="kiln-media-picker__actions">
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-kiln-media-pick>选择封面</button>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
+                    </div>
+                    <input type="hidden" name="article_cover_id" data-kiln-media-id>
+                    <input type="hidden" name="article_cover_url" data-kiln-media-url>
                   </div>
                 </div>
               </div>
@@ -1548,26 +1710,6 @@
               </div>
             </form>
 
-            <section class="kiln-card" aria-labelledby="savebar-light-head">
-              <header class="kiln-card__head">
-                <div>
-                  <h2 class="kiln-card__title" id="savebar-light-head">浅色保存条</h2>
-                  
-                </div>
-              </header>
-              <div class="kiln-card__body">
-                <div class="kiln-save-bar kiln-save-bar--light docs-save-bar-demo">
-                  <div class="kiln-save-bar__info">
-                    <span class="kiln-save-bar__dot" aria-hidden="true"></span>
-                    <span>有 2 项配置尚未保存</span>
-                  </div>
-                  <div class="kiln-save-bar__actions">
-                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'已还原未保存项'})">放弃更改</button>
-                    <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" onclick="KilnUI.toast.show({type:'success',title:'设置已保存'})">保存设置</button>
-                  </div>
-                </div>
-              </div>
-            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="card" data-doc-title="卡片与键值表" hidden>
@@ -1617,6 +1759,35 @@
                 </div>
               </section>
             </div>
+
+            <section class="kiln-card" aria-labelledby="card-list-head">
+              <header class="kiln-card__head">
+                <h2 class="kiln-card__title" id="card-list-head">卡片列表与元信息页脚（Card List &amp; Meta List）</h2>
+                <span class="kiln-badge kiln-badge--warning">2 项待处理</span>
+              </header>
+              <ul class="kiln-card-list">
+                <li class="kiln-card-list__row">
+                  <div class="kiln-card-list__body">
+                    <strong>3 笔高额退款待复核</strong>
+                    <span class="kiln-hint">超过 ¥2,000 的退货退款需财务二次确认</span>
+                  </div>
+                  <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="./docs/templates/refunds.html">去处理</a>
+                </li>
+                <li class="kiln-card-list__row">
+                  <div class="kiln-card-list__body">
+                    <strong>华东仓 5 个热销 SKU 库存低于安全线</strong>
+                    <span class="kiln-hint">预计 48 小时内售罄，建议尽快下达补货单</span>
+                  </div>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="./docs/templates/categories.html">查看库存</a>
+                </li>
+              </ul>
+              <footer class="kiln-card__foot">
+                <dl class="kiln-cluster kiln-meta-list">
+                  <div><dt>上次巡检</dt><dd class="kiln-num">14:20</dd></div>
+                  <div><dt>责任组</dt><dd>履约与仓配</dd></div>
+                </dl>
+              </footer>
+            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="stat" data-doc-title="指标卡" hidden>
@@ -2026,6 +2197,22 @@ verify_tls: true</div>
                   <div class="kiln-log__row kiln-log__row--error"><span class="kiln-log__time">10:42:19</span><span class="kiln-log__level">ERROR</span><span class="kiln-log__msg">仓储接口响应超时（HTTP 504），已转入自动重试队列</span></div>
                 </div>
               </div>
+
+              <div class="kiln-code-block">
+                <div class="kiln-code-block__head">
+                  <span>Webhook Payload（自带外框，勿外包卡片）</span>
+                  <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-copy='{"event":"order.paid","order_id":"ORD-2048","amount":1280}' data-copy-success="已复制 JSON">
+                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
+                    <span>复制</span>
+                  </button>
+                </div>
+                <pre class="kiln-code-block__body">{
+  "event": "order.paid",
+  "order_id": "ORD-2048",
+  "amount": 1280,
+  "currency": "CNY"
+}</pre>
+              </div>
             </div>
           </article>
 
@@ -2210,10 +2397,22 @@ verify_tls: true</div>
                     <span class="kiln-spinner kiln-spinner--lg"></span>
                   </div>
                 </div>
-                <div class="kiln-stack kiln-stack--sm">
-                  <div class="kiln-cluster">
+                <div class="kiln-stack">
+                  <div class="kiln-skeleton-media">
+                    <span class="kiln-skeleton kiln-skeleton--thumb"></span>
+                    <div class="kiln-skeleton-stack">
+                      <span class="kiln-skeleton kiln-skeleton--title"></span>
+                      <span class="kiln-skeleton kiln-skeleton--text"></span>
+                    </div>
+                    <span class="kiln-skeleton kiln-skeleton--num"></span>
+                    <span class="kiln-skeleton kiln-skeleton--btn"></span>
+                  </div>
+                  <div class="kiln-skeleton-media">
                     <span class="kiln-skeleton kiln-skeleton--circle"></span>
-                    <div class="kiln-stack kiln-stack--sm docs-skeleton-body"><span class="kiln-skeleton kiln-skeleton--title"></span><span class="kiln-skeleton kiln-skeleton--text"></span></div>
+                    <div class="kiln-skeleton-stack">
+                      <span class="kiln-skeleton kiln-skeleton--text"></span>
+                      <span class="kiln-skeleton kiln-skeleton--pill"></span>
+                    </div>
                   </div>
                   <span class="kiln-skeleton kiln-skeleton--block"></span>
                 </div>
@@ -2274,44 +2473,44 @@ verify_tls: true</div>
                 <h1>弹窗与确认 <span class="docs-h1-en">Modal &amp; Confirm</span></h1>
               </div>
             </div>
-            <section class="kiln-card" aria-labelledby="modal-table-head">
-              <header class="kiln-card__head">
-                <div>
-                  <h2 class="kiln-card__title" id="modal-table-head">表格弹窗</h2>
-                  
+            <section class="kiln-card" aria-label="弹窗与确认演示">
+              <div class="kiln-card__body">
+                <div class="kiln-setting-row">
+                  <div class="kiln-setting-row__copy">
+                    <span class="kiln-setting-row__title">表格与筛选弹窗</span>
+                    <span class="kiln-hint">最近 6 次回调投递（含 2 次失败），内置实时搜索与状态筛选。</span>
+                  </div>
+                  <div class="docs-trigger-row">
+                    <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-kiln-modal-open="delivery-log">查看投递记录</button>
+                  </div>
                 </div>
-                <span class="kiln-status kiln-status--success">订阅正常</span>
-              </header>
-              <div class="kiln-card__body kiln-cluster kiln-cluster--between">
-                <div class="kiln-cluster"><strong>最近 6 次回调投递</strong><span class="kiln-badge kiln-badge--danger">2 次失败</span></div>
-                <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-open="delivery-log">查看投递记录</button>
-              </div>
-            </section>
-
-            <section class="kiln-card" aria-labelledby="modal-form-head">
-              <header class="kiln-card__head"><h2 class="kiln-card__title" id="modal-form-head">表单与预览</h2></header>
-              <div class="kiln-card__body kiln-demo__row">
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal">标准表单</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal-sm">小号 420px</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-open="demo-modal-lg">大号 760px</button>
-                <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-open="demo-modal-preview">双栏预览 1080px</button>
-              </div>
-            </section>
-
-            <section class="kiln-card" aria-labelledby="modal-confirm-head">
-              <header class="kiln-card__head">
-                <div>
-                  <h2 class="kiln-card__title" id="modal-confirm-head">确认与输入</h2>
-                  
+                <div class="kiln-setting-row">
+                  <div class="kiln-setting-row__copy">
+                    <span class="kiln-setting-row__title">表单与实时预览</span>
+                    <span class="kiln-hint">覆盖 420px / 560px / 760px / 1080px / 全屏五档规格与未保存关闭拦截。</span>
+                  </div>
+                  <div class="docs-trigger-row">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal-sm">小号 420px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal">标准 560px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal-lg">大号 760px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal-preview">双栏预览 1080px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-modal-open="demo-modal-full">全屏弹窗</button>
+                  </div>
                 </div>
-              </header>
-              <div class="kiln-card__body kiln-demo__row">
-                <button type="button" class="kiln-btn kiln-btn--secondary" id="demo-confirm-normal">常规确认</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" id="demo-confirm-multi">多段确认</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" id="demo-confirm-warning">警告确认</button>
-                <button type="button" class="kiln-btn kiln-btn--danger" id="demo-confirm-danger">危险确认</button>
-                <button type="button" class="kiln-btn kiln-btn--danger" id="demo-confirm-verify">输入校验确认</button>
-                <button type="button" class="kiln-btn kiln-btn--primary" id="demo-prompt-rename">单行输入</button>
+                <div class="kiln-setting-row">
+                  <div class="kiln-setting-row__copy">
+                    <span class="kiln-setting-row__title">命令式确认与单行输入</span>
+                    <span class="kiln-hint">通过 <code>KilnUI.confirm</code> / <code>KilnUI.prompt</code> 异步唤起，零预埋 HTML。</span>
+                  </div>
+                  <div class="docs-trigger-row">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-confirm-normal">常规确认</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-confirm-multi">多段确认</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-confirm-warning">警告确认</button>
+                    <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="demo-confirm-danger">危险确认</button>
+                    <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="demo-confirm-verify">输入校验</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-prompt-rename">单行输入</button>
+                  </div>
+                </div>
               </div>
             </section>
           </article>
@@ -2322,19 +2521,29 @@ verify_tls: true</div>
                 <h1>侧滑抽屉 <span class="docs-h1-en">Drawer</span></h1>
               </div>
             </div>
-            <section class="kiln-card" aria-labelledby="drawer-size-head">
-              <header class="kiln-card__head"><h2 class="kiln-card__title" id="drawer-size-head">尺寸与方向</h2></header>
-              <div class="kiln-card__body kiln-demo__row">
-                <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-drawer-open="demo-drawer">标准 480px</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="demo-drawer-lg">宽幅 640px</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="demo-drawer-left">左侧 380px</button>
-              </div>
-            </section>
-            <section class="kiln-card" aria-labelledby="drawer-biz-head">
-              <header class="kiln-card__head"><h2 class="kiln-card__title" id="drawer-biz-head">业务抽屉</h2></header>
-              <div class="kiln-card__body kiln-demo__row">
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="demo-drawer-dual">双画布详情</button>
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="demo-drawer-stage">伴随手机预览</button>
+            <section class="kiln-card" aria-label="侧滑抽屉演示">
+              <div class="kiln-card__body">
+                <div class="kiln-setting-row">
+                  <div class="kiln-setting-row__copy">
+                    <span class="kiln-setting-row__title">尺寸与滑出方向</span>
+                    <span class="kiln-hint">右侧标准明细、640px 宽幅日志与左侧 380px 筛选抽屉。</span>
+                  </div>
+                  <div class="docs-trigger-row">
+                    <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-kiln-drawer-open="demo-drawer">标准 480px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="demo-drawer-lg">宽幅 640px</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="demo-drawer-left">左侧 380px</button>
+                  </div>
+                </div>
+                <div class="kiln-setting-row">
+                  <div class="kiln-setting-row__copy">
+                    <span class="kiln-setting-row__title">业务详情与伴随舞台</span>
+                    <span class="kiln-hint">白灰分段订单履约抽屉与宽屏伴随手机实时预览舞台。</span>
+                  </div>
+                  <div class="docs-trigger-row">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="demo-drawer-dual">分段详情</button>
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-drawer-open="demo-drawer-stage">伴随手机预览</button>
+                  </div>
+                </div>
               </div>
             </section>
           </article>
@@ -2522,7 +2731,7 @@ verify_tls: true</div>
           <div><h2 class="kiln-modal__title" id="demo-modal-lg-title">回调原始报文预览</h2><p class="kiln-modal__desc">760px 宽幅弹窗，适合展示完整请求体与响应载荷。</p></div>
           <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
-        <div class="kiln-modal__body">
+        <div class="kiln-modal__body kiln-modal__body--flush">
           <div class="kiln-code-block">
             <div class="kiln-code-block__head">
               <span>Payload JSON</span>
@@ -2543,6 +2752,65 @@ verify_tls: true</div>
       </div>
     </div>
 
+    <!-- Modal: Full Screen -->
+    <div class="kiln-modal kiln-modal--full" id="demo-modal-full" data-kiln-modal aria-hidden="true" inert>
+      <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="demo-modal-full-title">
+        <header class="kiln-modal__head">
+          <div>
+            <h2 class="kiln-modal__title" id="demo-modal-full-title">月度渠道结算台账核验 · 2026-12</h2>
+            <p class="kiln-modal__desc">全屏工作画布（.kiln-modal--full），适合多列密集台账核对与沉浸式批量审阅。</p>
+          </div>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
+        </header>
+        <div class="kiln-modal__body kiln-modal__body--flush">
+          <div class="kiln-table-wrap">
+            <table class="kiln-table" aria-label="月度渠道结算明细">
+              <thead>
+                <tr>
+                  <th scope="col">结算批次</th>
+                  <th scope="col">渠道商户</th>
+                  <th scope="col">成交笔数</th>
+                  <th scope="col">对账周期</th>
+                  <th scope="col" class="kiln-num">应结净额</th>
+                  <th scope="col">校验状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>STL-202612-01</code></td>
+                  <td><span class="kiln-table__cell-main">华东旗舰直营仓</span></td>
+                  <td class="kiln-num">1,428</td>
+                  <td>12-01 至 12-20</td>
+                  <td class="kiln-num">¥ 418,920.00</td>
+                  <td><span class="kiln-status kiln-status--success">账实相符</span></td>
+                </tr>
+                <tr>
+                  <td><code>STL-202612-02</code></td>
+                  <td><span class="kiln-table__cell-main">华南跨境保税仓</span></td>
+                  <td class="kiln-num">612</td>
+                  <td>12-01 至 12-20</td>
+                  <td class="kiln-num">¥ 196,450.00</td>
+                  <td><span class="kiln-status kiln-status--success">账实相符</span></td>
+                </tr>
+                <tr>
+                  <td><code>STL-202612-03</code></td>
+                  <td><span class="kiln-table__cell-main">西南区域经销专营</span></td>
+                  <td class="kiln-num">284</td>
+                  <td>12-01 至 12-20</td>
+                  <td class="kiln-num">¥ 84,310.00</td>
+                  <td><span class="kiln-status kiln-status--warning">2 笔退单待复核</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="kiln-modal__foot">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-close>确认归档台账</button>
+        </footer>
+      </div>
+    </div>
+
     <!-- Drawer: Unified Rich Task Detail (480px) -->
     <div class="kiln-drawer" id="demo-drawer" data-kiln-drawer aria-hidden="true" inert>
       <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="demo-drawer-title">
@@ -2555,9 +2823,9 @@ verify_tls: true</div>
             <div class="kiln-kv__row"><dt>当前状态</dt><dd id="demo-drawer-status"><span class="kiln-status kiln-status--success">已完成</span></dd></div>
             <div class="kiln-kv__row"><dt>触发事件</dt><dd><code id="demo-drawer-hook">catalog.item.updated</code></dd></div>
           </dl>
-          <section class="kiln-stack kiln-stack--sm">
-            <h3>执行前后对照</h3>
-            <div class="kiln-table-wrap kiln-table-wrap--framed">
+          <section class="kiln-section">
+            <h3 class="kiln-section__title">执行前后对照</h3>
+            <div class="kiln-table-wrap kiln-table-wrap--bleed">
               <table class="kiln-table" data-density="compact" aria-label="执行前后字段值">
                 <thead><tr><th scope="col">字段</th><th scope="col">执行前</th><th scope="col">执行后</th></tr></thead>
                 <tbody>
@@ -2567,14 +2835,16 @@ verify_tls: true</div>
               </table>
             </div>
           </section>
-          <div class="kiln-code-block">
-            <div class="kiln-code-block__head"><span>响应快照</span></div>
-            <pre id="demo-drawer-json">{
+          <section class="kiln-section">
+            <h3 class="kiln-section__title">响应快照</h3>
+            <div class="kiln-code-block">
+              <pre id="demo-drawer-json">{
   "job": "#JOB-1042",
   "ok": true,
   "latency_ms": 142
 }</pre>
-          </div>
+            </div>
+          </section>
         </div>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
@@ -2590,7 +2860,7 @@ verify_tls: true</div>
           <div><h2 class="kiln-drawer__title" id="demo-drawer-lg-title">全链路执行日志（640px）</h2><p class="kiln-drawer__desc">适合宽幅调用链日志、JSON 载荷与多阶段排障。</p></div>
           <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
-        <div class="kiln-drawer__body kiln-stack">
+        <div class="kiln-drawer__body kiln-drawer__body--flush">
           <div class="kiln-code-block">
             <div class="kiln-code-block__head"><span>Worker Trace</span></div>
             <pre>[10:42:16.102] INFO  Connected to remote endpoint (TLS 1.3)
@@ -2651,7 +2921,7 @@ verify_tls: true</div>
           </div>
           <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
-        <div class="kiln-drawer__body">
+        <div class="kiln-drawer__body kiln-drawer__body--flush">
           <pre class="docs-md-pre" id="docs-md-body"></pre>
         </div>
         <footer class="kiln-drawer__foot">
@@ -2661,6 +2931,7 @@ verify_tls: true</div>
         </footer>
       </div>
     </div>
+
 
     <!-- Drawer: Dual-Canvas Order Detail (640px) -->
     <div class="kiln-drawer kiln-drawer--lg" id="demo-drawer-dual" data-kiln-drawer aria-hidden="true" inert>
@@ -2750,10 +3021,6 @@ verify_tls: true</div>
             </div>
             <aside class="kiln-sticky">
               <div class="kiln-phone-wrap">
-                <div class="kiln-phone-wrap__bar">
-                  <h3 class="kiln-phone-wrap__title">移动端预览</h3>
-                  <span class="kiln-badge">390 × 700</span>
-                </div>
                 <div class="kiln-phone kiln-phone--slim">
                   <div class="kiln-phone__bezel">
                     <div class="kiln-phone__chrome">
@@ -2846,14 +3113,16 @@ verify_tls: true</div>
       </div>
       <div class="kiln-drawer__stage" aria-label="伴随移动端预览舞台">
         <div class="kiln-phone-wrap">
-          <div class="kiln-phone-wrap__bar">
-            <h3 class="kiln-phone-wrap__title">实时前台预览</h3>
-            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'预览画面已刷新'})">刷新</button>
-          </div>
           <div class="kiln-phone">
             <div class="kiln-phone__bezel">
               <div class="kiln-phone__chrome">
-                <div class="kiln-phone__url">shop.example.com/p/aura-shower</div>
+                <button type="button" class="kiln-phone__url" onclick="KilnUI.toast.show({type:'info',title:'已复制商品预览链接'})">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#link"></use></svg>
+                  <span>shop.example.com/p/aura-shower</span>
+                </button>
+                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" aria-label="刷新预览画面" onclick="this.classList.remove('is-spinning');void this.offsetWidth;this.classList.add('is-spinning')">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#refresh-cw"></use></svg>
+                </button>
               </div>
               <div class="kiln-phone__screen">
                 <div class="kiln-phone-gallery" data-demo-phone-gallery>

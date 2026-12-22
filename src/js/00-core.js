@@ -100,14 +100,27 @@ function resolveSpriteUrl(source) {
   if (url) return url;
   if (hostAdapter.spriteUrl) return hostAdapter.spriteUrl;
   try {
+    const existingUse = typeof document.querySelector === 'function'
+      ? document.querySelector('use[href*="kiln-ui.svg#"]')
+      : null;
+    const existingHref = existingUse?.getAttribute?.('href') || '';
+    if (existingHref.includes('#')) {
+      const base = existingHref.split('#')[0];
+      if (base) return base;
+    }
+    const toSameOriginPath = (resolved) => (
+      window.location && resolved.origin === window.location.origin
+        ? `${resolved.pathname}${resolved.search}`
+        : resolved.href
+    );
     if (document.currentScript && document.currentScript.src) {
-      return new URL('../icons/kiln-ui.svg', document.currentScript.src).href;
+      return toSameOriginPath(new URL('../icons/kiln-ui.svg', document.currentScript.src));
     }
     const scripts = document.querySelectorAll('script[src]');
     for (let i = scripts.length - 1; i >= 0; i -= 1) {
       const src = scripts[i].src || '';
       if (/kiln-ui(\.min)?\.js(\?|$|#)/.test(src)) {
-        return new URL('../icons/kiln-ui.svg', src).href;
+        return toSameOriginPath(new URL('../icons/kiln-ui.svg', src));
       }
     }
   } catch {

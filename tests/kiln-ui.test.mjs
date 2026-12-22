@@ -39,6 +39,7 @@ test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix,
     '.kiln-admin',
     '.kiln-shell',
     '.kiln-stepper',
+    '.kiln-stepper--compact',
     '.kiln-tabs--vertical',
     '.kiln-card__tabs',
     '.kiln-section',
@@ -60,12 +61,15 @@ test('CSS bundle includes unified tokens, new Stepper/Sort, search double-X fix,
     '.kiln-stack > .kiln-section-nav',
     '.kiln-stack--lg > .kiln-section + .kiln-section',
     '.kiln-card__body:not(.kiln-card__body--flush) > .kiln-empty:only-child',
+    ':is(.kiln-modal__body--flush, .kiln-drawer__body--flush, .kiln-card__body--flush) > .kiln-code-block',
+    '.kiln-modal--full .kiln-modal__dialog',
     '.kiln-admin.kiln-admin--embedded',
     '--kiln-switch-width: 38px',
   ];
   for (const selector of required) {
     assert.ok(css.includes(selector), `Missing CSS rule: ${selector}`);
   }
+  assert.doesNotMatch(css, /\.kiln-save-bar--light\b|\.kiln-phone-wrap__bar\b/, 'Removed bloat selectors must not appear in dist CSS');
 
   const wp = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui-wp.css'), 'utf8');
   const wpMin = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui-wp.min.css'), 'utf8');

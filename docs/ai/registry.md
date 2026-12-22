@@ -26,7 +26,7 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 | [颜色、间距、排版](../SPEC.md) §2（`L69–98`） | --kiln-* 变量、.kiln-stack、.kiln-cluster（--end）、.kiln-split（--sidebar-left）、.kiln-divider、.kiln-kicker、.kiln-text-* | 现有布局可组合时不写私有间距。主色限项目根，检查浮层主题 |
 | [动作图标](../SPEC.md) §3（`L102–129`） | .kiln-icon 与随包 SVG 白名单 | 找不到对应图标时保留文字并反馈。纯图标按钮提供可读名称 |
 | [标题、面包屑、画幅](../SPEC.md) §2、4.1（`L83–98` / `L255–302`） | .kiln-shell、.kiln-page-header、.kiln-breadcrumb、.kiln-editor-bar | 页头不能提供完整应用外壳。检查标题唯一、吸顶不多占空间 |
-| [步骤、向导](../SPEC.md) §4.1（`L304–321`） | .kiln-stepper、.kiln-stepper__btn | 有先后顺序才用。项目负责步骤校验与返回后保留内容 |
+| [步骤、向导](../SPEC.md) §4.1（`L304–321`） | .kiln-stepper（--compact）、.kiln-stepper__btn | 有先后顺序才用，窄容器或短流程加 --compact。项目负责步骤校验与返回后保留内容 |
 | [切换内容区](../SPEC.md) §4.1（`L323–348`） | .kiln-tabs 与 data-kiln-tabs | 同表筛选改用卡片页签。方向键可达，错误字段所在面板可打开 |
 | [高级选项、折叠说明](../SPEC.md) §4.1（`L350–359`） | .kiln-disclosure、.kiln-disclosure-group | 不隐藏必填错误。检查展开状态及键盘切换 |
 | [提交、取消、危险操作](../SPEC.md) §4.2（`L365–380`） | .kiln-btn、.kiln-btn-group | 导航用链接。操作区一个主按钮，明确提交类型，忙碌期防重复 |
@@ -36,7 +36,7 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 
 | 任务及 SPEC 行号 | 首选公开入口 | 何时换用其他方案，交付前看什么 |
 |---|---|---|
-| [搜索、备注、字段错误](../SPEC.md) §4.3（`L400–439` / `L499–544`） | .kiln-search、.kiln-input、.kiln-textarea（--mono） | 长备注用多行，错误与字段关联，提交失败保留输入 |
+| [搜索、备注、字段错误、AI 辅助](../SPEC.md) §4.3（`L400–439` / `L499–544`） | .kiln-search、.kiln-input、.kiln-textarea（--mono）、.kiln-ai-field | 长备注用多行，AI 润色/翻译挂 `data-kiln-ai-field`（支持加载态与撤销），错误与字段关联，提交失败保留输入 |
 | [凭证显隐、复制](../SPEC.md) §4.3（`L441–456`） | .kiln-secret、.kiln-copyable、KilnUI.copy | 复制失败有提示。禁止在截图、日志或提示里展示密钥 |
 | [固定选项单选](../SPEC.md) §4.3（`L458–468`） | .kiln-select（--sm）与 data-kiln-listbox | 选项很多且需检索时换 Combobox。核对键盘、禁用项及实际提交值 |
 | [可搜索单选或多选](../SPEC.md) §4.6（`L1122–1131`） | data-kiln-combobox | 自由添加关键词用标签输入。核对清除、无匹配和原字段同步。远端查询由业务负责 |
@@ -45,18 +45,18 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 | [拖放文件、日期区间](../SPEC.md) §4.3（`L555–574`） | .kiln-dropzone、.kiln-date-range（--sm）与 data-kiln-date-range | 上传与校验归项目；日期区间含快捷预设与跨度角标，检查清空与提交值 |
 | [关键词、例外词](../SPEC.md) §4.6（`L1022–1030`） | .kiln-tag-input 与 data-kiln-tag-input | 固定词表优先搜索多选。核对重复、键盘删除、原位撤回与提交值 |
 | [重复字段、规则映射](../SPEC.md) §4.6（`L1032–1057`） | .kiln-repeater 与 data-kiln-repeater | 单组配置无需可增删行。检查上下限、删除后焦点及序列化 |
-| [图片、颜色、图集](../SPEC.md) §4.6（`L1059–1092` / `L1115–1120`） | .kiln-media-picker、.kiln-color、.kiln-gallery-grid | WP 核实媒体依赖，Web 绑定自有选择流程。裁切、顺序与持久化不能从展示推断 |
+| [图片、颜色、图集、手机预览](../SPEC.md) §4.6（`L1059–1100` / `L1120–1136`） | .kiln-media-picker（--square/--checker/--avatar/--cover）、.kiln-color、.kiln-gallery-grid[data-kiln-gallery]、.kiln-phone | 横条/元框用默认，透明 Logo 加 `--checker`，文章头图加 `--cover`，多图拖拽排序加 `data-kiln-gallery`；WP 走 `wp.media`，Web 监听 `kiln:media-pick` |
 | [保存保护、搜索预览](../SPEC.md) §4.6（`L1004–1020` / `L1094–1113`） | data-kiln-unsaved-guard、.kiln-save-bar、.kiln-serp、.kiln-meter | 保存保护可单用，搜索预览仅限相关业务。成功回读后更新基准，取消保留草稿 |
 
 ## 数据与状态
 
 | 任务及 SPEC 行号 | 首选公开入口 | 何时换用其他方案，交付前看什么 |
 |---|---|---|
-| [分组、摘要、同表筛选](../SPEC.md) §4.4（`L580–619`） | .kiln-card、.kiln-kv、.kiln-summary-grid、.kiln-card__tabs | 简单属性用键值，一张表切状态用卡片页签。控制嵌套，切条件同步页码与计数 |
+| [分组、摘要、同表筛选、卡片列表](../SPEC.md) §4.4（`L580–626`） | .kiln-card、.kiln-kv、.kiln-summary-grid、.kiln-card__tabs、.kiln-card-list、.kiln-meta-list | 简单属性用键值，一张表切状态用卡片页签，待办/状态清单用 `.kiln-card-list`（严禁外包 `.kiln-card__body`），页脚摘要用 `.kiln-meta-list` |
 | [关键数字](../SPEC.md) §4.4（`L621–635`） | .kiln-stat-grid、.kiln-stat | 逐条比较改表格。范围、单位、时间明确，未知值不能写成零 |
-| [多行比较、选择、分页](../SPEC.md) §4.4（`L639–700` / `L804–807`） | .kiln-table、data-kiln-table-select、.kiln-bulk-bar、.kiln-pagination | 服务端分页不做单页假排序。按行 ID 处理选择，快速反选与窄容器要复测 |
+| [多行比较、选择、分页、行内编辑](../SPEC.md) §4.4（`L639–700` / `L804–818`） | .kiln-table、data-kiln-table-select、.kiln-bulk-bar、.kiln-pagination、.kiln-quiet-group | 服务端分页不做单页假排序。行内安静改价/库存用 `.kiln-quiet-group`。按行 ID 处理选择，快速反选与窄容器要复测 |
 | [状态、标签、头像](../SPEC.md) §4.4（`L702–720`） | .kiln-badge（--sm）、.kiln-status、.kiln-tag、.kiln-avatar | 状态带文字，不只靠颜色。标签展示与可编辑标签输入分开 |
-| [首次加载、刷新、批处理](../SPEC.md) §4.4、4.6（`L724–802` / `L1133–1137`） | .kiln-skeleton、.kiln-loading-overlay、.kiln-progress、.kiln-batch | 首次加载用骨架，刷新保留原内容。进度未知不编百分比，部分失败列出可重试项 |
+| [首次加载、刷新、批处理](../SPEC.md) §4.4、4.6（`L724–812` / `L1133–1145`） | .kiln-skeleton（-media/-stack）、.kiln-loading-overlay、.kiln-progress、.kiln-batch | 首次加载用语义骨架，刷新保留原内容。进度未知不编百分比，部分失败列出可重试项 |
 | [历史、空白页、代码块](../SPEC.md) §4.4（`L809–839`） | .kiln-timeline、.kiln-empty、.kiln-code-block | 无匹配可重置，无数据只给真实动作。代码块自带外框勿外包卡片 |
 | [对照、审计日志](../SPEC.md) §4.6（`L1133–1137`） | .kiln-diff、.kiln-log | 简单属性对比可用键值或表格。保留前后语义，长行可读且脱敏 |
 
@@ -90,7 +90,7 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 
 ## 能力边界与待补项
 
-- **动态挂载**　按 [SPEC §5（L1141–1253）](../SPEC.md) 与[随包脚本](../../dist/js/kiln-ui.js)核对 KilnUI.configure、getI18n、init、destroy、syncTheme、forms.isDirty 和 forms.markClean。局部替换后验证监听与浮层回收。不要直接依赖内部节点或未公开事件。
+- **动态挂载**　按 [SPEC §5（L1140–1252）](../SPEC.md) 与[随包脚本](../../dist/js/kiln-ui.js)核对 KilnUI.configure、getI18n、init、destroy、syncTheme、forms.isDirty 和 forms.markClean。局部替换后验证监听与浮层回收。不要直接依赖内部节点或未公开事件。
 - **表格专项**　管理表优先智能折叠，宽度不足转多行列表。报表横向对照，嵌入短表优先紧凑。[管理表（SPEC L639–700）](../SPEC.md)用 `data-kiln-table="adaptive"`，金额等对照用 `data-kiln-table="compare"`，短表可加 `data-density="compact"`。禁止编造属性、另写响应式表格 CSS、复制手机端表格或隐藏主操作。记录容器宽度、排序、选中 ID、草稿和焦点。
 - **版本核实**　接入前先核对目标项目 `dist/manifest.json` 的 `version` 与 `buildId`；旧版 1.3.0 无清单文件，未升级构建前不得调用 2.0 新增接口。
 - **公开程度**　示例页的模拟路由、WP 模拟壳、计时成功提示及内部生成结构不可当作公共组件。起止日期区间选择优先用 `.kiln-date-range` + `data-kiln-date-range`（或两个原生日期字段），新增缺口登记见[反哺流程](feedback.md)。

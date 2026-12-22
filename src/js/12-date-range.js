@@ -320,6 +320,15 @@
 
       commit(inst, sIn?.value || '', eIn?.value || '', false);
 
+      const wrappingLabel = wrap.closest('label');
+      if (wrappingLabel) {
+        wrappingLabel.addEventListener('click', (e) => {
+          if (trigger.contains(e.target) || clearBtn.contains(e.target) || panel.contains(e.target)) return;
+          e.preventDefault();
+          trigger.focus();
+          if (panel.hidden || !panel.classList.contains('is-open')) open(inst);
+        }, { signal });
+      }
       trigger.addEventListener('click', () => ((panel.hidden || !panel.classList.contains('is-open')) ? open(inst) : close(inst)));
       trigger.addEventListener('keydown', (e) => {
         if (['ArrowDown', 'Enter', ' '].includes(e.key)) { e.preventDefault(); open(inst); }

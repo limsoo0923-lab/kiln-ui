@@ -203,6 +203,7 @@
 .kiln-input-group__addon {
   display: inline-flex;
   align-items: center;
+  gap: var(--kiln-space-1_5);
   flex: 0 0 auto;
   padding: 0 var(--kiln-space-3);
   border: 1px solid var(--kiln-border-control);
@@ -281,7 +282,7 @@
 .kiln-input-group--inline-prefix > .kiln-input {
   height: 100%;
   min-height: 0;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 var(--kiln-space-1_5);
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -493,6 +494,7 @@
 .kiln-ai-field__chip {
   display: inline-flex;
   align-items: center;
+  gap: var(--kiln-space-1);
   height: 24px;
   padding: 0 8px;
   border: 1px solid var(--kiln-border);
@@ -1010,6 +1012,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--kiln-space-1_5);
   height: 28px;
   padding: 0 var(--kiln-space-3);
   border: 0;

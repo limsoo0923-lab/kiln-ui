@@ -526,6 +526,18 @@ class RichElement extends FakeElement {
     return node;
   }
 
+  append(...nodes) {
+    nodes.forEach((n) => {
+      if (n && typeof n === 'object') this.appendChild(n);
+    });
+  }
+
+  replaceChildren(...nodes) {
+    this.children = [];
+    this._text = '';
+    this.append(...nodes);
+  }
+
   before(...nodes) {
     if (!this.parentNode) return;
     nodes.forEach((n) => this.parentNode.insertBefore(n, this));
@@ -655,6 +667,7 @@ function createRichSandbox(extraWin = {}) {
       CustomEvent,
       AbortController,
       ResizeObserver: FakeResizeObserver,
+      MutationObserver: class { observe() {} disconnect() {} },
       URL,
       console,
       setTimeout: fakeSetTimeout,
@@ -1034,3 +1047,76 @@ test('date range picker supports presets, reversed-click auto-swap, Escape coord
   assert.equal(doc.querySelector('.kiln-date-range__panel'), null);
   assert.equal(picker.querySelector('.kiln-date-range__trigger'), null);
 });
+
+test('Combobox inside <label> prevents native select activation and Confirm defaults warning/danger triangle-alert icon', async () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+  doc.body.appendChild(root);
+
+  const staticSvg = mk('svg', { class: 'kiln-icon' });
+  staticSvg.appendChild(mk('use', { href: './dist/icons/kiln-ui.svg#check' }));
+  root.appendChild(staticSvg);
+
+  const fieldLabel = mk('label', { class: 'kiln-field' });
+  fieldLabel.appendChild(mk('span', { class: 'kiln-label' }, '快递方案'));
+  const select = mk('select', { class: 'kiln-select', 'data-kiln-combobox': '' });
+  const opt1 = mk('option', { value: 'sf', selected: '' }, '顺丰标准快运');
+  opt1.value = 'sf';
+  opt1.selected = true;
+  const opt2 = mk('option', { value: 'land' }, '普通陆运包邮');
+  opt2.value = 'land';
+  select.options = [opt1, opt2];
+  select.selectedOptions = [opt1];
+  select.appendChild(opt1);
+  select.appendChild(opt2);
+  fieldLabel.appendChild(select);
+  root.appendChild(fieldLabel);
+
+  api.init(root);
+
+  const trigger = fieldLabel.querySelector('.kiln-combobox__trigger');
+  assert.ok(trigger, 'Combobox trigger must mount inside wrapping label');
+
+  const triggerClick = new Event('click', { bubbles: true, cancelable: true });
+  trigger.dispatchEvent(triggerClick);
+  assert.equal(triggerClick.defaultPrevented, true, 'Trigger click inside <label> must preventDefault native select activation');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'Custom Combobox menu must open');
+
+  // Pre-mount #kiln-confirm-dialog structure (since RichElement does not parse innerHTML)
+  const preModal = mk('div', { class: 'kiln-modal kiln-confirm', id: 'kiln-confirm-dialog', 'data-kiln-modal': '', 'aria-hidden': 'true' });
+  const preDialog = mk('div', { class: 'kiln-modal__dialog', role: 'alertdialog' });
+  const preTitle = mk('h2', { 'data-confirm-title': '' });
+  const preBody = mk('div', { 'data-confirm-body': '' });
+  const preIcon = mk('span', { class: 'kiln-confirm__icon', 'data-confirm-icon': '' });
+  preIcon.hidden = true;
+  const preSvg = mk('svg', { class: 'kiln-icon' });
+  const preUse = mk('use', { href: '' });
+  preSvg.appendChild(preUse);
+  preIcon.appendChild(preSvg);
+  const preSubmit = mk('button', { 'data-confirm-submit': '' });
+  const preCancel = mk('button', { 'data-confirm-cancel': '' });
+  preDialog.append(preIcon, preTitle, preBody, preCancel, preSubmit);
+  preModal.appendChild(preDialog);
+  root.appendChild(preModal);
+
+  const confirmPromise = api.confirm({ title: '永久重置站点数据?', body: '此操作不可撤销。', danger: true });
+  assert.equal(preIcon.hidden, false, 'Danger confirm must show default triangle-alert icon');
+  assert.equal(preUse.getAttribute('href'), './dist/icons/kiln-ui.svg#triangle-alert');
+  api.modal.close();
+  await confirmPromise;
+});
+

@@ -168,7 +168,7 @@ const toastApi = (() => {
 
   function createItem(options) {
     const el = document.createElement('div');
-    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification', options.root)}">${iconMarkup('x', '', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
+    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification', options.root)}">${iconMarkup('x', 'kiln-icon kiln-icon--sm', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
     const item = {
       root: options.root,
       id: options.id || `kiln-toast-${++serial}`,

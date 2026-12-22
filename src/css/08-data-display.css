@@ -341,13 +341,25 @@
   margin-top: var(--kiln-space-2);
 }
 
-/* Code Block (8px nested block radius) */
+/* Code Block (8px nested block radius; flush when placed inside flush overlay/card bodies) */
 .kiln-code-block {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
   background: var(--kiln-bg-code);
+}
+
+:is(.kiln-modal__body--flush, .kiln-drawer__body--flush, .kiln-card__body--flush) > .kiln-code-block {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+:is(.kiln-modal__body--flush, .kiln-drawer__body--flush, .kiln-card__body--flush) > .kiln-code-block pre {
+  flex: 1 1 auto;
 }
 
 .kiln-code-block__head {

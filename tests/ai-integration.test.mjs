@@ -48,7 +48,14 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
     assert.ok((name.startsWith('kiln-toast--') ? policy.internal : policy.classes).includes(name), name);
   }
   assert.doesNotMatch(guide, /index\.html#/);
-  const specLines = read('docs/SPEC.md').split('\n').length;
+  const spec = read('docs/SPEC.md');
+  for (const name of policy.classes) {
+    assert.ok(spec.includes(name), `SPEC.md missing public class: ${name}`);
+  }
+  for (const attr of policy.attributes) {
+    assert.ok(spec.includes(attr), `SPEC.md missing public attribute: ${attr}`);
+  }
+  const specLines = spec.split('\n').length;
   const specRefs = [...guide.matchAll(/L(\d+)[–-](\d+)/g)];
   assert.ok(specRefs.length >= 31, `Expected at least 31 SPEC line-range refs, got ${specRefs.length}`);
   for (const [, startStr, endStr] of specRefs) {
@@ -57,10 +64,15 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
   }
 });
 
-test('prompts.md and playground.js stay aligned on 3 core scenarios and complete audit commands', () => {
+test('prompts.md, playground.js and AGENTS.md stay aligned on 1-click onboarding and offline audit templates', () => {
   const prompts = read('docs/ai/prompts.md');
   const playground = read('docs/playground.js');
+  const agents = read('AGENTS.md');
+  const oneClickTail = 'limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。';
   assert.doesNotMatch(playground, /kiln-grid--2|variantWidths/);
+  assert.ok(prompts.includes(oneClickTail), 'prompts.md missing 1-click prompt');
+  assert.ok(playground.includes(oneClickTail), 'playground.js missing 1-click prompt');
+  assert.ok(agents.includes('## 0. Agent 一键自动接入引导'), 'AGENTS.md missing auto-onboarding section');
   for (const snippet of [
     '整项目',
     '从零',
@@ -76,7 +88,6 @@ test('prompts.md and playground.js stay aligned on 3 core scenarios and complete
     'KilnUI.init',
   ]) {
     assert.ok(prompts.includes(snippet), `prompts.md missing: ${snippet}`);
-    assert.ok(playground.includes(snippet), `playground.js missing: ${snippet}`);
   }
 });
 

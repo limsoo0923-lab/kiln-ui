@@ -339,7 +339,7 @@
       row.dataset.value = option.value;
       const textSpan = document.createElement('span');
       textSpan.textContent = label;
-      row.append(textSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check'));
+      row.append(textSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
       listEl.appendChild(row);
     });
 
@@ -490,6 +490,23 @@
       getPortal(select).appendChild(menu);
 
       const inst = { controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
+
+      const labelInfo = resolveLabels(select, wrapper, menuId);
+      if (labelInfo.labelId) {
+        trigger.setAttribute('aria-labelledby', labelInfo.labelId);
+        listEl.setAttribute('aria-labelledby', labelInfo.labelId);
+      }
+      labelInfo.labels.forEach((labelEl) => {
+        labelEl.addEventListener('click', (event) => {
+          if (menu.contains(event.target)) return;
+          if (event.target instanceof Element && event.target.closest('a, button, input, textarea')) return;
+          event.preventDefault();
+          if (!wrapper.contains(event.target) && !select.disabled) {
+            trigger.focus();
+            if (!menu.classList.contains('is-open')) openComboMenu(inst);
+          }
+        }, { signal });
+      });
 
       trigger.addEventListener('click', () => {
         if (!menu.classList.contains('is-open')) openComboMenu(inst);

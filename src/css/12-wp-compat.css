@@ -294,7 +294,7 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   border: 0;
   background: transparent;
   box-shadow: none;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 var(--kiln-space-1_5);
 }
 
 .wp-core-ui .kiln-admin .kiln-input-inline-action > input.kiln-input,
@@ -509,26 +509,17 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   box-shadow: none;
 }
 
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar:not(.kiln-save-bar--light) :is(button, a, input).kiln-btn.kiln-btn--ghost:not(:disabled):not([aria-disabled="true"]) {
+body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:not(:disabled):not([aria-disabled="true"]) {
   color: var(--kiln-ink-text-secondary);
 }
 
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar:not(.kiln-save-bar--light) :is(button, a, input).kiln-btn.kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: rgba(255, 255, 255, 0.1);
   color: var(--kiln-text-on-dark);
 }
 
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar:not(.kiln-save-bar--light) :is(button, a, input).kiln-btn.kiln-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
+body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: rgba(255, 255, 255, 0.16);
-  color: var(--kiln-text-on-dark);
-}
-
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-drawer__stage .kiln-phone-wrap__bar :is(button, a, input).kiln-btn.kiln-btn--ghost:not(:disabled):not([aria-disabled="true"]) {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-drawer__stage .kiln-phone-wrap__bar :is(button, a, input).kiln-btn.kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: rgba(255, 255, 255, 0.12);
   color: var(--kiln-text-on-dark);
 }
 

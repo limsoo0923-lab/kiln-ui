@@ -131,7 +131,7 @@ function render_logs( array $saved, string $endpoint, ?callable $hidden_fields =
 							<?php endforeach; ?>
 						</div>
 					</section>
-					<footer class="kiln-save-bar kiln-save-bar--light" data-kiln-save-bar hidden>
+					<footer class="kiln-save-bar" data-kiln-save-bar hidden>
 						<div class="kiln-save-bar__info"><span class="kiln-save-bar__dot"></span>有未保存的修改</div>
 						<div class="kiln-save-bar__actions"><?php log_actions(); ?></div>
 					</footer>

@@ -217,14 +217,13 @@
 
           <aside id="wb-phone-pane" data-kiln-preview tabindex="-1" aria-label="消费者手机端实时预览" hidden>
             <div class="kiln-phone-wrap">
-              <div class="kiln-phone-wrap__bar">
-                <h2 class="kiln-phone-wrap__title">消费者手机商城实时预览</h2>
-                <span class="kiln-status kiln-status--success">实时同步</span>
-              </div>
               <div class="kiln-phone">
                 <div class="kiln-phone__bezel">
                   <div class="kiln-phone__chrome">
-                    <div class="kiln-phone__url" id="ph-url">shop.looma.example/products/aura</div>
+                    <div class="kiln-phone__url"><span id="ph-url">shop.looma.example/products/aura</span></div>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" aria-label="刷新预览画面" onclick="this.classList.remove('is-spinning');void this.offsetWidth;this.classList.add('is-spinning')">
+                      <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#refresh-cw"></use></svg>
+                    </button>
                   </div>
                   <div class="kiln-phone__screen">
                     <div class="kiln-phone-gallery">

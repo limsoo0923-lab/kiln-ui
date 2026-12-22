@@ -99,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link === pagerPrev || link === pagerNext) return;
     const slug = link.hash.slice(1);
     if (!pageBySlug.has(slug)) return;
     event.preventDefault();
@@ -120,9 +121,102 @@ document.addEventListener('DOMContentLoaded', () => {
     dirGrid.querySelectorAll('a.kiln-dir-link[href^="#"]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        activatePage((a.getAttribute('href') || '').slice(1), { pushHash: true });
+        const slug = (a.getAttribute('href') || '').slice(1);
+        activatePage(slug, { pushHash: true });
       });
     });
+  }
+
+  // Zero-dependency light-theme syntax highlighter for Code & File Drawer
+  const escCode = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  const spanTok = (cls, text) => `<span class="docs-hl-${cls}">${escCode(text)}</span>`;
+
+  function tokenizePass(raw, regex, renderMatch) {
+    let out = '';
+    let last = 0;
+    for (const m of raw.matchAll(regex)) {
+      if (m.index > last) out += escCode(raw.slice(last, m.index));
+      out += renderMatch(m);
+      last = m.index + m[0].length;
+    }
+    if (last < raw.length) out += escCode(raw.slice(last));
+    return out;
+  }
+
+  function highlightHtmlAttrs(rawAttrs) {
+    const attrRe = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
+    return tokenizePass(rawAttrs, attrRe, (m) => {
+      let s = spanTok('attr', m[1]);
+      if (m[2]) s += spanTok('punct', m[2]) + spanTok('str', m[3] || '');
+      return s;
+    });
+  }
+
+  function highlightScript(raw) {
+    const jsRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|if|else|for|while|await|async|import|from|export|default|new|class|try|catch|finally|throw|typeof|instanceof|in|of|switch|case|break|continue|namespace|use|array|echo|isset|empty|callable|void|string|int|bool|true|false|null)\b|\b(\d+(?:\.\d+)?(?:px|ms|s|%|rem|em|dvh|vh|vw)?)\b/g;
+    return tokenizePass(raw, jsRe, (m) => {
+      if (m[1]) return spanTok('comment', m[1]);
+      if (m[2]) return spanTok('str', m[2]);
+      if (m[3]) return spanTok('tag', m[3]);
+      if (m[4]) return spanTok('num', m[4]);
+      return escCode(m[0]);
+    });
+  }
+
+  function highlightJson(raw) {
+    const jsonRe = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}[\],:])/g;
+    return tokenizePass(raw, jsonRe, (m) => {
+      if (m[1] && m[2]) return spanTok('attr', m[1]) + spanTok('punct', m[2]);
+      if (m[1]) return spanTok('str', m[1]);
+      if (m[3] || m[4]) return spanTok('num', m[3] || m[4]);
+      if (m[5]) return spanTok('punct', m[5]);
+      return escCode(m[0]);
+    });
+  }
+
+  function highlightHtmlOrPhp(raw) {
+    const htmlRe = /(<!--[\s\S]*?-->)|(<!doctype[^>]*>)|(<\?(?:php|=)?[\s\S]*?\?>)|(<\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:\s+[^<>]*?)?)(\/?>)/gi;
+    return tokenizePass(raw, htmlRe, (m) => {
+      if (m[1] || m[2]) return spanTok('comment', m[1] || m[2]);
+      if (m[3]) return highlightScript(m[3]);
+      return spanTok('punct', m[4])
+        + spanTok('tag', m[5])
+        + (m[6] ? highlightHtmlAttrs(m[6]) : '')
+        + spanTok('punct', m[7]);
+    });
+  }
+
+  function highlightMarkdown(raw) {
+    const mdRe = /(```([a-zA-Z0-9_-]*)\n[\s\S]*?```)|(<!--[\s\S]*?-->)|(^#{1,6}\s+[^\n]+)|(`[^`\n]+`)|(\[[^\]\n]+\])(\([^)\n]+\))/gm;
+    return tokenizePass(raw, mdRe, (m) => {
+      if (m[1]) {
+        const lang = (m[2] || '').toLowerCase();
+        const firstNl = m[1].indexOf('\n');
+        const openFence = m[1].slice(0, firstNl + 1);
+        const body = m[1].slice(firstNl + 1, -3);
+        return spanTok('comment', openFence) + highlightCode(body, lang || 'js') + spanTok('comment', '```');
+      }
+      if (m[3]) return spanTok('comment', m[3]);
+      if (m[4]) return spanTok('head', m[4]);
+      if (m[5]) return spanTok('attr', m[5]);
+      if (m[6] && m[7]) return spanTok('tag', m[6]) + spanTok('comment', m[7]);
+      return escCode(m[0]);
+    });
+  }
+
+  function highlightCode(raw, lang) {
+    const text = String(raw ?? '');
+    if (lang === 'html' || lang === 'php' || lang === 'svg') return highlightHtmlOrPhp(text);
+    if (lang === 'json') return highlightJson(text);
+    if (lang === 'md' || lang === 'markdown') return highlightMarkdown(text);
+    if (lang === 'js' || lang === 'mjs' || lang === 'ts' || lang === 'css' || lang === 'sh' || lang === 'bash') {
+      return highlightScript(text);
+    }
+    return escCode(text);
   }
 
   // Markdown & Asset File Preview Drawer (prevents ugly browser raw-text navigation or .php download)
@@ -132,6 +226,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const mdBody = document.getElementById('docs-md-body');
   const mdCopyPath = document.getElementById('docs-md-copy-path');
   const mdCopyBody = document.getElementById('docs-md-copy-body');
+  let currentDrawerRawText = '';
+
+  function renderDrawerCode(rawText, lang) {
+    currentDrawerRawText = String(rawText ?? '');
+    if (!mdBody) return;
+    mdBody.classList.toggle('docs-md-pre--wrap', lang === 'md');
+    mdBody.innerHTML = highlightCode(currentDrawerRawText, lang);
+  }
 
   if (mdDrawer && mdBody) {
     document.addEventListener('click', async (event) => {
@@ -140,12 +242,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const rawHref = link.getAttribute('href') || '';
       if (!rawHref || rawHref.startsWith('#') || /^[a-z]+:/i.test(rawHref)) return;
       const cleanPath = rawHref.split('#')[0].replace(/^\.\//, '');
-      if (!/\.(md|json|php)$/i.test(cleanPath)) return;
+      const extMatch = cleanPath.match(/\.(md|json|php)$/i);
+      if (!extMatch) return;
+      const ext = extMatch[1].toLowerCase();
 
       event.preventDefault();
       if (mdTitle) mdTitle.textContent = cleanPath.split('/').pop() || cleanPath;
       if (mdPath) mdPath.textContent = cleanPath;
       if (mdCopyPath) mdCopyPath.hidden = false;
+      currentDrawerRawText = '';
+      mdBody.classList.remove('docs-md-pre--wrap');
       mdBody.textContent = '正在读取文件内容…';
       mdDrawer.dataset.mode = 'file';
       mdDrawer.dataset.currentPath = cleanPath;
@@ -154,8 +260,9 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const res = await window.fetch(cleanPath);
         if (!res.ok) throw new Error(String(res.status));
-        mdBody.textContent = await res.text();
+        renderDrawerCode(await res.text(), ext);
       } catch {
+        currentDrawerRawText = '';
         mdBody.textContent = `无法读取 ${cleanPath}，请在本地仓库中直接打开该文件。`;
       }
     });
@@ -166,7 +273,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     mdCopyBody?.addEventListener('click', () => {
-      if (mdBody.textContent) window.KilnUI?.copy(mdBody.textContent, { successMessage: '已复制全文内容' });
+      const source = currentDrawerRawText || mdBody.textContent || '';
+      if (source) window.KilnUI?.copy(source, { successMessage: '已复制全文内容' });
     });
   }
 
@@ -224,7 +332,6 @@ document.addEventListener('DOMContentLoaded', () => {
   activatePage(window.location.hash.slice(1) || 'overview', { animate: false });
   document.documentElement.removeAttribute('data-doc-booting');
 
-  // Theme accent live switcher
   // App Shell Embedded Preview Navigation (#shell)
   document.querySelectorAll('#demo-standalone-app .kiln-app__item[data-demo-nav]').forEach((item) => {
     item.addEventListener('click', (e) => {
@@ -310,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncWb();
   }
 
-  // Interactive Stepper Wizard
+  // Interactive Stepper Wizard & Compact Interactive Stepper
   const wizardSteps = [...document.querySelectorAll('#demo-wizard-stepper .kiln-stepper__step')];
   const wizardDesc = document.getElementById('demo-wizard-desc');
   const wizardPrev = document.getElementById('demo-stepper-prev');
@@ -356,6 +463,28 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     renderWizard();
+  }
+
+  const compactStepper = document.getElementById('demo-compact-stepper');
+  if (compactStepper) {
+    const cSteps = [...compactStepper.querySelectorAll('.kiln-stepper__step')];
+    const renderCompact = (activeIdx) => {
+      cSteps.forEach((li, idx) => {
+        const done = idx < activeIdx;
+        const active = idx === activeIdx;
+        li.classList.toggle('is-done', done);
+        li.classList.toggle('is-active', active);
+        const badge = li.querySelector('.kiln-stepper__badge');
+        if (badge) {
+          badge.innerHTML = done
+            ? '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg>'
+            : String(idx + 1);
+        }
+      });
+    };
+    cSteps.forEach((li, idx) => {
+      li.querySelector('button')?.addEventListener('click', () => renderCompact(idx));
+    });
   }
 
   // Page Shell Section Nav & Attached Button Group
@@ -979,6 +1108,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // AI Field Demo (#input)
+  document.addEventListener('kiln:ai-trigger', (event) => {
+    const { action, field, input } = event.detail || {};
+    if (!field || !input || !window.KilnUI?.aiField) return;
+    window.KilnUI.aiField.setLoading(field, true);
+    window.setTimeout(() => {
+      const isTextarea = input.tagName === 'TEXTAREA';
+      let result = 'Aura 哑光黑全铜恒温花洒套装';
+      if (isTextarea && action === 'translate') {
+        result = 'Solid brass thermostatic shower set in matte black. Stable water temperature, smudge-resistant finish, with scheduled on-site installation.';
+      } else if (isTextarea) {
+        result = '全铜恒温阀芯稳控水温，告别忽冷忽热；哑光黑防指纹涂层易打理，下单即享预约上门安装。';
+      }
+      window.KilnUI.aiField.setLoading(field, false);
+      window.KilnUI.aiField.applyResult(field, result);
+      window.KilnUI.toast.show({ type: 'success', title: '已应用 AI 改写，可点击撤销还原' });
+    }, 550);
+  });
+
   const bindText = (inputId, targetId, format) => {
     const input = document.getElementById(inputId);
     const target = document.getElementById(targetId);
@@ -997,24 +1145,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Zero-Clutter Component HTML Drawer Viewer (1 button in page header + hover-only card icon)
   const nonComponentPages = new Set(['overview', 'choose', 'ai', 'tokens', 'icons']);
+  const CLEAN_BOOLEAN_ATTR_RE = /\s(data-kiln-[a-z0-9-]+|hidden|open|inert|disabled|readonly|multiple|required|checked|selected|novalidate)=""/gi;
+
+  function cleanHtmlMarkup(html) {
+    return html.replace(CLEAN_BOOLEAN_ATTR_RE, ' $1');
+  }
 
   function dedentHtml(raw) {
     const lines = raw.replace(/\r\n/g, '\n').split('\n');
     while (lines.length && !lines[0].trim()) lines.shift();
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (!lines.length) return '';
+
+    const literalLine = new Array(lines.length).fill(false);
+    let preDepth = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      if (preDepth > 0) literalLine[i] = true;
+      const opens = (lines[i].match(/<(?:pre|textarea)\b[^>]*>/gi) || []).length;
+      const closes = (lines[i].match(/<\/(?:pre|textarea)\s*>/gi) || []).length;
+      preDepth = Math.max(0, preDepth + opens - closes);
+    }
+
+    const startIdx = (lines.length > 1 && /^\S/.test(lines[0])) ? 1 : 0;
     let minIndent = Infinity;
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      const m = line.match(/^(\s*)/);
+    for (let i = startIdx; i < lines.length; i += 1) {
+      if (literalLine[i] || !lines[i].trim()) continue;
+      const m = lines[i].match(/^(\s*)/);
       if (m && m[1].length < minIndent) minIndent = m[1].length;
     }
-    const stripped = Number.isFinite(minIndent) && minIndent > 0
-      ? lines.map((l) => (l.trim() ? l.slice(minIndent) : ''))
-      : lines;
+    if (!Number.isFinite(minIndent) || minIndent <= 0) {
+      return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+    }
+    const stripped = lines.map((l, idx) => {
+      if (idx < startIdx || literalLine[idx]) return l;
+      return l.trim() ? l.slice(minIndent) : '';
+    });
     return stripped.join('\n').replace(/\n{3,}/g, '\n\n');
   }
 
   const SAFE_INLINE_STYLE_PROP = /^(?:--[a-z0-9-]+|width|background(?:-color)?)$/i;
+  const RUNTIME_AUTO_ID_RE = /^kiln-(?:listbox|combobox|dropdown|popover|tooltip|date-range|tab|panel)-/;
   const ID_REF_ATTRS = [
     'for',
     'form',
@@ -1043,7 +1213,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function sanitizeClone(node, referencedDemoIds = null) {
     node.querySelectorAll('.docs-card-code-btn, .docs-page-code-btn, .kiln-doc-crumb').forEach((el) => el.remove());
-    node.querySelectorAll('[data-kiln-tag-input] .kiln-tag-input__chip, [data-kiln-combobox] .kiln-combobox__chip').forEach((el) => el.remove());
+
+    // Restore teleported dropdown / popover panels so copied HTML remains complete after opening
+    node.querySelectorAll('[data-kiln-dropdown], [data-kiln-popover]').forEach((wrap) => {
+      const isDropdown = wrap.hasAttribute('data-kiln-dropdown');
+      const panelSel = isDropdown ? '[data-kiln-dropdown-menu], .kiln-dropdown__menu' : '[data-kiln-popover-panel], .kiln-popover__panel';
+      if (!wrap.querySelector(panelSel)) {
+        const trig = wrap.querySelector('[aria-controls]');
+        const ctrlId = trig?.getAttribute('aria-controls');
+        const teleported = ctrlId ? document.getElementById(ctrlId) : null;
+        if (teleported) {
+          const restored = teleported.cloneNode(true);
+          restored.classList.remove('is-open');
+          restored.hidden = true;
+          restored.removeAttribute('style');
+          wrap.appendChild(restored);
+        }
+      }
+      const trig = wrap.querySelector('[data-kiln-dropdown-trigger], [data-kiln-popover-trigger]');
+      if (trig && trig.getAttribute('aria-expanded') === 'true') {
+        trig.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Unwrap hydrated Listbox / Combobox back to clean declarative <select>
+    node.querySelectorAll('.kiln-listbox, .kiln-combobox').forEach((wrap) => {
+      const sel = wrap.querySelector(':scope > select');
+      if (sel) {
+        sel.removeAttribute('aria-hidden');
+        sel.removeAttribute('tabindex');
+        wrap.replaceWith(sel);
+      }
+    });
+
+    // Strip hydrated Date Range controls back to declarative <input data-kiln-date-start/end>
+    node.querySelectorAll('[data-kiln-date-range]').forEach((wrap) => {
+      wrap.querySelectorAll('.kiln-date-range__trigger, .kiln-date-range__clear').forEach((el) => el.remove());
+      wrap.querySelectorAll('[data-kiln-date-start], [data-kiln-date-end]').forEach((inp) => {
+        inp.removeAttribute('aria-hidden');
+        inp.removeAttribute('tabindex');
+      });
+    });
+
+    node.querySelectorAll(
+      '[data-kiln-tag-input] .kiln-tag[data-tag-val], [data-kiln-tag-input] [data-kiln-tag-undo], [data-kiln-tag-input] .kiln-tag-input__chip, [data-kiln-combobox] .kiln-combobox__chip, .kiln-color__guard, .kiln-card__tabs-thumb, .kiln-segmented__thumb, .kiln-tabs__ink'
+    ).forEach((el) => el.remove());
 
     const all = [node, ...node.querySelectorAll('*')];
     const refIds = referencedDemoIds || new Set();
@@ -1062,15 +1276,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     for (const el of all) {
       if (!el.attributes) continue;
+      el.classList?.remove('has-thumb', 'has-ink');
       for (const attr of [...el.attributes]) {
         const name = attr.name.toLowerCase();
         if (
           /^on[a-z]+$/.test(name) ||
           /^data-kiln-.*-ready$/.test(name) ||
-          ['data-kiln-rm-bound', 'data-tag-val', 'data-kiln-orig-icon'].includes(name)
+          ['data-kiln-rm-bound', 'data-tag-val', 'data-kiln-orig-icon', 'data-dirty', 'data-state', 'data-placement'].includes(name)
         ) {
           el.removeAttribute(attr.name);
           continue;
+        }
+        if (name === 'id' && RUNTIME_AUTO_ID_RE.test(attr.value)) {
+          el.removeAttribute('id');
+          continue;
+        }
+        if (['aria-controls', 'aria-labelledby', 'aria-describedby'].includes(name)) {
+          const keptTokens = attr.value.split(/\s+/).filter((tok) => tok && !RUNTIME_AUTO_ID_RE.test(tok));
+          if (!keptTokens.length) {
+            el.removeAttribute(attr.name);
+            continue;
+          }
+          if (keptTokens.join(' ') !== attr.value) {
+            el.setAttribute(attr.name, keptTokens.join(' '));
+          }
         }
         if (name === 'style') {
           const cleanStyle = sanitizeInlineStyle(attr.value);
@@ -1078,13 +1307,14 @@ document.addEventListener('DOMContentLoaded', () => {
           else el.removeAttribute('style');
           continue;
         }
-        if (name === 'id' && attr.value.startsWith('demo-')) {
-          if (refIds.has(attr.value)) el.setAttribute('id', attr.value.slice(5));
+        const curVal = el.getAttribute(attr.name) ?? attr.value;
+        if (name === 'id' && curVal.startsWith('demo-')) {
+          if (refIds.has(curVal)) el.setAttribute('id', curVal.slice(5));
           else el.removeAttribute('id');
           continue;
         }
-        if (ID_REF_ATTRS.includes(name) && attr.value.includes('demo-')) {
-          const rewritten = attr.value
+        if (ID_REF_ATTRS.includes(name) && curVal.includes('demo-')) {
+          const rewritten = curVal
             .split(/\s+/)
             .map((token) => (token.startsWith('demo-') ? token.slice(5) : token))
             .join(' ');
@@ -1147,7 +1377,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (overlaySnippets.length) {
       html += '\n\n<!-- 对应弹层容器（置于页面底部复用） -->\n' + overlaySnippets.join('\n\n');
     }
-    return html;
+    return cleanHtmlMarkup(html);
   }
 
   function openHtmlDrawer(titleText, subtitlePath, codeText, triggerEl) {
@@ -1155,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mdTitle) mdTitle.textContent = titleText;
     if (mdPath) mdPath.textContent = subtitlePath;
     if (mdCopyPath) mdCopyPath.hidden = true;
-    mdBody.textContent = codeText;
+    renderDrawerCode(codeText, 'html');
     mdDrawer.dataset.mode = 'html';
     mdDrawer.dataset.currentPath = '';
     window.KilnUI?.drawer.open(mdDrawer.id, triggerEl);

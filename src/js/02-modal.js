@@ -16,7 +16,7 @@ const overlayEngine = (() => {
     return element instanceof HTMLElement && element.isConnected &&
       !element.matches(':disabled, [aria-disabled="true"]') &&
       !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
-      element.getClientRects().length > 0;
+      (typeof element.getClientRects !== 'function' || element.getClientRects().length > 0);
   }
 
   function getFocusable(modal) {
@@ -379,12 +379,18 @@ const overlayEngine = (() => {
       }
       if (iconEl) {
         const customIcon = typeof options.icon === 'string' ? options.icon.trim() : '';
-        const showIcon = Boolean(customIcon);
+        const iconName = (options.icon === false || options.icon === null)
+          ? ''
+          : (customIcon || ((danger || warning) ? 'triangle-alert' : ''));
+        const showIcon = Boolean(iconName);
         iconEl.hidden = !showIcon;
         iconEl.classList.toggle('is-danger', danger);
         iconEl.classList.toggle('is-warning', !danger && warning);
         if (showIcon) {
-          iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
+          const spriteUrl = typeof resolveSpriteUrl === 'function'
+            ? resolveSpriteUrl(options.root)
+            : './dist/icons/kiln-ui.svg';
+          iconEl.querySelector('use')?.setAttribute('href', `${spriteUrl}#${iconName}`);
         }
       }
       if (closeBtn) closeBtn.hidden = keepEditing;
@@ -400,11 +406,12 @@ const overlayEngine = (() => {
         submitBtn.classList.toggle('kiln-btn--primary', !danger && !keepEditing);
         submitBtn.classList.toggle('kiln-btn--ghost', keepEditing);
       }
-      if (cancelBtn && submitBtn && cancelBtn.parentElement === submitBtn.parentElement) {
+      if (cancelBtn && submitBtn && cancelBtn.parentElement && cancelBtn.parentElement === submitBtn.parentElement) {
+        const btnParent = cancelBtn.parentElement;
         if (keepEditing) {
-          submitBtn.after(cancelBtn);
+          btnParent.insertBefore(cancelBtn, submitBtn.nextSibling || null);
         } else {
-          cancelBtn.after(submitBtn);
+          btnParent.insertBefore(submitBtn, cancelBtn.nextSibling || null);
         }
       }
 

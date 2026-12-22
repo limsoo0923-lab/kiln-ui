@@ -1,11 +1,21 @@
 # Kiln UI — AI 编码助手唯一总入口（v2.0.0）
 
-Kiln UI 是**面向现代 Web Admin 的轻量级、零依赖后台 UI 组件库，深度适配 WordPress**。
+Kiln UI 是**面向现代 Web Admin 的轻量级、零依赖后台 UI 组件库，深度适配 WordPress**（线上仓库：`https://github.com/limsoo0923-lab/kiln-ui`）。
 
-- **人类直观预览**：`index.html`（组件画廊，点击组件页右上角「HTML」可在侧栏查看并复制标记）与 [`docs/templates/dashboard.html`](docs/templates/dashboard.html)（12 页完整商城后台 Demo）。**严禁**将文档外壳 `docs/wp-sim.js`、`docs/docs.*` 或演示数据库 `docs/templates/suite-store.js` 引入真实业务项目。
+- **人类直观预览**：`index.html`（组件画廊，点击组件页右上角「HTML」可在侧栏查看高亮标记并一键复制）与 [`docs/templates/dashboard.html`](docs/templates/dashboard.html)（12 页完整商城后台 Demo）。**严禁**将文档外壳 `docs/wp-sim.js`、`docs/docs.*` 或演示数据库 `docs/templates/suite-store.js` 引入真实业务项目。
 - **AI 极简阅读链路（无需全仓扫读，忽略 `docs/_archive/`）**：
-  1. **读本页（`AGENTS.md`）**：确认宿主路径、一键初始化命令、10 条红线与 12 页样板骨架。
+  1. **读本页（`AGENTS.md`）**：确认自动拉取引导、宿主路径、一键初始化命令、10 条红线与 12 页样板骨架。
   2. **查选型与切片读字典**：按 [`docs/ai/registry.md`](docs/ai/registry.md) 反查组件、43 个易混变体及对应行号；打开 [`docs/SPEC.md`](docs/SPEC.md) 顶部的**行号导航表**，只读取目标组件对应的 30~60 行（勿一次性吞入整份文件）。[`docs/ai/public.json`](docs/ai/public.json) 仅在静态审计报未知类名/属性时按需核对，不必每次前置全量通读；复杂宿主细节查 [`docs/INTEGRATION.md`](docs/INTEGRATION.md)。
+
+## 0. Agent 一键自动接入引导（收到单句提示词时按此执行）
+
+当用户在业务项目（记为 `<PROJECT_DIR>`）中发送一句在线提示词让你阅读本文件并接入 Kiln UI 时，请**自动完成环境准备与识别**，不要让用户手工填写目录占位符：
+
+1. **自动准备本地 Kiln UI 资源包（`<KILN_DIR>`）**：先检查当前工作区、同级目录或 `/tmp/kiln-ui` 是否已有完整的 Kiln UI 仓库（含 `dist/manifest.json` 与 `scripts/init-project.mjs`）；若尚未就绪，直接运行 `git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui` 拉取到本地。
+2. **只读识别宿主与任务模式，先确认方案再改代码**：
+   - **宿主自动识别**：扫描 `<PROJECT_DIR>`，若包含 WordPress 插件主文件头（`Plugin Name:`）、`wp-content`、`add_menu_page` 或 `admin_enqueue_scripts`，宿主设为 **WordPress 插件后台（`--host wp`）**；否则设为 **现代 Web Admin（`--host web`）**。
+   - **模式自动分流**：若是新建项目/新建页面，简要告知用户拟选用的宿主挂载方式与样板骨架后直接初始化开发；若是**改造已有后台**，必须先只读盘点全部后台页面、路由/菜单入口、权限与 nonce、表单字段、异步局部渲染点及需排除的前台/邮件目录，输出精简的「旧页面 → Kiln 骨架映射表」与分批计划，经用户确认后再动手改代码。
+3. **初始化、编码与严格静态审计**：运行下方 §1 的 `init-project.mjs` 安装静态资源，遵循 §2~§4 完成页面开发或迁移，交付前运行 §5 的 `audit-plugin.mjs --strict` 确保 **`static-pass`（0 错误、0 警告）**。
 
 ## 1. 三秒初始化目标项目（推荐首选）
 
@@ -19,7 +29,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
 ```
 
-改造已有项目时先核对已安装 `assets/kiln-ui/manifest.json` 的 `version` 与 `buildId`，完整保留原有路由、权限、nonce、字段 `name` 与后端保存契约（整项目改造标准 4 阶段提示词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)）。
+改造已有项目时先核对已安装 `assets/kiln-ui/manifest.json` 的 `version` 与 `buildId`，完整保留原有路由、权限、nonce、字段 `name` 与后端保存契约（在线一键与离线分场景提示词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)）。
 
 ## 2. 双宿主标准挂载矩阵
 

@@ -16,9 +16,9 @@
 | §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range） | `398–574` |
 | §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `578–839` |
 | §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `843–998` |
-| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1002–1137` |
-| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1141–1253` |
-| §6 WordPress 宿主防冲突与常见坑 | `1257–1265` |
+| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1002–1136` |
+| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1140–1252` |
+| §6 WordPress 宿主防冲突与常见坑 | `1256–1264` |
 
 ---
 
@@ -318,7 +318,7 @@
   </li>
 </ol>
 ```
-- 状态类：`.is-done`（已完成）、`.is-active`（当前步骤）、无类（未开始）；可点击切换的步骤条在 `<ol>` 上加 `.kiln-stepper--interactive` 并在每步内放 `<button type="button" class="kiln-stepper__btn">`。
+- 修饰与状态类：加 `.kiln-stepper--compact` 切换为适应内容宽度的窄版紧凑步骤条；步骤状态为 `.is-done`（已完成）、`.is-active`（当前步骤）、无类（未开始）；可点击切换的步骤条在 `<ol>` 上加 `.kiln-stepper--interactive` 并在每步内放 `<button type="button" class="kiln-stepper__btn">`。
 
 #### Tabs 标签页（自动滑动墨条 / 胶囊 / 左侧垂直 + 键盘导航）
 ```html
@@ -796,8 +796,17 @@ async function refreshQueue(updateQueue) {
 <!-- Spinner：.kiln-spinner--sm | 默认 | .kiln-spinner--lg -->
 <span class="kiln-spinner"></span>
 
-<!-- Skeleton：.kiln-skeleton--circle | .kiln-skeleton--title | .kiln-skeleton--text | .kiln-skeleton--pill | .kiln-skeleton--block -->
-<span class="kiln-skeleton kiln-skeleton--block"></span>
+<!-- Skeleton：.kiln-skeleton--circle | .kiln-skeleton--thumb | .kiln-skeleton--title | .kiln-skeleton--text | .kiln-skeleton--pill | .kiln-skeleton--num | .kiln-skeleton--btn | .kiln-skeleton--block -->
+<!-- 语义骨架组合：.kiln-skeleton-media（左图右文）+ .kiln-skeleton-stack（多行文本栈） -->
+<div class="kiln-skeleton-media">
+  <span class="kiln-skeleton kiln-skeleton--thumb"></span>
+  <div class="kiln-skeleton-stack">
+    <span class="kiln-skeleton kiln-skeleton--title"></span>
+    <span class="kiln-skeleton kiln-skeleton--text"></span>
+  </div>
+  <span class="kiln-skeleton kiln-skeleton--num"></span>
+  <span class="kiln-skeleton kiln-skeleton--btn"></span>
+</div>
 ```
 - 动态更新时同步修改轨道的 aria-valuenow、文字和进度条的 data-kiln-progress，然后设置 `bar.style.setProperty('--kiln-progress', '85%')`，自带平滑宽度过渡。
 
@@ -892,7 +901,7 @@ function showSyncError() {
 ```html
 <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-modal-open="my-modal">打开弹窗</button>
 
-<!-- 尺寸：.kiln-modal--sm (420px) | 默认 (560px) | .kiln-modal--lg (760px) -->
+<!-- 尺寸：.kiln-modal--sm (420px) | 默认 (560px) | .kiln-modal--lg (760px) | .kiln-modal--preview (1080px) | .kiln-modal--full (全屏) -->
 <div class="kiln-modal" id="my-modal" data-kiln-modal aria-hidden="true" inert>
   <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="my-modal-title">
     <header class="kiln-modal__head">
@@ -925,7 +934,7 @@ function showSyncError() {
 
 ##### 关闭、未保存保护与焦点
 
-- 关闭按钮、Escape、点击遮罩和 `requestClose()` 共用同一个关闭流程。`data-kiln-static` 关闭 Escape 和遮罩这两个入口，显式关闭按钮仍可用。拖选内容时从弹窗内按下鼠标、在遮罩上松开，弹窗会保留。
+- 关闭按钮、Escape、点击遮罩和 `requestClose()` 共用同一个关闭流程。`data-kiln-static` 关闭 Escape 和遮罩这两个入口，显式关闭按钮仍可用；给浮层内某个控件加 `data-kiln-initial-focus` 可指定打开后的初始焦点。拖选内容时从弹窗内按下鼠标、在遮罩上松开，弹窗会保留。
 - 保存期间给弹窗根节点或内部 `.kiln-modal__dialog` 设置 `aria-busy="true"`，请求结束后清除。抽屉适用同一规则。仅在某个局部区域加载时，可把 `aria-busy` 放在那个区域。
 - 业务需要额外拦截时，在浮层根节点监听可取消的 `kiln:modal-before-close`。事件的 `detail.reason` 为 `button`、`escape`、`backdrop` 或 `api`，`detail.trigger` 为关闭按钮或 `null`。调用 `event.preventDefault()` 可保留当前浮层。
 - 标记 `data-kiln-unsaved-guard` 的表单有修改时会显示二次确认。确认框默认聚焦「继续编辑」，相关文案可通过配置项 `unsavedModalCancel` 覆盖。继续编辑会回到刚才操作的控件，放弃后返回打开浮层的按钮。从 Portal 中的菜单项打开浮层时，焦点回到菜单触发按钮。
@@ -933,7 +942,7 @@ function showSyncError() {
 
 #### 表格弹窗与抽屉内明细
 
-需要为可编辑多列表格留出更多空间时，在 `.kiln-modal` 根节点上使用 `.kiln-modal--lg`（`760px`）；紧凑确认/短表单场景使用 `.kiln-modal--sm`（`420px`）。
+需要为可编辑多列表格留出更多空间时，在 `.kiln-modal` 根节点上使用 `.kiln-modal--lg`（`760px`）或全屏画布 `.kiln-modal--full`；紧凑确认/短表单场景使用 `.kiln-modal--sm`（`420px`）。
 
 [投递记录示例](../index.html#modal) 支持按事件、状态码搜索以及只看失败。将筛选栏和表格放在同一个正文区，记录较多时正文滚动，标题和关闭操作始终可见。
 
@@ -970,7 +979,7 @@ function showSyncError() {
   </div>
 </div>
 ```
-- **双画布详情抽屉**：顶栏/底栏可加 `.kiln-drawer__head--glass` / `.kiln-drawer__foot--glass`；正文用 `.kiln-drawer__body--flush` 分段排布 `.kiln-drawer__banner`（`.kiln-drawer__banner--warning` / `.kiln-drawer__banner--info` / `.kiln-drawer__banner--danger`）、纯白事实区 `.kiln-drawer__surface` 与浅灰操作台 `.kiln-drawer__workbench`（可内置 `.kiln-stepper.kiln-stepper--interactive`）。
+- **分段详情抽屉**：顶栏/底栏可加 `.kiln-drawer__head--glass` / `.kiln-drawer__foot--glass`；正文用 `.kiln-drawer__body--flush` 分段排布 `.kiln-drawer__banner`（`.kiln-drawer__banner--warning` / `.kiln-drawer__banner--info` / `.kiln-drawer__banner--danger`）、纯白事实区 `.kiln-drawer__surface` 与浅灰操作台 `.kiln-drawer__workbench`（可内置 `.kiln-stepper.kiln-stepper--interactive`）。
 - **伴随实时预览舞台**：在 `.kiln-drawer` 内与 `.kiln-drawer__panel` 并列放置 `.kiln-drawer__stage`（内嵌 `.kiln-phone-wrap`），宽屏（> 1120px）下自动展示毛玻璃背景与实时预览壳。
 - **实时预览工作台弹窗**：给弹窗根节点加 `.kiln-modal--preview`（宽 `1080px`），内部配合 `.kiln-split` + `.kiln-sticky` + `.kiln-phone--slim`。
 
@@ -1056,24 +1065,29 @@ function showSyncError() {
 ```
 - 新增行自动替换 `__INDEX__` 并调用 `KilnUI.init(row)`（行内包含 `data-kiln-listbox` 也会自动生效），派发 `kiln:repeater-change`（`detail: { count }`）。
 
-#### Media Picker 媒体预览与选择槽位（封面图、品牌 Logo、头像）
+#### Media Picker 媒体预览与选择槽位（一壳四态：横条、透明底 Logo、圆形头像、16:9 大封面）
 ```html
-<!-- 正方形 Logo/头像槽位加 .kiln-media-picker--square -->
-<div class="kiln-media-picker" data-kiln-media-picker data-kiln-empty-name="未设置封面图" data-kiln-empty-hint="推荐 1200 × 630 px" data-kiln-pick-label="选择图片" data-kiln-replace-label="更换图片">
+<!-- 同一套 DOM 骨架，通过修饰类切换四种形态：
+     默认横条（max-width: 520px）| .kiln-media-picker--square（方形）| .kiln-media-picker--checker（棋盘格透明底，防浅色 SVG/PNG 隐身）
+     .kiln-media-picker--avatar（圆形头像）| .kiln-media-picker--cover（16:9 大画幅封面，max-width: 560px）| .kiln-media-picker--full（撑满父容器） -->
+<div class="kiln-media-picker" data-kiln-media-picker data-kiln-max-mb="5" data-kiln-empty-name="未设置封面图" data-kiln-empty-hint="推荐 1200 × 630 px，支持拖放或 ⌘/Ctrl+V 粘贴" data-kiln-pick-label="选择图片" data-kiln-replace-label="更换图片">
   <div class="kiln-media-picker__thumb"><svg class="kiln-icon kiln-icon--lg"><use href=".../kiln-ui.svg#image"></use></svg></div>
   <div class="kiln-media-picker__meta">
     <span class="kiln-media-picker__name">未设置封面图</span>
-    <span class="kiln-media-picker__hint">推荐 1200 × 630 px</span>
+    <span class="kiln-media-picker__hint">推荐 1200 × 630 px，支持拖放或 ⌘/Ctrl+V 粘贴</span>
   </div>
   <div class="kiln-media-picker__actions">
     <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>选择图片</button>
     <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>移除</button>
   </div>
+  <!-- 可选上传中遮罩：业务侧切换 hidden 属性 -->
+  <div class="kiln-media-picker__loading" hidden><span class="kiln-spinner kiln-spinner--sm"></span><span>上传中…</span></div>
   <input type="hidden" name="cover_image_id" data-kiln-media-id>
   <input type="hidden" name="cover_image_url" data-kiln-media-url>
 </div>
 ```
-- 现代 Web Admin 可监听 `kiln:media-pick` 并调用 `event.preventDefault()` 接管自有上传器（再用 `event.detail.apply({ id, url, filename, meta })` 回填）；默认降级本地文件预览并派发 `kiln:media-change`（`{ id, url, filename }`）。
+- 内置能力：整卡支持**拖拽本地文件**、聚焦后 **`⌘/Ctrl+V` 粘贴剪贴板图片**、点击缩略图有图时自动唤起 **`KilnUI.lightbox`** 看大图（无图时触发选图）、本地文件自动读取像素分辨率写入 hint，配置 `data-kiln-max-mb` 自动拦截超限文件并提示。
+- 现代 Web Admin 可监听 `kiln:media-pick` 并调用 `event.preventDefault()` 接管自有上传器或 `.kiln-modal--lg` 媒体库弹窗（再用 `event.detail.apply({ id, url, filename, meta })` 回填）；默认降级本地文件预览并派发 `kiln:media-change`（`{ id, url, filename }`）。
 - WordPress 后台加载 `kiln-ui-wp.js` 并调用 `wp_enqueue_media()` 后自动唤起原生 `wp.media()`，可通过 `data-kiln-modal-title`、`data-kiln-button-text`、`data-kiln-media-type` 定制媒体弹窗。
 
 #### Color Input 轻量颜色选择器
@@ -1110,14 +1124,13 @@ function showSyncError() {
 ```
 - 切换桌面/移动端宽度：设置 `.kiln-serp` 的 `data-device="desktop|mobile"`；计量条按 `data-min` / `data-ideal-max` / `data-max` 自动切换 `low / good / warn / over` 状态色。
 - **带缩略图卡片变体**：`.kiln-serp.kiln-serp--card` 内放置 `.kiln-serp__thumb`（`64×64`）与 `.kiln-serp__content`。
-- **浅色毛玻璃保存条**：给 `.kiln-save-bar` 追加 `.kiln-save-bar--light` 可切换为更轻盈的亮色毛玻璃底条。
 
 #### 多图相册、行内小图/色卡、拖拽排序与移动端预览壳
-- **多图相册网格**：`.kiln-gallery-grid` > `.kiln-gallery-tile`（支持 `.is-dragging` / `.is-drop-target`、角标 `.kiln-gallery-tile__badge`、右上移除 `.kiln-gallery-tile__del`、左下动作 `.kiln-gallery-tile__action`）。
+- **多图相册网格**：`.kiln-gallery-grid` > `.kiln-gallery-tile`（支持 `.is-dragging` / `.is-drop-target`、角标 `.kiln-gallery-tile__badge`、右上移除 `.kiln-gallery-tile__del`、左下动作 `.kiln-gallery-tile__action`）。加 `data-kiln-gallery` 自动开启原生拖拽排序与点击「设为主图」置顶，自动维护首图角标并派发 `kiln:gallery-change`。
 - **主图和空相册**：给网格追加 `.kiln-gallery-grid--hero`，首张图片占两行两列。网格末尾用 `button.kiln-gallery-add`，无图时用 `button.kiln-gallery-empty` 替代整个网格。业务侧负责增删、调整顺序和同步主图角标。
-- **行内小图与色卡触发块**：`.kiln-inline-thumb`（`36px`；紧凑版 `.kiln-inline-thumb--sm` `32px`；状态类 `.has-img` / `.has-swatch` / `.has-override`）与 `14px` 行内色点 `.kiln-color-dot`。
+- **行内小图与色卡触发块**：`.kiln-inline-thumb`（`36px`；紧凑版 `.kiln-inline-thumb--sm` `32px`；状态类 `.has-img` / `.has-swatch` / `.has-override`）与 `8px` 行内色点 `.kiln-color-dot`。
 - **拖拽排序与方形裁切**：列表项使用 `.kiln-sortable-item`（`.is-dragging` / `.is-drop-before` / `.is-drop-after`）+ `.kiln-drag-handle`；1:1 媒体焦点裁切画布使用 `.kiln-crop-square`。
-- **移动端实时预览壳**：`.kiln-phone-wrap`（顶条 `.kiln-phone-wrap__bar` + `.kiln-phone-wrap__title`）+ `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（`.kiln-phone__url`）+ `.kiln-phone__screen`（内置相册 `.kiln-phone-gallery` > `.kiln-phone-gallery__stage`、`.kiln-phone-gallery__img`、`.kiln-phone-gallery__tag` 与缩略图条 `.kiln-phone-gallery__thumbs` > `.kiln-phone-gallery__thumb`）+ `.kiln-phone__dock`（`.kiln-phone__dock-meta`、`.kiln-phone__dock-label`、`.kiln-phone__dock-price`、`.kiln-phone__dock-cta`）。
+- **移动端实时预览壳**：`.kiln-phone-wrap` + `.kiln-phone`（嵌入紧凑版 `.kiln-phone--slim`），内部组合 `.kiln-phone__bezel` > `.kiln-phone__chrome`（内嵌地址栏 `.kiln-phone__url` 与右侧轻量刷新按钮）+ `.kiln-phone__screen`（内置相册 `.kiln-phone-gallery` > `.kiln-phone-gallery__stage`、`.kiln-phone-gallery__img`、`.kiln-phone-gallery__tag` 与缩略图条 `.kiln-phone-gallery__thumbs` > `.kiln-phone-gallery__thumb`）+ `.kiln-phone__dock`（`.kiln-phone__dock-meta`、`.kiln-phone__dock-label`、`.kiln-phone__dock-price`、`.kiln-phone__dock-cta`）。
 
 #### Combobox 搜索多选/单选下拉
 
