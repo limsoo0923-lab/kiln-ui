@@ -318,7 +318,7 @@
   </li>
 </ol>
 ```
-- 修饰与状态类：加 `.kiln-stepper--compact` 切换为适应内容宽度的窄版紧凑步骤条；步骤状态为 `.is-done`（已完成）、`.is-active`（当前步骤）、无类（未开始）；可点击切换的步骤条在 `<ol>` 上加 `.kiln-stepper--interactive` 并在每步内放 `<button type="button" class="kiln-stepper__btn">`。
+- 修饰与状态类：加 `.kiln-stepper--compact` 切换为适应内容宽度的窄版紧凑步骤条；加 `.kiln-stepper--vertical` 切换为纵向步骤条（适合抽屉、侧栏或带详细说明的审批流）；需要副标题时用 `.kiln-stepper__body` 包裹 `.kiln-stepper__label` 与 `.kiln-stepper__desc`；步骤状态支持 `.is-done`（已完成）、`.is-active`（当前步骤）、`.is-warning`（待处理/预警）、`.is-error`（失败/驳回）、无类（未开始）；可点击切换的步骤条在 `<ol>` 上加 `.kiln-stepper--interactive` 并在每步内放 `<button type="button" class="kiln-stepper__btn">`。
 
 #### Tabs 标签页（自动滑动墨条 / 胶囊 / 左侧垂直 + 键盘导航）
 ```html

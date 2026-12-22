@@ -26,7 +26,7 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 | [颜色、间距、排版](../SPEC.md) §2（`L69–98`） | --kiln-* 变量、.kiln-stack、.kiln-cluster（--end）、.kiln-split（--sidebar-left）、.kiln-divider、.kiln-kicker、.kiln-text-* | 现有布局可组合时不写私有间距。主色限项目根，检查浮层主题 |
 | [动作图标](../SPEC.md) §3（`L102–129`） | .kiln-icon 与随包 SVG 白名单 | 找不到对应图标时保留文字并反馈。纯图标按钮提供可读名称 |
 | [标题、面包屑、画幅](../SPEC.md) §2、4.1（`L83–98` / `L255–302`） | .kiln-shell、.kiln-page-header、.kiln-breadcrumb、.kiln-editor-bar | 页头不能提供完整应用外壳。检查标题唯一、吸顶不多占空间 |
-| [步骤、向导](../SPEC.md) §4.1（`L304–321`） | .kiln-stepper（--compact）、.kiln-stepper__btn | 有先后顺序才用，窄容器或短流程加 --compact。项目负责步骤校验与返回后保留内容 |
+| [步骤、向导](../SPEC.md) §4.1（`L304–323`） | .kiln-stepper（--compact / --vertical）、.kiln-stepper__btn、.kiln-stepper__desc | 有先后顺序才用，短流程加 --compact，抽屉/带说明审批流加 --vertical；异常态用 is-warning / is-error，项目负责步骤校验与返回后保留内容 |
 | [切换内容区](../SPEC.md) §4.1（`L323–348`） | .kiln-tabs 与 data-kiln-tabs | 同表筛选改用卡片页签。方向键可达，错误字段所在面板可打开 |
 | [高级选项、折叠说明](../SPEC.md) §4.1（`L350–359`） | .kiln-disclosure、.kiln-disclosure-group | 不隐藏必填错误。检查展开状态及键盘切换 |
 | [提交、取消、危险操作](../SPEC.md) §4.2（`L365–380`） | .kiln-btn、.kiln-btn-group | 导航用链接。操作区一个主按钮，明确提交类型，忙碌期防重复 |

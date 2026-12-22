@@ -636,11 +636,25 @@ body.kiln-standalone > .kiln-admin {
   color: var(--kiln-primary-hover);
 }
 
+.kiln-stepper__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
 .kiln-stepper__label {
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
+  line-height: 1.35;
   white-space: nowrap;
+}
+
+.kiln-stepper__desc {
+  color: var(--kiln-text-subtle);
+  font-size: var(--kiln-text-xs);
+  line-height: 1.4;
 }
 
 .kiln-stepper__step.is-active .kiln-stepper__label,
@@ -653,18 +667,22 @@ body.kiln-standalone > .kiln-admin {
   display: inline-flex;
   align-items: center;
   gap: var(--kiln-space-2);
-  padding: 2px 4px;
-  margin: -2px -4px;
+  padding: 4px 8px;
+  margin: -4px -8px;
   border: 0;
   border-radius: var(--kiln-radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: color var(--kiln-duration-fast) ease;
+  transition: color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
 }
 
-.kiln-stepper--interactive .kiln-stepper__btn:hover:not(:disabled) .kiln-stepper__badge {
+.kiln-stepper--interactive .kiln-stepper__btn:hover:not(:disabled) {
+  background: var(--kiln-bg-subtle);
+}
+
+.kiln-stepper--interactive .kiln-stepper__step:not(.is-active):not(.is-warning):not(.is-error) .kiln-stepper__btn:hover:not(:disabled) .kiln-stepper__badge {
   border-color: var(--kiln-primary);
   color: var(--kiln-primary);
 }
@@ -684,6 +702,50 @@ body.kiln-standalone > .kiln-admin {
 .kiln-stepper__step.is-warning .kiln-stepper__label {
   color: var(--kiln-warning-strong);
   font-weight: 600;
+}
+
+.kiln-stepper__step.is-error .kiln-stepper__badge {
+  border-color: var(--kiln-danger);
+  background: var(--kiln-danger-soft);
+  color: var(--kiln-danger);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
+}
+
+.kiln-stepper__step.is-error .kiln-stepper__label {
+  color: var(--kiln-danger);
+  font-weight: 600;
+}
+
+/* Vertical Stepper (Drawers, Sidebars, Detailed Approval Flows) */
+.kiln-stepper--vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.kiln-stepper--vertical .kiln-stepper__step {
+  position: relative;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  padding-bottom: var(--kiln-space-4);
+}
+
+.kiln-stepper--vertical .kiln-stepper__step:last-child {
+  padding-bottom: 0;
+}
+
+.kiln-stepper--vertical .kiln-stepper__step:not(:last-child)::after {
+  position: absolute;
+  left: 11px;
+  top: 28px;
+  bottom: 4px;
+  width: 2px;
+  height: auto;
+  flex: none;
+}
+
+.kiln-stepper--vertical .kiln-stepper__label {
+  white-space: normal;
 }
 
 /* Flex & Grid Helpers */
@@ -814,13 +876,31 @@ body.kiln-standalone > .kiln-admin {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .kiln-stepper {
+  .kiln-stepper:not(.kiln-stepper--compact) {
     flex-direction: column;
     align-items: stretch;
+    gap: 0;
   }
 
-  .kiln-stepper__step:not(:last-child)::after {
-    display: none;
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step {
+    position: relative;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    padding-bottom: var(--kiln-space-4);
+  }
+
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:last-child {
+    padding-bottom: 0;
+  }
+
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:not(:last-child)::after {
+    position: absolute;
+    left: 11px;
+    top: 28px;
+    bottom: 4px;
+    width: 2px;
+    height: auto;
+    flex: none;
   }
 }
 

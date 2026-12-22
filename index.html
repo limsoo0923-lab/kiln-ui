@@ -779,6 +779,59 @@
                 <span class="kiln-hint">叠加 <code>.kiln-stepper--compact</code> 按内容宽度自然收紧，适合页头、窄卡片或抽屉内部短流程（点击上方节点可切换阶段）。</span>
               </div>
             </section>
+
+            <section class="kiln-card" aria-labelledby="stepper-vertical-head">
+              <header class="kiln-card__head"><h2 class="kiln-card__title" id="stepper-vertical-head">纵向审批流与异常态（Vertical &amp; States）</h2></header>
+              <div class="kiln-card__body kiln-grid">
+                <ol class="kiln-stepper kiln-stepper--vertical">
+                  <li class="kiln-stepper__step is-done">
+                    <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">提交入驻资料</span>
+                      <span class="kiln-stepper__desc">10:15 已上传营业执照与对公账户信息</span>
+                    </div>
+                  </li>
+                  <li class="kiln-stepper__step is-warning">
+                    <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#triangle-alert"></use></svg></span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">风控人工复核</span>
+                      <span class="kiln-stepper__desc">收款户名与主体简称存在差异，等待补充授权函</span>
+                    </div>
+                  </li>
+                  <li class="kiln-stepper__step">
+                    <span class="kiln-stepper__badge">3</span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">开通结算权限</span>
+                      <span class="kiln-stepper__desc">复核通过后自动开启 T+1 结算</span>
+                    </div>
+                  </li>
+                </ol>
+
+                <ol class="kiln-stepper kiln-stepper--vertical">
+                  <li class="kiln-stepper__step is-done">
+                    <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#check"></use></svg></span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">校验回调签名</span>
+                      <span class="kiln-stepper__desc">HMAC-SHA256 密钥验证通过</span>
+                    </div>
+                  </li>
+                  <li class="kiln-stepper__step is-error">
+                    <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#x"></use></svg></span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">推送远端仓储接口</span>
+                      <span class="kiln-stepper__desc">HTTP 503 响应超时，请检查白名单后重试</span>
+                    </div>
+                  </li>
+                  <li class="kiln-stepper__step">
+                    <span class="kiln-stepper__badge">3</span>
+                    <div class="kiln-stepper__body">
+                      <span class="kiln-stepper__label">更新订单物流状态</span>
+                      <span class="kiln-stepper__desc">等待上一步成功</span>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="disclosure" data-doc-title="折叠面板" hidden>
