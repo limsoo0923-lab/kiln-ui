@@ -413,3 +413,624 @@ test('Batch 2/3 CSS, JS, gallery, and template cleanup invariants hold', () => {
     assert.doesNotMatch(block, /class="kiln-notice\b/, 'marketing.html must not nest .kiln-notice inside .kiln-card');
   }
 });
+
+/* --- Selector-aware DOM helper for micro-interaction & Date Range regressions --- */
+function matchSimplePart(el, part) {
+  let rem = part.trim();
+  if (!rem) return true;
+  if (rem.startsWith('#')) {
+    const idMatch = /^#([\w-]+)/.exec(rem);
+    if (!idMatch || el.id !== idMatch[1]) return false;
+    rem = rem.slice(idMatch[0].length);
+  } else if (/^[a-zA-Z][\w-]*/.test(rem)) {
+    const tagMatch = /^([a-zA-Z][\w-]*)/.exec(rem);
+    if (!tagMatch || el.tagName !== tagMatch[1].toUpperCase()) return false;
+    rem = rem.slice(tagMatch[0].length);
+  }
+  while (rem.length > 0) {
+    if (rem.startsWith('.')) {
+      const clsMatch = /^\.([\w-]+)/.exec(rem);
+      if (!clsMatch || !el.classList.contains(clsMatch[1])) return false;
+      rem = rem.slice(clsMatch[0].length);
+    } else if (rem.startsWith('#')) {
+      const idMatch = /^#([\w-]+)/.exec(rem);
+      if (!idMatch || el.id !== idMatch[1]) return false;
+      rem = rem.slice(idMatch[0].length);
+    } else if (rem.startsWith('[')) {
+      const attrMatch = /^\[([\w-]+)(?:="([^"]*)")?\]/.exec(rem);
+      if (!attrMatch) return false;
+      const [, attrName, attrVal] = attrMatch;
+      if (!el.hasAttribute(attrName)) return false;
+      if (attrVal !== undefined && el.getAttribute(attrName) !== attrVal) return false;
+      rem = rem.slice(attrMatch[0].length);
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+function matchSelector(el, selector) {
+  return String(selector || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .some((branch) => {
+      const parts = branch.split(/\s+/).filter(Boolean);
+      if (!parts.length) return false;
+      if (!matchSimplePart(el, parts[parts.length - 1])) return false;
+      let cur = el.parentNode;
+      for (let i = parts.length - 2; i >= 0; i -= 1) {
+        while (cur && cur.tagName && !matchSimplePart(cur, parts[i])) {
+          cur = cur.parentNode;
+        }
+        if (!cur || !cur.tagName) return false;
+        cur = cur.parentNode;
+      }
+      return true;
+    });
+}
+
+class RichElement extends FakeElement {
+  constructor(tagName = 'div') {
+    super(tagName);
+    this.id = '';
+    this.value = '';
+    this.type = '';
+    this.checked = false;
+    this.indeterminate = false;
+    this._text = '';
+    const self = this;
+    this.dataset = new Proxy({}, {
+      get(_t, prop) {
+        if (typeof prop !== 'string') return undefined;
+        const attr = 'data-' + prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+        return self.hasAttribute(attr) ? self.getAttribute(attr) : undefined;
+      },
+      set(_t, prop, val) {
+        const attr = 'data-' + String(prop).replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+        self.setAttribute(attr, val);
+        return true;
+      },
+      deleteProperty(_t, prop) {
+        const attr = 'data-' + String(prop).replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+        self.removeAttribute(attr);
+        return true;
+      },
+    });
+  }
+
+  get textContent() {
+    if (this.children.length === 0) return this._text;
+    return this._text + this.children.map((c) => c.textContent || '').join('');
+  }
+  set textContent(v) {
+    this.children = [];
+    this._text = String(v ?? '');
+  }
+
+  setAttribute(name, value) {
+    super.setAttribute(name, value);
+    if (name === 'id') this.id = String(value);
+    if (name === 'type') this.type = String(value);
+    if (name === 'value' && !this._dirtyVal) this.value = String(value);
+  }
+
+  insertBefore(node, ref) {
+    if (node.parentNode) node.remove();
+    node.parentNode = this;
+    node.isConnected = this.isConnected;
+    const idx = ref ? this.children.indexOf(ref) : -1;
+    if (idx >= 0) this.children.splice(idx, 0, node);
+    else this.children.push(node);
+    return node;
+  }
+
+  before(...nodes) {
+    if (!this.parentNode) return;
+    nodes.forEach((n) => this.parentNode.insertBefore(n, this));
+  }
+
+  replaceWith(node) {
+    if (!this.parentNode) return;
+    this.parentNode.insertBefore(node, this);
+    this.remove();
+  }
+
+  matches(selector) {
+    return matchSelector(this, selector);
+  }
+
+  closest(selector) {
+    let cur = this;
+    while (cur && cur.tagName) {
+      if (matchSelector(cur, selector)) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  querySelectorAll(selector) {
+    const out = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (matchSelector(child, selector)) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
+  }
+
+  dispatchEvent(event) {
+    if (!event.target) {
+      Object.defineProperty(event, 'target', { value: this, configurable: true });
+    }
+    const res = super.dispatchEvent(event);
+    if (event.bubbles && !event.cancelBubble && this.parentNode && typeof this.parentNode.dispatchEvent === 'function') {
+      this.parentNode.dispatchEvent(event);
+    }
+    return res;
+  }
+}
+
+function createRichSandbox(extraWin = {}) {
+  const doc = new EventTarget();
+  const body = new RichElement('body');
+  const documentElement = new RichElement('html');
+  documentElement.clientWidth = 1440;
+  body.parentNode = documentElement;
+  documentElement.children.push(body);
+  documentElement.parentNode = doc;
+
+  Object.assign(doc, {
+    body,
+    documentElement,
+    activeElement: null,
+    createElement: (tag) => {
+      const el = new RichElement(tag);
+      el.focus = () => { doc.activeElement = el; };
+      return el;
+    },
+    createElementNS: (_ns, tag) => new RichElement(tag),
+    createComment: () => new RichElement('#comment'),
+    getElementById: (id) => documentElement.querySelector(`#${id}`),
+    querySelector: (sel) => documentElement.querySelector(sel),
+    querySelectorAll: (sel) => documentElement.querySelectorAll(sel),
+  });
+
+  const timers = new Map();
+  let nextTimerId = 1;
+  const fakeSetTimeout = (fn, ms = 0) => {
+    const id = nextTimerId++;
+    timers.set(id, { fn, ms });
+    return id;
+  };
+  const fakeClearTimeout = (id) => {
+    timers.delete(id);
+  };
+  const flushTimers = (maxMs = Infinity) => {
+    for (const [id, entry] of [...timers]) {
+      if (entry.ms <= maxMs) {
+        timers.delete(id);
+        entry.fn();
+      }
+    }
+  };
+
+  const win = Object.assign(new EventTarget(), {
+    innerWidth: 1440,
+    innerHeight: 900,
+    KilnUIHost: {},
+    requestAnimationFrame: (cb) => cb(),
+    setTimeout: fakeSetTimeout,
+    clearTimeout: fakeClearTimeout,
+    matchMedia: (q) => ({ matches: q === '(hover: hover)' }),
+    getComputedStyle: () => ({ getPropertyValue: () => '', paddingRight: '0px', paddingTop: '8px', paddingBottom: '8px' }),
+    ...extraWin,
+  });
+
+  class FakeResizeObserver {
+    observe() {}
+    disconnect() {}
+  }
+
+  return {
+    doc,
+    win,
+    timers,
+    flushTimers,
+    sandbox: {
+      window: win,
+      document: doc,
+      Element: FakeElement,
+      HTMLElement: FakeElement,
+      HTMLInputElement: FakeElement,
+      Document: Object,
+      Event,
+      CustomEvent,
+      AbortController,
+      ResizeObserver: FakeResizeObserver,
+      URL,
+      console,
+      setTimeout: fakeSetTimeout,
+      clearTimeout: fakeClearTimeout,
+    },
+  };
+}
+
+test('tooltip suppresses fast hover sweeps (<180ms), glides instantly in warm window, and stays synchronous on focusin', () => {
+  const coreSrc = fs.readFileSync(path.join(rootDir, 'src/js/00-core.js'), 'utf8');
+  const tooltipSrc = fs.readFileSync(path.join(rootDir, 'src/js/07-tooltip.js'), 'utf8');
+  const { doc, flushTimers, sandbox } = createRichSandbox();
+
+  const btnA = doc.createElement('button');
+  btnA.setAttribute('data-kiln-tooltip', '提示 A');
+  btnA.getBoundingClientRect = () => ({ left: 100, top: 100, right: 160, bottom: 132, width: 60, height: 32 });
+  const btnB = doc.createElement('button');
+  btnB.setAttribute('data-kiln-tooltip', '提示 B');
+  btnB.getBoundingClientRect = () => ({ left: 180, top: 100, right: 240, bottom: 132, width: 60, height: 32 });
+  doc.body.appendChild(btnA);
+  doc.body.appendChild(btnB);
+
+  const api = vm.runInNewContext(`${coreSrc}\n${tooltipSrc}\n({ initAll, destroyScope });`, sandbox);
+  api.initAll(doc);
+
+  // 1. Fast hover sweep (mouseenter -> immediate mouseleave before 180ms) must not show tooltip
+  const enterA1 = new Event('mouseenter');
+  Object.defineProperty(enterA1, 'target', { value: btnA });
+  doc.dispatchEvent(enterA1);
+  assert.equal(doc.getElementById('kiln-tooltip-layer'), null, 'Cold hover must wait for intent delay');
+
+  const leaveA1 = new Event('mouseleave');
+  Object.defineProperty(leaveA1, 'target', { value: btnA });
+  doc.dispatchEvent(leaveA1);
+  flushTimers(200);
+  assert.equal(doc.getElementById('kiln-tooltip-layer'), null, 'Canceled sweep must never mount/flash tooltip');
+
+  // 2. Sustained hover (>=180ms) opens tooltip
+  const enterA2 = new Event('mouseenter');
+  Object.defineProperty(enterA2, 'target', { value: btnA });
+  doc.dispatchEvent(enterA2);
+  flushTimers(180);
+  const tip = doc.getElementById('kiln-tooltip-layer');
+  assert.ok(tip && tip.hidden === false, 'Sustained hover should reveal tooltip');
+  assert.equal(tip.textContent, '提示 A');
+  assert.equal(tip.classList.contains('is-gliding'), false);
+
+  // 3. Moving to adjacent trigger while warm switches in 0ms with .is-gliding
+  const leaveA2 = new Event('mouseleave');
+  Object.defineProperty(leaveA2, 'target', { value: btnA });
+  doc.dispatchEvent(leaveA2);
+
+  const enterB = new Event('mouseenter');
+  Object.defineProperty(enterB, 'target', { value: btnB });
+  doc.dispatchEvent(enterB);
+  assert.equal(tip.hidden, false, 'Warm hover must switch in 0ms');
+  assert.equal(tip.textContent, '提示 B');
+  assert.equal(tip.classList.contains('is-gliding'), true, 'Warm switch should enable smooth gliding');
+
+  // 4. Cold keyboard focusin stays 100% synchronous (0ms)
+  api.destroyScope(doc.body);
+  assert.equal(tip.hidden, true);
+  const focusA = new Event('focusin');
+  Object.defineProperty(focusA, 'target', { value: btnA });
+  doc.dispatchEvent(focusA);
+  assert.equal(tip.hidden, false, 'Keyboard focusin must open synchronously in 0ms');
+  assert.equal(tip.textContent, '提示 A');
+});
+
+test('card tabs mount sliding thumb, table supports drag-swipe + memory tri-state select-all, tag undo restores in-place, and color guard darkens to AA', () => {
+  const coreSrc = fs.readFileSync(path.join(rootDir, 'src/js/00-core.js'), 'utf8');
+  const toastSrc = fs.readFileSync(path.join(rootDir, 'src/js/01-toast.js'), 'utf8');
+  const modalSrc = fs.readFileSync(path.join(rootDir, 'src/js/02-modal.js'), 'utf8');
+  const formsSrc = fs.readFileSync(path.join(rootDir, 'src/js/08-forms.js'), 'utf8');
+  const patternsSrc = fs.readFileSync(path.join(rootDir, 'src/js/09-patterns.js'), 'utf8');
+  const { doc, flushTimers, sandbox } = createRichSandbox();
+
+  // A. Card Tabs
+  const cardTabs = doc.createElement('div');
+  cardTabs.setAttribute('data-kiln-card-tabs', '');
+  const tabsList = doc.createElement('div');
+  tabsList.className = 'kiln-card__tabs-list';
+  const cTab1 = doc.createElement('button');
+  cTab1.className = 'kiln-card__tab is-active';
+  cTab1.setAttribute('data-value', 'all');
+  cTab1.offsetLeft = 0;
+  cTab1.offsetWidth = 72;
+  cTab1.offsetHeight = 28;
+  const cTab2 = doc.createElement('button');
+  cTab2.className = 'kiln-card__tab';
+  cTab2.setAttribute('data-value', 'pending');
+  cTab2.offsetLeft = 78;
+  cTab2.offsetWidth = 84;
+  cTab2.offsetHeight = 28;
+  tabsList.appendChild(cTab1);
+  tabsList.appendChild(cTab2);
+  cardTabs.appendChild(tabsList);
+  doc.body.appendChild(cardTabs);
+
+  // B. Table Select (4 rows)
+  const tableWrap = doc.createElement('section');
+  tableWrap.setAttribute('data-kiln-table-select', '');
+  const bulkBar = doc.createElement('div');
+  bulkBar.setAttribute('data-kiln-bulk-bar', '');
+  bulkBar.hidden = true;
+  const bulkCount = doc.createElement('span');
+  bulkCount.setAttribute('data-kiln-bulk-count', '');
+  const bulkClear = doc.createElement('button');
+  bulkClear.setAttribute('data-kiln-bulk-clear', '');
+  bulkBar.appendChild(bulkCount);
+  bulkBar.appendChild(bulkClear);
+  const table = doc.createElement('table');
+  const thead = doc.createElement('thead');
+  const headTr = doc.createElement('tr');
+  const headTh = doc.createElement('th');
+  headTh.className = 'is-check';
+  const master = doc.createElement('input');
+  master.setAttribute('type', 'checkbox');
+  master.setAttribute('data-kiln-select-all', '');
+  headTh.appendChild(master);
+  headTr.appendChild(headTh);
+  thead.appendChild(headTr);
+  const tbody = doc.createElement('tbody');
+  const rowChecks = [];
+  const rowCells = [];
+  for (let i = 0; i < 4; i += 1) {
+    const tr = doc.createElement('tr');
+    tr.getBoundingClientRect = () => ({ left: 0, top: 200 + i * 40, right: 600, bottom: 240 + i * 40, width: 600, height: 40 });
+    const td = doc.createElement('td');
+    td.className = 'is-check';
+    const chk = doc.createElement('input');
+    chk.setAttribute('type', 'checkbox');
+    chk.setAttribute('data-kiln-row-check', '');
+    chk.value = `r${i + 1}`;
+    td.appendChild(chk);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    rowChecks.push(chk);
+    rowCells.push(td);
+  }
+  table.appendChild(thead);
+  table.appendChild(tbody);
+  tableWrap.appendChild(bulkBar);
+  tableWrap.appendChild(table);
+  doc.body.appendChild(tableWrap);
+
+  // C. Tag Input
+  const tagWrap = doc.createElement('div');
+  tagWrap.className = 'kiln-tag-input';
+  tagWrap.setAttribute('data-kiln-tag-input', '');
+  const tagList = doc.createElement('div');
+  tagList.className = 'kiln-tag-input__list';
+  const tagEntry = doc.createElement('input');
+  tagEntry.className = 'kiln-tag-input__entry';
+  const tagHidden = doc.createElement('input');
+  tagHidden.setAttribute('type', 'hidden');
+  tagHidden.setAttribute('data-kiln-tag-value', '');
+  tagHidden.value = 'Alpha,Beta,Gamma';
+  tagWrap.appendChild(tagList);
+  tagWrap.appendChild(tagEntry);
+  tagWrap.appendChild(tagHidden);
+  doc.body.appendChild(tagWrap);
+
+  // D. Color Input (with bright amber preset + second opt-out color input)
+  const colorWrap = doc.createElement('div');
+  colorWrap.className = 'kiln-color';
+  colorWrap.setAttribute('data-kiln-color', '');
+  const swatch = doc.createElement('span');
+  swatch.className = 'kiln-color__swatch';
+  const nativeColor = doc.createElement('input');
+  nativeColor.setAttribute('type', 'color');
+  nativeColor.value = '#3b5bdb';
+  swatch.appendChild(nativeColor);
+  const hexInput = doc.createElement('input');
+  hexInput.className = 'kiln-color__hex';
+  hexInput.value = '#3b5bdb';
+  const amberPreset = doc.createElement('button');
+  amberPreset.className = 'kiln-color__preset';
+  amberPreset.setAttribute('data-kiln-color-preset', '#f59f00');
+  colorWrap.appendChild(swatch);
+  colorWrap.appendChild(hexInput);
+  colorWrap.appendChild(amberPreset);
+  doc.body.appendChild(colorWrap);
+
+  const textColorWrap = doc.createElement('div');
+  textColorWrap.className = 'kiln-color';
+  textColorWrap.setAttribute('data-kiln-color', '');
+  textColorWrap.setAttribute('data-kiln-color-guard', 'off');
+  const textHex = doc.createElement('input');
+  textHex.className = 'kiln-color__hex';
+  textHex.value = '#ffffff';
+  textColorWrap.appendChild(textHex);
+  doc.body.appendChild(textColorWrap);
+
+  const api = vm.runInNewContext(
+    `${coreSrc}\n${toastSrc}\n${modalSrc}\n${formsSrc}\n${patternsSrc}\n({ initAll, destroyScope });`,
+    sandbox
+  );
+  api.initAll(doc);
+
+  // Verify A: Card Tabs sliding pill thumb
+  const thumb = tabsList.querySelector('.kiln-card__tabs-thumb');
+  assert.ok(thumb, 'Card tabs must mount .kiln-card__tabs-thumb');
+  assert.equal(tabsList.classList.contains('has-thumb'), true);
+  assert.equal(thumb.style.width, '72px');
+  cTab2.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(thumb.style.width, '84px');
+  assert.equal(thumb.style.transform, 'translate(78px, 0px)');
+
+  // Verify B: Table drag-swipe check (row 0 -> fast jump to row 2 interpolates row 1!) + memory tri-state cycle
+  const pDown = new Event('pointerdown', { bubbles: true });
+  pDown.button = 0;
+  rowCells[0].dispatchEvent(pDown);
+  const pMove = new Event('pointermove', { bubbles: true });
+  Object.defineProperty(pMove, 'target', { value: rowCells[2] });
+  doc.dispatchEvent(pMove);
+  doc.dispatchEvent(new Event('pointerup'));
+  flushTimers(10);
+
+  assert.deepEqual(rowChecks.map((c) => c.checked), [true, true, true, false], 'Swipe 0->2 must interpolate 0, 1, 2');
+  assert.equal(master.indeterminate, true);
+  assert.equal(bulkCount.textContent, '3');
+
+  // Cycle 1: partial -> all
+  master.dispatchEvent(new Event('change'));
+  assert.deepEqual(rowChecks.map((c) => c.checked), [true, true, true, true]);
+  assert.equal(master.checked, true);
+  assert.equal(master.indeterminate, false);
+
+  // Cycle 2: all -> none
+  master.dispatchEvent(new Event('change'));
+  assert.deepEqual(rowChecks.map((c) => c.checked), [false, false, false, false]);
+  assert.equal(master.checked, false);
+  assert.equal(master.indeterminate, false);
+
+  // Cycle 3: none -> restored partial [true, true, true, false]!
+  master.dispatchEvent(new Event('change'));
+  assert.deepEqual(rowChecks.map((c) => c.checked), [true, true, true, false], '3rd click must restore remembered partial selection');
+  assert.equal(master.indeterminate, true);
+
+  // Bulk clear resets saved partial memory
+  bulkClear.dispatchEvent(new Event('click'));
+  assert.deepEqual(rowChecks.map((c) => c.checked), [false, false, false, false]);
+  master.dispatchEvent(new Event('change'));
+  assert.deepEqual(rowChecks.map((c) => c.checked), [true, true, true, true], 'After bulk clear, master selects all directly');
+
+  // Verify C: Tag Input in-place undo slot & instant Backspace
+  const betaTag = tagList.children.find((el) => el.dataset.tagVal === 'Beta');
+  assert.ok(betaTag, 'Initial Beta tag mounted');
+  betaTag.querySelector('.kiln-tag__remove').dispatchEvent(new Event('click'));
+  assert.equal(tagHidden.value, 'Alpha,Gamma', 'Hidden input updates immediately on tag remove');
+  const undoSlot = tagList.querySelector('[data-kiln-tag-undo]');
+  assert.ok(undoSlot, 'Equal-width .kiln-tag-undo slot must appear in-place');
+  assert.equal(tagList.children[1], undoSlot, 'Undo slot preserves exact position between Alpha and Gamma');
+
+  // Click undo restores Beta at exact index 1
+  undoSlot.dispatchEvent(new Event('click'));
+  assert.equal(tagHidden.value, 'Alpha,Beta,Gamma');
+  assert.equal(tagList.querySelector('[data-kiln-tag-undo]'), null);
+  assert.equal(tagList.children[1].dataset.tagVal, 'Beta');
+
+  // Backspace deletes last tag immediately without undo slot
+  const bsEv = new Event('keydown', { cancelable: true });
+  bsEv.key = 'Backspace';
+  tagEntry.dispatchEvent(bsEv);
+  assert.equal(tagHidden.value, 'Alpha,Beta');
+  assert.equal(tagList.querySelector('[data-kiln-tag-undo]'), null, 'Keyboard Backspace must stay instant without undo slot');
+
+  // Verify D: Color Input WCAG contrast guard & 1-click darken
+  assert.equal(colorWrap.querySelector('.kiln-color__guard'), null, 'AA-compliant #3b5bdb shows no warning');
+  assert.equal(textColorWrap.querySelector('.kiln-color__guard'), null, 'data-kiln-color-guard="off" suppresses warning on #ffffff');
+
+  amberPreset.dispatchEvent(new Event('click'));
+  const guard = colorWrap.querySelector('.kiln-color__guard');
+  assert.ok(guard && guard.hidden === false, 'Low-contrast #f59f00 must display contrast guard');
+  assert.match(guard.textContent, /2\.1:1/);
+
+  let fixedColor = '';
+  colorWrap.addEventListener('kiln:color-change', (e) => { fixedColor = e.detail.value; });
+  guard.querySelector('.kiln-color__fix').dispatchEvent(new Event('click'));
+  assert.match(fixedColor, /^#[0-9a-f]{6}$/);
+  assert.notEqual(fixedColor, '#f59f00');
+  assert.equal(hexInput.value, fixedColor);
+  assert.equal(guard.hidden, true, 'Darkened color meets WCAG AA so warning hides immediately');
+
+  // Cleanup check
+  api.destroyScope(cardTabs);
+  assert.equal(tabsList.querySelector('.kiln-card__tabs-thumb'), null);
+});
+
+test('date range picker supports presets, reversed-click auto-swap, Escape coordination inside modal, clear, and destroyScope', () => {
+  const coreSrc = fs.readFileSync(path.join(rootDir, 'src/js/00-core.js'), 'utf8');
+  const modalSrc = fs.readFileSync(path.join(rootDir, 'src/js/02-modal.js'), 'utf8');
+  const dateRangeSrc = fs.readFileSync(path.join(rootDir, 'src/js/12-date-range.js'), 'utf8');
+  const { doc, flushTimers, sandbox } = createRichSandbox();
+
+  const modal = doc.createElement('div');
+  modal.id = 'dr-modal';
+  modal.className = 'kiln-modal';
+  const picker = doc.createElement('div');
+  picker.className = 'kiln-date-range';
+  picker.setAttribute('data-kiln-date-range', '');
+  picker.setAttribute('data-today', '2026-12-21');
+  const startIn = doc.createElement('input');
+  startIn.setAttribute('type', 'hidden');
+  startIn.setAttribute('data-kiln-date-start', '');
+  const endIn = doc.createElement('input');
+  endIn.setAttribute('type', 'hidden');
+  endIn.setAttribute('data-kiln-date-end', '');
+  picker.appendChild(startIn);
+  picker.appendChild(endIn);
+  modal.appendChild(picker);
+  doc.body.appendChild(modal);
+
+  const api = vm.runInNewContext(`${coreSrc}\n${modalSrc}\n${dateRangeSrc}\n({ initAll, destroyScope, overlayEngine });`, sandbox);
+  api.initAll(doc);
+  api.overlayEngine.modal.open(modal);
+
+  const trigger = picker.querySelector('.kiln-date-range__trigger');
+  const clearBtn = picker.querySelector('.kiln-date-range__clear');
+  const panel = doc.querySelector('.kiln-date-range__panel');
+  assert.ok(trigger && clearBtn && panel, 'Date range trigger, clear button, and portal panel must mount');
+  assert.equal(panel.hidden, true);
+
+  const events = [];
+  picker.addEventListener('kiln:date-range-change', (e) => events.push(e.detail));
+
+  // 1. Open & pick "近 7 天" preset
+  trigger.dispatchEvent(new Event('click'));
+  assert.equal(panel.hidden, false);
+  const preset7d = panel.querySelector('[data-preset="7d"]');
+  assert.ok(preset7d);
+  preset7d.dispatchEvent(new Event('click', { bubbles: true }));
+  flushTimers(200);
+
+  assert.equal(startIn.value, '2026-12-15');
+  assert.equal(endIn.value, '2026-12-21');
+  assert.equal(events.at(-1)?.days, 7);
+  assert.equal(picker.querySelector('.kiln-date-range__badge').textContent, '7 天');
+  assert.equal(clearBtn.hidden, false);
+  assert.equal(panel.hidden, true);
+
+  // 2. Re-open & click reversed dates (Dec 20 then Dec 10) -> auto-swap!
+  trigger.dispatchEvent(new Event('click'));
+  assert.equal(panel.hidden, false);
+  const day20 = panel.querySelector('[data-date="2026-12-20"]');
+  const day10 = panel.querySelector('[data-date="2026-12-10"]');
+  day20.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(panel.hidden, false, 'First click selects draftStart and keeps panel open');
+  day10.dispatchEvent(new Event('click', { bubbles: true }));
+  flushTimers(200);
+
+  assert.equal(startIn.value, '2026-12-10');
+  assert.equal(endIn.value, '2026-12-20');
+  assert.equal(events.at(-1)?.days, 11);
+  assert.equal(panel.hidden, true);
+
+  // 3. Escape while panel open inside modal closes ONLY date range panel, keeping modal open
+  trigger.dispatchEvent(new Event('click'));
+  assert.equal(panel.hidden, false);
+  const esc = new Event('keydown', { bubbles: true, cancelable: true });
+  esc.key = 'Escape';
+  doc.dispatchEvent(esc);
+  flushTimers(200);
+  assert.equal(panel.hidden, true, 'First Escape closes date range panel');
+  assert.equal(api.overlayEngine.modal.getActive(), modal, 'Modal must remain open');
+
+  // 4. Inline clear resets range
+  clearBtn.dispatchEvent(new Event('click'));
+  assert.equal(startIn.value, '');
+  assert.equal(endIn.value, '');
+  assert.equal(events.at(-1)?.days, 0);
+  assert.equal(clearBtn.hidden, true);
+
+  // 5. destroyScope cleans up portal panel & trigger
+  api.destroyScope(modal);
+  assert.equal(doc.querySelector('.kiln-date-range__panel'), null);
+  assert.equal(picker.querySelector('.kiln-date-range__trigger'), null);
+});

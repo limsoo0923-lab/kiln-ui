@@ -80,10 +80,10 @@
 
   --kiln-text-xs: 12px;
   --kiln-text-sm: 13px;
-  --kiln-text-md: 14px;
-  --kiln-text-lg: 16px;
-  --kiln-text-xl: 18px;
-  --kiln-text-2xl: 24px;
+  --kiln-text-md: 13px;
+  --kiln-text-lg: 14px;
+  --kiln-text-xl: 16px;
+  --kiln-text-2xl: 20px;
 
   --kiln-leading-none: 1;
   --kiln-leading-tight: 1.3;

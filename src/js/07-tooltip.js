@@ -1,10 +1,36 @@
-/* Floating Tooltip Controller — zero (0,0) first-frame flash & smooth fade-out */
+/* Floating Tooltip Controller — hover intent delay, warm gliding & synchronous focus accessibility */
 (() => {
+  const INTENT_DELAY = 180;
+  const WARM_WINDOW = 360;
+
   let layer = null;
   let activeTrigger = null;
+  let pendingTrigger = null;
   let originalDescribedBy = null;
+  let intentTimer = 0;
   let hideTimer = 0;
+  let warmUntil = 0;
   let bound = false;
+
+  function clearIntent() {
+    if (intentTimer) {
+      window.clearTimeout(intentTimer);
+      intentTimer = 0;
+    }
+    pendingTrigger = null;
+  }
+
+  function isWarm() {
+    return Boolean((activeTrigger && layer && !layer.hidden) || Date.now() < warmUntil);
+  }
+
+  function releaseActiveTrigger() {
+    if (!activeTrigger) return;
+    if (originalDescribedBy === null) activeTrigger.removeAttribute('aria-describedby');
+    else activeTrigger.setAttribute('aria-describedby', originalDescribedBy);
+    originalDescribedBy = null;
+    activeTrigger = null;
+  }
 
   function getLayer(trigger = null) {
     const portal = getPortal(trigger);
@@ -35,45 +61,81 @@
   }
 
   function hide(immediate = false) {
+    clearIntent();
     window.clearTimeout(hideTimer);
-    if (activeTrigger) {
-      if (originalDescribedBy === null) activeTrigger.removeAttribute('aria-describedby');
-      else activeTrigger.setAttribute('aria-describedby', originalDescribedBy);
-      originalDescribedBy = null;
-      activeTrigger = null;
-    }
+    hideTimer = 0;
+    const wasVisible = Boolean(activeTrigger && layer && !layer.hidden);
+    releaseActiveTrigger();
+    if (immediate) warmUntil = 0;
+    else if (wasVisible) warmUntil = Date.now() + WARM_WINDOW;
     if (!layer) return;
-    layer.classList.remove('is-visible');
+    layer.classList.remove('is-visible', 'is-gliding');
     if (immediate || reducedMotion()) {
       layer.hidden = true;
       return;
     }
     hideTimer = window.setTimeout(() => {
+      hideTimer = 0;
       if (!activeTrigger && layer) layer.hidden = true;
     }, 140);
   }
 
-  function show(trigger) {
+  function show(trigger, { glide = false } = {}) {
     const text = trigger?.getAttribute('data-kiln-tooltip') || '';
     if (!text) return;
+    clearIntent();
     window.clearTimeout(hideTimer);
+    hideTimer = 0;
     const tip = getLayer(trigger);
+    const canGlide = glide && !reducedMotion() && !tip.hidden && activeTrigger !== trigger;
+
     if (activeTrigger !== trigger) {
-      hide(true);
+      releaseActiveTrigger();
       activeTrigger = trigger;
       originalDescribedBy = trigger.getAttribute('aria-describedby');
       const ids = originalDescribedBy ? originalDescribedBy.split(/\s+/).filter(Boolean) : [];
       if (!ids.includes(tip.id)) ids.push(tip.id);
       trigger.setAttribute('aria-describedby', ids.join(' '));
     }
+
     tip.textContent = text;
-    tip.classList.remove('is-visible');
+    if (canGlide) {
+      tip.classList.add('is-gliding', 'is-visible');
+      tip.hidden = false;
+      positionNow();
+      return;
+    }
+
+    tip.classList.remove('is-gliding', 'is-visible');
     tip.hidden = false;
     // Measure & position synchronously BEFORE fading in so it NEVER flashes at (0, 0).
     positionNow();
     window.requestAnimationFrame(() => {
       if (activeTrigger === trigger && !tip.hidden) tip.classList.add('is-visible');
     });
+  }
+
+  function scheduleHoverShow(trigger) {
+    const text = trigger?.getAttribute('data-kiln-tooltip') || '';
+    if (!text) return;
+    if (activeTrigger === trigger) {
+      window.clearTimeout(hideTimer);
+      hideTimer = 0;
+      return;
+    }
+    if (isWarm()) {
+      show(trigger, { glide: true });
+      return;
+    }
+    clearIntent();
+    pendingTrigger = trigger;
+    intentTimer = window.setTimeout(() => {
+      intentTimer = 0;
+      if (pendingTrigger === trigger && trigger.isConnected) {
+        pendingTrigger = null;
+        show(trigger, { glide: false });
+      }
+    }, INTENT_DELAY);
   }
 
   function resolveTrigger(node) {
@@ -87,6 +149,9 @@
   });
 
   registerCleanup((scope) => {
+    if (pendingTrigger && (!pendingTrigger.isConnected || (scope && scope.contains(pendingTrigger)))) {
+      clearIntent();
+    }
     if (activeTrigger && (!activeTrigger.isConnected || (scope && scope.contains(activeTrigger)))) {
       hide(true);
     }
@@ -106,16 +171,20 @@
       if (!(event.target instanceof Element)) return;
       if (!event.target.matches('[data-kiln-tooltip]')) return;
       if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
-      show(event.target);
+      scheduleHoverShow(event.target);
     }, true);
 
     document.addEventListener('mouseleave', (event) => {
+      if (pendingTrigger && event.target === pendingTrigger) {
+        clearIntent();
+        return;
+      }
       if (activeTrigger && event.target === activeTrigger) hide();
     }, true);
 
     document.addEventListener('focusin', (event) => {
       const trigger = resolveTrigger(event.target);
-      if (trigger) show(trigger);
+      if (trigger) show(trigger, { glide: isWarm() });
     });
 
     document.addEventListener('focusout', () => {
@@ -126,7 +195,7 @@
       if (event.key === 'Escape' && activeTrigger && !event.defaultPrevented) {
         event.preventDefault();
         event.stopPropagation();
-        hide();
+        hide(true);
       }
     });
   }

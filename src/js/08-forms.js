@@ -1,6 +1,7 @@
 /* Forms, Clipboard Copy, Secret Toggle, Search Clear, Segmented, Dropzone, Table Selection/Sort/Overflow & Cleanup */
 const formsApi = (() => {
   const formEntries = new Map();
+  const tableSelectCleanups = new Map();
   let leaving = false;
   let beforeUnloadBound = false;
   let globalListenersBound = false;
@@ -165,6 +166,12 @@ const formsApi = (() => {
         formEntries.delete(form);
       }
     }
+    for (const [container, cleanup] of [...tableSelectCleanups]) {
+      if (!container.isConnected || (scope && scope.contains(container))) {
+        cleanup();
+        tableSelectCleanups.delete(container);
+      }
+    }
     syncBeforeUnload();
   });
 
@@ -289,6 +296,69 @@ const formsApi = (() => {
     });
   }
 
+  const aiUndoHistory = new WeakMap();
+
+  function getAiFieldInput(field) {
+    return field ? field.querySelector('input.kiln-input, textarea.kiln-textarea') : null;
+  }
+
+  function setAiFieldLoading(field, loading) {
+    const el = typeof field === 'string' ? document.querySelector(field) : field;
+    if (!el) return;
+    const isBusy = Boolean(loading);
+    el.classList.toggle('is-loading', isBusy);
+    el.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+    const input = getAiFieldInput(el);
+    if (input) {
+      if (isBusy) {
+        if (!input.hasAttribute('data-kiln-ai-prev-ro')) {
+          input.setAttribute('data-kiln-ai-prev-ro', input.readOnly ? '1' : '0');
+        }
+        input.readOnly = true;
+      } else {
+        const prevRo = input.getAttribute('data-kiln-ai-prev-ro');
+        if (prevRo !== null) {
+          input.readOnly = prevRo === '1';
+          input.removeAttribute('data-kiln-ai-prev-ro');
+        }
+      }
+    }
+    el.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action], [data-kiln-ai-undo]').forEach((btn) => {
+      btn.disabled = isBusy;
+    });
+  }
+
+  function applyAiFieldResult(field, nextValue) {
+    const el = typeof field === 'string' ? document.querySelector(field) : field;
+    if (!el) return;
+    const input = getAiFieldInput(el);
+    if (!input) return;
+    const prevValue = input.value;
+    aiUndoHistory.set(el, prevValue);
+    input.value = String(nextValue ?? '');
+    const undoBtn = el.querySelector('[data-kiln-ai-undo]');
+    if (undoBtn) {
+      undoBtn.hidden = false;
+      el.classList.add('has-undo');
+    }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function undoAiField(field) {
+    const el = typeof field === 'string' ? document.querySelector(field) : field;
+    if (!el || !aiUndoHistory.has(el)) return;
+    const input = getAiFieldInput(el);
+    if (!input) return;
+    input.value = aiUndoHistory.get(el);
+    aiUndoHistory.delete(el);
+    const undoBtn = el.querySelector('[data-kiln-ai-undo]');
+    if (undoBtn) undoBtn.hidden = true;
+    el.classList.remove('has-undo');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   registerModule((scope) => {
     bindGlobal();
 
@@ -307,10 +377,21 @@ const formsApi = (() => {
       if (table) watchSize(table, () => syncTableWrapOverflow(wrap));
     });
 
-    // 3. Table select-all + bulk bar (skips hidden filtered rows & disabled checkboxes!)
+    // 3. Table select-all + bulk bar (memory tri-state cycle & first-column pointer drag-swipe)
     queryAllWithSelf(scope, '[data-kiln-table-select]').forEach((container) => {
       if (container.dataset.kilnTableSelectReady === 'true') return;
       container.dataset.kilnTableSelectReady = 'true';
+      const selectCtrl = new AbortController();
+      const { signal } = selectCtrl;
+      let activeDragCtrl = null;
+      tableSelectCleanups.set(container, () => {
+        activeDragCtrl?.abort();
+        activeDragCtrl = null;
+        selectCtrl.abort();
+        container.classList.remove('is-swiping-check');
+        delete container.dataset.kilnTableSelectReady;
+      });
+
       const master = container.querySelector('[data-kiln-select-all]');
       const bulkBar = container.querySelector('[data-kiln-bulk-bar]');
       const countEl = container.querySelector('[data-kiln-bulk-count]');
@@ -320,6 +401,17 @@ const formsApi = (() => {
         [...container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]')].filter(
           (c) => !c.disabled && !c.closest('tr[hidden]')
         );
+
+      let savedPartial = null;
+      const rememberPartialIfAny = () => {
+        const vis = getVisibleChecks();
+        const chk = vis.filter((c) => c.checked);
+        if (chk.length > 0 && chk.length < vis.length) {
+          savedPartial = new Set(chk);
+        } else {
+          savedPartial = null;
+        }
+      };
 
       let transition;
       const syncSelection = () => {
@@ -368,24 +460,128 @@ const formsApi = (() => {
       };
 
       master?.addEventListener('change', () => {
-        const next = master.checked;
-        getVisibleChecks().forEach((c) => { c.checked = next; });
+        const vis = getVisibleChecks();
+        if (!vis.length) {
+          syncSelection();
+          return;
+        }
+        const prevChecked = vis.filter((c) => c.checked);
+        if (prevChecked.length > 0 && prevChecked.length < vis.length) {
+          savedPartial = new Set(prevChecked);
+          vis.forEach((c) => { c.checked = true; });
+        } else if (prevChecked.length === vis.length) {
+          vis.forEach((c) => { c.checked = false; });
+        } else {
+          const restorable = savedPartial ? vis.filter((c) => savedPartial.has(c)) : [];
+          if (restorable.length > 0 && restorable.length < vis.length) {
+            vis.forEach((c) => { c.checked = savedPartial.has(c); });
+          } else {
+            vis.forEach((c) => { c.checked = true; });
+          }
+        }
         syncSelection();
-      });
+      }, { signal });
 
       container.addEventListener('change', (event) => {
-        if (event.target instanceof HTMLInputElement && event.target.matches('[data-kiln-row-check]')) {
+        if (event.target instanceof Element && event.target.matches('[data-kiln-row-check]')) {
+          rememberPartialIfAny();
           syncSelection();
         }
-      });
+      }, { signal });
 
-      container.addEventListener('kiln:table-sync', syncSelection);
+      let suppressNextClick = false;
+      container.addEventListener('click', (event) => {
+        if (!suppressNextClick) return;
+        suppressNextClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }, { capture: true, signal });
+
+      container.addEventListener('pointerdown', (event) => {
+        if (event.button != null && event.button !== 0) return;
+        const cell = event.target instanceof Element ? event.target.closest('tbody .is-check') : null;
+        if (!cell || !container.contains(cell)) return;
+        const startCheck = cell.querySelector('input[type="checkbox"][data-kiln-row-check]');
+        if (!startCheck || startCheck.disabled || startCheck.closest('tr[hidden]')) return;
+        const vis = getVisibleChecks();
+        const startIdx = vis.indexOf(startCheck);
+        if (startIdx < 0 || vis.length < 2) return;
+
+        activeDragCtrl?.abort();
+        const dragCtrl = new AbortController();
+        activeDragCtrl = dragCtrl;
+        const targetState = !startCheck.checked;
+        let lastIdx = startIdx;
+        let swiping = false;
+
+        const resolveRowIndex = (ev) => {
+          const tr = ev.target instanceof Element ? ev.target.closest('tbody tr') : null;
+          if (tr && container.contains(tr)) {
+            const chk = tr.querySelector('input[type="checkbox"][data-kiln-row-check]');
+            const idx = vis.indexOf(chk);
+            if (idx >= 0) return idx;
+          }
+          if (typeof ev.clientY === 'number') {
+            for (let i = 0; i < vis.length; i += 1) {
+              const r = vis[i].closest('tr')?.getBoundingClientRect?.();
+              if (r && r.height > 0 && ev.clientY >= r.top && ev.clientY <= r.bottom) return i;
+            }
+          }
+          return -1;
+        };
+
+        document.addEventListener('pointermove', (ev) => {
+          const idx = resolveRowIndex(ev);
+          if (idx < 0) return;
+          if (!swiping && idx === startIdx) return;
+          let changed = false;
+          if (!swiping) {
+            swiping = true;
+            container.classList.add('is-swiping-check');
+            if (startCheck.checked !== targetState) {
+              startCheck.checked = targetState;
+              changed = true;
+            }
+          }
+          const lo = Math.min(lastIdx, idx);
+          const hi = Math.max(lastIdx, idx);
+          for (let i = lo; i <= hi; i += 1) {
+            if (vis[i].checked !== targetState) {
+              vis[i].checked = targetState;
+              changed = true;
+            }
+          }
+          lastIdx = idx;
+          if (changed) {
+            rememberPartialIfAny();
+            syncSelection();
+          }
+        }, { signal: dragCtrl.signal });
+
+        const finishSwipe = () => {
+          dragCtrl.abort();
+          if (activeDragCtrl === dragCtrl) activeDragCtrl = null;
+          if (!swiping) return;
+          container.classList.remove('is-swiping-check');
+          suppressNextClick = true;
+          window.setTimeout(() => { suppressNextClick = false; }, 0);
+          rememberPartialIfAny();
+          syncSelection();
+        };
+
+        document.addEventListener('pointerup', finishSwipe, { signal: dragCtrl.signal });
+        document.addEventListener('pointercancel', finishSwipe, { signal: dragCtrl.signal });
+      }, { signal });
+
+      container.addEventListener('kiln:table-sync', syncSelection, { signal });
 
       clearBtn?.addEventListener('click', () => {
+        savedPartial = null;
         container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => { c.checked = false; });
         syncSelection();
-      });
+      }, { signal });
 
+      rememberPartialIfAny();
       syncSelection();
     });
 
@@ -566,12 +762,45 @@ const formsApi = (() => {
       }, { signal });
       sync();
     });
+    // 9. AI-assisted input & textarea fields
+    queryAllWithSelf(scope, '[data-kiln-ai-field]').forEach((field) => {
+      if (field.dataset.kilnAiReady === 'true') return;
+      field.dataset.kilnAiReady = 'true';
+      const input = getAiFieldInput(field);
+
+      field.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (field.classList.contains('is-loading') || btn.disabled) return;
+          const action = btn.getAttribute('data-kiln-ai-action') || 'assist';
+          field.dispatchEvent(new CustomEvent('kiln:ai-trigger', {
+            bubbles: true,
+            detail: {
+              action,
+              field,
+              input,
+              trigger: btn,
+              value: input ? input.value : '',
+            },
+          }));
+        });
+      });
+
+      const undoBtn = field.querySelector('[data-kiln-ai-undo]');
+      if (undoBtn) {
+        undoBtn.addEventListener('click', () => undoAiField(field));
+      }
+    });
   });
 
   return {
     markClean,
     isDirty,
     copy: copyText,
+    aiField: {
+      setLoading: setAiFieldLoading,
+      applyResult: applyAiFieldResult,
+      undo: undoAiField,
+    },
     syncTables: () => document.querySelectorAll('.kiln-table-wrap').forEach(syncTableWrapOverflow),
   };
 })();

@@ -617,6 +617,14 @@
   transform: translateY(0) scale(1);
 }
 
+.kiln-tooltip.is-gliding {
+  transition:
+    left 170ms var(--kiln-ease-out),
+    top 170ms var(--kiln-ease-out),
+    opacity 130ms ease,
+    transform 160ms var(--kiln-ease-out);
+}
+
 @media (max-width: 600px) {
   .kiln-modal { padding: var(--kiln-space-3); }
 

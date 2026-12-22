@@ -48,6 +48,7 @@ const KilnUI = {
   prompt: overlayEngine.prompt,
   lightbox: lightboxApi,
   copy: formsApi.copy,
+  aiField: formsApi.aiField,
   forms: {
     markClean: formsApi.markClean,
     isDirty: formsApi.isDirty,

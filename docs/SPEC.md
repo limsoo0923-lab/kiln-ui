@@ -13,12 +13,12 @@
 | §3 图标白名单（152 个 UI 图标 + 8 个品牌图标完整列表） | `102–129` |
 | §4.1 布局与导航（App Shell / Workbench / Entry / 页头 / Stepper / Tabs / Disclosure） | `135–359` |
 | §4.2 按钮与下拉菜单（Button / Dropdown） | `363–394` |
-| §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone） | `398–535` |
-| §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `539–799` |
-| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `803–958` |
-| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `962–1097` |
-| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1101–1213` |
-| §6 WordPress 宿主防冲突与常见坑 | `1217–1225` |
+| §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range） | `398–574` |
+| §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `578–839` |
+| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `843–998` |
+| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1002–1137` |
+| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1141–1253` |
+| §6 WordPress 宿主防冲突与常见坑 | `1257–1265` |
 
 ---
 
@@ -511,7 +511,36 @@
     <svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#trash-2"></use></svg>
   </button>
 </div>
+
+<!-- AI 辅助输入框（单行 Input 内嵌尾部触发；多行 Textarea 自动融合底部操作栏） -->
+<div class="kiln-ai-field" data-kiln-ai-field>
+  <input class="kiln-input" type="text" placeholder="输入标题…">
+  <div class="kiln-ai-field__actions">
+    <button type="button" class="kiln-ai-field__undo" data-kiln-ai-undo hidden>撤销</button>
+    <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger aria-label="AI 协助">
+      <svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#sparkles"></use></svg>
+    </button>
+  </div>
+</div>
+
+<div class="kiln-ai-field" data-kiln-ai-field>
+  <textarea class="kiln-textarea" rows="4" placeholder="输入正文或中文想法…"></textarea>
+  <div class="kiln-ai-field__bar">
+    <div class="kiln-ai-field__chips">
+      <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="translate">译为英文</button>
+      <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="polish">润色去 AI 味</button>
+    </div>
+    <div class="kiln-ai-field__actions">
+      <button type="button" class="kiln-ai-field__undo" data-kiln-ai-undo hidden>撤销</button>
+      <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger>
+        <svg class="kiln-icon kiln-icon--sm"><use href=".../kiln-ui.svg#sparkles"></use></svg>
+        <span>AI 润色</span>
+      </button>
+    </div>
+  </div>
+</div>
 ```
+- 监听 `kiln:ai-trigger`（`detail: { action, field, input, value, trigger }`），使用 `KilnUI.aiField.setLoading(field, true/false)` 与 `KilnUI.aiField.applyResult(field, text)`（自动支持「撤销」回退）。
 - 行内紧凑输入（表格或短字段）：`.kiln-input.kiln-input--inline`。
 
 #### Segmented 分段控制器（GPU 滑动滑块）
@@ -533,6 +562,16 @@
   <div class="kiln-dropzone__files" data-kiln-dropzone-files></div>
 </div>
 ```
+
+#### Date Range 区间日历选择
+```html
+<!-- 列表筛选条可加 .kiln-date-range--sm（30px）；支持 hidden 或 type="date" 输入渐进增强 -->
+<div class="kiln-date-range" data-kiln-date-range data-placeholder="选择日期区间…">
+  <input type="hidden" name="start_date" value="2026-03-01" data-kiln-date-start>
+  <input type="hidden" name="end_date" value="2026-03-07" data-kiln-date-end>
+</div>
+```
+- 内置 `今日 / 近 7 天 / 近 30 天 / 本月` 快捷预设、双向悬停区间高亮、反向点选自动交换起止日、跨度天数角标与一键清空；变更时触发原输入 `input/change` 与 `kiln:date-range-change`（`detail: { start, end, days }`），自动联动表单 `reset` 与脏表单守卫。注意：`.kiln-date-range__*` 内部节点由脚本运行时生成，严禁手写。
 
 ---
 
@@ -656,6 +695,7 @@
 </section>
 ```
 - **主副双行与整行点击**：给 `<table>` 加 `.kiln-table--clickable`、行加 `data-kiln-row-click` 或 `.is-clickable` 开启手型与悬停高亮；主副双行单元格使用 `<span class="kiln-table__cell-main">主标题</span><span class="kiln-table__cell-sub">次要说明/时间</span>`。行内紧凑数字/前缀输入可使用 `.kiln-input--inline` 与 `.kiln-input-group--inline`。
+- **首列按住划选与记忆三态全选**：在 `tbody .is-check` 列按住鼠标上下拖动可连续批量勾选/取消勾选；手动勾选局部行后，点击表头 `[data-kiln-select-all]` 按 `局部 → 全选 → 全不选 → 恢复局部` 循环（点击 `[data-kiln-bulk-clear]` 清空记忆）。
 - **筛选行隐藏同步**：动态设置 `row.hidden = true/false` 后，在 `[data-kiln-table-select]` 容器派发 `new Event('kiln:table-sync')`，全选框会自动跳过隐藏行与禁用行。
 - **事件**：`kiln:selection-change`（`{ count, values }`）、`kiln:sort`（`{ key, direction }`）。
 
@@ -987,7 +1027,7 @@ function showSyncError() {
   <input type="hidden" name="tags" data-kiln-tag-value value="限时折扣,VIP专享">
 </div>
 ```
-- 支持回车/中英文逗号拆词、去重、空输入退格删末尾标签，自动同步至隐藏 `<input>` 并派发 `kiln:tags-change`（`detail: { values }`）。
+- 支持回车/中英文逗号拆词、去重、空输入退格即时删末尾标签；鼠标点击标签 `×` 时原位保留 `3.2s` 等宽虚线「撤回」槽位防止连续删除错点（设 `data-kiln-tag-undo="off"` 可关闭），自动同步至隐藏 `<input>` 并派发 `kiln:tags-change`（`detail: { values }`）。
 
 #### Repeater 动态规则行（区域运费、字段映射、键值对配置）
 ```html
@@ -1049,7 +1089,7 @@ function showSyncError() {
   </div>
 </div>
 ```
-- 双向同步原生取色器、Hex 输入与预设圆点，派发 `kiln:color-change`（`detail: { value }`）。
+- 双向同步原生取色器、Hex 输入与预设圆点，派发 `kiln:color-change`（`detail: { value }`）；默认开启与 `#ffffff` 白字的 WCAG 对比度护栏（低于 `4.5:1` 时提示并提供保持色相的「一键调深」，纯文字取色场景加 `data-kiln-color-guard="off"` 关闭）。
 
 #### 搜索结果预览（SERP）与字符长度计量条
 ```html

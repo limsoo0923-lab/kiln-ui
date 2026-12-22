@@ -36,39 +36,39 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 
 | 任务及 SPEC 行号 | 首选公开入口 | 何时换用其他方案，交付前看什么 |
 |---|---|---|
-| [搜索、备注、字段错误](../SPEC.md) §4.3（`L400–439` / `L499–515`） | .kiln-search、.kiln-input、.kiln-textarea（--mono） | 长备注用多行，错误与字段关联，提交失败保留输入 |
+| [搜索、备注、字段错误](../SPEC.md) §4.3（`L400–439` / `L499–544`） | .kiln-search、.kiln-input、.kiln-textarea（--mono） | 长备注用多行，错误与字段关联，提交失败保留输入 |
 | [凭证显隐、复制](../SPEC.md) §4.3（`L441–456`） | .kiln-secret、.kiln-copyable、KilnUI.copy | 复制失败有提示。禁止在截图、日志或提示里展示密钥 |
 | [固定选项单选](../SPEC.md) §4.3（`L458–468`） | .kiln-select（--sm）与 data-kiln-listbox | 选项很多且需检索时换 Combobox。核对键盘、禁用项及实际提交值 |
-| [可搜索单选或多选](../SPEC.md) §4.6（`L1082–1091`） | data-kiln-combobox | 自由添加关键词用标签输入。核对清除、无匹配和原字段同步。远端查询由业务负责 |
+| [可搜索单选或多选](../SPEC.md) §4.6（`L1122–1131`） | data-kiln-combobox | 自由添加关键词用标签输入。核对清除、无匹配和原字段同步。远端查询由业务负责 |
 | [开关、单选、复选](../SPEC.md) §4.3（`L470–497`） | .kiln-switch、.kiln-radio、.kiln-checkbox、.kiln-choice-cards | 开关表达独立布尔值，互斥策略用单选。检查关闭值、名称和只读状态 |
-| [少量互斥视图](../SPEC.md) §4.3（`L517–524`） | .kiln-segmented 与 data-kiln-segmented | 选项过长改下拉。选中状态可识别，缩窄后操作可达 |
-| [拖放文件](../SPEC.md) §4.3（`L526–535`） | .kiln-dropzone 与 data-kiln-dropzone | 提供点击选取。上传、校验与重试归项目，本地预览不代表上传成功 |
-| [关键词、例外词](../SPEC.md) §4.6（`L982–990`） | .kiln-tag-input 与 data-kiln-tag-input | 固定词表优先搜索多选。核对重复、键盘删除与提交值 |
-| [重复字段、规则映射](../SPEC.md) §4.6（`L992–1017`） | .kiln-repeater 与 data-kiln-repeater | 单组配置无需可增删行。检查上下限、删除后焦点及序列化 |
-| [图片、颜色、图集](../SPEC.md) §4.6（`L1019–1052` / `L1075–1080`） | .kiln-media-picker、.kiln-color、.kiln-gallery-grid | WP 核实媒体依赖，Web 绑定自有选择流程。裁切、顺序与持久化不能从展示推断 |
-| [保存保护、搜索预览](../SPEC.md) §4.6（`L964–980` / `L1054–1073`） | data-kiln-unsaved-guard、.kiln-save-bar、.kiln-serp、.kiln-meter | 保存保护可单用，搜索预览仅限相关业务。成功回读后更新基准，取消保留草稿 |
+| [少量互斥视图](../SPEC.md) §4.3（`L546–553`） | .kiln-segmented 与 data-kiln-segmented | 选项过长改下拉。选中状态可识别，缩窄后操作可达 |
+| [拖放文件、日期区间](../SPEC.md) §4.3（`L555–574`） | .kiln-dropzone、.kiln-date-range（--sm）与 data-kiln-date-range | 上传与校验归项目；日期区间含快捷预设与跨度角标，检查清空与提交值 |
+| [关键词、例外词](../SPEC.md) §4.6（`L1022–1030`） | .kiln-tag-input 与 data-kiln-tag-input | 固定词表优先搜索多选。核对重复、键盘删除、原位撤回与提交值 |
+| [重复字段、规则映射](../SPEC.md) §4.6（`L1032–1057`） | .kiln-repeater 与 data-kiln-repeater | 单组配置无需可增删行。检查上下限、删除后焦点及序列化 |
+| [图片、颜色、图集](../SPEC.md) §4.6（`L1059–1092` / `L1115–1120`） | .kiln-media-picker、.kiln-color、.kiln-gallery-grid | WP 核实媒体依赖，Web 绑定自有选择流程。裁切、顺序与持久化不能从展示推断 |
+| [保存保护、搜索预览](../SPEC.md) §4.6（`L1004–1020` / `L1094–1113`） | data-kiln-unsaved-guard、.kiln-save-bar、.kiln-serp、.kiln-meter | 保存保护可单用，搜索预览仅限相关业务。成功回读后更新基准，取消保留草稿 |
 
 ## 数据与状态
 
 | 任务及 SPEC 行号 | 首选公开入口 | 何时换用其他方案，交付前看什么 |
 |---|---|---|
-| [分组、摘要、同表筛选](../SPEC.md) §4.4（`L541–580`） | .kiln-card、.kiln-kv、.kiln-summary-grid、.kiln-card__tabs | 简单属性用键值，一张表切状态用卡片页签。控制嵌套，切条件同步页码与计数 |
-| [关键数字](../SPEC.md) §4.4（`L582–596`） | .kiln-stat-grid、.kiln-stat | 逐条比较改表格。范围、单位、时间明确，未知值不能写成零 |
-| [多行比较、选择、分页](../SPEC.md) §4.4（`L600–660` / `L764–767`） | .kiln-table、data-kiln-table-select、.kiln-bulk-bar、.kiln-pagination | 服务端分页不做单页假排序。按行 ID 处理选择，快速反选与窄容器要复测 |
-| [状态、标签、头像](../SPEC.md) §4.4（`L662–680`） | .kiln-badge（--sm）、.kiln-status、.kiln-tag、.kiln-avatar | 状态带文字，不只靠颜色。标签展示与可编辑标签输入分开 |
-| [首次加载、刷新、批处理](../SPEC.md) §4.4、4.6（`L684–762` / `L1093–1097`） | .kiln-skeleton、.kiln-loading-overlay、.kiln-progress、.kiln-batch | 首次加载用骨架，刷新保留原内容。进度未知不编百分比，部分失败列出可重试项 |
-| [历史、空白页、代码块](../SPEC.md) §4.4（`L769–799`） | .kiln-timeline、.kiln-empty、.kiln-code-block | 无匹配可重置，无数据只给真实动作。代码块自带外框勿外包卡片 |
-| [对照、审计日志](../SPEC.md) §4.6（`L1093–1097`） | .kiln-diff、.kiln-log | 简单属性对比可用键值或表格。保留前后语义，长行可读且脱敏 |
+| [分组、摘要、同表筛选](../SPEC.md) §4.4（`L580–619`） | .kiln-card、.kiln-kv、.kiln-summary-grid、.kiln-card__tabs | 简单属性用键值，一张表切状态用卡片页签。控制嵌套，切条件同步页码与计数 |
+| [关键数字](../SPEC.md) §4.4（`L621–635`） | .kiln-stat-grid、.kiln-stat | 逐条比较改表格。范围、单位、时间明确，未知值不能写成零 |
+| [多行比较、选择、分页](../SPEC.md) §4.4（`L639–700` / `L804–807`） | .kiln-table、data-kiln-table-select、.kiln-bulk-bar、.kiln-pagination | 服务端分页不做单页假排序。按行 ID 处理选择，快速反选与窄容器要复测 |
+| [状态、标签、头像](../SPEC.md) §4.4（`L702–720`） | .kiln-badge（--sm）、.kiln-status、.kiln-tag、.kiln-avatar | 状态带文字，不只靠颜色。标签展示与可编辑标签输入分开 |
+| [首次加载、刷新、批处理](../SPEC.md) §4.4、4.6（`L724–802` / `L1133–1137`） | .kiln-skeleton、.kiln-loading-overlay、.kiln-progress、.kiln-batch | 首次加载用骨架，刷新保留原内容。进度未知不编百分比，部分失败列出可重试项 |
+| [历史、空白页、代码块](../SPEC.md) §4.4（`L809–839`） | .kiln-timeline、.kiln-empty、.kiln-code-block | 无匹配可重置，无数据只给真实动作。代码块自带外框勿外包卡片 |
+| [对照、审计日志](../SPEC.md) §4.6（`L1133–1137`） | .kiln-diff、.kiln-log | 简单属性对比可用键值或表格。保留前后语义，长行可读且脱敏 |
 
 ## 反馈与浮层
 
 | 任务及 SPEC 行号 | 首选公开入口 | 何时换用其他方案，交付前看什么 |
 |---|---|---|
-| [持续提醒、失败恢复](../SPEC.md) §4.5（`L805–817`） | .kiln-notice | 字段错误靠近字段，严重异常持续可见。WP 不接管外部原生通知 |
-| [轻提示、等待后更新](../SPEC.md) §4.5（`L819–849`） | KilnUI.toast.show、update、dismiss、clear | 可恢复错误仍有页内路径，同一任务更新原提示，关闭后旧回执不重弹 |
-| [确认、短表单、图片放大](../SPEC.md) §4.5（`L851–912` / `L937–944`） | KilnUI.confirm、prompt、modal、lightbox | 对照列表用抽屉。危险操作先讲范围，取消优先，忙碌保护，Esc 逐层关并归还焦点 |
-| [详情、上下文编辑](../SPEC.md) §4.5（`L914–935`） | data-kiln-drawer-open、KilnUI.drawer.requestClose | 多组复杂编辑转独立页。检查记录 ID、未保存保护、关闭后列表位置 |
-| [辅助解释、轻量交互](../SPEC.md) §4.5（`L946–958`） | data-kiln-tooltip、.kiln-popover | 简短说明用提示，含交互用气泡。必读信息直接展示，触屏与键盘都能访问 |
+| [持续提醒、失败恢复](../SPEC.md) §4.5（`L845–857`） | .kiln-notice | 字段错误靠近字段，严重异常持续可见。WP 不接管外部原生通知 |
+| [轻提示、等待后更新](../SPEC.md) §4.5（`L859–889`） | KilnUI.toast.show、update、dismiss、clear | 可恢复错误仍有页内路径，同一任务更新原提示，关闭后旧回执不重弹 |
+| [确认、短表单、图片放大](../SPEC.md) §4.5（`L891–952` / `L977–984`） | KilnUI.confirm、prompt、modal、lightbox | 对照列表用抽屉。危险操作先讲范围，取消优先，忙碌保护，Esc 逐层关并归还焦点 |
+| [详情、上下文编辑](../SPEC.md) §4.5（`L954–975`） | data-kiln-drawer-open、KilnUI.drawer.requestClose | 多组复杂编辑转独立页。检查记录 ID、未保存保护、关闭后列表位置 |
+| [辅助解释、轻量交互](../SPEC.md) §4.5（`L986–998`） | data-kiln-tooltip、.kiln-popover | 简短说明用提示，含交互用气泡。必读信息直接展示，触屏与键盘都能访问 |
 
 ## 容易混淆的 43 个变体
 
@@ -76,21 +76,21 @@ Web 复用已有外壳，WP 使用原生菜单。元框内不嵌套宿主表单�
 
 | 任务及 SPEC 行号 | 可查的准确名称 | 用法与反例 |
 |---|---|---|
-| [头像和标签（L662–680）](../SPEC.md) | `kiln-avatar--lg`、`kiln-avatar--square`、`kiln-badge--sm`、`kiln-badge--danger`、`kiln-badge--info`、`kiln-badge--warning` | 大头像 44px，方头像适合品牌。徽章表达离散语义，不能只给颜色 |
-| [批量任务（L1093–1097）](../SPEC.md) | `kiln-batch__metric--danger`、`kiln-batch__metric--success`、`kiln-batch__metric--warning` | 加在单项统计上。失败数须与实际回执一致 |
+| [头像和标签（L702–720）](../SPEC.md) | `kiln-avatar--lg`、`kiln-avatar--square`、`kiln-badge--sm`、`kiln-badge--danger`、`kiln-badge--info`、`kiln-badge--warning` | 大头像 44px，方头像适合品牌。徽章表达离散语义，不能只给颜色 |
+| [批量任务（L1133–1137）](../SPEC.md) | `kiln-batch__metric--danger`、`kiln-batch__metric--success`、`kiln-batch__metric--warning` | 加在单项统计上。失败数须与实际回执一致 |
 | [字段和节奏（L83–98 / L400–439）](../SPEC.md) | `kiln-form-row--2-1`、`kiln-form-row--3`、`kiln-form-row--inline-action`、`kiln-stack--lg`、`kiln-stack--sm`、`kiln-cluster--end`、`kiln-split--sidebar-left` | 两列主次、三列、行尾操作三选一。大分组用 24px，紧密关联用 8px，窄容器核对换行 |
-| [卡片与属性（L541–580）](../SPEC.md) | `kiln-card__actions--nowrap`、`kiln-kv--stacked`、`kiln-summary-grid--3col`、`kiln-summary-grid--plain`、`kiln-summary-grid__item--span` | 短操作才阻止换行。侧栏键值上下排，长值跨列。无底色摘要不额外套卡 |
-| [详情抽屉（L914–935）](../SPEC.md) | `kiln-drawer--sm`（380px）、`kiln-drawer--md`（540px）、`kiln-drawer--lg`（640px）、`kiln-drawer__banner--warning` | 最后一项用于抽屉内警示条。多组复杂编辑转工作台 |
-| [日志（L1093–1097）](../SPEC.md) | `kiln-log__row--error`、`kiln-log__row--success`、`kiln-log__row--warning` | 按条目标记级别，不暴露凭据和业务原文 |
-| [通知（L805–817）](../SPEC.md) | `kiln-notice--danger`、`kiln-notice--info`、`kiln-notice--success` | 持续异常给恢复路径。短暂成功才考虑 Toast |
-| [进度与骨架（L748–762）](../SPEC.md) | `kiln-progress--danger`、`kiln-progress--warning`、`kiln-skeleton--circle`、`kiln-skeleton--pill`、`kiln-skeleton--text`、`kiln-skeleton--title`、`kiln-spinner--lg` | 失败和警告反映真实状态。按最终形状占位。局部刷新保留内容 |
-| [状态（L662–680）](../SPEC.md) | `kiln-status--danger`、`kiln-status--info`、`kiln-status--neutral` | 状态点配可读文本。未知状态不能当作成功 |
-| [表格（L600–660）](../SPEC.md) | `kiln-table--fixed` | 配合 colgroup 控制列宽。自适应另用表格模式，不要靠固定列宽裁掉按钮 |
-| [轻提示（L819–849）](../SPEC.md) | `kiln-toast--error`、`kiln-toast--loading`、`kiln-toast--success`、`kiln-toast--warning` | **内部输出，禁止手写**。调用 `KilnUI.toast.show({ type, title })`，type 取对应语义，等待任务用返回 ID 更新 |
+| [卡片与属性（L580–619）](../SPEC.md) | `kiln-card__actions--nowrap`、`kiln-kv--stacked`、`kiln-summary-grid--3col`、`kiln-summary-grid--plain`、`kiln-summary-grid__item--span` | 短操作才阻止换行。侧栏键值上下排，长值跨列。无底色摘要不额外套卡 |
+| [详情抽屉（L954–975）](../SPEC.md) | `kiln-drawer--sm`（380px）、`kiln-drawer--md`（540px）、`kiln-drawer--lg`（640px）、`kiln-drawer__banner--warning` | 最后一项用于抽屉内警示条。多组复杂编辑转工作台 |
+| [日志（L1133–1137）](../SPEC.md) | `kiln-log__row--error`、`kiln-log__row--success`、`kiln-log__row--warning` | 按条目标记级别，不暴露凭据和业务原文 |
+| [通知（L845–857）](../SPEC.md) | `kiln-notice--danger`、`kiln-notice--info`、`kiln-notice--success` | 持续异常给恢复路径。短暂成功才考虑 Toast |
+| [进度与骨架（L788–802）](../SPEC.md) | `kiln-progress--danger`、`kiln-progress--warning`、`kiln-skeleton--circle`、`kiln-skeleton--pill`、`kiln-skeleton--text`、`kiln-skeleton--title`、`kiln-spinner--lg` | 失败和警告反映真实状态。按最终形状占位。局部刷新保留内容 |
+| [状态（L702–720）](../SPEC.md) | `kiln-status--danger`、`kiln-status--info`、`kiln-status--neutral` | 状态点配可读文本。未知状态不能当作成功 |
+| [表格（L639–700）](../SPEC.md) | `kiln-table--fixed` | 配合 colgroup 控制列宽。自适应另用表格模式，不要靠固定列宽裁掉按钮 |
+| [轻提示（L859–889）](../SPEC.md) | `kiln-toast--error`、`kiln-toast--loading`、`kiln-toast--success`、`kiln-toast--warning` | **内部输出，禁止手写**。调用 `KilnUI.toast.show({ type, title })`，type 取对应语义，等待任务用返回 ID 更新 |
 
 ## 能力边界与待补项
 
-- **动态挂载**　按 [SPEC §5（L1101–1213）](../SPEC.md) 与[随包脚本](../../dist/js/kiln-ui.js)核对 KilnUI.configure、getI18n、init、destroy、syncTheme、forms.isDirty 和 forms.markClean。局部替换后验证监听与浮层回收。不要直接依赖内部节点或未公开事件。
-- **表格专项**　管理表优先智能折叠，宽度不足转多行列表。报表横向对照，嵌入短表优先紧凑。[管理表（SPEC L600–660）](../SPEC.md)用 `data-kiln-table="adaptive"`，金额等对照用 `data-kiln-table="compare"`，短表可加 `data-density="compact"`。禁止编造属性、另写响应式表格 CSS、复制手机端表格或隐藏主操作。记录容器宽度、排序、选中 ID、草稿和焦点。
+- **动态挂载**　按 [SPEC §5（L1141–1253）](../SPEC.md) 与[随包脚本](../../dist/js/kiln-ui.js)核对 KilnUI.configure、getI18n、init、destroy、syncTheme、forms.isDirty 和 forms.markClean。局部替换后验证监听与浮层回收。不要直接依赖内部节点或未公开事件。
+- **表格专项**　管理表优先智能折叠，宽度不足转多行列表。报表横向对照，嵌入短表优先紧凑。[管理表（SPEC L639–700）](../SPEC.md)用 `data-kiln-table="adaptive"`，金额等对照用 `data-kiln-table="compare"`，短表可加 `data-density="compact"`。禁止编造属性、另写响应式表格 CSS、复制手机端表格或隐藏主操作。记录容器宽度、排序、选中 ID、草稿和焦点。
 - **版本核实**　接入前先核对目标项目 `dist/manifest.json` 的 `version` 与 `buildId`；旧版 1.3.0 无清单文件，未升级构建前不得调用 2.0 新增接口。
-- **公开程度**　示例页的模拟路由、WP 模拟壳、计时成功提示及内部生成结构不可当作公共组件。没有通用范围日历。起止日优先用两个日期字段和标准按钮，具体见[反哺流程](feedback.md)。
+- **公开程度**　示例页的模拟路由、WP 模拟壳、计时成功提示及内部生成结构不可当作公共组件。起止日期区间选择优先用 `.kiln-date-range` + `data-kiln-date-range`（或两个原生日期字段），新增缺口登记见[反哺流程](feedback.md)。

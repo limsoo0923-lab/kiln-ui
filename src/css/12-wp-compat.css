@@ -302,6 +302,26 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   padding-right: 36px;
 }
 
+.wp-core-ui .kiln-admin .kiln-ai-field > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-ai-field > input.kiln-input {
+  padding-right: 40px;
+}
+
+.wp-core-ui .kiln-admin .kiln-ai-field.has-undo > input.kiln-input,
+.wp-core-ui .kiln-portal .kiln-ai-field.has-undo > input.kiln-input {
+  padding-right: 76px;
+}
+
+.wp-core-ui .kiln-admin .kiln-ai-field > textarea.kiln-textarea,
+.wp-core-ui .kiln-portal .kiln-ai-field > textarea.kiln-textarea,
+.wp-core-ui .kiln-admin .kiln-ai-field > textarea.kiln-textarea:focus,
+.wp-core-ui .kiln-portal .kiln-ai-field > textarea.kiln-textarea:focus {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:first-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
 .wp-core-ui .kiln-portal .kiln-input-group > input.kiln-input:first-child:not([aria-invalid="true"]):not(:disabled):not([readonly]),
 .wp-core-ui .kiln-admin .kiln-input-group > input.kiln-input:first-child,

@@ -71,6 +71,100 @@ registerCleanup((scope) => {
     return null;
   }
 
+  function hexToRgb(hex) {
+    const norm = normalizeHex(hex);
+    if (!norm) return null;
+    return [
+      parseInt(norm.slice(1, 3), 16),
+      parseInt(norm.slice(3, 5), 16),
+      parseInt(norm.slice(5, 7), 16),
+    ];
+  }
+
+  function whiteContrastRatio(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return 21;
+    const lin = rgb.map((c) => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return 1.05 / (lum + 0.05);
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    return [h / 6, s, l];
+  }
+
+  function hslToHex(h, s, l) {
+    const hue2rgb = (p, q, tVal) => {
+      let tv = tVal;
+      if (tv < 0) tv += 1;
+      if (tv > 1) tv -= 1;
+      if (tv < 1 / 6) return p + (q - p) * 6 * tv;
+      if (tv < 1 / 2) return q;
+      if (tv < 2 / 3) return p + (q - p) * (2 / 3 - tv) * 6;
+      return p;
+    };
+    let r = l;
+    let g = l;
+    let b = l;
+    if (s !== 0) {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1 / 3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1 / 3);
+    }
+    const toHex = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function darkenToWhiteAA(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return '#3b5bdb';
+    const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    let lo = 0;
+    let hi = l;
+    for (let i = 0; i < 18; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (whiteContrastRatio(hslToHex(h, s, mid)) >= 4.55) lo = mid;
+      else hi = mid;
+    }
+    let candidate = hslToHex(h, s, lo);
+    while (lo > 0.01 && whiteContrastRatio(candidate) < 4.5) {
+      lo = Math.max(0, lo - 0.005);
+      candidate = hslToHex(h, s, lo);
+    }
+    return candidate;
+  }
+
+  function insertNodeBefore(parent, node, ref) {
+    if (!parent) return;
+    if (typeof parent.insertBefore === 'function') {
+      parent.insertBefore(node, ref || null);
+      return;
+    }
+    const idx = ref && Array.isArray(parent.children) ? parent.children.indexOf(ref) : -1;
+    node.parentNode = parent;
+    node.isConnected = parent.isConnected;
+    if (idx >= 0) parent.children.splice(idx, 0, node);
+    else parent.appendChild(node);
+  }
+
   registerModule((scope) => {
     // 1. Sticky Save Bar bound to form[data-kiln-unsaved-guard]
     queryAllWithSelf(scope, '[data-kiln-save-bar]').forEach((bar) => {
@@ -84,14 +178,18 @@ registerCleanup((scope) => {
       });
     });
 
-    // 2. Tag Input / Token Field
+    // 2. Tag Input / Token Field (with in-place 3.2s undo slot on click removal)
     queryAllWithSelf(scope, '[data-kiln-tag-input]').forEach((wrap) => {
       if (wrap.dataset.kilnTagInputReady === 'true') return;
       wrap.dataset.kilnTagInputReady = 'true';
       const tagCtrl = new AbortController();
       const tagSig = { signal: tagCtrl.signal };
+      const undoTimers = new Set();
       patternCleanups.set(wrap, () => {
         tagCtrl.abort();
+        undoTimers.forEach((id) => window.clearTimeout(id));
+        undoTimers.clear();
+        wrap.querySelectorAll('[data-kiln-tag-undo]').forEach((el) => el.remove());
         delete wrap.dataset.kilnTagInputReady;
       });
 
@@ -101,6 +199,7 @@ registerCleanup((scope) => {
       if (!entry) return;
 
       const values = [];
+      const undoEnabled = () => wrap.getAttribute('data-kiln-tag-undo') !== 'off';
 
       const syncHidden = (emit = true) => {
         if (hiddenInput) {
@@ -115,10 +214,7 @@ registerCleanup((scope) => {
         }
       };
 
-      const mountTag = (text, animate = true) => {
-        const clean = text.trim();
-        if (!clean || values.includes(clean)) return false;
-        values.push(clean);
+      const buildTagEl = (clean) => {
         const tag = document.createElement('span');
         tag.className = 'kiln-tag kiln-tag--primary';
         tag.dataset.tagVal = clean;
@@ -131,10 +227,19 @@ registerCleanup((scope) => {
         removeBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
         removeBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          removeTag(tag);
-        });
-        tag.append(textSpan, removeBtn);
-        if (list === wrap) wrap.insertBefore(tag, entry);
+          removeTag(tag, undoEnabled());
+        }, tagSig);
+        tag.appendChild(textSpan);
+        tag.appendChild(removeBtn);
+        return tag;
+      };
+
+      const mountTag = (text, animate = true) => {
+        const clean = text.trim();
+        if (!clean || values.includes(clean)) return false;
+        values.push(clean);
+        const tag = buildTagEl(clean);
+        if (list === wrap) insertNodeBefore(wrap, tag, entry);
         else list.appendChild(tag);
         if (animate && !reducedMotion() && typeof tag.animate === 'function') {
           tag.animate(
@@ -145,25 +250,80 @@ registerCleanup((scope) => {
         return true;
       };
 
-      const removeTag = (tagEl) => {
-        const val = tagEl.dataset.tagVal;
-        const idx = values.indexOf(val);
-        if (idx >= 0) values.splice(idx, 1);
-        syncHidden(true);
-        if (reducedMotion() || typeof tagEl.animate !== 'function') {
-          tagEl.remove();
+      const collapseNode = (el) => {
+        if (!el || !el.isConnected) return;
+        if (reducedMotion() || typeof el.animate !== 'function') {
+          el.remove();
           return;
         }
-        const rect = tagEl.getBoundingClientRect();
-        tagEl.style.overflow = 'hidden';
-        const anim = tagEl.animate(
+        const rect = el.getBoundingClientRect();
+        el.style.overflow = 'hidden';
+        const anim = el.animate(
           [
             { opacity: 1, transform: 'scale(1)', width: `${rect.width}px` },
             { opacity: 0, transform: 'scale(0.84)', width: '0px', paddingLeft: '0px', paddingRight: '0px', borderWidth: '0px' },
           ],
           { duration: 170, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
         );
-        anim.onfinish = () => tagEl.remove();
+        anim.onfinish = () => el.remove();
+      };
+
+      const removeTag = (tagEl, withUndo = false) => {
+        const val = tagEl.dataset.tagVal;
+        const idx = values.indexOf(val);
+        const restoreIdx = idx >= 0 ? idx : values.length;
+        if (idx >= 0) values.splice(idx, 1);
+        syncHidden(true);
+
+        if (!withUndo) {
+          collapseNode(tagEl);
+          return;
+        }
+
+        const rect = tagEl.getBoundingClientRect();
+        const slotWidth = Math.max(58, Math.round(rect.width || tagEl.offsetWidth || 64));
+        const i18n = getI18n(wrap);
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.className = 'kiln-tag-undo';
+        undoBtn.setAttribute('data-kiln-tag-undo', '');
+        undoBtn.setAttribute('aria-label', `${i18n.tagUndoLabel} ${val}`);
+        undoBtn.style.width = `${slotWidth}px`;
+        undoBtn.appendChild(createIconSvg('rotate-ccw', 'kiln-icon kiln-icon--sm', wrap));
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = i18n.tagUndoLabel;
+        undoBtn.appendChild(labelSpan);
+
+        insertNodeBefore(tagEl.parentNode || list, undoBtn, tagEl);
+        tagEl.remove();
+
+        const timerId = window.setTimeout(() => {
+          undoTimers.delete(timerId);
+          collapseNode(undoBtn);
+        }, 3200);
+        undoTimers.add(timerId);
+
+        undoBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          window.clearTimeout(timerId);
+          undoTimers.delete(timerId);
+          if (!values.includes(val)) {
+            const insertAt = Math.min(restoreIdx, values.length);
+            values.splice(insertAt, 0, val);
+            const restored = buildTagEl(val);
+            insertNodeBefore(undoBtn.parentNode || list, restored, undoBtn);
+            undoBtn.remove();
+            if (!reducedMotion() && typeof restored.animate === 'function') {
+              restored.animate(
+                [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }],
+                { duration: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+              );
+            }
+            syncHidden(true);
+          } else {
+            undoBtn.remove();
+          }
+        }, tagSig);
       };
 
       // Adopt any server-rendered tags first (zero hydration CLS), then hydrate missing values from hidden input
@@ -173,8 +333,8 @@ registerCleanup((scope) => {
         values.push(clean);
         tagEl.querySelector('.kiln-tag__remove')?.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          removeTag(tagEl);
-        });
+          removeTag(tagEl, undoEnabled());
+        }, tagSig);
       });
       const initial = (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
       initial.forEach((v) => mountTag(v, false));
@@ -201,7 +361,7 @@ registerCleanup((scope) => {
         } else if (e.key === 'Backspace' && entry.value === '') {
           const tags = [...wrap.querySelectorAll('.kiln-tag[data-tag-val]')];
           const last = tags[tags.length - 1];
-          if (last) removeTag(last);
+          if (last) removeTag(last, false);
         }
       }, tagSig);
       entry.addEventListener('blur', commitEntry, tagSig);
@@ -380,25 +540,76 @@ registerCleanup((scope) => {
       });
     });
 
-    // 5. Color Input (Native Swatch + Hex Input + Preset Dots)
+    // 5. Color Input (Native Swatch + Hex Input + Preset Dots + WCAG White-Text Contrast Guard)
     queryAllWithSelf(scope, '[data-kiln-color]').forEach((wrap) => {
       if (wrap.dataset.kilnColorReady === 'true') return;
       wrap.dataset.kilnColorReady = 'true';
+      const colorCtrl = new AbortController();
+      const colorSig = { signal: colorCtrl.signal };
 
       const native = wrap.querySelector('input[type="color"]');
       const hexInput = wrap.querySelector('.kiln-color__hex');
       const swatch = wrap.querySelector('.kiln-color__swatch');
       const presets = [...wrap.querySelectorAll('[data-kiln-color-preset]')];
+      let currentHex = '#3b5bdb';
+      let guardEl = null;
+      let guardTextEl = null;
+
+      patternCleanups.set(wrap, () => {
+        colorCtrl.abort();
+        guardEl?.remove();
+        guardEl = null;
+        guardTextEl = null;
+        delete wrap.dataset.kilnColorReady;
+      });
+
+      const ensureGuardEl = () => {
+        if (guardEl) return guardEl;
+        const i18n = getI18n(wrap);
+        guardEl = document.createElement('div');
+        guardEl.className = 'kiln-color__guard';
+        guardEl.hidden = true;
+        guardEl.appendChild(createIconSvg('triangle-alert', 'kiln-icon kiln-icon--sm', wrap));
+        guardTextEl = document.createElement('span');
+        guardEl.appendChild(guardTextEl);
+        const fixBtn = document.createElement('button');
+        fixBtn.type = 'button';
+        fixBtn.className = 'kiln-color__fix';
+        fixBtn.textContent = i18n.colorContrastFix;
+        fixBtn.addEventListener('click', () => {
+          setColor(darkenToWhiteAA(currentHex), true);
+        }, colorSig);
+        guardEl.appendChild(fixBtn);
+        wrap.appendChild(guardEl);
+        return guardEl;
+      };
+
+      const syncContrastGuard = (hex) => {
+        if (wrap.getAttribute('data-kiln-color-guard') === 'off') {
+          if (guardEl) guardEl.hidden = true;
+          return;
+        }
+        const ratio = whiteContrastRatio(hex);
+        if (ratio < 4.5) {
+          const el = ensureGuardEl();
+          if (guardTextEl) guardTextEl.textContent = `${getI18n(wrap).colorContrastWarn} (${ratio.toFixed(1)}:1)`;
+          el.hidden = false;
+        } else if (guardEl) {
+          guardEl.hidden = true;
+        }
+      };
 
       const setColor = (raw, emit = true) => {
         const hex = normalizeHex(raw);
         if (!hex) return;
+        currentHex = hex;
         if (native && native.value.toLowerCase() !== hex) native.value = hex;
         if (hexInput && hexInput.value.toLowerCase() !== hex) hexInput.value = hex;
         if (swatch) swatch.style.setProperty('--kiln-swatch', hex);
         presets.forEach((btn) => {
           btn.classList.toggle('is-active', normalizeHex(btn.dataset.kilnColorPreset) === hex);
         });
+        syncContrastGuard(hex);
         if (emit) {
           (hexInput || native)?.dispatchEvent(new Event('change', { bubbles: true }));
           wrap.dispatchEvent(new CustomEvent('kiln:color-change', { bubbles: true, detail: { value: hex } }));
@@ -407,18 +618,18 @@ registerCleanup((scope) => {
 
       setColor(hexInput?.value || native?.value || '#3b5bdb', false);
 
-      native?.addEventListener('input', () => setColor(native.value, true));
+      native?.addEventListener('input', () => setColor(native.value, true), colorSig);
       hexInput?.addEventListener('input', () => {
         const hex = normalizeHex(hexInput.value);
         if (hex) setColor(hex, true);
-      });
+      }, colorSig);
       hexInput?.addEventListener('blur', () => {
         if (!normalizeHex(hexInput.value)) {
           hexInput.value = native?.value || '#3b5bdb';
         }
-      });
+      }, colorSig);
       presets.forEach((btn) => {
-        btn.addEventListener('click', () => setColor(btn.dataset.kilnColorPreset, true));
+        btn.addEventListener('click', () => setColor(btn.dataset.kilnColorPreset, true), colorSig);
       });
     });
 
@@ -496,12 +707,50 @@ registerCleanup((scope) => {
       sync();
     });
 
-    // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs])
+    // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs]) with GPU Sliding Pill Thumb
     queryAllWithSelf(scope, '[data-kiln-card-tabs]').forEach((group) => {
-      if (group.dataset.kilnCardTabsReady === 'true') return;
+      const list = group.querySelector('.kiln-card__tabs-list');
+      if (group.dataset.kilnCardTabsReady === 'true') return resizeMounts.get(list)?.();
       group.dataset.kilnCardTabsReady = 'true';
       const tabs = [...group.querySelectorAll('.kiln-card__tab')];
-      if (!tabs.length) return;
+      if (!tabs.length) {
+        delete group.dataset.kilnCardTabsReady;
+        return;
+      }
+
+      const cardTabsCtrl = new AbortController();
+      const cardTabsSig = { signal: cardTabsCtrl.signal };
+      let thumb = null;
+      if (list) {
+        thumb = document.createElement('span');
+        thumb.className = 'kiln-card__tabs-thumb is-instant';
+        thumb.setAttribute('aria-hidden', 'true');
+        list.appendChild(thumb);
+      }
+
+      patternCleanups.set(group, () => {
+        cardTabsCtrl.abort();
+        thumb?.remove();
+        list?.classList.remove('has-thumb');
+        delete group.dataset.kilnCardTabsReady;
+      });
+
+      const syncThumb = (instant = false) => {
+        if (!thumb || !list) return;
+        const activeBtn = tabs.find(
+          (b) => b.classList.contains('is-active') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true'
+        );
+        if (!activeBtn || (activeBtn.offsetWidth === 0 && activeBtn.offsetHeight === 0)) return;
+        list.classList.add('has-thumb');
+        thumb.classList.toggle('is-instant', instant || reducedMotion());
+        thumb.style.width = `${activeBtn.offsetWidth}px`;
+        thumb.style.height = `${activeBtn.offsetHeight}px`;
+        thumb.style.transform = `translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px)`;
+        if (instant) {
+          void thumb.offsetWidth;
+          thumb.classList.remove('is-instant');
+        }
+      };
 
       const selectTab = (btn, focus = false) => {
         if (!btn || btn.disabled) return;
@@ -514,6 +763,7 @@ registerCleanup((scope) => {
             other.setAttribute('tabindex', active ? '0' : '-1');
           }
         });
+        syncThumb(false);
         if (focus) btn.focus();
         group.dispatchEvent(new CustomEvent('kiln:change', {
           bubbles: true,
@@ -522,7 +772,7 @@ registerCleanup((scope) => {
       };
 
       tabs.forEach((btn) => {
-        btn.addEventListener('click', () => selectTab(btn));
+        btn.addEventListener('click', () => selectTab(btn), cardTabsSig);
         btn.addEventListener('keydown', (event) => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
           const enabled = tabs.filter((t) => !t.disabled);
@@ -535,8 +785,12 @@ registerCleanup((scope) => {
             : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
             : (cur - 1 + enabled.length) % enabled.length;
           selectTab(enabled[nextIdx], true);
-        });
+        }, cardTabsSig);
       });
+
+      if (list) watchSize(list, () => syncThumb(true));
+      syncThumb(true);
+      window.requestAnimationFrame(() => syncThumb(true));
     });
 
     // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])

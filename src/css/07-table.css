@@ -254,6 +254,16 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   padding-right: var(--kiln-space-1);
 }
 
+.kiln-table tbody .is-check {
+  user-select: none;
+}
+
+[data-kiln-table-select].is-swiping-check,
+[data-kiln-table-select].is-swiping-check * {
+  user-select: none !important;
+  cursor: ns-resize !important;
+}
+
 .kiln-table .is-numeric,
 .kiln-table .is-actions {
   text-align: right;
@@ -467,7 +477,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
   .kiln-filter-bar__controls .kiln-search,
   .kiln-filter-bar__controls .kiln-select,
-  .kiln-filter-bar__controls .kiln-listbox {
+  .kiln-filter-bar__controls .kiln-listbox,
+  .kiln-filter-bar__controls .kiln-date-range {
     width: 100%;
     min-width: 0;
   }

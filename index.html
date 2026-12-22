@@ -34,11 +34,11 @@
             <div class="kiln-spec-strip" aria-label="核心规格">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">样式体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">24 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">25 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">30 <small>KB JS</small></strong>
+                <strong class="kiln-spec-strip__val">37 <small>KB JS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">内置图标</span>
@@ -859,6 +859,30 @@
                 </div>
               </div>
             </section>
+
+            <section class="kiln-card" aria-labelledby="input-date-range-head">
+              <header class="kiln-card__head">
+                <h2 class="kiln-card__title" id="input-date-range-head">区间日历选择</h2>
+              </header>
+              <div class="kiln-card__body kiln-grid">
+                <div class="kiln-field">
+                  <span class="kiln-label">对账统计周期（含快捷预设与跨度角标）</span>
+                  <div class="kiln-date-range" data-kiln-date-range aria-label="对账统计周期">
+                    <input type="hidden" name="report_start" value="2026-12-15" data-kiln-date-start>
+                    <input type="hidden" name="report_end" value="2026-12-21" data-kiln-date-end>
+                  </div>
+                  <span class="kiln-hint">支持今日 / 近 7 天 / 近 30 天 / 本月快捷切换，反向点选自动交换起止日期。</span>
+                </div>
+                <div class="kiln-field">
+                  <span class="kiln-label">紧凑筛选栏尺寸（30px 空占位态）</span>
+                  <div class="kiln-date-range kiln-date-range--sm" data-kiln-date-range data-placeholder="筛选下单日期区间…" aria-label="筛选下单日期区间">
+                    <input type="hidden" name="filter_start" value="" data-kiln-date-start>
+                    <input type="hidden" name="filter_end" value="" data-kiln-date-end>
+                  </div>
+                  <span class="kiln-hint">叠加 <code>.kiln-date-range--sm</code> 可与列表顶部筛选条严丝合缝对齐。</span>
+                </div>
+              </div>
+            </section>
           </article>
 
 <article class="kiln-doc-page" data-doc-page="secret-copy" data-doc-title="密钥与复制" hidden>
@@ -1317,12 +1341,13 @@
                       <button type="button" class="kiln-color__preset" style="--swatch:#087b78" data-kiln-color-preset="#087b78" aria-label="墨青"></button>
                       <button type="button" class="kiln-color__preset" style="--swatch:#17212b" data-kiln-color-preset="#17212b" aria-label="深墨"></button>
                       <button type="button" class="kiln-color__preset" style="--swatch:#b42318" data-kiln-color-preset="#b42318" aria-label="绯红"></button>
+                      <button type="button" class="kiln-color__preset" style="--swatch:#f59f00" data-kiln-color-preset="#f59f00" aria-label="琥珀黄"></button>
                     </div>
                   </div>
                 </div>
                 <div class="kiln-field">
                   <span class="kiln-label">顶栏文字色</span>
-                  <div class="kiln-color" data-kiln-color>
+                  <div class="kiln-color" data-kiln-color data-kiln-color-guard="off">
                     <div class="kiln-color__control">
                       <span class="kiln-color__swatch"><input type="color" value="#17212b" aria-label="选择文字色"></span>
                       <input type="text" class="kiln-color__hex" name="switcher_text" value="#17212b" maxlength="7" aria-label="十六进制色值">

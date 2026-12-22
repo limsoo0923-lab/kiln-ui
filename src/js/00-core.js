@@ -42,6 +42,21 @@ const defaultI18n = {
   meterCharsUnit: '字符',
   serpFallbackTitle: '未填写 SEO 标题',
   serpFallbackDesc: '请输入 Meta Description 以预览搜索结果摘要…',
+  tagUndoLabel: '撤回',
+  colorContrastWarn: '白字偏淡',
+  colorContrastFix: '一键调深',
+  dateRangePlaceholder: '选择日期区间…',
+  dateRangeClearLabel: '清空日期区间',
+  dateRangePrevMonth: '上个月',
+  dateRangeNextMonth: '下个月',
+  dateRangePresetToday: '今日',
+  dateRangePreset7d: '近 7 天',
+  dateRangePreset30d: '近 30 天',
+  dateRangePresetMonth: '本月',
+  dateRangePickEndHint: '请选择结束日期',
+  dateRangeEmptyHint: '点击起止日期或左侧快捷项',
+  dateRangeDaysUnit: '天',
+  dateRangeWeekdays: '一,二,三,四,五,六,日',
   wpMediaUnavailable: '媒体库未加载，请检查此页的媒体资源。',
   wpMediaModalTitle: '选择媒体文件',
   wpMediaButtonText: '使用所选图片',
@@ -253,7 +268,7 @@ function registerFloatingPanel(panel, trigger) {
 }
 
 function getFloatingTrigger(element) {
-  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel');
+  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel, .kiln-date-range__panel');
   return floatingTriggers.get(panel) || element;
 }
 
