@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { auditPlugin } from '../scripts/audit-plugin.mjs';
 import { digest } from '../scripts/audit-policy.mjs';
+import { initProject, inspectProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -229,4 +230,68 @@ test('one local drawing rule can be registered, never its neighbours, stale cont
   write('.kiln/private-styles.json', '[]');
   write('report.html', '<div class="kiln-filter-bar"><input class="kiln-input" type="date"><input class="kiln-input" type="date"></div>');
   assert.equal(audit().status, 'static-pass');
+});
+
+test('SPEC.md top slice index stays aligned with actual section heading lines', () => {
+  const lines = read('docs/SPEC.md').split('\n');
+  const tocMatches = [...read('docs/SPEC.md').matchAll(/^\| §(\d+(?:\.\d+)?)\b[^|]+\|\s*`(\d+)[–-](\d+)`\s*\|$/gm)];
+  assert.ok(tocMatches.length >= 10, `Expected >=10 SPEC TOC entries, got ${tocMatches.length}`);
+  for (const [, sec, startStr, endStr] of tocMatches) {
+    const start = Number(startStr);
+    const end = Number(endStr);
+    assert.ok(start >= 1 && end >= start && end <= lines.length, `Out-of-bounds range for §${sec}: ${start}-${end}`);
+    const headingLine = lines[start - 1] || '';
+    assert.match(headingLine, new RegExp(`^#{2,3}\\s+${sec.replace('.', '\\.')}(?:\\.|\\s)`), `§${sec} expected at L${start}, got: ${headingLine}`);
+  }
+});
+
+test('init-project --check diagnoses fresh, legacy-1x, outdated, up-to-date, wpHelper drift and stale private-styles', t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-init-diag-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  const fresh = inspectProject(tmp, { host: 'wp' });
+  assert.equal(fresh.state, 'fresh');
+  assert.equal(fresh.duplicateAssets, false);
+
+  // Legacy 1.x (no manifest.json)
+  fs.mkdirSync(path.join(tmp, 'assets/kiln-ui/css'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'assets/kiln-ui/css/kiln-ui.min.css'), '/* 1.x */');
+  const legacy = initProject(tmp, { host: 'wp', check: true });
+  assert.equal(legacy.state, 'legacy-1x');
+
+  // Outdated manifest + drifted WP helper + stale private-styles
+  fs.writeFileSync(path.join(tmp, 'assets/kiln-ui/manifest.json'), JSON.stringify({
+    version: '2.0.0',
+    buildId: '0'.repeat(64),
+    assets: { 'css/kiln-ui.min.css': '0'.repeat(64) },
+  }));
+  fs.mkdirSync(path.join(tmp, 'includes'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'includes/KilnAssets.php'), "<?php\nnamespace Acme\\KilnUI;\nfinal class KilnAssets { public const VERSION = '1.3.0'; }\n");
+  fs.mkdirSync(path.join(tmp, '.kiln'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, '.kiln/private-styles.json'), JSON.stringify([
+    { id: 'GAP-1', kind: 'temporary', buildId: '0'.repeat(64) },
+  ]));
+
+  const outdated = inspectProject(tmp, { host: 'wp' });
+  assert.equal(outdated.state, 'outdated');
+  assert.equal(outdated.wpHelper.needsUpdate, true);
+  assert.equal(outdated.wpHelper.versionMismatch, true);
+  assert.equal(outdated.privateStyles.staleCount, 1);
+  assert.equal(outdated.privateStyles.temporaryCount, 1);
+  assert.ok(outdated.warnings.length >= 2);
+
+  // Upgrade in place without --force preserves helper and reports upgrade action + warning
+  const upgraded = initProject(tmp, { host: 'wp', prefix: 'acme' });
+  assert.equal(upgraded.action, 'upgrade');
+  assert.ok(upgraded.skipped.includes('includes/KilnAssets.php'));
+  assert.equal(upgraded.wpHelper.needsUpdate, true);
+
+  // Upgrade with --force updates helper and reaches up-to-date
+  const forced = initProject(tmp, { host: 'wp', prefix: 'acme', force: true });
+  assert.equal(forced.action, 'reinstall');
+  assert.equal(forced.wpHelper.needsUpdate, false);
+
+  const upToDate = inspectProject(tmp, { host: 'wp' });
+  assert.equal(upToDate.state, 'up-to-date');
+  assert.equal(upToDate.wpHelper.needsUpdate, false);
 });

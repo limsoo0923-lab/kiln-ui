@@ -9,27 +9,42 @@ Kiln UI 是**面向现代 Web Admin 的轻量级、零依赖后台 UI 组件库�
 
 ## 0. Agent 一键自动接入引导（收到单句提示词时按此执行）
 
-当用户在业务项目（记为 `<PROJECT_DIR>`）中发送一句在线提示词让你阅读本文件并接入 Kiln UI 时，请**自动完成环境准备与识别**，不要让用户手工填写目录占位符：
+当用户在业务项目（记为 `<PROJECT_DIR>`）中发送一句在线提示词让你阅读本文件并接入/升级 Kiln UI 时，**禁止仅抓取网页硬写代码**，请按以下 4 步自动完成本地准备、只读体检、分流确认与交付：
 
-1. **自动准备本地 Kiln UI 资源包（`<KILN_DIR>`）**：先检查当前工作区、同级目录或 `/tmp/kiln-ui` 是否已有完整的 Kiln UI 仓库（含 `dist/manifest.json` 与 `scripts/init-project.mjs`）；若尚未就绪，直接运行 `git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui` 拉取到本地。
-2. **只读识别宿主与任务模式，先确认方案再改代码**：
-   - **宿主自动识别**：扫描 `<PROJECT_DIR>`，若包含 WordPress 插件主文件头（`Plugin Name:`）、`wp-content`、`add_menu_page` 或 `admin_enqueue_scripts`，宿主设为 **WordPress 插件后台（`--host wp`）**；否则设为 **现代 Web Admin（`--host web`）**。
-   - **模式自动分流**：若是新建项目/新建页面，简要告知用户拟选用的宿主挂载方式与样板骨架后直接初始化开发；若是**改造已有后台**，必须先只读盘点全部后台页面、路由/菜单入口、权限与 nonce、表单字段、异步局部渲染点及需排除的前台/邮件目录，输出精简的「旧页面 → Kiln 骨架映射表」与分批计划，经用户确认后再动手改代码。
-3. **初始化、编码与严格静态审计**：运行下方 §1 的 `init-project.mjs` 安装静态资源，遵循 §2~§4 完成页面开发或迁移，交付前运行 §5 的 `audit-plugin.mjs --strict` 确保 **`static-pass`（0 错误、0 警告）**。
+1. **本地就绪并保鲜 `<KILN_DIR>`**：先检查当前工作区、同级目录或 `/tmp/kiln-ui` 是否已有完整 Kiln UI 仓库（含 `dist/manifest.json` 与 `scripts/init-project.mjs`）：
+   - 若 `/tmp/kiln-ui` 已存在且是 git 仓库，**先运行 `git -C /tmp/kiln-ui pull --ff-only`** 同步到最新提交（断网或拉取失败时再提示用户并回退本地副本）；
+   - 若尚未就绪，直接运行 `git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui`。
+2. **只读识别宿主与已有安装状态**：
+   - **宿主识别**：扫描 `<PROJECT_DIR>`，含 WordPress 插件头（`Plugin Name:`）、`wp-content`、`add_menu_page` 或 `admin_enqueue_scripts` 时设为 `--host wp`；否则设为 `--host web`。
+   - **一行命令只读体检**：运行 `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--assets-dir <已有资源相对路径>] --check`，自动识别状态（`fresh` 未安装 / `legacy-1x` 旧版 1.x / `outdated` 过期 `buildId` / `up-to-date` 最新）以及多副本、WP `KilnAssets.php` 版本漂移和 `.kiln/private-styles.json` 旧 `buildId` 风险。
+3. **4 态精准分流（先确认再动旧代码）**：
+   - **新建接入（`fresh` + 新项目/新页面）**：简要确认拟选宿主壳层与样板骨架后，执行 §1 初始化并按 §3~§5 开发交付。
+   - **改造已有非 Kiln 后台（`fresh` + 旧后台）**：只读盘点全部后台页面、路由/菜单入口、权限与 nonce、表单字段 `name`、异步局部渲染点及需排除的前台/邮件目录，输出精简的「旧页面 → Kiln 骨架映射表」与分批计划，**经用户确认后再动手改代码**。
+   - **升级过期 Kiln UI（`legacy-1x` / `outdated`）**：先汇报「旧→新 `version`/`buildId`、资源目录、是否有多副本 / `includes/KilnAssets.php` 需同步 / `.kiln/private-styles.json` 需复查」，**经用户确认后再按以下 5 步原地升级**：
+     1. 用原资源目录参数重跑 `init-project.mjs`（`--assets-dir <原路径>`）原子覆盖 `css/`、`js/`、`icons/`、`manifest.json`，并清理重复旧副本与旧手写入队代码；
+     2. **WordPress 宿主**：核对 `includes/KilnAssets.php` 的 `VERSION` 常量与新版方法（`VERSION` 不匹配会导致 `enqueue()` 静默失效），按 [`docs/wp-helper.php`](docs/wp-helper.php) 做最小合并（保留自定义代码，确认无自定义时可加 `--force`）；**Web 宿主**：刷新静态资源引用防缓存（如 `?v=<buildId前8位>`）；
+     3. 若存在 `.kiln/private-styles.json`，先删除已被新版内置组件覆盖的 `temporary` 条目，仍需保留的 `domain` 条目同步更新为新版 `buildId`；
+     4. 运行 §6 的 `audit-plugin.mjs --strict` 全量回归，修复旧代码中的违例直至 **`static-pass`（0 错误、0 警告）**；
+     5. 收尾时可附带简短的「可选焕新建议」（如手写日期区间/上传框/行内编辑可按需换用新版内置组件），由用户决定是否另起一轮替换，不擅自扩大改动面。
+   - **已是最新（`up-to-date`）**：跳过重装资源，直接进入 §3 选型与增量开发。
+4. **严格静态审计与实测交付**：所有模式交付前必跑 §6 严格静态审计达 `static-pass`，并完成窄屏、键盘 `Esc` 焦点归还、保存回读与失败重试核验。
 
-## 1. 三秒初始化目标项目（推荐首选）
+## 1. 三秒初始化与诊断目标项目（推荐首选）
 
-无需手工拼凑 `cp` 命令或手改 PHP 命名空间，直接在组件库或离线包根目录运行一键脚手架：
+无需手工拼凑 `cp` 命令或手改 PHP 命名空间，直接运行一键脚手架（自定义静态路径可传 `--assets-dir <rel-dir>`，默认 `assets/kiln-ui`）：
 
 ```sh
-# 现代 Web Admin：自动拷贝精简核心至 <PROJECT_DIR>/assets/kiln-ui（加 --starter 生成起始页）
+# 0) 只读诊断当前项目安装状态 / 过期版本 / WP 助手漂移 / 私有样式旧 buildId（零写入）
+node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--assets-dir <rel-dir>] --check
+
+# 1) 现代 Web Admin：拷贝精简核心至 <PROJECT_DIR>/assets/kiln-ui（全新项目加 --starter 生成起始页）
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 
-# WordPress 插件：自动拷贝核心 + WP 适配层，并生成定制命名空间的 includes/KilnAssets.php（已存在时默认跳过覆盖，加 --force 强制覆盖）
+# 2) WordPress 插件：拷贝核心 + WP 适配层并生成定制命名空间的 includes/KilnAssets.php（已存在默认跳过并检测版本漂移，需覆盖加 --force）
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
 ```
 
-改造已有项目时先核对已安装 `assets/kiln-ui/manifest.json` 的 `version` 与 `buildId`，完整保留原有路由、权限、nonce、字段 `name` 与后端保存契约（在线一键与离线分场景提示词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)）。
+WordPress 已有插件接入三要素：① 在插件入口 `require_once __DIR__ . '/includes/KilnAssets.php'`；② 在 `admin_enqueue_scripts` 仅匹配目标 `hook_suffix` 时调用 `KilnAssets::enqueue(...)`；③ 使用选图器 `[data-kiln-media-picker]` 的页面额外调用 `wp_enqueue_media()`。完整保留原有路由、权限、nonce、字段 `name` 与后端保存契约（在线一键与离线分场景提示词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)）。
 
 ## 2. 双宿主标准挂载矩阵
 
@@ -40,7 +55,34 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_sho
 | **WordPress 插件整页** | 核心 + `kiln-ui-wp.min.css`（后） & `kiln-ui-wp.min.js`（前），仅在目标 `hook_suffix` 入队 | `<div class="wrap kiln-admin my-plugin"><div class="kiln-shell">…</div></div>` | 复用 WP 原生菜单、权限与 nonce（见 [`docs/wp-helper.php`](docs/wp-helper.php)），严禁套 `.kiln-app` |
 | **WordPress 元框 / 列表列 / 分类项** | 同上（同时匹配 hook + `post_type`） | `<div class="kiln-admin kiln-admin--embedded my-plugin">…</div>` | 嵌入宿主原生 `<form>` 内，严禁嵌套第二个 `<form>` |
 
-## 3. 十大开发与视觉铁律（违反即静态审计拦截）
+> **React / Vue / Svelte 等前端框架**：组件根包裹 `.kiln-admin`，局部 DOM 变更遵循 `KilnUI.destroy` / `KilnUI.init`，并在 `.kiln/audit.json` 合理配置 `include`/`exclude`。
+
+## 3. AI 编码前 4 步强制选型流程与高频二选一速判
+
+写任何页面前必须按序完成 **4 步**，**严禁凭记忆猜类名、属性或图标名**：
+1. **定壳与画幅**：按 §2 定根容器，按密度定画幅（`--narrow` 780 / `--dashboard` 920 / 默认 1040 / `--wide` 1280）。
+2. **定骨架**：先对照 §5 的 12 页官方样板定页面骨架，不自创嵌套结构。
+3. **必读完整 [`docs/ai/registry.md`](docs/ai/registry.md)**（仅 ~100 行）：按业务意图查 31 个主题与 43 个易混变体，结合下表速判。
+4. **切片核对 [`docs/SPEC.md`](docs/SPEC.md)**：按顶部行号目录只读取目标组件对应的 30~60 行确认精确 HTML/JS 契约与图标白名单。
+
+### 高频组件二选一速判表（单一真相源）
+
+| 选型场景 | 首选方案 | 严禁混用 / 换方案信号 |
+| --- | --- | --- |
+| 短确认 / 列表上下文查改 / 多组关联编辑+预览 | `Modal` / `Drawer` / `.kiln-workbench` | 独立短决策用 Modal；对照列表用 Drawer；复杂多组+预览转 Workbench |
+| 固定少项单选 / 少量互斥切态 / 检索单多选 / 自由词条 | `Listbox` / `Segmented` / `Combobox` / `Tag Input` | 选项多需搜索改 Combobox；自由新增词条改 Tag Input |
+| 逐行管理表 / 横向配额角色矩阵 / 待办状态清单 | `table="adaptive"` / `table="compare"` / `.kiln-card-list` | 勿用 compare 做逐行增删；待办清单直放 `.kiln-card` 下，禁套 `__body` |
+| 持续阻塞异常 / 短暂操作回执 / 字段校验失败 | `.kiln-notice` / `KilnUI.toast` / `.kiln-error` | 严重异常持续用 Notice；字段错贴字段；失败禁先弹成功 Toast |
+| 多分组设置页保存 / 双栏编辑工作台保存 | `.kiln-save-bar` / `.kiln-editor-bar` | 已有其一时严禁在页面底部再放第二个主保存按钮 |
+| 独立布尔开关 / 互斥策略选项 / 带说明方案卡 | `.kiln-switch` / `.kiln-radio` / `.kiln-choice-cards` | 互斥多选一勿用 Switch |
+| 首次空载占位 / 已有数据局部刷新 | `.kiln-skeleton` / `.kiln-loading-overlay` | 局部刷新保留原内容，不整块闪白替换骨架 |
+| 纯文字简短提示 / 含按钮或结构的轻量浮层 | `data-kiln-tooltip` / `.kiln-popover` | 必读关键信息直接露出，不藏进 Tooltip |
+| 单图横条·Logo·头像·封面 / 多图拖拽排序 | `.kiln-media-picker`（4 态）/ `[data-kiln-gallery]` | 透明 Logo 加 `--checker`，头图加 `--cover`，多图排序用 gallery |
+| 区间日期 / AI 辅助输入 / 表格行内安静改值 | `.kiln-date-range` / `.kiln-ai-field` / `.kiln-quiet-group` | 优先用内置组件，勿退回手写原生拼装 |
+
+**能力边界与兜底策略**：遇到组件库未覆盖的需求，能用现有组件合理组合解决就直接落地；**仅当必须引入第三方纯功能库（如 Chart.js/ECharts 图表、富文本）或写领域私有 CSS 时，先停手征求用户确认**——确认后外框仍套 `.kiln-card`、内部 100% 读 `--kiln-*` Token、私有样式按 [`docs/ai/feedback.md`](docs/ai/feedback.md) 在 `.kiln/private-styles.json` 精确登记，严禁引入外部 CSS 框架或杜撰 `.kiln-*` 类。
+
+## 4. 十大开发与视觉铁律（违反即静态审计拦截）
 
 1. **严守根作用域 `.kiln-admin`**：所有组件位于 `.kiln-admin` 内（浮层自动移入 `.kiln-portal`）；若 CDN 改变了脚本相对路径，初始化前调用 `KilnUI.configure({ spriteUrl })`。
 2. **零外部 UI 框架、零自造通用 CSS**：禁止引入 Tailwind / Bootstrap / AntD / FontAwesome；间距一律用 `.kiln-stack`（16px, `--sm` 8px / `--lg` 24px）、`.kiln-cluster`（`--between` / `--end`）、`.kiln-grid`（`--3` / `--4`）、`.kiln-split`；数字金额加 `.kiln-num`，单号代码加 `.kiln-mono`，超长文本加 `.kiln-truncate`。
@@ -56,7 +98,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_sho
    - 同一操作区最多 **1 个** `.kiln-btn--primary`；已用 `.kiln-save-bar` 或 `.kiln-editor-bar` 时严禁重复放底部保存按钮；弹窗/抽屉主按钮统一收口至 `__foot`；无待办空状态不塞假按钮。
 10. **选对画幅、表格模式与四态**：单栏轻量设置用 `.kiln-shell--narrow`（780px）、概览看板用 `.kiln-shell--dashboard`（920px）、常规页用 `.kiln-shell`（1040px）、多列宽表用 `.kiln-shell--wide`（1280px）；逐行管理表配 `data-kiln-table="adaptive"`，横向多列对比配 `data-kiln-table="compare"`；完整覆盖空态、筛选无结果（带重置）、骨架/加载防连点与错误重试四态。
 
-## 4. 完整商城后台 12 页官方样板（写代码前先对照骨架）
+## 5. 完整商城后台 12 页官方样板（写代码前先对照骨架）
 
 | 业务页面场景 | 核心组件骨架组合 | 样板文件（只学结构，勿抄演示数据） |
 | --- | --- | --- |
@@ -73,7 +115,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_sho
 | **店铺支付物流设置** | `.kiln-tabs--vertical.kiln-tabs--pills` + `.kiln-secret` + 区域运费 Repeater + `.kiln-save-bar` + 输入确认码危险重置 | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
 | **员工权限与登录态** | `data-kiln-tabs-hash` + 员工岗位切换与在职开关表 + 口令登录表单（字段级 `.kiln-error`）+ 打烊维护开关 | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
 
-## 5. 交付前强制静态审计（必跑）
+## 6. 交付前强制静态审计（必跑）
 
 ```sh
 node <KILN_DIR>/scripts/audit-plugin.mjs <后台目录或文件> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --expect <关键入口文件> --strict

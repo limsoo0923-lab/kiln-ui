@@ -16,11 +16,214 @@ function toSlug(rawPrefix) {
   return slug || 'my-plugin';
 }
 
-export function initProject(targetPath, options = {}) {
+const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', '.tmp', '.idea', '.vscode']);
+
+function toPosixRel(baseDir, target) {
+  return path.relative(baseDir, target).split(path.sep).join('/') || '.';
+}
+
+function readKilnManifest(dir) {
+  const file = path.join(dir, 'manifest.json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!data || typeof data !== 'object' || !data.assets || typeof data.assets !== 'object') return null;
+    const keys = Object.keys(data.assets);
+    if (!keys.some(k => k.includes('kiln-ui'))) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function scanExistingKilnDirs(rootDirPath, maxDepth = 5) {
+  const manifestDirs = [];
+  const legacyCssDirs = [];
+  if (!fs.existsSync(rootDirPath)) return { manifestDirs, legacyCssDirs };
+
+  function walk(dir, depth) {
+    if (depth > maxDepth) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    const manifest = readKilnManifest(dir);
+    if (manifest) {
+      manifestDirs.push(dir);
+      return;
+    }
+    const hasCss = fs.existsSync(path.join(dir, 'css/kiln-ui.min.css')) || fs.existsSync(path.join(dir, 'css/kiln-ui.css'));
+    if (hasCss) {
+      legacyCssDirs.push(dir);
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (SKIP_DIRS.has(entry.name)) continue;
+      walk(path.join(dir, entry.name), depth + 1);
+    }
+  }
+
+  walk(rootDirPath, 0);
+  return { manifestDirs, legacyCssDirs };
+}
+
+function inspectWpHelper(targetDir, latestVersion) {
+  const helperDest = path.join(targetDir, 'includes/KilnAssets.php');
+  const helperRel = toPosixRel(targetDir, helperDest);
+  if (!fs.existsSync(helperDest)) {
+    return { path: helperRel, exists: false, version: null, versionMismatch: false, missingMethods: [], needsUpdate: false };
+  }
+  const content = fs.readFileSync(helperDest, 'utf8');
+  const verMatch = content.match(/const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
+  const version = verMatch ? verMatch[1] : null;
+  const versionMismatch = version !== latestVersion;
+  const missingMethods = [];
+  if (!content.includes('function brand_icon(')) missingMethods.push('brand_icon');
+  if (!content.includes('$actions_html')) missingMethods.push('open_page($root_class, $actions_html)');
+  return {
+    path: helperRel,
+    exists: true,
+    version,
+    versionMismatch,
+    missingMethods,
+    needsUpdate: versionMismatch || missingMethods.length > 0,
+  };
+}
+
+function inspectPrivateStyles(targetDir, latestBuildId) {
+  const file = path.join(targetDir, '.kiln/private-styles.json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!Array.isArray(list)) return null;
+    const staleCount = list.filter(item => item && item.buildId !== latestBuildId).length;
+    const temporaryCount = list.filter(item => item && item.kind === 'temporary').length;
+    return {
+      path: toPosixRel(targetDir, file),
+      total: list.length,
+      staleCount,
+      temporaryCount,
+    };
+  } catch {
+    return { path: toPosixRel(targetDir, file), total: 0, staleCount: 0, temporaryCount: 0, parseError: true };
+  }
+}
+
+export function inspectProject(targetPath, options = {}) {
   const host = options.host;
   if (!['web', 'wp'].includes(host)) {
     throw new Error('请通过 --host web 或 --host wp 指定目标宿主类型。');
   }
+  const kilnRoot = options.kilnRoot || rootDir;
+  const distSrc = path.join(kilnRoot, 'dist');
+  const latestManifest = JSON.parse(fs.readFileSync(path.join(distSrc, 'manifest.json'), 'utf8'));
+  const expectedAssets = Object.keys(latestManifest.assets).filter(rel => host === 'wp' || !rel.includes('-wp'));
+
+  const targetDir = path.resolve(targetPath);
+  const assetsDest = path.resolve(targetDir, options.assetsDir || 'assets/kiln-ui');
+  const { manifestDirs, legacyCssDirs } = scanExistingKilnDirs(targetDir);
+  const detectedAll = [...new Set([...manifestDirs, ...legacyCssDirs])];
+  const detectedAssetDirs = detectedAll.map(d => toPosixRel(targetDir, d));
+
+  const warnings = [];
+  let state = 'fresh';
+  let installed = null;
+
+  const directManifest = readKilnManifest(assetsDest);
+  const directLegacyCss =
+    !directManifest &&
+    (fs.existsSync(path.join(assetsDest, 'css/kiln-ui.min.css')) || fs.existsSync(path.join(assetsDest, 'css/kiln-ui.css')));
+
+  if (directManifest) {
+    const missingFiles = expectedAssets.filter(rel => !fs.existsSync(path.join(assetsDest, rel)));
+    installed = {
+      version: directManifest.version || 'unknown',
+      buildId: directManifest.buildId || '',
+      dir: toPosixRel(targetDir, assetsDest),
+      missingFiles,
+    };
+    state =
+      installed.version === latestManifest.version &&
+      installed.buildId === latestManifest.buildId &&
+      missingFiles.length === 0
+        ? 'up-to-date'
+        : 'outdated';
+    if (missingFiles.length > 0) {
+      warnings.push(`目标资源目录缺少 ${missingFiles.length} 个必要文件（${missingFiles.slice(0, 3).join(', ')}），需重新安装补齐。`);
+    }
+  } else if (directLegacyCss) {
+    installed = { version: '1.x-legacy', buildId: '', dir: toPosixRel(targetDir, assetsDest), missingFiles: ['manifest.json'] };
+    state = 'legacy-1x';
+  } else if (manifestDirs.length > 0) {
+    const altDir = manifestDirs[0];
+    const altManifest = readKilnManifest(altDir);
+    const missingFiles = expectedAssets.filter(rel => !fs.existsSync(path.join(altDir, rel)));
+    installed = {
+      version: altManifest.version || 'unknown',
+      buildId: altManifest.buildId || '',
+      dir: toPosixRel(targetDir, altDir),
+      missingFiles,
+    };
+    state =
+      installed.version === latestManifest.version &&
+      installed.buildId === latestManifest.buildId &&
+      missingFiles.length === 0
+        ? 'up-to-date'
+        : 'outdated';
+    warnings.push(`已在 ${installed.dir} 检测到现有 Kiln UI 资源，建议传 --assets-dir ${installed.dir} 原地更新，避免产生双份副本。`);
+  } else if (legacyCssDirs.length > 0) {
+    const altDir = legacyCssDirs[0];
+    installed = { version: '1.x-legacy', buildId: '', dir: toPosixRel(targetDir, altDir), missingFiles: ['manifest.json'] };
+    state = 'legacy-1x';
+    warnings.push(`已在 ${installed.dir} 检测到旧版 1.x Kiln UI 资源（无 manifest.json），升级时请传 --assets-dir ${installed.dir} 或清理旧副本。`);
+  }
+
+  if (detectedAll.length > 1) {
+    warnings.push(`检测到多份 Kiln UI 资源目录（${detectedAssetDirs.join(', ')}），请清理多余旧副本，否则静态审计会报 uncovered。`);
+  }
+
+  const wpHelper = host === 'wp' ? inspectWpHelper(targetDir, latestManifest.version) : null;
+  if (wpHelper && wpHelper.needsUpdate) {
+    const reasons = [];
+    if (wpHelper.versionMismatch) reasons.push(`VERSION 为 ${wpHelper.version || '缺失'}（最新为 ${latestManifest.version}），不更新会导致 enqueue() 静默失效`);
+    if (wpHelper.missingMethods.length) reasons.push(`缺少新版能力：${wpHelper.missingMethods.join('、')}`);
+    warnings.push(`${wpHelper.path} 需要同步更新：${reasons.join('；')}。请按 docs/wp-helper.php 最小合并，或在确认无自定义改动时加 --force 覆盖。`);
+  }
+
+  const privateStyles = inspectPrivateStyles(targetDir, latestManifest.buildId);
+  if (privateStyles && privateStyles.staleCount > 0) {
+    warnings.push(
+      `${privateStyles.path} 中有 ${privateStyles.staleCount}/${privateStyles.total} 条私有样式登记绑定了旧 buildId` +
+        (privateStyles.temporaryCount > 0 ? `（含 ${privateStyles.temporaryCount} 条 temporary 临时缺口）` : '') +
+        '，升级后请复查是否已被新版内置组件覆盖，仍需保留的请同步更新 buildId。'
+    );
+  }
+
+  return {
+    mode: 'check',
+    host,
+    state,
+    targetDir,
+    assetsDest,
+    latest: { version: latestManifest.version, buildId: latestManifest.buildId },
+    installed,
+    detectedAssetDirs,
+    duplicateAssets: detectedAll.length > 1,
+    wpHelper,
+    privateStyles,
+    warnings,
+  };
+}
+
+export function initProject(targetPath, options = {}) {
+  if (options.check) {
+    return inspectProject(targetPath, options);
+  }
+  const before = inspectProject(targetPath, options);
+  const host = options.host;
   const kilnRoot = options.kilnRoot || rootDir;
   const distSrc = path.join(kilnRoot, 'dist');
   const manifest = JSON.parse(fs.readFileSync(path.join(distSrc, 'manifest.json'), 'utf8'));
@@ -185,7 +388,26 @@ add_action( 'admin_menu', static function (): void {
     }
   }
 
+  const afterWpHelper = host === 'wp' ? inspectWpHelper(targetDir, manifest.version) : null;
+  const afterPrivateStyles = inspectPrivateStyles(targetDir, manifest.buildId);
+  const postWarnings = [];
+  if (before.duplicateAssets) {
+    postWarnings.push(`检测到多份 Kiln UI 资源目录（${before.detectedAssetDirs.join(', ')}），请清理多余旧副本，否则静态审计会报 uncovered。`);
+  }
+  if (afterWpHelper && afterWpHelper.needsUpdate) {
+    postWarnings.push(`${afterWpHelper.path} 仍落后于新版（VERSION=${afterWpHelper.version || '缺失'}，最新 ${manifest.version}），请按 docs/wp-helper.php 合并更新或加 --force 覆盖。`);
+  }
+  if (afterPrivateStyles && afterPrivateStyles.staleCount > 0) {
+    postWarnings.push(`${afterPrivateStyles.path} 中有 ${afterPrivateStyles.staleCount} 条记录绑定旧 buildId，请复查并更新。`);
+  }
+
+  const action = before.state === 'fresh' ? 'fresh' : before.state === 'up-to-date' ? 'reinstall' : 'upgrade';
+
   return {
+    mode: 'init',
+    action,
+    previousState: before.state,
+    previousInstalled: before.installed,
     host,
     version: manifest.version,
     buildId: manifest.buildId,
@@ -194,15 +416,18 @@ add_action( 'admin_menu', static function (): void {
     copiedCount: copied.length,
     generated,
     skipped,
+    wpHelper: afterWpHelper,
+    privateStyles: afterPrivateStyles,
+    warnings: postWarnings,
   };
 }
 
-const usage = 'node scripts/init-project.mjs <target-dir> --host web|wp [--prefix <plugin_slug>] [--assets-dir <rel-dir>] [--starter] [--force]';
+const usage = 'node scripts/init-project.mjs <target-dir> --host web|wp [--prefix <plugin_slug>] [--assets-dir <rel-dir>] [--starter] [--force] [--check] [--json]';
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   let target;
-  const opts = { prefix: 'my_plugin', starter: false, force: false };
+  const opts = { prefix: 'my_plugin', starter: false, force: false, check: false, json: false };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '-h' || a === '--help') {
@@ -212,6 +437,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       opts.starter = true;
     } else if (a === '--force') {
       opts.force = true;
+    } else if (a === '--check') {
+      opts.check = true;
+    } else if (a === '--json') {
+      opts.json = true;
     } else if (a === '--host' && args[i + 1]) {
       opts.host = args[++i];
     } else if (a === '--prefix' && args[i + 1]) {
@@ -231,11 +460,41 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   try {
     const res = initProject(target, opts);
-    console.log(`Kiln UI v${res.version} (${res.host}) 已初始化至 ${res.targetDir}`);
-    console.log(`  已拷贝静态资产: ${res.copiedCount} 个文件 -> ${path.relative(res.targetDir, res.assetsDest)}`);
-    if (res.generated.length) console.log(`  已生成脚手架文件: ${res.generated.join(', ')}`);
-    if (res.skipped.length) console.log(`  已跳过已存在文件（如需覆盖请追加 --force）: ${res.skipped.join(', ')}`);
-    console.log(`  交付前审计命令: node scripts/audit-plugin.mjs "${res.targetDir}" --host ${res.host} --assets "${res.assetsDest}" --strict`);
+    if (opts.json) {
+      console.log(JSON.stringify(res, null, 2));
+    } else if (res.mode === 'check') {
+      const stateLabels = {
+        fresh: '未安装（全新接入）',
+        'legacy-1x': '已安装旧版 1.x（无 manifest.json，需升级）',
+        outdated: '已安装过期版本（需升级）',
+        'up-to-date': '已是最新版本',
+      };
+      console.log(`Kiln UI 只读诊断 (${res.host}): ${stateLabels[res.state] || res.state}`);
+      console.log(`  目标目录: ${res.targetDir}`);
+      console.log(`  最新版本: v${res.latest.version} (${res.latest.buildId.slice(0, 12)})`);
+      if (res.installed) {
+        console.log(`  当前已装: v${res.installed.version}${res.installed.buildId ? ` (${res.installed.buildId.slice(0, 12)})` : ''} @ ${res.installed.dir}`);
+      }
+      if (res.wpHelper && res.wpHelper.exists) {
+        console.log(`  WP 助手: ${res.wpHelper.path} (VERSION=${res.wpHelper.version || '未知'}${res.wpHelper.needsUpdate ? '，需同步更新' : '，已对齐'})`);
+      }
+      if (res.privateStyles) {
+        console.log(`  私有样式: ${res.privateStyles.path} (共 ${res.privateStyles.total} 条，旧 buildId ${res.privateStyles.staleCount} 条)`);
+      }
+      for (const w of res.warnings) console.log(`  [注意] ${w}`);
+    } else {
+      const actionLabel = res.action === 'upgrade'
+        ? `已从 v${res.previousInstalled?.version || '旧版'}${res.previousInstalled?.buildId ? ` (${res.previousInstalled.buildId.slice(0, 12)})` : ''} 升级至 v${res.version} (${res.buildId.slice(0, 12)})`
+        : res.action === 'reinstall'
+          ? `已重新同步 v${res.version} (${res.buildId.slice(0, 12)})`
+          : `v${res.version} (${res.buildId.slice(0, 12)}) 已初始化`;
+      console.log(`Kiln UI (${res.host}) ${actionLabel} -> ${res.targetDir}`);
+      console.log(`  已拷贝静态资产: ${res.copiedCount} 个文件 -> ${toPosixRel(res.targetDir, res.assetsDest)}`);
+      if (res.generated.length) console.log(`  已生成脚手架文件: ${res.generated.join(', ')}`);
+      if (res.skipped.length) console.log(`  已跳过已存在文件（如需覆盖请追加 --force）: ${res.skipped.join(', ')}`);
+      for (const w of res.warnings) console.log(`  [注意] ${w}`);
+      console.log(`  交付前审计命令: node scripts/audit-plugin.mjs "${res.targetDir}" --host ${res.host} --assets "${res.assetsDest}" --strict`);
+    }
   } catch (err) {
     console.error(err.message);
     process.exit(1);

@@ -25,11 +25,11 @@
 
 ## 2. WordPress 插件后台接入
 
-支持 WordPress 6.3+ 与 PHP 7.4+。推荐使用 `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix <插件前缀>` 自动拷贝 `assets/kiln-ui/` 并生成改好专属命名空间的 `includes/KilnAssets.php`（二次运行若已存在 `includes/KilnAssets.php` 默认跳过覆盖，需覆写时传 `--force`；也可手动复制并修改 [`wp-helper.php`](wp-helper.php) 的 `namespace`）。
+支持 WordPress 6.3+ 与 PHP 7.4+。推荐使用 `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix <插件前缀>` 自动拷贝 `assets/kiln-ui/` 并生成改好专属命名空间的 `includes/KilnAssets.php`（二次运行若已存在 `includes/KilnAssets.php` 默认跳过覆盖并自动检测 `VERSION` 常量是否漂移；**升级版本时须同步更新 `includes/KilnAssets.php` 的 `VERSION` 常量或传 `--force` 覆盖，否则 `enqueue()` 会因版本不匹配静默跳过**；也可手动复制并修改 [`wp-helper.php`](wp-helper.php) 的 `namespace`）。
 
 ### 页面外壳助手 `open_page()` 参数说明
 
-`Kiln_UI_Helper::open_page()` 支持按需传入插件专属根类 `$root_class`（用于覆写主色变量）与页头右侧操作按钮区 `$actions_html`（渲染 `.kiln-page-header__actions`），完全向后兼容原有 3 参调用：
+`Kiln_UI_Helper::open_page()` 支持按需传入插件专属根类 `$root_class`（用于覆写主色变量）与页头右侧操作按钮区 `$actions_html`（渲染 `.kiln-page-actions`），完全向后兼容原有 3 参调用：
 
 ```php
 Kiln_UI_Helper::open_page(

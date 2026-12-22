@@ -11,14 +11,14 @@
 | §1 接入与全局作用域规则 | `25–65` |
 | §2 Design Tokens 与布局工具类 (.kiln-shell / stack / grid / split) | `69–98` |
 | §3 图标白名单（152 个 UI 图标 + 8 个品牌图标完整列表） | `102–129` |
-| §4.1 布局与导航（App Shell / Workbench / Entry / 页头 / Stepper / Tabs / Disclosure） | `135–359` |
-| §4.2 按钮与下拉菜单（Button / Dropdown） | `363–394` |
-| §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range） | `398–574` |
-| §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `578–839` |
-| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `843–998` |
-| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1002–1136` |
-| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1140–1252` |
-| §6 WordPress 宿主防冲突与常见坑 | `1256–1264` |
+| §4.1 布局与导航（App Shell / Workbench / Entry / 页头 / Stepper / Tabs / Disclosure） | `135–361` |
+| §4.2 按钮与下拉菜单（Button / Dropdown） | `363–396` |
+| §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range） | `398–576` |
+| §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `578–850` |
+| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `852–1009` |
+| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1011–1152` |
+| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1154–1268` |
+| §6 WordPress 宿主防冲突与常见坑 | `1270–1278` |
 
 ---
 
