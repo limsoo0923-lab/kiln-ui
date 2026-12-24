@@ -178,9 +178,9 @@
         close(openInstance);
       }
     });
-    const reposition = () => { if (openInstance) place(openInstance); };
-    window.addEventListener('resize', reposition);
-    document.addEventListener('scroll', reposition, true);
+    const reposition = rafThrottle(() => { if (openInstance) place(openInstance); });
+    window.addEventListener('resize', reposition, { passive: true });
+    document.addEventListener('scroll', reposition, { capture: true, passive: true });
   }
 
   registerModule((scope) => {
@@ -426,8 +426,9 @@
       if (openCombo.wrapper.contains(event.target) || openCombo.menu.contains(event.target)) return;
       closeCombo(openCombo);
     });
-    window.addEventListener('resize', () => { if (openCombo) placeCombo(openCombo); }, { passive: true });
-    window.addEventListener('scroll', () => { if (openCombo) placeCombo(openCombo); }, true);
+    const reposition = rafThrottle(() => { if (openCombo) placeCombo(openCombo); });
+    window.addEventListener('resize', reposition, { passive: true });
+    window.addEventListener('scroll', reposition, { capture: true, passive: true });
   }
 
   registerModule((scope) => {

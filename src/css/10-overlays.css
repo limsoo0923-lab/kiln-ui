@@ -41,7 +41,6 @@
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xl);
   transform: translateY(10px) scale(0.97);
-  will-change: transform, opacity;
   transition: transform 170ms var(--kiln-ease-in);
 }
 
@@ -317,7 +316,7 @@
 
 @media (pointer: coarse) {
   .kiln-confirm__actions .kiln-btn {
-    min-height: 40px;
+    min-height: 44px;
   }
 }
 
@@ -355,7 +354,6 @@
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xl);
   transform: translateX(100%);
-  will-change: transform;
   transition: transform 200ms var(--kiln-ease-in);
 }
 
@@ -835,4 +833,26 @@
 .kiln-lightbox__counter {
   color: rgba(255, 255, 255, 0.68);
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kiln-modal,
+  .kiln-drawer,
+  .kiln-drawer:has(.kiln-drawer__stage:not([hidden])),
+  .kiln-lightbox,
+  .kiln-drawer__head--glass,
+  .kiln-drawer__foot--glass,
+  .kiln-toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .kiln-drawer__head--glass,
+  .kiln-drawer__foot--glass {
+    background: var(--kiln-bg-surface);
+  }
+
+  .kiln-toast {
+    background: var(--kiln-bg-ink);
+  }
 }

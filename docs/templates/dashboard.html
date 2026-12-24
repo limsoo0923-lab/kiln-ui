@@ -55,7 +55,10 @@
 
       <section class="kiln-stat-grid" aria-label="商城核心经营指标">
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">成交支付总额 (GMV)</span></div>
+          <div class="kiln-stat__head">
+            <span class="kiln-stat__label">成交支付总额 (GMV)</span>
+            <span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trending-up"></use></svg></span>
+          </div>
           <div class="kiln-stat__value kiln-num" id="dash-gmv">¥0</div>
           <div class="kiln-stat__foot">
             <span class="kiln-stat__delta is-up" id="dash-order-count">0 笔成交</span>
@@ -63,7 +66,10 @@
           </div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">可提现账户余额</span></div>
+          <div class="kiln-stat__head">
+            <span class="kiln-stat__label">可提现账户余额</span>
+            <span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#wallet"></use></svg></span>
+          </div>
           <div class="kiln-stat__value kiln-num" id="dash-balance">¥0</div>
           <div class="kiln-stat__foot">
             <span class="kiln-hint" id="dash-pending-settle">待结算 ¥0</span>
@@ -71,7 +77,10 @@
           </div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">待发货 / 待审售后</span></div>
+          <div class="kiln-stat__head">
+            <span class="kiln-stat__label">待发货 / 待审售后</span>
+            <span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#truck"></use></svg></span>
+          </div>
           <div class="kiln-stat__value kiln-num" id="dash-todos-val">0 / 0</div>
           <div class="kiln-stat__foot">
             <a href="list-page.html#unshipped">订单发货</a>
@@ -80,7 +89,10 @@
           </div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">在售商品 / 库存告急</span></div>
+          <div class="kiln-stat__head">
+            <span class="kiln-stat__label">在售商品 / 库存告急</span>
+            <span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#package"></use></svg></span>
+          </div>
           <div class="kiln-stat__value kiln-num" id="dash-catalog-val">0 / 0</div>
           <div class="kiln-stat__foot">
             <span class="kiln-stat__delta is-down" id="dash-stock-tag">需补货</span>
@@ -183,7 +195,7 @@
       const esc = store.esc;
 
       let range = '30d';
-      const RANGE_GROWTH = { today: '环比 +14.2%', '7d': '环比 +11.8%', '30d': '环比 +18.6%' };
+      const RANGE_LABEL = { today: '今日累计', '7d': '近 7 天', '30d': '近 30 天' };
 
       function render() {
         const db = store.getState();
@@ -211,7 +223,7 @@
           : '查看全部订单';
 
         document.getElementById('dash-gmv').textContent = '¥' + m.gmv.toLocaleString();
-        document.getElementById('dash-order-count').textContent = `${m.orderCount} 笔 · ${RANGE_GROWTH[range]}`;
+        document.getElementById('dash-order-count').textContent = `${RANGE_LABEL[range]} · ${m.orderCount} 笔成交`;
         document.getElementById('dash-avg-ticket').textContent = `客单价 ¥${m.avgTicket.toLocaleString()}`;
 
         document.getElementById('dash-balance').textContent = '¥' + m.availableBalance.toLocaleString();

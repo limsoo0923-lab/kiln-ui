@@ -1,7 +1,7 @@
 /*! Kiln UI v2.0.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '91a1883f657f465efda9447def1086df702311ad44f057057517b392fcaac19e';
+  const KILN_BUILD = '98bebb9e7e9268440a656c0e9f24e777926e3566534cb3e0d4cef9ccf5f6897c';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -355,6 +355,21 @@
       }
     });
     syncPortalTheme();
+  }
+
+  function rafThrottle(fn) {
+    let frame = 0;
+    return () => {
+      if (typeof window.requestAnimationFrame !== 'function') {
+        fn();
+        return;
+      }
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        fn();
+      });
+    };
   }
 
   // Track resize work independently of event handlers on the controls themselves.
@@ -1479,9 +1494,9 @@
           close(openInstance);
         }
       });
-      const reposition = () => { if (openInstance) place(openInstance); };
-      window.addEventListener('resize', reposition);
-      document.addEventListener('scroll', reposition, true);
+      const reposition = rafThrottle(() => { if (openInstance) place(openInstance); });
+      window.addEventListener('resize', reposition, { passive: true });
+      document.addEventListener('scroll', reposition, { capture: true, passive: true });
     }
 
     registerModule((scope) => {
@@ -1727,8 +1742,9 @@
         if (openCombo.wrapper.contains(event.target) || openCombo.menu.contains(event.target)) return;
         closeCombo(openCombo);
       });
-      window.addEventListener('resize', () => { if (openCombo) placeCombo(openCombo); }, { passive: true });
-      window.addEventListener('scroll', () => { if (openCombo) placeCombo(openCombo); }, true);
+      const reposition = rafThrottle(() => { if (openCombo) placeCombo(openCombo); });
+      window.addEventListener('resize', reposition, { passive: true });
+      window.addEventListener('scroll', reposition, { capture: true, passive: true });
     }
 
     registerModule((scope) => {
@@ -1991,12 +2007,12 @@
         }
       });
 
-      const reposition = () => {
+      const reposition = rafThrottle(() => {
         if (!activeFloat) return;
         positionFloating(activeFloat.trigger, activeFloat.panel, { align: activeFloat.align, gap: 6, edge: 12 });
-      };
-      window.addEventListener('resize', reposition);
-      document.addEventListener('scroll', reposition, true);
+      });
+      window.addEventListener('resize', reposition, { passive: true });
+      document.addEventListener('scroll', reposition, { capture: true, passive: true });
     }
 
     registerModule((scope) => {
@@ -2488,8 +2504,9 @@
       if (bound) return;
       bound = true;
 
-      window.addEventListener('resize', positionNow);
-      document.addEventListener('scroll', positionNow, { capture: true, passive: true });
+      const reposition = rafThrottle(positionNow);
+      window.addEventListener('resize', reposition, { passive: true });
+      document.addEventListener('scroll', reposition, { capture: true, passive: true });
 
       document.addEventListener('mouseenter', (event) => {
         if (!(event.target instanceof Element)) return;
@@ -4804,7 +4821,7 @@
       document.addEventListener('pointerdown', (e) => {
         if (openInst && !openInst.wrap.contains(e.target) && !openInst.panel.contains(e.target)) close(openInst);
       });
-      const repos = () => { if (openInst) place(openInst); };
+      const repos = rafThrottle(() => { if (openInst) place(openInst); });
       window.addEventListener('resize', repos, { passive: true });
       document.addEventListener('scroll', repos, { capture: true, passive: true });
     }

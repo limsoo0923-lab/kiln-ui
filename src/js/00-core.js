@@ -346,6 +346,21 @@ function initAll(root = document) {
   syncPortalTheme();
 }
 
+function rafThrottle(fn) {
+  let frame = 0;
+  return () => {
+    if (typeof window.requestAnimationFrame !== 'function') {
+      fn();
+      return;
+    }
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      fn();
+    });
+  };
+}
+
 // Track resize work independently of event handlers on the controls themselves.
 // Re-observe existing controls after a detach/attach cycle without rebinding them.
 const resizeBindings = new Map();

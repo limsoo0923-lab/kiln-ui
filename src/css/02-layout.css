@@ -113,6 +113,8 @@ body.kiln-standalone > .kiln-admin {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .kiln-subtitle {
@@ -121,6 +123,7 @@ body.kiln-standalone > .kiln-admin {
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-md);
   line-height: var(--kiln-leading-normal);
+  text-wrap: pretty;
 }
 
 .kiln-page-actions {
@@ -547,6 +550,8 @@ body.kiln-standalone > .kiln-admin {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: var(--kiln-leading-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .kiln-app-header__desc {
@@ -554,6 +559,7 @@ body.kiln-standalone > .kiln-admin {
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-sm);
   line-height: var(--kiln-leading-normal);
+  text-wrap: pretty;
 }
 
 .kiln-app-header__actions {

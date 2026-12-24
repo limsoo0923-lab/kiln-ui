@@ -227,7 +227,7 @@
     document.addEventListener('pointerdown', (e) => {
       if (openInst && !openInst.wrap.contains(e.target) && !openInst.panel.contains(e.target)) close(openInst);
     });
-    const repos = () => { if (openInst) place(openInst); };
+    const repos = rafThrottle(() => { if (openInst) place(openInst); });
     window.addEventListener('resize', repos, { passive: true });
     document.addEventListener('scroll', repos, { capture: true, passive: true });
   }

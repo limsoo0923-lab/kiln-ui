@@ -405,6 +405,20 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-table__row-actions {
     opacity: 1;
   }
+
+  .kiln-pagination__page {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .kiln-quiet-group {
+    min-height: 44px;
+  }
+
+  .kiln-quiet-input {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
 }
 
 /* Table Footer & Pagination (consistent subtle footer matching .kiln-card__foot) */

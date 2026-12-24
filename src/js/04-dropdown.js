@@ -105,12 +105,12 @@
       }
     });
 
-    const reposition = () => {
+    const reposition = rafThrottle(() => {
       if (!activeFloat) return;
       positionFloating(activeFloat.trigger, activeFloat.panel, { align: activeFloat.align, gap: 6, edge: 12 });
-    };
-    window.addEventListener('resize', reposition);
-    document.addEventListener('scroll', reposition, true);
+    });
+    window.addEventListener('resize', reposition, { passive: true });
+    document.addEventListener('scroll', reposition, { capture: true, passive: true });
   }
 
   registerModule((scope) => {

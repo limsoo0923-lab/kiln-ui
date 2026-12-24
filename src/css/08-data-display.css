@@ -621,11 +621,11 @@
 }
 
 .kiln-diff__pane--removed .kiln-diff__body {
-  background: #fffafa;
+  background: color-mix(in srgb, var(--kiln-danger-soft) 55%, var(--kiln-bg-surface));
 }
 
 .kiln-diff__pane--added .kiln-diff__body {
-  background: #f7fcfb;
+  background: color-mix(in srgb, var(--kiln-success-soft) 55%, var(--kiln-bg-surface));
 }
 
 .kiln-diff__del {

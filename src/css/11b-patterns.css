@@ -352,7 +352,7 @@
 .kiln-media-picker--cover.has-media {
   border-style: solid;
   border-color: var(--kiln-border);
-  background: #0f172a;
+  background: var(--kiln-bg-ink);
 }
 
 .kiln-media-picker--cover .kiln-media-picker__thumb {
@@ -422,7 +422,7 @@
 }
 
 .kiln-media-picker--cover.has-media .kiln-media-picker__name {
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 .kiln-media-picker--cover.has-media .kiln-media-picker__hint {
@@ -440,7 +440,7 @@
 .kiln-media-picker--cover.has-media .kiln-media-picker__actions .kiln-btn--secondary {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 .kiln-media-picker--cover.has-media .kiln-media-picker__actions .kiln-btn--secondary:hover {
@@ -453,7 +453,7 @@
 
 .kiln-media-picker--cover.has-media .kiln-media-picker__actions .kiln-btn--ghost:hover {
   background: var(--kiln-danger);
-  color: #ffffff;
+  color: var(--kiln-text-on-dark);
 }
 
 /* 5. Color Input (Native Swatch + Hex Input + Presets) */

@@ -164,8 +164,9 @@
     if (bound) return;
     bound = true;
 
-    window.addEventListener('resize', positionNow);
-    document.addEventListener('scroll', positionNow, { capture: true, passive: true });
+    const reposition = rafThrottle(positionNow);
+    window.addEventListener('resize', reposition, { passive: true });
+    document.addEventListener('scroll', reposition, { capture: true, passive: true });
 
     document.addEventListener('mouseenter', (event) => {
       if (!(event.target instanceof Element)) return;

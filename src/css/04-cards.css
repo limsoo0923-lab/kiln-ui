@@ -36,6 +36,7 @@
   font-size: var(--kiln-text-lg);
   font-weight: 600;
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .kiln-card__desc {
@@ -112,7 +113,6 @@
   border-radius: var(--kiln-radius-control);
   background: var(--kiln-bg-muted);
   pointer-events: none;
-  will-change: transform, width, height;
   transition:
     transform 220ms var(--kiln-ease-out),
     width 220ms var(--kiln-ease-out),
@@ -383,15 +383,27 @@
 }
 
 .kiln-stat__icon {
-  color: var(--kiln-text-subtle);
+  color: var(--kiln-text-secondary);
+}
+
+.kiln-stat__icon:not(svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--kiln-radius-md);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text-secondary);
 }
 
 .kiln-stat__value {
   color: var(--kiln-text);
-  font-size: var(--kiln-text-2xl);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: var(--kiln-text-3xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -536,6 +548,7 @@
   .kiln-stat-grid:not(.kiln-stat-grid--grouped) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kiln-stat-grid--grouped { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); }
   .kiln-stat { padding: var(--kiln-space-4); }
+  .kiln-stat__value { font-size: var(--kiln-text-2xl); }
   .kiln-stat-grid--grouped .kiln-stat { padding: var(--kiln-space-3); }
   .kiln-stat-grid--grouped .kiln-stat__value { font-size: var(--kiln-text-xl); }
   .kiln-stat__mark { width: 52px; height: 52px; }

@@ -13,11 +13,11 @@
 
   /* Text & Ink */
   --kiln-text: #17212b;
-  --kiln-text-secondary: #3c4a57;
-  --kiln-text-muted: #5c6975;
-  --kiln-text-subtle: #6e7b87;
-  --kiln-text-placeholder: #8a96a3;
-  --kiln-text-disabled: #8a96a3;
+  --kiln-text-secondary: #374552;
+  --kiln-text-muted: #52606d;
+  --kiln-text-subtle: #606e7b;
+  --kiln-text-placeholder: #687684;
+  --kiln-text-disabled: #7d8a97;
   --kiln-text-on-dark: #ffffff;
 
   /* Borders (strict 3-tier hierarchy)
@@ -37,6 +37,7 @@
   --kiln-focus-color: #2640ab;
   --kiln-focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.18);
   --kiln-focus-ring-danger: 0 0 0 3px rgba(180, 35, 24, 0.16);
+  --kiln-focus-ring-success: 0 0 0 3px rgba(8, 123, 120, 0.16);
 
   /* Semantic Status Colors (low-saturation refined tints) */
   --kiln-success: #087b78;
@@ -54,10 +55,10 @@
   --kiln-danger-soft: #fef5f4;
   --kiln-danger-border: #f8d2cf;
 
-  --kiln-info: #2f54eb;
-  --kiln-info-strong: #2341c4;
-  --kiln-info-soft: #f2f5ff;
-  --kiln-info-border: #d4ddfe;
+  --kiln-info: #0270a8;
+  --kiln-info-strong: #035a88;
+  --kiln-info-soft: #eff8ff;
+  --kiln-info-border: #c2e3fa;
 
   /* Dark Surface & Feedback Semantic Tokens (Toast, Save Bar, HUD) */
   --kiln-ink-text: #f8fafc;
@@ -80,10 +81,11 @@
 
   --kiln-text-xs: 12px;
   --kiln-text-sm: 13px;
-  --kiln-text-md: 13px;
-  --kiln-text-lg: 14px;
-  --kiln-text-xl: 16px;
-  --kiln-text-2xl: 20px;
+  --kiln-text-md: 14px;
+  --kiln-text-lg: 15px;
+  --kiln-text-xl: 18px;
+  --kiln-text-2xl: 22px;
+  --kiln-text-3xl: 26px;
 
   --kiln-leading-none: 1;
   --kiln-leading-tight: 1.3;
@@ -130,8 +132,8 @@
   /* Unified Surface Elevation (crisp layered contact + ambient shadows) */
   --kiln-shadow-control: 0 1px 2px rgba(23, 33, 43, 0.05), 0 1px 1px rgba(23, 33, 43, 0.03);
   --kiln-shadow-inset: inset 0 1px 2px rgba(23, 33, 43, 0.045);
-  --kiln-shadow-xs: 0 1px 2px rgba(23, 33, 43, 0.045), 0 1px 1px rgba(23, 33, 43, 0.025);
-  --kiln-shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.06), 0 1px 2px rgba(23, 33, 43, 0.035);
+  --kiln-shadow-xs: 0 1px 2px rgba(23, 33, 43, 0.05), 0 2px 6px -2px rgba(23, 33, 43, 0.04);
+  --kiln-shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.07), 0 4px 10px -3px rgba(23, 33, 43, 0.05);
   --kiln-shadow-md: 0 10px 26px -4px rgba(15, 23, 42, 0.12), 0 3px 8px -2px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.04);
   --kiln-shadow-lg: 0 14px 32px -4px rgba(15, 23, 42, 0.26), 0 4px 10px -2px rgba(15, 23, 42, 0.14);
   --kiln-shadow-xl: 0 18px 44px -10px rgba(15, 23, 42, 0.24), 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05);

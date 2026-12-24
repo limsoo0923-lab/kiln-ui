@@ -56,7 +56,6 @@
   border-radius: 2px 2px 0 0;
   background: var(--kiln-primary);
   pointer-events: none;
-  will-change: transform, width;
   transition:
     transform 250ms var(--kiln-ease-out),
     width 250ms var(--kiln-ease-out),
@@ -190,7 +189,6 @@
   width: 2px;
   height: 0;
   border-radius: 2px 0 0 2px;
-  will-change: transform, height;
   transition:
     transform 250ms var(--kiln-ease-out),
     height 250ms var(--kiln-ease-out),
@@ -300,7 +298,6 @@
     width: 0;
     height: 2px;
     border-radius: 2px 2px 0 0;
-    will-change: transform, width;
     transition:
       transform 250ms var(--kiln-ease-out),
       width 250ms var(--kiln-ease-out),
