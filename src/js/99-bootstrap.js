@@ -44,6 +44,7 @@ const KilnUI = {
   },
   modal: overlayEngine.modal,
   drawer: overlayEngine.drawer,
+  command: commandApi,
   confirm: overlayEngine.confirm,
   prompt: overlayEngine.prompt,
   lightbox: lightboxApi,

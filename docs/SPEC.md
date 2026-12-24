@@ -15,10 +15,10 @@
 | §4.2 按钮与下拉菜单（Button / Dropdown） | `363–396` |
 | §4.3 表单录入（Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range） | `398–576` |
 | §4.4 数据展示（Card & KV / Stat / 自适应与对比 Table / Badge / 加载骨架 / Timeline & Code Block） | `578–850` |
-| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip） | `852–1009` |
-| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1011–1152` |
-| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1154–1268` |
-| §6 WordPress 宿主防冲突与常见坑 | `1270–1278` |
+| §4.5 反馈与浮层（Notice / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Command） | `852–1033` |
+| §4.6 复合业务控件（Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log） | `1035–1176` |
+| §5 完整 JavaScript API（TypeScript 签名与自定义事件） | `1178–1298` |
+| §6 WordPress 宿主防冲突与常见坑 | `1300–1309` |
 
 ---
 
@@ -1006,6 +1006,30 @@ function showSyncError() {
 <button type="button" class="kiln-btn kiln-btn--ghost" data-kiln-tooltip="悬停或键盘聚焦显示提示">带提示按钮</button>
 ```
 
+#### Command Palette 命令面板（⌘K）
+```html
+<button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-command-open="app-command">打开命令面板</button>
+
+<div class="kiln-command" id="app-command" data-kiln-command="default" aria-hidden="true" hidden>
+  <div class="kiln-command__panel" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="kiln-command__head">
+      <input type="search" class="kiln-command__input" data-kiln-command-input placeholder="搜索页面或命令…" aria-label="搜索命令">
+      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-command-close>Esc</button>
+    </div>
+    <div class="kiln-command__list" role="listbox">
+      <div class="kiln-command__group">
+        <div class="kiln-command__group-label">快速跳转</div>
+        <a class="kiln-command__item" role="option" href="/orders" data-keywords="orders 订单"><span>订单管理</span><span class="kiln-command__item-meta">页面</span></a>
+        <button type="button" class="kiln-command__item" role="option" data-value="clear-cache"><span>刷新缓存</span><span class="kiln-command__item-meta">动作</span></button>
+      </div>
+      <div class="kiln-command__empty" hidden>未找到匹配命令。</div>
+    </div>
+    <div class="kiln-command__foot">↑ ↓ 选择 · Enter 执行 · Esc 关闭</div>
+  </div>
+</div>
+```
+- 全局支持 `⌘K` / `Ctrl+K` 切换默认命令面板（优先 `data-kiln-command="default"`），支持方向键 / `Home` / `End` 选择、`Enter` 触发可取消的 `kiln:command-select` 事件（`detail: { item, value }`）、`Escape` 关闭并归还焦点。
+
 ---
 
 ### 4.6 复合业务控件
@@ -1261,6 +1285,12 @@ interface KilnUI {
   lightbox: {
     open(items: string | { src: string; caption?: string } | Array<string | { src: string; caption?: string }>, startIndex?: number): void;
     close(): void;
+  };
+
+  command: {
+    open(target?: string | Element | null, trigger?: HTMLElement | null): boolean;
+    close(restoreFocus?: boolean): boolean;
+    toggle(target?: string | Element | null, trigger?: HTMLElement | null): boolean;
   };
 }
 ```

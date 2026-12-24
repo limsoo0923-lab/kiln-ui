@@ -77,6 +77,7 @@
         { slug: 'modal', label: '弹窗与确认', en: 'Modal', keywords: 'modal confirm prompt 实时预览 手机 工作台 确认框 KilnUI.confirm' },
         { slug: 'drawer', label: '侧滑抽屉', en: 'Drawer', keywords: 'drawer 实时预览 手机 舞台 侧滑 中号抽屉 540px kiln-drawer--md kiln-drawer--sm kiln-drawer--lg' },
         { slug: 'popover', label: '气泡与提示', en: 'Popover', keywords: 'popover tooltip' },
+        { slug: 'command', label: '命令面板', en: 'Command', keywords: 'command palette ⌘k ctrl+k 快捷搜索 全局跳转' },
       ],
     },
   ];
@@ -259,8 +260,10 @@
       </div>
       <div class="kiln-docs__swatches" aria-label="切换主题主色">
         <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="靛蓝" aria-pressed="true" style="--sw:#3b5bdb"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="经典蓝" aria-pressed="false" style="--sw:#2271b1"></button>
         <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="墨青" aria-pressed="false" style="--sw:#087b78"></button>
+        <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="琥珀铜" aria-pressed="false" style="--sw:#b45309"></button>
+        <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="绯红" aria-pressed="false" style="--sw:#be123c"></button>
+        <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="经典蓝" aria-pressed="false" style="--sw:#2271b1"></button>
         <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="石墨" aria-pressed="false" style="--sw:#1e293b"></button>
       </div>
     </div>`;
@@ -441,8 +444,10 @@
 
   const presets = {
     indigo: { '--kiln-primary': '#3b5bdb', '--kiln-primary-hover': '#2f4cc4', '--kiln-primary-active': '#2640ab', '--kiln-primary-soft': 'rgba(59, 91, 219, 0.08)', '--kiln-primary-border': 'rgba(59, 91, 219, 0.24)', '--kiln-focus-color': '#2640ab', '--kiln-focus-ring': '0 0 0 3px rgba(59, 91, 219, 0.18)' },
-    wpblue: { '--kiln-primary': '#2271b1', '--kiln-primary-hover': '#135e96', '--kiln-primary-active': '#0a4b78', '--kiln-primary-soft': 'rgba(34, 113, 177, 0.09)', '--kiln-primary-border': 'rgba(34, 113, 177, 0.26)', '--kiln-focus-color': '#135e96', '--kiln-focus-ring': '0 0 0 3px rgba(34, 113, 177, 0.18)' },
     teal: { '--kiln-primary': '#087b78', '--kiln-primary-hover': '#066360', '--kiln-primary-active': '#054e4c', '--kiln-primary-soft': 'rgba(8, 123, 120, 0.09)', '--kiln-primary-border': 'rgba(8, 123, 120, 0.26)', '--kiln-focus-color': '#066360', '--kiln-focus-ring': '0 0 0 3px rgba(8, 123, 120, 0.18)' },
+    amber: { '--kiln-primary': '#b45309', '--kiln-primary-hover': '#92400e', '--kiln-primary-active': '#78350f', '--kiln-primary-soft': 'rgba(180, 83, 9, 0.09)', '--kiln-primary-border': 'rgba(180, 83, 9, 0.26)', '--kiln-focus-color': '#92400e', '--kiln-focus-ring': '0 0 0 3px rgba(180, 83, 9, 0.18)' },
+    crimson: { '--kiln-primary': '#be123c', '--kiln-primary-hover': '#9f1239', '--kiln-primary-active': '#881337', '--kiln-primary-soft': 'rgba(190, 18, 60, 0.08)', '--kiln-primary-border': 'rgba(190, 18, 60, 0.24)', '--kiln-focus-color': '#9f1239', '--kiln-focus-ring': '0 0 0 3px rgba(190, 18, 60, 0.18)' },
+    wpblue: { '--kiln-primary': '#2271b1', '--kiln-primary-hover': '#135e96', '--kiln-primary-active': '#0a4b78', '--kiln-primary-soft': 'rgba(34, 113, 177, 0.09)', '--kiln-primary-border': 'rgba(34, 113, 177, 0.26)', '--kiln-focus-color': '#135e96', '--kiln-focus-ring': '0 0 0 3px rgba(34, 113, 177, 0.18)' },
     slate: { '--kiln-primary': '#1e293b', '--kiln-primary-hover': '#0f172a', '--kiln-primary-active': '#020617', '--kiln-primary-soft': 'rgba(30, 41, 59, 0.08)', '--kiln-primary-border': 'rgba(30, 41, 59, 0.22)', '--kiln-focus-color': '#0f172a', '--kiln-focus-ring': '0 0 0 3px rgba(30, 41, 59, 0.16)' },
   };
 
@@ -451,6 +456,8 @@
     const root = document.querySelector('.kiln-admin');
     if (!preset || !root) return;
     Object.entries(preset).forEach(([k, v]) => root.style.setProperty(k, v));
+    document.body.style.setProperty('--docs-primary', preset['--kiln-primary']);
+    document.body.style.setProperty('--docs-primary-hover', preset['--kiln-primary-hover']);
     window.KilnUI?.syncTheme();
     document.querySelectorAll('[data-accent-preset]').forEach((b) => {
       const active = b.dataset.accentPreset === key;

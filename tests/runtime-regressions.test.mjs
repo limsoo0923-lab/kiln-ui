@@ -1120,3 +1120,79 @@ test('Combobox inside <label> prevents native select activation and Confirm defa
   await confirmPromise;
 });
 
+test('Command palette opens, filters groups/empty state, selects via Enter, and closes via Escape', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const opener = mk('button', { type: 'button', 'data-kiln-command-open': 'cmd-demo' }, 'Open');
+  const root = mk('div', { class: 'kiln-admin' });
+  const panel = mk('div', { class: 'kiln-command', id: 'cmd-demo', 'data-kiln-command': 'default', 'aria-hidden': 'true' });
+  panel.hidden = true;
+  const input = mk('input', { type: 'search', class: 'kiln-command__input', 'data-kiln-command-input': '' });
+  const grpA = mk('div', { class: 'kiln-command__group' });
+  const itemA1 = mk('button', { type: 'button', class: 'kiln-command__item', 'data-value': 'orders', 'data-keywords': 'order 订单' }, '订单管理');
+  grpA.appendChild(itemA1);
+  const grpB = mk('div', { class: 'kiln-command__group' });
+  const itemB1 = mk('button', { type: 'button', class: 'kiln-command__item', 'data-value': 'cache', 'data-keywords': 'flush 缓存' }, '刷新缓存');
+  grpB.appendChild(itemB1);
+  const empty = mk('div', { class: 'kiln-command__empty' }, '空');
+  empty.hidden = true;
+
+  panel.append(input, grpA, grpB, empty);
+  root.append(opener, panel);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  let selected = null;
+  panel.addEventListener('kiln:command-select', (e) => { selected = e.detail?.value; });
+
+  assert.equal(api.command.open('cmd-demo', opener), true);
+  assert.equal(panel.hidden, false);
+  assert.equal(panel.getAttribute('aria-hidden'), 'false');
+
+  const fireKey = (target, key) => {
+    const ev = new Event('keydown', { bubbles: true, cancelable: true });
+    Object.assign(ev, { key, metaKey: false, ctrlKey: false, isComposing: false });
+    target.dispatchEvent(ev);
+  };
+
+  input.value = '缓存';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(itemA1.hidden, true);
+  assert.equal(grpA.hidden, true);
+  assert.equal(itemB1.hidden, false);
+  assert.equal(empty.hidden, true);
+
+  input.value = 'zzzz-not-found';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(grpA.hidden, true);
+  assert.equal(grpB.hidden, true);
+  assert.equal(empty.hidden, false);
+
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  fireKey(doc, 'ArrowDown');
+  fireKey(doc, 'Enter');
+  assert.equal(selected, 'cache');
+  assert.equal(panel.hidden, true);
+
+  api.command.open('cmd-demo', opener);
+  let focused = false;
+  opener.focus = () => { focused = true; };
+  fireKey(doc, 'Escape');
+  assert.equal(panel.hidden, true);
+  assert.equal(focused, true);
+});
+

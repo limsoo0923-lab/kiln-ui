@@ -6476,6 +6476,161 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   }
 }
 
+/* === 10b-command.css === */
+/* Command Palette (⌘K / Ctrl+K quick jump & action switcher) */
+.kiln-command {
+  position: fixed;
+  z-index: var(--kiln-z-backdrop);
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 96px) var(--kiln-space-4) var(--kiln-space-6);
+  background: var(--kiln-bg-overlay);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms var(--kiln-ease-out);
+}
+
+.kiln-command[aria-hidden="false"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kiln-command__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(74vh, 520px);
+  overflow: hidden;
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-lg);
+  background: var(--kiln-bg-surface);
+  box-shadow: var(--kiln-shadow-xl);
+  transform: translateY(-8px) scale(0.98);
+  transition: transform 180ms var(--kiln-ease-out);
+}
+
+.kiln-command[aria-hidden="false"] .kiln-command__panel {
+  transform: none;
+}
+
+.kiln-command__head {
+  display: flex;
+  align-items: center;
+  gap: var(--kiln-space-2_5);
+  padding: var(--kiln-space-3) var(--kiln-space-4);
+  border-bottom: 1px solid var(--kiln-border);
+}
+
+.kiln-command__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-md);
+  line-height: 1.4;
+  outline: none;
+}
+
+.kiln-command__input::placeholder {
+  color: var(--kiln-text-placeholder);
+}
+
+.kiln-command__list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--kiln-space-2);
+}
+
+.kiln-command__group + .kiln-command__group {
+  margin-top: var(--kiln-space-2);
+  padding-top: var(--kiln-space-2);
+  border-top: 1px solid var(--kiln-border);
+}
+
+.kiln-command__group-label {
+  padding: var(--kiln-space-1) var(--kiln-space-2_5);
+  color: var(--kiln-text-subtle);
+  font-size: var(--kiln-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.kiln-command__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--kiln-space-2) var(--kiln-space-2_5);
+  border: 0;
+  border-radius: var(--kiln-radius-control);
+  background: transparent;
+  color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
+  font-size: var(--kiln-text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+}
+
+.kiln-command__item:hover,
+.kiln-command__item.is-active {
+  background: var(--kiln-primary-soft);
+  color: var(--kiln-primary-hover);
+  text-decoration: none;
+}
+
+.kiln-command__item-meta {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--kiln-text-subtle);
+  font-size: var(--kiln-text-xs);
+  font-weight: 400;
+}
+
+.kiln-command__empty {
+  padding: var(--kiln-space-8) var(--kiln-space-4);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-sm);
+  text-align: center;
+}
+
+.kiln-command__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kiln-space-2);
+  padding: var(--kiln-space-2_5) var(--kiln-space-4);
+  border-top: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  font-size: var(--kiln-text-xs);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-command__item {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .kiln-command {
+    padding-top: var(--kiln-space-4);
+  }
+}
+
 /* === 11-feedback.css === */
 /* Feedback: Inline Notice / Banner (8px) & Option A Dark Ink Floating Toast */
 
@@ -7906,6 +8061,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: block;
 }
 
+/* === 11c-preview-frame.css === */
 /* 10. Minimalist Mobile Device Preview Frame (iPhone Shell) */
 .kiln-phone-wrap {
   display: flex;
@@ -8380,6 +8536,7 @@ button.kiln-phone__url:hover {
   .kiln-modal--preview .kiln-sticky { position: static; }
 }
 
+/* === 11d-date-range.css === */
 /* 11. Date Range Picker (.kiln-date-range) */
 .kiln-date-range {
   position: relative;

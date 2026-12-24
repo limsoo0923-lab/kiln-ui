@@ -30,11 +30,11 @@
             <div class="kiln-spec-strip" aria-label="核心规格">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">样式体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">26 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">27 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">39 <small>KB JS</small></strong>
+                <strong class="kiln-spec-strip__val">41 <small>KB JS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">内置图标</span>
@@ -78,7 +78,7 @@
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>通用与导航</strong><span>7</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#button">按钮</a><a class="kiln-dir-link" href="#dropdown">下拉菜单</a><a class="kiln-dir-link" href="#shell">应用壳与页头</a><a class="kiln-dir-link" href="#workbench">编辑工作台</a><a class="kiln-dir-link" href="#tabs">标签页</a><a class="kiln-dir-link" href="#stepper">步骤条</a><a class="kiln-dir-link" href="#disclosure">折叠面板</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>表单录入</strong><span>12</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#input">输入框</a><a class="kiln-dir-link" href="#date-range">区间日历</a><a class="kiln-dir-link" href="#secret-copy">密钥与复制</a><a class="kiln-dir-link" href="#listbox">单选下拉</a><a class="kiln-dir-link" href="#combobox">搜索多选</a><a class="kiln-dir-link" href="#choice">开关与选框</a><a class="kiln-dir-link" href="#segmented">分段切换</a><a class="kiln-dir-link" href="#tag-input">标签输入</a><a class="kiln-dir-link" href="#repeater">动态规则行</a><a class="kiln-dir-link" href="#media-color">媒体与取色</a><a class="kiln-dir-link" href="#dropzone">文件上传</a><a class="kiln-dir-link" href="#seo-savebar">保存栏与搜索预览</a></div></div>
                 <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>数据展示</strong><span>6</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#card">卡片与键值表</a><a class="kiln-dir-link" href="#stat">指标卡</a><a class="kiln-dir-link" href="#table">数据表格</a><a class="kiln-dir-link" href="#badge">徽章与状态</a><a class="kiln-dir-link" href="#timeline">时间线与空态</a><a class="kiln-dir-link" href="#diff-log">对比与日志</a></div></div>
-                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>反馈与浮层</strong><span>6</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#notice">内联横幅</a><a class="kiln-dir-link" href="#toast">轻提示</a><a class="kiln-dir-link" href="#progress">加载与进度</a><a class="kiln-dir-link" href="#modal">弹窗与确认</a><a class="kiln-dir-link" href="#drawer">侧滑抽屉</a><a class="kiln-dir-link" href="#popover">气泡与提示</a></div></div>
+                <div class="kiln-dir-row"><div class="kiln-dir-row__cat"><strong>反馈与浮层</strong><span>7</span></div><div class="kiln-dir-row__links"><a class="kiln-dir-link" href="#notice">内联横幅</a><a class="kiln-dir-link" href="#toast">轻提示</a><a class="kiln-dir-link" href="#progress">加载与进度</a><a class="kiln-dir-link" href="#modal">弹窗与确认</a><a class="kiln-dir-link" href="#drawer">侧滑抽屉</a><a class="kiln-dir-link" href="#popover">气泡与提示</a><a class="kiln-dir-link" href="#command">命令面板</a></div></div>
               </div>
             </section>
           </article>
@@ -2659,6 +2659,56 @@ verify_tls: true</div>
               </div>
             </section>
           </article>
+
+<article class="kiln-doc-page" data-doc-page="command" data-doc-title="命令面板" hidden>
+            <div class="kiln-doc-head">
+              <div>
+                <h1>命令面板 <span class="docs-h1-en">Command Palette</span></h1>
+                <p>按 <kbd>⌘K</kbd> 或 <kbd>Ctrl+K</kbd> 随时唤起，支持实时过滤、键盘方向键选择、Esc 关闭与焦点归还。</p>
+              </div>
+            </div>
+            <section class="kiln-card" aria-labelledby="command-demo-head">
+              <header class="kiln-card__head">
+                <h2 class="kiln-card__title" id="command-demo-head">快捷操作与跳转</h2>
+              </header>
+              <div class="kiln-card__body kiln-demo__row">
+                <button type="button" class="kiln-btn kiln-btn--primary" data-kiln-command-open="demo-command">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#search"></use></svg>
+                  <span>打开命令面板</span>
+                </button>
+                <span class="kiln-hint">快捷键：<kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd></span>
+              </div>
+            </section>
+          </article>
+
+          <div class="kiln-command" id="demo-command" data-kiln-command="default" aria-hidden="true" hidden>
+            <div class="kiln-command__panel" role="dialog" aria-modal="true" aria-label="命令面板">
+              <div class="kiln-command__head">
+                <svg class="kiln-icon kiln-icon--sm kiln-text-muted" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#search"></use></svg>
+                <input type="search" class="kiln-command__input" data-kiln-command-input placeholder="输入组件名、模板或快捷动作…" aria-label="搜索命令" autocomplete="off">
+                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-command-close aria-label="关闭命令面板"><kbd>Esc</kbd></button>
+              </div>
+              <div class="kiln-command__list" role="listbox" aria-label="可用命令">
+                <div class="kiln-command__group">
+                  <div class="kiln-command__group-label">快速跳转</div>
+                  <a class="kiln-command__item" role="option" href="#button" data-keywords="button 按钮"><span>按钮组件</span><span class="kiln-command__item-meta">通用</span></a>
+                  <a class="kiln-command__item" role="option" href="#table" data-keywords="table 表格 列表"><span>数据表格</span><span class="kiln-command__item-meta">数据展示</span></a>
+                  <a class="kiln-command__item" role="option" href="#stat" data-keywords="stat kpi 指标"><span>指标卡</span><span class="kiln-command__item-meta">数据展示</span></a>
+                  <a class="kiln-command__item" role="option" href="docs/templates/dashboard.html" data-keywords="dashboard 概览 商城"><span>商城经营概览模板</span><span class="kiln-command__item-meta">样板</span></a>
+                </div>
+                <div class="kiln-command__group">
+                  <div class="kiln-command__group-label">快捷操作</div>
+                  <button type="button" class="kiln-command__item" role="option" data-value="clear-cache" data-keywords="cache 刷新 缓存" onclick="KilnUI.toast.show({type:'success',title:'站点缓存已刷新'})"><span>刷新站点缓存</span><span class="kiln-command__item-meta">动作</span></button>
+                  <button type="button" class="kiln-command__item" role="option" data-value="export-csv" data-keywords="export csv 导出" onclick="KilnUI.toast.show({type:'info',title:'正在生成审计报表 CSV…'})"><span>导出近 7 天审计报表</span><span class="kiln-command__item-meta">动作</span></button>
+                </div>
+                <div class="kiln-command__empty" hidden>未找到匹配的命令或页面，换个关键词试试。</div>
+              </div>
+              <div class="kiln-command__foot">
+                <span><kbd>↑</kbd> <kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 执行 · <kbd>Esc</kbd> 关闭</span>
+                <span>Kiln UI Command</span>
+              </div>
+            </div>
+          </div>
 
           <!-- Bottom Prev / Next Pager -->
           <nav class="kiln-doc-pager" aria-label="文档翻页">
