@@ -41,11 +41,11 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
     const camel = attr.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
     assert.ok((js + css).includes(attr) || js.includes('dataset.' + camel), attr);
   }
-  const candidates = read('docs/_archive/phase-1/reference.md').split('## 变体复核队列')[1].split('## 基础变量')[0].match(/kiln-[\w-]+/g);
-  assert.equal(candidates.length, 43);
   const guide = read('docs/ai/registry.md');
+  const variantSection = guide.split('## 43 Commonly Confused Variants')[1].split('## Capability Boundaries')[0];
+  const candidates = [...new Set([...variantSection.matchAll(/`(kiln-[\w-]+)`/g)].map(m => m[1]))];
+  assert.ok(candidates.length >= 43, `Expected >=43 reviewed variants, got ${candidates.length}`);
   for (const name of candidates) {
-    assert.ok(guide.includes('`' + name + '`'), name);
     assert.ok((name.startsWith('kiln-toast--') ? policy.internal : policy.classes).includes(name), name);
   }
   assert.doesNotMatch(guide, /index\.html#/);

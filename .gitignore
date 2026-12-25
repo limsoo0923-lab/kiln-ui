@@ -4,4 +4,4 @@ node_modules/
 .tmp/
 docs/_archive/
 .finesse/
-Icon?
+/Icon?

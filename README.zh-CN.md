@@ -103,7 +103,6 @@ kiln-ui/
 │   ├── SPEC.md               # 全组件 HTML/JS 字典（顶部含行号切片导航目录）
 │   ├── INTEGRATION.md        # 现代 Web Admin 与 WordPress 挂载与动态生命周期指南
 │   ├── wp-helper.php         # WordPress 资源完整性校验与按页入队 PHP 助手
-│   └── _archive/             # 研发期历史过程稿归档（日常接入无需阅读）
 └── scripts/
     ├── init-project.mjs      # 新项目一键拷贝 dist/ 与生成挂载代码脚手架
     ├── audit-plugin.mjs      # 业务项目零违例静态审计器

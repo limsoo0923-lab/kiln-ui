@@ -104,7 +104,6 @@ kiln-ui/
 │   ├── SPEC.md               # Component HTML/JS reference (with top line-number slice index)
 │   ├── INTEGRATION.md        # Modern Web Admin & WordPress mounting and dynamic lifecycle guide
 │   ├── wp-helper.php         # WordPress asset integrity check and page-scoped enqueue helper
-│   └── _archive/             # Historical working drafts (skip during normal integration)
 └── scripts/
     ├── init-project.mjs      # Copies dist/ and generates starter/helper scaffolding in one command
     ├── audit-plugin.mjs      # Zero-violation static auditor for consuming projects

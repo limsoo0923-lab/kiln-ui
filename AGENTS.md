@@ -3,7 +3,7 @@
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (repository: `https://github.com/limsoo0923-lab/kiln-ui`).
 
 - **Human previews**: `index.html` (landing page), `docs.html` (component gallery: click **HTML** in the top-right corner of any component page to view and copy markup), and [`docs/templates/dashboard.html`](docs/templates/dashboard.html) (12-page store admin demo). **Never** copy doc-shell files (`docs/wp-sim.js`, `docs/docs.*`, `docs/home.*`) or demo data (`docs/templates/suite-store.js`) into a real project.
-- **Minimal AI reading path (no full-repo scan; ignore `docs/_archive/`)**:
+- **Minimal AI reading path (no full-repo scan)**:
   1. **Read this file (`AGENTS.md`)**: Confirms auto-onboarding, host paths, init CLI commands, 10 hard rules, and the 12-page template map.
   2. **Pick components and slice-read the spec**: Check [`docs/ai/registry.md`](docs/ai/registry.md) to map intent across 43 easily confused variants and find exact line numbers. Open the **line-number index** at the top of [`docs/SPEC.md`](docs/SPEC.md) and read only the 30–60 lines for your target component (do not load the whole file). Consult [`docs/ai/public.json`](docs/ai/public.json) only when the static auditor reports an unknown class or attribute. For host, SPA, CSP, and troubleshooting details, see [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 
