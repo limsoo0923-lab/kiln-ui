@@ -501,54 +501,60 @@ body[data-wp-template] .wp-sim__bar-right {
   outline-offset: 2px;
 }
 
-.wp-sim__lang-link {
+.wp-sim__lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--docs-border-control, #d8e1e7);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.wp-sim__lang-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--docs-border, #d8e1e7);
-  background: var(--docs-surface, #fff);
-  color: var(--docs-text-secondary);
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
+  line-height: 1;
+  color: var(--docs-text-secondary);
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease;
 }
 
-.wp-sim__lang-link:hover {
-  background: var(--docs-muted);
+a.wp-sim__lang-item:hover {
   color: var(--docs-text);
   text-decoration: none;
 }
 
-.wp-sim__lang-link:focus-visible {
+a.wp-sim__lang-item:focus-visible {
   outline: 2px solid var(--docs-primary);
   outline-offset: 2px;
 }
 
-.wp-sim__sidebar-lang {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--docs-border, #d8e1e7);
-  color: var(--docs-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
+.wp-sim__lang-item.is-active {
+  background: #ffffff;
+  color: var(--docs-text);
+  font-weight: 560;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04);
 }
 
-.wp-sim__sidebar-lang:hover {
-  background: var(--docs-muted);
-  color: var(--docs-text);
-  text-decoration: none;
+.wp-sim__sidebar-lang-wrap {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (max-width: 640px) {
+  .wp-sim__bar .wp-sim__lang-switch {
+    display: none;
+  }
 }
 
 .wp-sim__github-icon {

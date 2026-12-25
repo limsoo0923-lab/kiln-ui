@@ -153,6 +153,9 @@ export function buildDocs() {
 
     for (const target of page.outputs) {
       const dict = target.locale === 'zh' ? zhDict : enDict;
+      const langSwitchHtml = target.locale === 'zh'
+        ? `<div class="home-lang-switch" role="group" aria-label="语言切换"><span class="home-lang-switch__item is-active" aria-current="true">中文</span><a class="home-lang-switch__item" href="${target.altHref}" hreflang="en" data-lang-switch>EN</a></div>`
+        : `<div class="home-lang-switch" role="group" aria-label="Language"><a class="home-lang-switch__item" href="${target.altHref}" hreflang="zh-CN" data-lang-switch>中文</a><span class="home-lang-switch__item is-active" aria-current="true">EN</span></div>`;
       const sysVars = {
         LANG: target.lang,
         ROOT: target.root,
@@ -160,6 +163,7 @@ export function buildDocs() {
         ALT_LABEL: target.altLabel,
         ALT_ARIA_LABEL: target.altAriaLabel,
         ALT_LANG: target.altLang,
+        LANG_SWITCH_HTML: langSwitchHtml,
         CANONICAL: target.canonical,
         EN_URL: target.enUrl,
         ZH_URL: target.zhUrl,
