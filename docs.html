@@ -11,12 +11,12 @@
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="./docs/assets/favicon.svg">
   <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=279b312b">
-  <link rel="stylesheet" href="./docs/docs.css?v=0cc7c640">
+  <link rel="stylesheet" href="./docs/docs.css?v=c4d27d9c">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
   <script src="./dist/js/kiln-ui.js?v=0ecde59c" defer></script>
   <script src="./docs/wp-sim.js?v=89e146fa" defer></script>
-  <script src="./docs/docs.js?v=f74d0545" defer></script>
+  <script src="./docs/docs.js?v=f32df7ed" defer></script>
   <script src="./docs/playground.js?v=34e9d659" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
@@ -130,7 +130,7 @@
               <div><h1>Choose Pattern</h1></div>
             </div>
             <section class="kiln-card">
-              <div class="kiln-card__body kiln-stack">
+              <div class="kiln-card__body">
                 <div class="docs-choice-list">
                   <div><strong>App shell</strong><a href="#shell">Shell &amp; Header</a><span>Use App Shell for standalone apps; header only inside an existing host</span></div>
                   <div><strong>Dashboard</strong><a href="#stat">Stat</a><span>Metric strip paired with a pending action list</span></div>
@@ -141,12 +141,36 @@
                   <div><strong>Multi-group settings</strong><a href="#tabs">Tabs</a><span>Vertical pill tabs paired with a sticky <a href="#savebar">Save Bar</a></span></div>
                   <div><strong>Feedback</strong><a href="#toast">Toast</a><span>Brief receipts use Toast; persistent warnings use <a href="#notice">Notice</a></span></div>
                 </div>
-                <div class="kiln-cluster">
-                  <a href="./docs/ai/registry.md">registry.md (pattern index)</a>
-                  <a href="./docs/SPEC.md">SPEC.md (component spec)</a>
-                </div>
               </div>
             </section>
+            <div class="kiln-grid docs-ref-grid">
+              <a class="kiln-card docs-ref-card" href="./docs/ai/registry.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#compass"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>Component Registry</strong>
+                    <code class="kiln-mono docs-ref-card__file">registry.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">Decision matrix across 31 topics, 43 confused variants, and explicit non-goals.</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+              <a class="kiln-card docs-ref-card" href="./docs/SPEC.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#book-open"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>Component Specification</strong>
+                    <code class="kiln-mono docs-ref-card__file">SPEC.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">Full HTML markup, 160-icon allowlist, and TypeScript JS API reference.</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+            </div>
           </article>
 
 
@@ -3851,7 +3875,7 @@ verify_tls: true</div>
                       <strong>Smart summary ready</strong>
                       <p class="kiln-hint">Switch presets above to compare speeds and dual beams.</p>
                     </div>
-                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">5.5s · Brand primary</span>
+                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">5.5s · Primary beam</span>
                   </div>
                 </div>
               </div>
@@ -3886,7 +3910,7 @@ verify_tls: true</div>
                   </div>
                   <div class="kiln-stack kiln-stack--sm">
                     <span class="kiln-label">Launch logo base (brand.card)</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Launch logo base" id="config-card-switch">
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Launch logo base (brand.card)" id="config-card-switch">
                       <button type="button" class="kiln-segmented__item is-active" data-config-card="false" aria-pressed="true">Default beam</button>
                       <button type="button" class="kiln-segmented__item" data-config-card="true" aria-pressed="false">Card tile</button>
                     </div>
@@ -3898,7 +3922,7 @@ verify_tls: true</div>
                   <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="confirm">Show confirm</button>
                   <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-config-test="loading">Preview loader</button>
                   <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-config-test="copy"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg><span>Copy sample ID</span></button>
-                  <span class="kiln-hint" id="config-status-text">Current: 中文 (zh) · top · Default beam</span>
+                  <span class="kiln-hint" id="config-status-text">Current: English (en) · top · Default beam</span>
                 </div>
               </div>
             </section>

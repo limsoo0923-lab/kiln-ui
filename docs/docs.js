@@ -1103,9 +1103,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (thoughtDemo) thoughtDemo.open = false;
       if (thoughtLabel) {
         thoughtLabel.className = '';
-        thoughtLabel.textContent = 'Thought for 1.8s';
+        thoughtLabel.textContent = tr('已深度思考 1.8s', 'Thought for 1.8s');
       }
-      setStreamBadge('Final', 'success');
+      setStreamBadge(tr('已完成', 'Final'), 'success');
     };
 
     const createAiPageA = () => {
@@ -1118,22 +1118,22 @@ document.addEventListener('DOMContentLoaded', () => {
       const headCopy = document.createElement('div');
       const h = document.createElement('h3');
       h.className = 'docs-ai-mock-title';
-      h.textContent = 'Version A · Revenue overview';
+      h.textContent = tr('版本 A · 营收总览', 'Version A · Revenue overview');
       const sub = document.createElement('p');
       sub.className = 'docs-ai-mock-sub';
-      sub.textContent = 'Generated dashboard layout · live 30-day view';
+      sub.textContent = tr('AI 生成看板布局 · 近 30 天实时视图', 'Generated dashboard layout · live 30-day view');
       headCopy.append(h, sub);
       const badge = document.createElement('span');
       badge.className = 'kiln-badge kiln-badge--success kiln-badge--sm';
-      badge.textContent = 'Generated · v1';
+      badge.textContent = tr('已生成 · v1', 'Generated · v1');
       head.append(headCopy, badge);
 
       const kpis = document.createElement('div');
       kpis.className = 'docs-ai-mock-kpis';
       [
-        ['Net revenue', '$48,260', '↑ 18.4% MoM'],
-        ['Conversion rate', '4.82%', '↑ 0.64% MoM'],
-        ['Avg. order', '$128.60', '↑ 9.2% repeat'],
+        [tr('净营收', 'Net revenue'), '$48,260', tr('↑ 18.4% 环比', '↑ 18.4% MoM')],
+        [tr('转化率', 'Conversion rate'), '4.82%', tr('↑ 0.64% 环比', '↑ 0.64% MoM')],
+        [tr('客单价', 'Avg. order'), '$128.60', tr('↑ 9.2% 复购', '↑ 9.2% repeat')],
       ].forEach(([label, val, trend]) => {
         const card = document.createElement('div');
         card.className = 'docs-ai-mock-kpi';
@@ -1156,7 +1156,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chartPanel.className = 'docs-ai-mock-panel';
       const ct = document.createElement('strong');
       ct.className = 'docs-ai-mock-panel-title';
-      ct.textContent = '10-day sales trend';
+      ct.textContent = tr('近 10 日销售趋势', '10-day sales trend');
       const bars = document.createElement('div');
       bars.className = 'docs-ai-bars';
       [
@@ -1165,7 +1165,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ].forEach(([day, pct]) => {
         const col = document.createElement('div');
         col.className = 'docs-ai-bar-col';
-        col.title = `${day} · index ${pct}`;
+        col.title = tr(`${day} · 指数 ${pct}`, `${day} · index ${pct}`);
         const bar = document.createElement('span');
         bar.style.height = `${pct}%`;
         const lbl = document.createElement('em');
@@ -1180,14 +1180,14 @@ document.addEventListener('DOMContentLoaded', () => {
       chPanel.className = 'docs-ai-mock-panel';
       const cht = document.createElement('strong');
       cht.className = 'docs-ai-mock-panel-title';
-      cht.textContent = 'Top channels';
+      cht.textContent = tr('主要成交渠道', 'Top channels');
       const list = document.createElement('div');
       list.className = 'docs-ai-channel-list';
       [
-        ['Organic search', '41%'],
-        ['AI referrals', '24%'],
-        ['Email campaigns', '19%'],
-        ['Direct & social', '16%'],
+        [tr('自然搜索', 'Organic search'), '41%'],
+        [tr('AI 推荐流量', 'AI referrals'), '24%'],
+        [tr('邮件触达', 'Email campaigns'), '19%'],
+        [tr('直接与社媒', 'Direct & social'), '16%'],
       ].forEach(([name, pct]) => {
         const row = document.createElement('div');
         row.className = 'docs-ai-channel-row';
@@ -1215,25 +1215,25 @@ document.addEventListener('DOMContentLoaded', () => {
       const copy = document.createElement('div');
       const eye = document.createElement('span');
       eye.className = 'docs-ai-hero-eyebrow';
-      eye.textContent = 'Version B · Launch campaign';
+      eye.textContent = tr('版本 B · 新品发布', 'Version B · Launch campaign');
       const t = document.createElement('h3');
       t.className = 'docs-ai-hero-title';
-      t.textContent = 'Autumn launch overview';
+      t.textContent = tr('秋季新品发布总览', 'Autumn launch overview');
       const d = document.createElement('p');
       d.className = 'docs-ai-hero-desc';
-      d.textContent = 'Swaps view mid-sweep at 44% with zero flash, inheriting your active accent and light surface.';
+      d.textContent = tr('波浪扫至 44% 时无闪烁切换视图，自动继承当前品牌主色与浅瓷底面。', 'Swaps view mid-sweep at 44% with zero flash, inheriting your active accent and light surface.');
       copy.append(eye, t, d);
       const badge = document.createElement('span');
       badge.className = 'kiln-badge kiln-badge--info kiln-badge--sm';
-      badge.textContent = 'Generated · v2';
+      badge.textContent = tr('已生成 · v2', 'Generated · v2');
       hero.append(copy, badge);
 
       const grid = document.createElement('div');
       grid.className = 'docs-ai-feature-grid';
       [
-        ['Feature matrix', 'Materials, noise level, and battery life on one screen.'],
-        ['Launch timeline', 'Auto-switches status badges across teaser, pre-order, and live phases.'],
-        ['Channel assets', 'Desktop and mobile share cards synced to your accent color.'],
+        [tr('规格矩阵', 'Feature matrix'), tr('一屏对比材质、噪音与续航等核心参数。', 'Materials, noise level, and battery life on one screen.')],
+        [tr('发布节奏', 'Launch timeline'), tr('预热、预售与正式上线阶段自动切换徽标。', 'Auto-switches status badges across teaser, pre-order, and live phases.')],
+        [tr('渠道物料', 'Channel assets'), tr('桌面与移动分享卡片自动同步当前主色。', 'Desktop and mobile share cards synced to your accent color.')],
       ].forEach(([title, desc]) => {
         const card = document.createElement('div');
         card.className = 'docs-ai-feature-card';
@@ -1270,7 +1270,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ok = detectWebGL2();
       statusBadge.hidden = ok;
       if (!ok) {
-        statusBadge.textContent = 'CSS fallback';
+        statusBadge.textContent = tr('CSS 降级模式', 'CSS fallback');
         statusBadge.className = 'kiln-badge kiln-badge--warning kiln-badge--sm';
       }
     }
@@ -1281,12 +1281,14 @@ document.addEventListener('DOMContentLoaded', () => {
       lastAutoReveal = Boolean(autoReveal);
       const nextVersion = aiState.pageVersion === 'A' ? 'B' : 'A';
       const steps = [
-        'Parsing prompt and brand tokens…',
-        'Planning responsive layout and colors…',
-        'Checking accessibility and contrast…',
+        tr('正在解析提示词与品牌变量…', 'Parsing prompt and brand tokens…'),
+        tr('正在规划响应式布局与配色…', 'Planning responsive layout and colors…'),
+        tr('正在校验无障碍与对比度…', 'Checking accessibility and contrast…'),
       ];
       activeStage = window.KilnUI.aiStage.mount(stageHost, {
-        title: nextVersion === 'B' ? 'Building launch overview' : 'Rebuilding revenue dashboard',
+        title: nextVersion === 'B'
+          ? tr('正在构建发布总览', 'Building launch overview')
+          : tr('正在重构营收看板', 'Rebuilding revenue dashboard'),
         steps,
         theme: aiState.theme,
         palette: aiState.palette,
@@ -1295,7 +1297,7 @@ document.addEventListener('DOMContentLoaded', () => {
           clearStageTimers();
           activeStage = null;
           if (btnReveal) btnReveal.hidden = true;
-          window.KilnUI?.toast?.show({ type: 'info', title: 'Build stopped' });
+          window.KilnUI?.toast?.show({ type: 'info', title: tr('已停止构建', 'Build stopped') });
         },
       });
       if (btnReveal) btnReveal.hidden = false;
@@ -1308,7 +1310,10 @@ document.addEventListener('DOMContentLoaded', () => {
           activeStage = null;
           if (btnReveal) btnReveal.hidden = true;
           ctrl.reveal(() => renderAiPage(nextVersion));
-          window.KilnUI?.toast?.show({ type: 'success', title: `Switched to version ${nextVersion}` });
+          window.KilnUI?.toast?.show({
+            type: 'success',
+            title: tr(`已切换至版本 ${nextVersion}`, `Switched to version ${nextVersion}`),
+          });
         }, 3200));
       }
     };
@@ -1344,18 +1349,31 @@ document.addEventListener('DOMContentLoaded', () => {
       ctrl.reveal(() => renderAiPage(nextVersion));
     });
 
-    const STREAM_CHUNKS = [
-      '### Weekly summary\n',
-      'Net revenue grew **18.4%** over the past 30 days, ',
-      'though mobile product pages still see higher bounce rates ',
-      'around the hero load and pricing block.\n\n',
-      '- **Tighter hero copy**: move noise and battery specs right below the title ',
-      'so visitors scan key facts first.\n',
-      '- **Consistent accents**: keep primary buttons on `--kiln-primary` ',
-      'and stream long summaries with `KilnUI.aiStream()`.\n',
-      '- **Concrete specs**: add measured runtime and decibel numbers ',
-      'to help high-intent buyers decide.',
-    ];
+    const STREAM_CHUNKS = IS_ZH
+      ? [
+          '### 周度经营摘要\n',
+          '近 30 天净营收增长 **18.4%**，',
+          '但移动端商详页在首屏加载与价格区',
+          '仍有较高跳出率。\n\n',
+          '- **精简首屏卖点**：将噪音与续航参数上移至标题下方，',
+          '让访客一眼看到关键事实。\n',
+          '- **统一强调色**：主按钮保持使用 `--kiln-primary`，',
+          '长摘要统一交给 `KilnUI.aiStream()` 流式输出。\n',
+          '- **量化核心参数**：补充实测续航与分贝数据，',
+          '帮助高意向买家更快决策。',
+        ]
+      : [
+          '### Weekly summary\n',
+          'Net revenue grew **18.4%** over the past 30 days, ',
+          'though mobile product pages still see higher bounce rates ',
+          'around the hero load and pricing block.\n\n',
+          '- **Tighter hero copy**: move noise and battery specs right below the title ',
+          'so visitors scan key facts first.\n',
+          '- **Consistent accents**: keep primary buttons on `--kiln-primary` ',
+          'and stream long summaries with `KilnUI.aiStream()`.\n',
+          '- **Concrete specs**: add measured runtime and decibel numbers ',
+          'to help high-intent buyers decide.',
+        ];
 
     const btnFlash = document.getElementById('ai-btn-trigger-flash');
     const flashTitle = document.getElementById('ai-flash-title');
@@ -1363,10 +1381,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const aiEffectsPage = aiEffectsLab.closest('[data-doc-page]') || document;
     const flashItems = [...aiEffectsPage.querySelectorAll('[data-ai-flash-item]')];
     let flashVariant = 0;
-    const FLASH_COPY = [
-      ['Looma Desk Humidifier Pro', 'Quiet mist · all-night comfort'],
-      ['Looma Quiet Humidifier Pro (28dB)', '450mL/h output · 14h runtime'],
-    ];
+    const FLASH_COPY = IS_ZH
+      ? [
+          ['静雾桌面加湿器 Pro', '轻音润雾 · 整夜安眠'],
+          ['轻音桌面加湿器 Pro（28dB）', '450mL/h 雾量 · 14 小时续航'],
+        ]
+      : [
+          ['Looma Desk Humidifier Pro', 'Quiet mist · all-night comfort'],
+          ['Looma Quiet Humidifier Pro (28dB)', '450mL/h output · 14h runtime'],
+        ];
 
     btnFlash?.addEventListener('click', () => {
       flashVariant = (flashVariant + 1) % FLASH_COPY.length;
@@ -1391,7 +1414,7 @@ document.addEventListener('DOMContentLoaded', () => {
       activeStream = window.KilnUI.aiStream(streamBox, { cursor: aiState.cursor });
       activeStream.push(STREAM_CHUNKS.join(''));
       activeStream.flush();
-      setStreamBadge('Final', 'success');
+      setStreamBadge(tr('已完成', 'Final'), 'success');
     };
 
     const finishStreamNow = () => {
@@ -1399,10 +1422,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (thoughtDemo) thoughtDemo.open = false;
       if (thoughtLabel) {
         thoughtLabel.className = '';
-        thoughtLabel.textContent = 'Thought for 0.5s';
+        thoughtLabel.textContent = tr('已深度思考 0.5s', 'Thought for 0.5s');
       }
       renderStaticStream();
-      setStreamBadge('Skipped', 'success');
+      setStreamBadge(tr('已跳过', 'Skipped'), 'success');
     };
 
     const playStreamDemo = () => {
@@ -1412,22 +1435,22 @@ document.addEventListener('DOMContentLoaded', () => {
       streamRunning = true;
       if (btnStopStream) btnStopStream.hidden = false;
       if (btnReplayStream) btnReplayStream.hidden = true;
-      setStreamBadge('Thinking…', 'info');
+      setStreamBadge(tr('思考中…', 'Thinking…'), 'info');
       if (thoughtDemo) {
         thoughtDemo.open = true;
       }
       if (thoughtLabel) {
         thoughtLabel.className = 'kiln-ai-shimmer';
-        thoughtLabel.textContent = 'Thinking…';
+        thoughtLabel.textContent = tr('思考中…', 'Thinking…');
       }
       activeStream = window.KilnUI.aiStream(streamBox, {
         cursor: aiState.cursor,
-        thinking: 'Reviewing 30-day conversion metrics…',
+        thinking: tr('正在复盘近 30 天转化指标…', 'Reviewing 30-day conversion metrics…'),
         onComplete: () => {
           streamRunning = false;
           if (btnStopStream) btnStopStream.hidden = true;
           if (btnReplayStream) btnReplayStream.hidden = false;
-          setStreamBadge('Done', 'success');
+          setStreamBadge(tr('已完成', 'Done'), 'success');
         },
       });
 
@@ -1435,11 +1458,11 @@ document.addEventListener('DOMContentLoaded', () => {
       STREAM_CHUNKS.forEach((chunk, index) => {
         streamTimers.push(window.setTimeout(() => {
           if (index === 0) {
-            setStreamBadge('Streaming', 'info');
+            setStreamBadge(tr('输出中', 'Streaming'), 'info');
             if (thoughtDemo) thoughtDemo.open = false;
             if (thoughtLabel) {
               thoughtLabel.className = '';
-              thoughtLabel.textContent = 'Thought for 0.5s';
+              thoughtLabel.textContent = tr('已深度思考 0.5s', 'Thought for 0.5s');
             }
           }
           activeStream?.push(chunk);
@@ -1523,11 +1546,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const beamEl = document.getElementById('beam-lab-el');
     const beamBadge = document.getElementById('beam-lab-badge');
     const presets = {
-      brand: { dual: false, color: '', end: '', duration: '5.5s', label: '5.5s · Primary beam' },
-      ai: { dual: false, color: 'var(--kiln-primary)', end: '#0ea5e9', duration: '4.5s', label: '4.5s · Dual accent' },
-      fast: { dual: false, color: '', end: '', duration: '3s', label: '3s · Fast beam' },
-      slow: { dual: false, color: '', end: '', duration: '8s', label: '8s · Slow beam' },
-      dual: { dual: true, color: '#3b5bdb', end: '#0ea5e9', duration: '5s', label: '5s · Dual symmetric' },
+      brand: { dual: false, color: '', end: '', duration: '5.5s', label: tr('5.5s · 品牌主色', '5.5s · Primary beam') },
+      ai: { dual: false, color: 'var(--kiln-primary)', end: '#0ea5e9', duration: '4.5s', label: tr('4.5s · 品牌双色', '4.5s · Dual accent') },
+      fast: { dual: false, color: '', end: '', duration: '3s', label: tr('3s · 快速流光', '3s · Fast beam') },
+      slow: { dual: false, color: '', end: '', duration: '8s', label: tr('8s · 柔和慢速', '8s · Slow beam') },
+      dual: { dual: true, color: '#3b5bdb', end: '#0ea5e9', duration: '5s', label: tr('5s · 双束对称', '5s · Dual symmetric') },
     };
     beamLab.querySelectorAll('[data-beam-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1546,7 +1569,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Config & Utils Interactive Lab
   const configLab = document.getElementById('config-lab');
   if (configLab) {
-    const state = { locale: 'zh', toastPosition: 'top', card: false };
+    const defaultLocale = IS_ZH ? 'zh' : 'en';
+    const state = { locale: defaultLocale, toastPosition: 'top', card: false };
     const statusText = document.getElementById('config-status-text');
     let loadingTimer = null;
 
@@ -1557,9 +1581,26 @@ document.addEventListener('DOMContentLoaded', () => {
         brand: { logo: 'docs/assets/logo-app-icon.svg', name: 'Kiln UI', card: state.card },
       });
       if (statusText) {
-        statusText.textContent = `当前：${state.locale === 'en' ? 'English (en)' : '中文 (zh)'} · ${state.toastPosition} · ${state.card ? '微卡底座' : '默认流光'}`;
+        const localeLabel = state.locale === 'en' ? 'English (en)' : '中文 (zh)';
+        const cardLabel = state.card
+          ? tr('微卡底座', 'Card tile')
+          : tr('默认流光', 'Default beam');
+        statusText.textContent = IS_ZH
+          ? `当前：${localeLabel} · ${state.toastPosition} · ${cardLabel}`
+          : `Current: ${localeLabel} · ${state.toastPosition} · ${cardLabel}`;
       }
     };
+
+    const syncLocaleButtons = () => {
+      configLab.querySelectorAll('[data-config-locale]').forEach((btn) => {
+        const active = btn.dataset.configLocale === state.locale;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      configLab.querySelectorAll('[data-kiln-segmented]').forEach((seg) => window.KilnUI?.init?.(seg));
+    };
+
+    syncLocaleButtons();
 
     resetConfigLab = () => {
       if (loadingTimer != null) {
@@ -1567,12 +1608,12 @@ document.addEventListener('DOMContentLoaded', () => {
         loadingTimer = null;
         window.KilnUI?.loading?.hide?.();
       }
-      if (state.locale !== 'zh' || state.toastPosition !== 'top' || state.card) {
-        state.locale = 'zh';
+      if (state.locale !== defaultLocale || state.toastPosition !== 'top' || state.card) {
+        state.locale = defaultLocale;
         state.toastPosition = 'top';
         state.card = false;
         configLab.querySelectorAll('[data-config-locale]').forEach((btn) => {
-          const active = btn.dataset.configLocale === 'zh';
+          const active = btn.dataset.configLocale === defaultLocale;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
@@ -2472,15 +2513,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // Watermark interactive lab
   const wmStage = document.getElementById('demo-watermark-stage');
   if (wmStage && window.KilnUI?.watermark) {
-    let wmHandle = window.KilnUI.watermark.mount(wmStage, {
-      text: 'Kiln UI Internal',
-      sub: 'Internal review only',
-      opacity: 0.12,
-      gap: 180,
-    });
     const wmText = document.getElementById('demo-wm-text');
     const wmSub = document.getElementById('demo-wm-sub');
     const wmOpacity = document.getElementById('demo-wm-opacity');
+    let wmHandle = window.KilnUI.watermark.mount(wmStage, {
+      text: wmText?.value || tr('Kiln UI 内部资料', 'Kiln UI Internal'),
+      sub: wmSub?.value || tr('仅限内部审阅', 'Internal review only'),
+      opacity: Number(wmOpacity?.value || 0.12),
+      gap: 180,
+    });
     const updateWm = () => {
       wmHandle.update({
         text: wmText?.value || 'Kiln UI',
@@ -2493,7 +2534,10 @@ document.addEventListener('DOMContentLoaded', () => {
     wmOpacity?.addEventListener('input', updateWm);
     document.getElementById('demo-wm-tamper')?.addEventListener('click', () => {
       wmStage.querySelector('.kiln-watermark-layer')?.remove();
-      window.KilnUI.toast.show({ type: 'info', title: 'Removed watermark node — watching auto-restore' });
+      window.KilnUI.toast.show({
+        type: 'info',
+        title: tr('已删除水印节点，正在自动恢复', 'Removed watermark node — watching auto-restore'),
+      });
     });
   }
 

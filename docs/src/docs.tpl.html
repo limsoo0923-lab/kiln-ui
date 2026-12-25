@@ -130,16 +130,40 @@
               <div><h1>{{t:page.choose.h1}}</h1></div>
             </div>
             <section class="kiln-card">
-              <div class="kiln-card__body kiln-stack">
+              <div class="kiln-card__body">
                 <div class="docs-choice-list">
                   {{t:choose.list}}
                 </div>
-                <div class="kiln-cluster">
-                  <a href="{{ROOT}}docs/ai/registry.md">{{t:choose.regLink}}</a>
-                  <a href="{{ROOT}}docs/SPEC.md">{{t:choose.specLink}}</a>
-                </div>
               </div>
             </section>
+            <div class="kiln-grid docs-ref-grid">
+              <a class="kiln-card docs-ref-card" href="{{ROOT}}docs/ai/registry.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#compass"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>{{t:choose.regLink}}</strong>
+                    <code class="kiln-mono docs-ref-card__file">registry.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">{{t:choose.regDesc}}</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+              <a class="kiln-card docs-ref-card" href="{{ROOT}}docs/SPEC.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#book-open"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>{{t:choose.specLink}}</strong>
+                    <code class="kiln-mono docs-ref-card__file">SPEC.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">{{t:choose.specDesc}}</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+            </div>
           </article>
 
 
@@ -3613,21 +3637,21 @@ verify_tls: true</div>
             <section class="kiln-card" aria-labelledby="wm-lab-head">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="wm-lab-head">{{t:card.87}}</h2>
-                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-wm-tamper">Try removing watermark node</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-wm-tamper">{{t:wm.tamperBtn}}</button>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-form-row kiln-form-row--3 docs-watermark-controls">
                   <label class="kiln-field">
-                    <span class="kiln-label">Primary text</span>
-                    <input type="text" class="kiln-input" id="demo-wm-text" value="Kiln UI Internal">
+                    <span class="kiln-label">{{t:wm.primaryLabel}}</span>
+                    <input type="text" class="kiln-input" id="demo-wm-text" value="{{t:wm.defaultPrimary}}">
                   </label>
                   <label class="kiln-field">
-                    <span class="kiln-label">Secondary text</span>
-                    <input type="text" class="kiln-input" id="demo-wm-sub" value="Alex Chen · Internal review only">
+                    <span class="kiln-label">{{t:wm.subLabel}}</span>
+                    <input type="text" class="kiln-input" id="demo-wm-sub" value="{{t:wm.defaultSub}}">
                   </label>
                   <div class="kiln-slider" data-kiln-slider data-kiln-slider-suffix="">
                     <div class="kiln-slider__head">
-                      <label class="kiln-label" for="demo-wm-opacity">Opacity</label>
+                      <label class="kiln-label" for="demo-wm-opacity">{{t:wm.opacityLabel}}</label>
                       <span class="kiln-slider__value" data-kiln-slider-value>0.12</span>
                     </div>
                     <input type="range" class="kiln-slider__input" id="demo-wm-opacity" min="0.04" max="0.3" step="0.02" value="0.12">
@@ -3635,11 +3659,11 @@ verify_tls: true</div>
                 </div>
                 <div class="docs-watermark-stage" id="demo-watermark-stage">
                   <div class="kiln-stack kiln-stack--sm">
-                    <strong>December 2026 Settlement Summary</strong>
-                    <p class="kiln-text-muted">Tiled watermark preview against screen capture. Click the button above to simulate deleting the node in DevTools; it restores itself right away.</p>
+                    <strong>{{t:wm.previewTitle}}</strong>
+                    <p class="kiln-text-muted">{{t:wm.previewDesc}}</p>
                     <dl class="kiln-kv">
-                      <div class="kiln-kv__row"><dt>Available balance</dt><dd class="kiln-num">¥ 128,490.50</dd></div>
-                      <div class="kiln-kv__row"><dt>Pending settlement</dt><dd class="kiln-num">¥ 42,180.00</dd></div>
+                      <div class="kiln-kv__row"><dt>{{t:wm.kvAvailable}}</dt><dd class="kiln-num">¥ 128,490.50</dd></div>
+                      <div class="kiln-kv__row"><dt>{{t:wm.kvPending}}</dt><dd class="kiln-num">¥ 42,180.00</dd></div>
                     </dl>
                   </div>
                 </div>
@@ -3653,7 +3677,7 @@ verify_tls: true</div>
                 <h1>{{t:page.ai-effects.h1}}</h1>
               </div>
               <div class="kiln-page-actions">
-                <button type="button" class="kiln-btn kiln-btn--primary" id="ai-btn-run-auto">Simulate AI build (3.2s reveal)</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" id="ai-btn-run-auto">{{t:ai.btnAuto}}</button>
               </div>
             </div>
 
@@ -3663,35 +3687,35 @@ verify_tls: true</div>
                   <div class="kiln-cluster">
                     <h2 class="kiln-card__title" id="ai-stage-lab-title">{{t:card.88}}</h2>
                   </div>
-                  <p class="kiln-hint">Includes Light Porcelain and Dark presets, defaulting to light for admin pages. Falls back to a soft transition layer on low-power devices or when reduced motion is enabled.</p>
+                  <p class="kiln-hint">{{t:ai.stageDesc}}</p>
                 </div>
                 <div class="kiln-card__actions">
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-run-hold">Hold shimmer only</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-reveal" hidden>Trigger wave reveal now</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-run-hold">{{t:ai.btnHold}}</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-reveal" hidden>{{t:ai.btnReveal}}</button>
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="docs-ai-controls">
                   <div class="docs-ai-ctrl-group">
-                    <span class="docs-ai-ctrl-label">Surface theme</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Surface theme" id="ai-surface-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-ai-surface="light" aria-pressed="true">Light</button>
-                      <button type="button" class="kiln-segmented__item" data-ai-surface="dark" aria-pressed="false">Dark</button>
+                    <span class="docs-ai-ctrl-label">{{t:ai.surfaceLabel}}</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:ai.surfaceLabel}}" id="ai-surface-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-ai-surface="light" aria-pressed="true">{{t:ai.surfaceLight}}</button>
+                      <button type="button" class="kiln-segmented__item" data-ai-surface="dark" aria-pressed="false">{{t:ai.surfaceDark}}</button>
                     </div>
                   </div>
                   <div class="docs-ai-ctrl-group">
-                    <span class="docs-ai-ctrl-label">Aurora palette</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Aurora palette" id="ai-palette-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-ai-palette="aurora" aria-pressed="true">Aurora</button>
-                      <button type="button" class="kiln-segmented__item" data-ai-palette="brand" aria-pressed="false">Brand</button>
+                    <span class="docs-ai-ctrl-label">{{t:ai.paletteLabel}}</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:ai.paletteLabel}}" id="ai-palette-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-ai-palette="aurora" aria-pressed="true">{{t:ai.paletteAurora}}</button>
+                      <button type="button" class="kiln-segmented__item" data-ai-palette="brand" aria-pressed="false">{{t:ai.paletteBrand}}</button>
                     </div>
                   </div>
                   <div class="docs-ai-ctrl-group">
                     <label class="docs-ai-toggle">
                       <input class="kiln-switch" type="checkbox" role="switch" id="ai-toggle-fallback">
-                      <span>Simulate fallback</span>
+                      <span>{{t:ai.fallbackLabel}}</span>
                     </label>
-                    <span class="kiln-badge kiln-badge--warning kiln-badge--sm" id="ai-webgl-status" hidden>CSS fallback mode</span>
+                    <span class="kiln-badge kiln-badge--warning kiln-badge--sm" id="ai-webgl-status" hidden>{{t:ai.fallbackBadge}}</span>
                   </div>
                 </div>
                 <div class="docs-ai-stage-frame" id="ai-effects-stage">
@@ -3707,7 +3731,7 @@ verify_tls: true</div>
                     <h2 class="kiln-card__title" id="ai-css-lab-title">{{t:card.89}}</h2>
                     <span class="kiln-badge kiln-badge--info kiln-badge--sm">KilnUI.aiStream</span>
                   </div>
-                  <p class="kiln-hint">Smooth streaming output with thinking-state toggle, incremental heading/list/bold parsing, and automatic cursor hide on completion.</p>
+                  <p class="kiln-hint">{{t:ai.streamDesc}}</p>
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
@@ -3715,30 +3739,30 @@ verify_tls: true</div>
                   <div class="docs-ai-stream-head">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm docs-ai-primary-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                      <strong>AI store diagnostics</strong>
-                      <span class="kiln-badge kiln-badge--sm" id="ai-stream-status">Final</span>
+                      <strong>{{t:ai.streamTitle}}</strong>
+                      <span class="kiln-badge kiln-badge--sm" id="ai-stream-status">{{t:ai.statusFinal}}</span>
                     </div>
                     <div class="docs-ai-ctrl-group">
-                      <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Cursor style" id="ai-stream-cursor-switch">
-                        <button type="button" class="kiln-segmented__item is-active" data-ai-cursor="dot" aria-pressed="true">Dot</button>
-                        <button type="button" class="kiln-segmented__item" data-ai-cursor="none" aria-pressed="false">None</button>
-                        <button type="button" class="kiln-segmented__item" data-ai-cursor="bar" aria-pressed="false">Bar</button>
+                      <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:ai.cursorAria}}" id="ai-stream-cursor-switch">
+                        <button type="button" class="kiln-segmented__item is-active" data-ai-cursor="dot" aria-pressed="true">{{t:ai.cursorDot}}</button>
+                        <button type="button" class="kiln-segmented__item" data-ai-cursor="none" aria-pressed="false">{{t:ai.cursorNone}}</button>
+                        <button type="button" class="kiln-segmented__item" data-ai-cursor="bar" aria-pressed="false">{{t:ai.cursorBar}}</button>
                       </div>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="ai-btn-stop-stream" hidden>Skip</button>
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-replay-stream">Simulate SSE stream</button>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="ai-btn-stop-stream" hidden>{{t:ai.btnSkip}}</button>
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-replay-stream">{{t:ai.btnReplay}}</button>
                     </div>
                   </div>
                   <div class="docs-ai-thought-inline">
                     <details class="kiln-ai-thought" id="ai-thought-demo">
                       <summary class="kiln-ai-thought__head">
                         <svg class="kiln-icon kiln-icon--sm docs-ai-primary-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                        <span id="ai-thought-label">Thought for 1.8s</span>
+                        <span id="ai-thought-label">{{t:ai.thoughtLabel}}</span>
                         <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#chevron-right"></use></svg>
                       </summary>
                       <div class="kiln-ai-thought__body">
-                        <p>1. Read the 30-day conversion funnel and mobile drop-off steps.</p>
-                        <p>2. Compared above-the-fold density and key selling points on high-ticket items.</p>
-                        <p>3. Checked primary button contrast against <code>--kiln-primary</code>.</p>
+                        <p>{{t:ai.thoughtStep1}}</p>
+                        <p>{{t:ai.thoughtStep2}}</p>
+                        <p>{{t:ai.thoughtStep3}}</p>
                       </div>
                     </details>
                   </div>
@@ -3748,22 +3772,22 @@ verify_tls: true</div>
                 <div class="docs-ai-flash-zone">
                   <div class="kiln-cluster kiln-cluster--between">
                     <div class="kiln-stack kiln-stack--sm">
-                      <strong>Targeted rewrite glow (.kiln-ai-flash)</strong>
-                      <span class="kiln-hint">Briefly highlights only the fields AI just updated, leaving surrounding saved values undisturbed.</span>
+                      <strong>{{t:ai.flashTitle}}</strong>
+                      <span class="kiln-hint">{{t:ai.flashDesc}}</span>
                     </div>
                     <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-flash">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#wand-sparkles"></use></svg>
-                      <span>Simulate AI rewrite</span>
+                      <span>{{t:ai.flashBtn}}</span>
                     </button>
                   </div>
                   <div class="docs-ai-flash-grid">
                     <div class="docs-ai-flash-item" data-ai-flash-item>
-                      <span class="docs-ai-flash-label">Product title</span>
-                      <strong id="ai-flash-title">Mist Desk Humidifier Pro</strong>
+                      <span class="docs-ai-flash-label">{{t:ai.flashField1}}</span>
+                      <strong id="ai-flash-title">{{t:ai.flashVal1}}</strong>
                     </div>
                     <div class="docs-ai-flash-item" data-ai-flash-item>
-                      <span class="docs-ai-flash-label">Highlight subtitle</span>
-                      <span id="ai-flash-sub">Whisper-quiet humidity · Restful nights</span>
+                      <span class="docs-ai-flash-label">{{t:ai.flashField2}}</span>
+                      <span id="ai-flash-sub">{{t:ai.flashVal2}}</span>
                     </div>
                   </div>
                 </div>
@@ -3776,11 +3800,11 @@ verify_tls: true</div>
               </header>
               <div class="kiln-table-wrap">
                 <table class="kiln-table" data-kiln-table="adaptive">
-                  <thead><tr><th scope="col">Tier</th><th scope="col">Entry point</th><th scope="col">Best for</th></tr></thead>
+                  <thead><tr><th scope="col">{{t:ai.thTier}}</th><th scope="col">{{t:ai.thEntry}}</th><th scope="col">{{t:ai.thBest}}</th></tr></thead>
                   <tbody>
-                    <tr><td><strong>Light</strong></td><td class="kiln-mono">.kiln-border-beam / .kiln-ai-cursor / .kiln-ai-reveal</td><td>AI entry cards, streaming cursor, and gentle block entrance</td></tr>
-                    <tr><td><strong>Medium</strong></td><td class="kiln-mono">.kiln-ai-shimmer / .kiln-ai-thought / .kiln-ai-flash / KilnUI.aiStream()</td><td>Collapsible thought panel, rewrite glow, and SSE streaming (supports inline code)</td></tr>
-                    <tr><td><strong>Heavy</strong></td><td class="kiln-mono">KilnUI.aiStage.mount()</td><td>Full-page, email, or code generation with flicker-free wave reveal</td></tr>
+                    <tr><td><strong>{{t:ai.tierLight}}</strong></td><td class="kiln-mono">.kiln-border-beam / .kiln-ai-cursor / .kiln-ai-reveal</td><td>{{t:ai.tierLightDesc}}</td></tr>
+                    <tr><td><strong>{{t:ai.tierMed}}</strong></td><td class="kiln-mono">.kiln-ai-shimmer / .kiln-ai-thought / .kiln-ai-flash / KilnUI.aiStream()</td><td>{{t:ai.tierMedDesc}}</td></tr>
+                    <tr><td><strong>{{t:ai.tierHeavy}}</strong></td><td class="kiln-mono">KilnUI.aiStage.mount()</td><td>{{t:ai.tierHeavyDesc}}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -3797,9 +3821,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                      <strong>Single beam</strong>
+                      <strong>{{t:beam.singleTitle}}</strong>
                     </div>
-                    <p class="kiln-hint">Tracks the active primary color; suited for key entry cards.</p>
+                    <p class="kiln-hint">{{t:beam.singleDesc}}</p>
                   </div>
                 </div>
                 <div class="kiln-card">
@@ -3807,9 +3831,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#zap"></use></svg>
-                      <strong>Dual beam</strong>
+                      <strong>{{t:beam.dualTitle}}</strong>
                     </div>
-                    <p class="kiln-hint">Two beams 180° apart for featured plans or primary action areas.</p>
+                    <p class="kiln-hint">{{t:beam.dualDesc}}</p>
                   </div>
                 </div>
                 <div class="kiln-card">
@@ -3817,9 +3841,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#layers"></use></svg>
-                      <strong>Subtle glow</strong>
+                      <strong>{{t:beam.subtleTitle}}</strong>
                     </div>
-                    <p class="kiln-hint">Thinner 1px stroke at 65% opacity for quiet hints and long-lived panels.</p>
+                    <p class="kiln-hint">{{t:beam.subtleDesc}}</p>
                   </div>
                 </div>
               </div>
@@ -3828,12 +3852,12 @@ verify_tls: true</div>
             <section class="kiln-card" id="border-beam-lab" aria-labelledby="beam-lab-title">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="beam-lab-title">{{t:card.92}}</h2>
-                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Beam presets" id="beam-preset-switch">
-                  <button type="button" class="kiln-segmented__item is-active" data-beam-preset="brand" aria-pressed="true">Brand</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="ai" aria-pressed="false">Brand dual</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="fast" aria-pressed="false">Fast 3s</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="slow" aria-pressed="false">Slow 8s</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="dual" aria-pressed="false">Dual beam</button>
+                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:beam.presetsAria}}" id="beam-preset-switch">
+                  <button type="button" class="kiln-segmented__item is-active" data-beam-preset="brand" aria-pressed="true">{{t:beam.presetBrand}}</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="ai" aria-pressed="false">{{t:beam.presetAi}}</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="fast" aria-pressed="false">{{t:beam.presetFast}}</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="slow" aria-pressed="false">{{t:beam.presetSlow}}</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="dual" aria-pressed="false">{{t:beam.presetDual}}</button>
                 </div>
               </header>
               <div class="kiln-card__body">
@@ -3841,10 +3865,10 @@ verify_tls: true</div>
                   <div class="kiln-border-beam" id="beam-lab-el" aria-hidden="true"></div>
                   <div class="kiln-cluster kiln-cluster--between">
                     <div class="kiln-stack kiln-stack--sm">
-                      <strong>Smart summary ready</strong>
-                      <p class="kiln-hint">Switch presets above to compare speeds and dual beams.</p>
+                      <strong>{{t:beam.labTitle}}</strong>
+                      <p class="kiln-hint">{{t:beam.labDesc}}</p>
                     </div>
-                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">5.5s · Brand primary</span>
+                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">{{t:beam.badgeDefault}}</span>
                   </div>
                 </div>
               </div>
@@ -3864,34 +3888,34 @@ verify_tls: true</div>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-grid kiln-grid--3">
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Locale</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Locale" id="config-locale-switch">
+                    <span class="kiln-label">{{t:cfg.localeLabel}}</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:cfg.localeLabel}}" id="config-locale-switch">
                       <button type="button" class="kiln-segmented__item is-active" data-config-locale="zh" aria-pressed="true">中文 (zh)</button>
                       <button type="button" class="kiln-segmented__item" data-config-locale="en" aria-pressed="false">English en</button>
                     </div>
                   </div>
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Toast position</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Toast position" id="config-toast-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-config-toast="top" aria-pressed="true">Top center</button>
-                      <button type="button" class="kiln-segmented__item" data-config-toast="bottom-right" aria-pressed="false">Bottom right</button>
+                    <span class="kiln-label">{{t:cfg.toastLabel}}</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:cfg.toastLabel}}" id="config-toast-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-config-toast="top" aria-pressed="true">{{t:cfg.toastTop}}</button>
+                      <button type="button" class="kiln-segmented__item" data-config-toast="bottom-right" aria-pressed="false">{{t:cfg.toastBr}}</button>
                     </div>
                   </div>
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Launch logo base (brand.card)</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Launch logo base" id="config-card-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-config-card="false" aria-pressed="true">Default beam</button>
-                      <button type="button" class="kiln-segmented__item" data-config-card="true" aria-pressed="false">Card tile</button>
+                    <span class="kiln-label">{{t:cfg.cardLabel}}</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:cfg.cardLabel}}" id="config-card-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-config-card="false" aria-pressed="true">{{t:cfg.cardBeam}}</button>
+                      <button type="button" class="kiln-segmented__item" data-config-card="true" aria-pressed="false">{{t:cfg.cardTile}}</button>
                     </div>
                   </div>
                 </div>
                 <div class="kiln-divider"></div>
                 <div class="kiln-cluster">
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="toast">Show toast</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="confirm">Show confirm</button>
-                  <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-config-test="loading">Preview loader</button>
-                  <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-config-test="copy"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#copy"></use></svg><span>Copy sample ID</span></button>
-                  <span class="kiln-hint" id="config-status-text">Current: 中文 (zh) · top · Default beam</span>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="toast">{{t:cfg.btnToast}}</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="confirm">{{t:cfg.btnConfirm}}</button>
+                  <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-config-test="loading">{{t:cfg.btnLoading}}</button>
+                  <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-config-test="copy"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#copy"></use></svg><span>{{t:cfg.btnCopy}}</span></button>
+                  <span class="kiln-hint" id="config-status-text">{{t:cfg.statusDefault}}</span>
                 </div>
               </div>
             </section>

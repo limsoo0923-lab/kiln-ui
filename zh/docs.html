@@ -11,12 +11,12 @@
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
   <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=279b312b">
-  <link rel="stylesheet" href="../docs/docs.css?v=0cc7c640">
+  <link rel="stylesheet" href="../docs/docs.css?v=c4d27d9c">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
   <script src="../dist/js/kiln-ui.js?v=0ecde59c" defer></script>
   <script src="../docs/wp-sim.js?v=89e146fa" defer></script>
-  <script src="../docs/docs.js?v=f74d0545" defer></script>
+  <script src="../docs/docs.js?v=f32df7ed" defer></script>
   <script src="../docs/playground.js?v=34e9d659" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
@@ -130,7 +130,7 @@
               <div><h1>场景选型</h1></div>
             </div>
             <section class="kiln-card">
-              <div class="kiln-card__body kiln-stack">
+              <div class="kiln-card__body">
                 <div class="docs-choice-list">
                   <div><strong>后台骨架</strong><a href="#shell">应用壳与页头</a><span>独立后台用 App Shell；接入已有系统只用页头</span></div>
                   <div><strong>经营看板</strong><a href="#stat">指标卡</a><span>指标汇总搭配待办列表</span></div>
@@ -141,12 +141,36 @@
                   <div><strong>多组设置</strong><a href="#tabs">标签页</a><span>左侧垂直页签配合底部 <a href="#savebar">未保存浮条</a></span></div>
                   <div><strong>状态反馈</strong><a href="#toast">轻提示</a><span>即时回执用 Toast；需停留的预警用 <a href="#notice">内联横幅</a></span></div>
                 </div>
-                <div class="kiln-cluster">
-                  <a href="../docs/ai/registry.md">registry.md（完整选型表）</a>
-                  <a href="../docs/SPEC.md">SPEC.md（组件字典）</a>
-                </div>
               </div>
             </section>
+            <div class="kiln-grid docs-ref-grid">
+              <a class="kiln-card docs-ref-card" href="../docs/ai/registry.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#compass"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>完整选型表</strong>
+                    <code class="kiln-mono docs-ref-card__file">registry.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">31 组场景决策矩阵、43 组易混变体反例与能力边界说明。</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+              <a class="kiln-card docs-ref-card" href="../docs/SPEC.md">
+                <span class="docs-ref-card__icon" aria-hidden="true">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#book-open"></use></svg>
+                </span>
+                <span class="docs-ref-card__body">
+                  <span class="docs-ref-card__head">
+                    <strong>组件字典</strong>
+                    <code class="kiln-mono docs-ref-card__file">SPEC.md</code>
+                  </span>
+                  <span class="docs-ref-card__desc">全组件 HTML 结构、160 枚图标白名单与完整 JS API 签名。</span>
+                </span>
+                <svg class="kiln-icon kiln-icon--sm docs-ref-card__arrow" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#arrow-right"></use></svg>
+              </a>
+            </div>
           </article>
 
 
@@ -3620,21 +3644,21 @@ verify_tls: true</div>
             <section class="kiln-card" aria-labelledby="wm-lab-head">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="wm-lab-head">实时水印与防删测试</h2>
-                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-wm-tamper">Try removing watermark node</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-wm-tamper">模拟删除水印节点</button>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-form-row kiln-form-row--3 docs-watermark-controls">
                   <label class="kiln-field">
-                    <span class="kiln-label">Primary text</span>
-                    <input type="text" class="kiln-input" id="demo-wm-text" value="Kiln UI Internal">
+                    <span class="kiln-label">主水印文案</span>
+                    <input type="text" class="kiln-input" id="demo-wm-text" value="Kiln UI 内部资料">
                   </label>
                   <label class="kiln-field">
-                    <span class="kiln-label">Secondary text</span>
-                    <input type="text" class="kiln-input" id="demo-wm-sub" value="Alex Chen · Internal review only">
+                    <span class="kiln-label">副水印文案</span>
+                    <input type="text" class="kiln-input" id="demo-wm-sub" value="林晨 · 仅限内部审阅">
                   </label>
                   <div class="kiln-slider" data-kiln-slider data-kiln-slider-suffix="">
                     <div class="kiln-slider__head">
-                      <label class="kiln-label" for="demo-wm-opacity">Opacity</label>
+                      <label class="kiln-label" for="demo-wm-opacity">不透明度</label>
                       <span class="kiln-slider__value" data-kiln-slider-value>0.12</span>
                     </div>
                     <input type="range" class="kiln-slider__input" id="demo-wm-opacity" min="0.04" max="0.3" step="0.02" value="0.12">
@@ -3642,11 +3666,11 @@ verify_tls: true</div>
                 </div>
                 <div class="docs-watermark-stage" id="demo-watermark-stage">
                   <div class="kiln-stack kiln-stack--sm">
-                    <strong>December 2026 Settlement Summary</strong>
-                    <p class="kiln-text-muted">Tiled watermark preview against screen capture. Click the button above to simulate deleting the node in DevTools; it restores itself right away.</p>
+                    <strong>2026 年 12 月结算汇总</strong>
+                    <p class="kiln-text-muted">防截图平铺水印预览。点击上方按钮模拟在控制台删除水印节点，页面会自动恢复。</p>
                     <dl class="kiln-kv">
-                      <div class="kiln-kv__row"><dt>Available balance</dt><dd class="kiln-num">¥ 128,490.50</dd></div>
-                      <div class="kiln-kv__row"><dt>Pending settlement</dt><dd class="kiln-num">¥ 42,180.00</dd></div>
+                      <div class="kiln-kv__row"><dt>可提现余额</dt><dd class="kiln-num">¥ 128,490.50</dd></div>
+                      <div class="kiln-kv__row"><dt>待结算金额</dt><dd class="kiln-num">¥ 42,180.00</dd></div>
                     </dl>
                   </div>
                 </div>
@@ -3660,7 +3684,7 @@ verify_tls: true</div>
                 <h1>AI 特效与流光 <span class="docs-h1-en">AI Effects</span></h1>
               </div>
               <div class="kiln-page-actions">
-                <button type="button" class="kiln-btn kiln-btn--primary" id="ai-btn-run-auto">Simulate AI build (3.2s reveal)</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" id="ai-btn-run-auto">模拟 AI 构建（3.2s 揭幕）</button>
               </div>
             </div>
 
@@ -3670,35 +3694,35 @@ verify_tls: true</div>
                   <div class="kiln-cluster">
                     <h2 class="kiln-card__title" id="ai-stage-lab-title">重 · AI 构建揭幕舞台（KilnUI.aiStage）</h2>
                   </div>
-                  <p class="kiln-hint">Includes Light Porcelain and Dark presets, defaulting to light for admin pages. Falls back to a soft transition layer on low-power devices or when reduced motion is enabled.</p>
+                  <p class="kiln-hint">包含浅瓷与深色两套预设，后台页面默认使用浅瓷；低性能设备或开启减少动态效果时自动降级为柔和过渡层。</p>
                 </div>
                 <div class="kiln-card__actions">
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-run-hold">Hold shimmer only</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-reveal" hidden>Trigger wave reveal now</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-run-hold">仅停留流光态</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-reveal" hidden>立即触发波浪揭幕</button>
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="docs-ai-controls">
                   <div class="docs-ai-ctrl-group">
-                    <span class="docs-ai-ctrl-label">Surface theme</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Surface theme" id="ai-surface-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-ai-surface="light" aria-pressed="true">Light</button>
-                      <button type="button" class="kiln-segmented__item" data-ai-surface="dark" aria-pressed="false">Dark</button>
+                    <span class="docs-ai-ctrl-label">舞台底色</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="舞台底色" id="ai-surface-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-ai-surface="light" aria-pressed="true">浅瓷</button>
+                      <button type="button" class="kiln-segmented__item" data-ai-surface="dark" aria-pressed="false">深色</button>
                     </div>
                   </div>
                   <div class="docs-ai-ctrl-group">
-                    <span class="docs-ai-ctrl-label">Aurora palette</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Aurora palette" id="ai-palette-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-ai-palette="aurora" aria-pressed="true">Aurora</button>
-                      <button type="button" class="kiln-segmented__item" data-ai-palette="brand" aria-pressed="false">Brand</button>
+                    <span class="docs-ai-ctrl-label">极光配色</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="极光配色" id="ai-palette-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-ai-palette="aurora" aria-pressed="true">极光</button>
+                      <button type="button" class="kiln-segmented__item" data-ai-palette="brand" aria-pressed="false">品牌主色</button>
                     </div>
                   </div>
                   <div class="docs-ai-ctrl-group">
                     <label class="docs-ai-toggle">
                       <input class="kiln-switch" type="checkbox" role="switch" id="ai-toggle-fallback">
-                      <span>Simulate fallback</span>
+                      <span>模拟降级</span>
                     </label>
-                    <span class="kiln-badge kiln-badge--warning kiln-badge--sm" id="ai-webgl-status" hidden>CSS fallback mode</span>
+                    <span class="kiln-badge kiln-badge--warning kiln-badge--sm" id="ai-webgl-status" hidden>CSS 降级模式</span>
                   </div>
                 </div>
                 <div class="docs-ai-stage-frame" id="ai-effects-stage">
@@ -3714,7 +3738,7 @@ verify_tls: true</div>
                     <h2 class="kiln-card__title" id="ai-css-lab-title">中 · 思考流光与真实流式输出</h2>
                     <span class="kiln-badge kiln-badge--info kiln-badge--sm">KilnUI.aiStream</span>
                   </div>
-                  <p class="kiln-hint">Smooth streaming output with thinking-state toggle, incremental heading/list/bold parsing, and automatic cursor hide on completion.</p>
+                  <p class="kiln-hint">平滑流式输出，支持思考态折叠切换、标题 / 列表 / 加粗增量解析与完成后自动隐藏光标。</p>
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
@@ -3722,30 +3746,30 @@ verify_tls: true</div>
                   <div class="docs-ai-stream-head">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm docs-ai-primary-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                      <strong>AI store diagnostics</strong>
-                      <span class="kiln-badge kiln-badge--sm" id="ai-stream-status">Final</span>
+                      <strong>AI 经营诊断</strong>
+                      <span class="kiln-badge kiln-badge--sm" id="ai-stream-status">已完成</span>
                     </div>
                     <div class="docs-ai-ctrl-group">
-                      <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Cursor style" id="ai-stream-cursor-switch">
-                        <button type="button" class="kiln-segmented__item is-active" data-ai-cursor="dot" aria-pressed="true">Dot</button>
-                        <button type="button" class="kiln-segmented__item" data-ai-cursor="none" aria-pressed="false">None</button>
-                        <button type="button" class="kiln-segmented__item" data-ai-cursor="bar" aria-pressed="false">Bar</button>
+                      <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="光标样式" id="ai-stream-cursor-switch">
+                        <button type="button" class="kiln-segmented__item is-active" data-ai-cursor="dot" aria-pressed="true">圆点</button>
+                        <button type="button" class="kiln-segmented__item" data-ai-cursor="none" aria-pressed="false">无光标</button>
+                        <button type="button" class="kiln-segmented__item" data-ai-cursor="bar" aria-pressed="false">竖线</button>
                       </div>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="ai-btn-stop-stream" hidden>Skip</button>
-                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-replay-stream">Simulate SSE stream</button>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="ai-btn-stop-stream" hidden>跳过</button>
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-replay-stream">模拟流式输出</button>
                     </div>
                   </div>
                   <div class="docs-ai-thought-inline">
                     <details class="kiln-ai-thought" id="ai-thought-demo">
                       <summary class="kiln-ai-thought__head">
                         <svg class="kiln-icon kiln-icon--sm docs-ai-primary-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                        <span id="ai-thought-label">Thought for 1.8s</span>
+                        <span id="ai-thought-label">已深度思考 1.8s</span>
                         <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#chevron-right"></use></svg>
                       </summary>
                       <div class="kiln-ai-thought__body">
-                        <p>1. Read the 30-day conversion funnel and mobile drop-off steps.</p>
-                        <p>2. Compared above-the-fold density and key selling points on high-ticket items.</p>
-                        <p>3. Checked primary button contrast against <code>--kiln-primary</code>.</p>
+                        <p>1. 读取近 30 天转化漏斗与移动端流失节点。</p>
+                        <p>2. 对比高客单商品首屏信息密度与核心卖点。</p>
+                        <p>3. 校验主按钮与 <code>--kiln-primary</code> 对比度。</p>
                       </div>
                     </details>
                   </div>
@@ -3755,22 +3779,22 @@ verify_tls: true</div>
                 <div class="docs-ai-flash-zone">
                   <div class="kiln-cluster kiln-cluster--between">
                     <div class="kiln-stack kiln-stack--sm">
-                      <strong>Targeted rewrite glow (.kiln-ai-flash)</strong>
-                      <span class="kiln-hint">Briefly highlights only the fields AI just updated, leaving surrounding saved values undisturbed.</span>
+                      <strong>定向改写高亮（.kiln-ai-flash）</strong>
+                      <span class="kiln-hint">仅短暂高亮 AI 刚刚改写的字段，不打扰周围已保存内容。</span>
                     </div>
                     <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="ai-btn-trigger-flash">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#wand-sparkles"></use></svg>
-                      <span>Simulate AI rewrite</span>
+                      <span>模拟 AI 改写</span>
                     </button>
                   </div>
                   <div class="docs-ai-flash-grid">
                     <div class="docs-ai-flash-item" data-ai-flash-item>
-                      <span class="docs-ai-flash-label">Product title</span>
-                      <strong id="ai-flash-title">Mist Desk Humidifier Pro</strong>
+                      <span class="docs-ai-flash-label">商品标题</span>
+                      <strong id="ai-flash-title">静雾桌面加湿器 Pro</strong>
                     </div>
                     <div class="docs-ai-flash-item" data-ai-flash-item>
-                      <span class="docs-ai-flash-label">Highlight subtitle</span>
-                      <span id="ai-flash-sub">Whisper-quiet humidity · Restful nights</span>
+                      <span class="docs-ai-flash-label">卖点副标题</span>
+                      <span id="ai-flash-sub">轻音润雾 · 整夜安眠</span>
                     </div>
                   </div>
                 </div>
@@ -3783,11 +3807,11 @@ verify_tls: true</div>
               </header>
               <div class="kiln-table-wrap">
                 <table class="kiln-table" data-kiln-table="adaptive">
-                  <thead><tr><th scope="col">Tier</th><th scope="col">Entry point</th><th scope="col">Best for</th></tr></thead>
+                  <thead><tr><th scope="col">档位</th><th scope="col">入口</th><th scope="col">适用场景</th></tr></thead>
                   <tbody>
-                    <tr><td><strong>Light</strong></td><td class="kiln-mono">.kiln-border-beam / .kiln-ai-cursor / .kiln-ai-reveal</td><td>AI entry cards, streaming cursor, and gentle block entrance</td></tr>
-                    <tr><td><strong>Medium</strong></td><td class="kiln-mono">.kiln-ai-shimmer / .kiln-ai-thought / .kiln-ai-flash / KilnUI.aiStream()</td><td>Collapsible thought panel, rewrite glow, and SSE streaming (supports inline code)</td></tr>
-                    <tr><td><strong>Heavy</strong></td><td class="kiln-mono">KilnUI.aiStage.mount()</td><td>Full-page, email, or code generation with flicker-free wave reveal</td></tr>
+                    <tr><td><strong>轻</strong></td><td class="kiln-mono">.kiln-border-beam / .kiln-ai-cursor / .kiln-ai-reveal</td><td>AI 入口卡片、流式光标与温和区块入场</td></tr>
+                    <tr><td><strong>中</strong></td><td class="kiln-mono">.kiln-ai-shimmer / .kiln-ai-thought / .kiln-ai-flash / KilnUI.aiStream()</td><td>可折叠思考面板、改写微光与 SSE 流式输出（支持行内代码）</td></tr>
+                    <tr><td><strong>重</strong></td><td class="kiln-mono">KilnUI.aiStage.mount()</td><td>整页、邮件或代码生成时的无闪烁波浪揭幕</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -3804,9 +3828,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sparkles"></use></svg>
-                      <strong>Single beam</strong>
+                      <strong>单束流光</strong>
                     </div>
-                    <p class="kiln-hint">Tracks the active primary color; suited for key entry cards.</p>
+                    <p class="kiln-hint">自动跟随当前主题主色，适合关键入口卡片。</p>
                   </div>
                 </div>
                 <div class="kiln-card">
@@ -3814,9 +3838,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#zap"></use></svg>
-                      <strong>Dual beam</strong>
+                      <strong>双束流光</strong>
                     </div>
-                    <p class="kiln-hint">Two beams 180° apart for featured plans or primary action areas.</p>
+                    <p class="kiln-hint">两束光呈 180° 分布，适合重点方案或核心操作区。</p>
                   </div>
                 </div>
                 <div class="kiln-card">
@@ -3824,9 +3848,9 @@ verify_tls: true</div>
                   <div class="kiln-card__body kiln-stack kiln-stack--sm">
                     <div class="kiln-cluster">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#layers"></use></svg>
-                      <strong>Subtle glow</strong>
+                      <strong>微光描边</strong>
                     </div>
-                    <p class="kiln-hint">Thinner 1px stroke at 65% opacity for quiet hints and long-lived panels.</p>
+                    <p class="kiln-hint">更细的 1px 描边与 65% 不透明度，适合安静提示与常驻面板。</p>
                   </div>
                 </div>
               </div>
@@ -3835,12 +3859,12 @@ verify_tls: true</div>
             <section class="kiln-card" id="border-beam-lab" aria-labelledby="beam-lab-title">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="beam-lab-title">实时参数体验</h2>
-                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Beam presets" id="beam-preset-switch">
-                  <button type="button" class="kiln-segmented__item is-active" data-beam-preset="brand" aria-pressed="true">Brand</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="ai" aria-pressed="false">Brand dual</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="fast" aria-pressed="false">Fast 3s</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="slow" aria-pressed="false">Slow 8s</button>
-                  <button type="button" class="kiln-segmented__item" data-beam-preset="dual" aria-pressed="false">Dual beam</button>
+                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="流光预设" id="beam-preset-switch">
+                  <button type="button" class="kiln-segmented__item is-active" data-beam-preset="brand" aria-pressed="true">品牌主色</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="ai" aria-pressed="false">品牌双色</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="fast" aria-pressed="false">快速 3s</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="slow" aria-pressed="false">柔和 8s</button>
+                  <button type="button" class="kiln-segmented__item" data-beam-preset="dual" aria-pressed="false">双束对称</button>
                 </div>
               </header>
               <div class="kiln-card__body">
@@ -3848,10 +3872,10 @@ verify_tls: true</div>
                   <div class="kiln-border-beam" id="beam-lab-el" aria-hidden="true"></div>
                   <div class="kiln-cluster kiln-cluster--between">
                     <div class="kiln-stack kiln-stack--sm">
-                      <strong>Smart summary ready</strong>
-                      <p class="kiln-hint">Switch presets above to compare speeds and dual beams.</p>
+                      <strong>智能摘要已就绪</strong>
+                      <p class="kiln-hint">切换上方预设，实时对比流光速度与双束效果。</p>
                     </div>
-                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">5.5s · Brand primary</span>
+                    <span class="kiln-badge kiln-badge--info kiln-badge--sm" id="beam-lab-badge">5.5s · 品牌主色</span>
                   </div>
                 </div>
               </div>
@@ -3871,34 +3895,34 @@ verify_tls: true</div>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-grid kiln-grid--3">
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Locale</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Locale" id="config-locale-switch">
+                    <span class="kiln-label">界面语言</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="界面语言" id="config-locale-switch">
                       <button type="button" class="kiln-segmented__item is-active" data-config-locale="zh" aria-pressed="true">中文 (zh)</button>
                       <button type="button" class="kiln-segmented__item" data-config-locale="en" aria-pressed="false">English en</button>
                     </div>
                   </div>
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Toast position</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Toast position" id="config-toast-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-config-toast="top" aria-pressed="true">Top center</button>
-                      <button type="button" class="kiln-segmented__item" data-config-toast="bottom-right" aria-pressed="false">Bottom right</button>
+                    <span class="kiln-label">轻提示位置</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="轻提示位置" id="config-toast-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-config-toast="top" aria-pressed="true">顶部居中</button>
+                      <button type="button" class="kiln-segmented__item" data-config-toast="bottom-right" aria-pressed="false">右下角</button>
                     </div>
                   </div>
                   <div class="kiln-stack kiln-stack--sm">
-                    <span class="kiln-label">Launch logo base (brand.card)</span>
-                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Launch logo base" id="config-card-switch">
-                      <button type="button" class="kiln-segmented__item is-active" data-config-card="false" aria-pressed="true">Default beam</button>
-                      <button type="button" class="kiln-segmented__item" data-config-card="true" aria-pressed="false">Card tile</button>
+                    <span class="kiln-label">启动 Logo 底座（brand.card）</span>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="启动 Logo 底座（brand.card）" id="config-card-switch">
+                      <button type="button" class="kiln-segmented__item is-active" data-config-card="false" aria-pressed="true">默认流光</button>
+                      <button type="button" class="kiln-segmented__item" data-config-card="true" aria-pressed="false">微卡底座</button>
                     </div>
                   </div>
                 </div>
                 <div class="kiln-divider"></div>
                 <div class="kiln-cluster">
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="toast">Show toast</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="confirm">Show confirm</button>
-                  <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-config-test="loading">Preview loader</button>
-                  <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-config-test="copy"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg><span>Copy sample ID</span></button>
-                  <span class="kiln-hint" id="config-status-text">Current: 中文 (zh) · top · Default beam</span>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="toast">显示轻提示</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-config-test="confirm">显示确认框</button>
+                  <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-config-test="loading">预览启动屏</button>
+                  <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-config-test="copy"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg><span>复制示例单号</span></button>
+                  <span class="kiln-hint" id="config-status-text">当前：中文 (zh) · top · 默认流光</span>
                 </div>
               </div>
             </section>
