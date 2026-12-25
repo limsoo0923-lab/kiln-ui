@@ -1,6 +1,6 @@
 # Static Audit for Web and WordPress Installs
 
-[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Public Contract](public.json) · [Audit Script](../../scripts/audit-plugin.mjs) · [Policy Engine](../../scripts/audit-policy.mjs)
+[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Public Contract](public.json) · [Audit Script](../../scripts/audit-plugin.mjs) · [Policy Engine](../../scripts/audit-policy.mjs) (eval: `docs/ai/eval-report.md`)
 
 Applies to `2.1.0`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
 
@@ -33,11 +33,31 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--config <file>` | No | Explicit audit config JSON path. Overrides auto-discovered `.kiln/audit.json`. |
 | `--expect <rel-file>` | No | Repeatable. Fails with `uncovered` (exit `2`) if the relative file path was not scanned. |
 | `--strict` | No | Promotes `review` warnings to exit code `1` and sets `passed: false` in the JSON/MCP report. |
+| `--fix` | No | Applies safe deterministic edits in place (see **Deterministic Auto-Fix** below) and re-runs `auditPlugin()` on the updated files. |
+| `--dry-run` | No | Requires `--fix` (exits `2` alone). Previews deterministic fix patches without modifying any files (`applied: 0`). |
 | `--lang en\|zh` | No | Report language (`zh` default for backwards compatibility; `en` for English messages/hints/manual checks). Invalid/missing value exits `2` (`uncovered`). |
-| `--json` | No | Prints the full JSON report (`status`, `strict`, `lang`, `passed`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`). |
+| `--json` | No | Prints the full JSON report (`status`, `strict`, `lang`, `passed`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`; adds `fixes` when `--fix` is set). |
 | `-h`, `--help` | No | Prints CLI usage. Unknown flags exit `2` (`uncovered`). |
 
-Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. MCP `kiln_audit` forwards `strict` and `lang` and guarantees the same `strict` and `passed` fields in its response payload.
+Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. `fixAuditFindings(targetPath, options)` adds `dryRun` and returns `{ fixes: { applied, fixableCount, skipped, edits }, ...afterReport }`. MCP `kiln_audit` forwards `strict`, `lang`, and optional read-only `fixPreview: true` (always executed with `dryRun: true`, attaching `fixPreview: { fixableCount, edits, skipped }` without editing files).
+
+## Deterministic Auto-Fix (`--fix` / `--dry-run` / `fixPreview`)
+
+Run `kiln-ui audit <target> --host <web|wp> --fix --dry-run` to preview patches before writing. Edits are applied in reverse non-overlapping offset order; any ambiguous or unsafe case is placed in `fixes.skipped[]` with a `reason`.
+
+| Rule | Automated Repair | Skipped (Goes to `fixes.skipped[]`) |
+| --- | --- | --- |
+| `missing-button-type` | Inserts `type="button"` on `<button>` lacking `type=`, `:type=`, or `v-bind:type=`. | Buttons already specifying a static or bound `type`. |
+| `nested-card-padding` | Adds `kiln-card__body--flush` to the ancestor non-flush `.kiln-card__body` (0–2 wrapper layers, deduplicated across multiple flush children). | Dynamic class bindings on `.kiln-card__body`. |
+| `unknown-kiln-class` / `unknown-kiln-attribute` / `unknown-kiln-icon` | Replaces with a high-confidence unique Levenshtein candidate (`distance === 1` with no tie, or `distance === 2` unique with second candidate `distance >= 4`). | Ties, low-confidence/distant names, dynamic interpolations, `internal`/`host-mismatch`/`wpOnly` classes. |
+| `demo-dependency` | Removes `<script>` tags referencing `wp-sim.js`/`suite-store.js`/`docs.js` and `<link>` tags referencing `docs.css` in non-official files (removes whole line if solo, otherwise just the tag). | `<script>` elements with inline bodies or non-standard references. |
+
+Return payload (`fixes` object under `--fix`, or `fixPreview` object in MCP `kiln_audit` with `fixPreview: true`):
+
+- `applied`: number of edits written (`0` in `--dry-run` / `fixPreview`).
+- `fixableCount`: total accepted deterministic patches.
+- `edits`: array of `{ file, line, rule, before, after, applied }` (`applied: false` in dry-run).
+- `skipped`: array of `{ file, line, rule, reason }` for items requiring manual judgment.
 
 ## Auto-Discovery & Scope Control (`.kiln/audit.json`)
 
@@ -102,7 +122,7 @@ All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 | `inline-layout-style` | HTML `style="..."` or JSX `style={{ ... }}` containing hardcoded layout/appearance keys (`margin*`, `padding*`, `gap`, `rowGap`/`row-gap`, `columnGap`/`column-gap`, `fontSize`/`font-size`, `fontWeight`/`font-weight`, `borderRadius`/`border-radius`, `boxShadow`/`box-shadow`, `color`, or literal `display: 'flex'\|'inline-flex'\|'grid'\|'inline-grid'`). **Allows** dynamic sizing/variables such as `width`, `height`, `maxWidth`, `minWidth`, `--kiln-*`, `--*`, and dynamic `display` expressions (`...spread` logs to `manual[]`). |
 | `nested-card-padding` | `.kiln-card__body` (without `--flush`) wrapping `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list`, or `.kiln-card__tabs` directly or through 1–2 intermediate wrapper elements (checked with a tag-stack parser). |
 | `nested-drawer-card` | `.kiln-card` at any descendant depth inside `.kiln-drawer__body`. |
-| `nested-self-bordered` | Self-bordered block (`.kiln-notice`, `.kiln-stat-grid`, `.kiln-code-block`, `.kiln-disclosure-group`, or `.kiln-serp`) nested anywhere inside `.kiln-card` (official demo `workbench.html` only exempts `.kiln-serp`). |
+| `nested-self-bordered` | Self-bordered block (`.kiln-notice`, `.kiln-stat-grid`, `.kiln-code-block`, `.kiln-disclosure-group`, or `.kiln-serp`) nested anywhere inside `.kiln-card`. No exemptions (`workbench.html` places `.kiln-serp` outside `.kiln-card`). |
 | `multiple-primary-buttons` | Two or more `.kiln-btn--primary` buttons inside the same action container (`.kiln-page-actions`, `.kiln-card__actions`, `.kiln-modal__foot`, `.kiln-drawer__foot`, `.kiln-editor-bar`, or `.kiln-save-bar`). |
 | `missing-admin-root` | Full HTML document containing `<body>` that uses Kiln components (`.kiln-shell`, `.kiln-card`, `.kiln-table`, `.kiln-page-header`, `.kiln-btn`, etc.) without a `.kiln-admin` root wrapper. |
 | `subpixel-font-size` | Half-pixel `font-size: X.5px` in `.css`. |
@@ -149,7 +169,16 @@ Scoring starts at `100` (`-15` per `error`, `-5` per `warn`, floored at `0`). St
 
 | Category | Rules |
 | --- | --- |
-| `domAndTargets` | `missing-admin-root` (`warn`), `nested-form` (`error`), `missing-modal-target` (`error`), `missing-drawer-target` (`error`) |
+| `domAndTargets` | `missing-admin-root` (`warn`), `nested-form` (`error`), `missing-modal-target` (`error`), `missing-drawer-target` (`error`), `table-missing-mode` (`warn`), `overlay-primary-in-body` (`warn`) |
 | `idsAndForms` | `duplicate-id` (`error`), `unsaved-form-no-submit` (`warn`), `mixed-save-bars` (`warn`) |
-| `a11yAndKeyboard` | `icon-button-no-label` (`warn`), `form-control-no-label` (`warn`), `dialog-missing-a11y` (`warn`) |
-| `assetsAndSprites` | `wp-js-load-order` (`error`), `wp-css-load-order` (`error`), `cross-origin-sprite` (`error`) |
+| `a11yAndKeyboard` | `icon-button-no-label` (`warn`), `form-control-no-label` (`warn`), `dialog-missing-a11y` (`warn`), `inline-native-handler` (`error`) |
+| `assetsAndSprites` | `wp-js-load-order` (`error`), `wp-css-load-order` (`error`), `cross-origin-sprite` (`error`), `missing-kiln-js` (`warn`) |
+
+Additional rule & accuracy notes:
+
+- `table-missing-mode` (`warn`): flags `.kiln-table` when neither it nor an ancestor declares `data-kiln-table="adaptive|compare"`.
+- `overlay-primary-in-body` (`warn`): flags `.kiln-btn--primary` inside `.kiln-modal__body` or `.kiln-drawer__body` (move primary actions to `__foot`).
+- `inline-native-handler` (`error`): flags native `alert()`/`confirm()`/`prompt()` inside HTML/JSX/Svelte `on*` handlers (does not match `KilnUI.confirm()`).
+- `missing-kiln-js` (`warn`): flags full HTML documents with `<body>` and interactive `data-kiln-*` attributes that omit `kiln-ui(.min).js` (excludes PHP fragments, SFC/JSX, and `KilnAssets::enqueue`).
+- False-positive fixes: dynamic PHP/template `for`/`id` expressions are treated as associated when equal after whitespace normalization; `<input ... hidden>` controls skip `form-control-no-label`.
+- Current boundary: `verify-runtime` scans `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, and `.svelte` (standalone `.js` files are skipped; see `docs/ai/eval-report.md`).
