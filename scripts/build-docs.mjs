@@ -4,6 +4,7 @@
  * Compiles docs/src/{index,docs}.tpl.html + docs/i18n/{home,docs}.{en,zh}.json
  * into root English pages (index.html, docs.html) and Chinese pages (zh/index.html, zh/docs.html).
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,13 +116,14 @@ function validateDictPair(pageName, enDict, zhDict, usedKeys) {
   }
 }
 
-function renderTemplate(template, sysVars, dict) {
+function renderTemplate(template, sysVars, dict, getAssetHash) {
   let out = template.replace(/\{\{t:([a-zA-Z0-9._-]+)\}\}/g, (_, key) => {
     if (!(key in dict)) {
       throw new Error(`Missing translation key "${key}"`);
     }
     return dict[key];
   });
+  out = out.replace(/\{\{asset:([a-zA-Z0-9._/-]+)\}\}/g, (_, relPath) => getAssetHash(relPath));
   out = out.replace(/\{\{([A-Z_]+)\}\}/g, (match, name) => {
     if (Object.prototype.hasOwnProperty.call(sysVars, name)) {
       return sysVars[name];
@@ -136,6 +138,17 @@ function renderTemplate(template, sysVars, dict) {
 }
 
 export function buildDocs() {
+  const hashCache = new Map();
+  const getAssetHash = (relPath) => {
+    if (hashCache.has(relPath)) return hashCache.get(relPath);
+    const full = path.join(rootDir, relPath);
+    if (!fs.existsSync(full)) {
+      throw new Error(`Missing asset for hash placeholder: ${relPath}`);
+    }
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex').slice(0, 8);
+    hashCache.set(relPath, digest);
+    return digest;
+  };
   const generated = [];
   for (const page of PAGES) {
     const tplPath = path.join(rootDir, page.template);
@@ -168,7 +181,7 @@ export function buildDocs() {
         EN_URL: target.enUrl,
         ZH_URL: target.zhUrl,
       };
-      const html = renderTemplate(template, sysVars, dict);
+      const html = renderTemplate(template, sysVars, dict, getAssetHash);
       const outPath = path.join(rootDir, target.out);
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       fs.writeFileSync(outPath, html, 'utf8');

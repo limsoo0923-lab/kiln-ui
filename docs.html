@@ -10,14 +10,14 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="./docs/assets/favicon.svg">
-  <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=20261225w">
-  <link rel="stylesheet" href="./docs/docs.css?v=20261225y">
+  <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=dba49134">
+  <link rel="stylesheet" href="./docs/docs.css?v=667d5228">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="./dist/js/kiln-ui.js?v=20261225w" defer></script>
-  <script src="./docs/wp-sim.js?v=20261225y" defer></script>
-  <script src="./docs/docs.js?v=20261225w" defer></script>
-  <script src="./docs/playground.js?v=20261225w" defer></script>
+  <script src="./dist/js/kiln-ui.js?v=c23bdf1c" defer></script>
+  <script src="./docs/wp-sim.js?v=7fbecc11" defer></script>
+  <script src="./docs/docs.js?v=6ca0a4b6" defer></script>
+  <script src="./docs/playground.js?v=2636dc2f" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
@@ -76,12 +76,65 @@
                 </div>
               </header>
               <div class="kiln-card__body">
-                <div class="docs-ai-bar" data-doc-lab="ai">
+                <div class="docs-pb" data-doc-lab="ai">
+                  <div class="docs-pb-grid">
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">Host</span>
+                      <div class="docs-pb-seg" role="group" aria-label="Host">
+                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-host="web-standalone" aria-pressed="true">Standalone Web</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-host="web-embedded" aria-pressed="false">Embedded Web</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-host="wp" aria-pressed="false">WordPress</button>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">Mode</span>
+                      <div class="docs-pb-seg" role="group" aria-label="Mode">
+                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-mode="new" aria-pressed="true">New</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="migrate" aria-pressed="false">Migrate</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="upgrade" aria-pressed="false">Upgrade</button>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">Accent</span>
+                      <div class="docs-pb-swatches" role="group" aria-label="Accent">
+                        <button type="button" class="docs-pb-swatch is-active" data-pb-accent="indigo" title="Indigo" aria-label="Indigo" aria-pressed="true" style="--sw:#3b5bdb"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="teal" title="Teal" aria-label="Teal" aria-pressed="false" style="--sw:#087b78"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="amber" title="Amber" aria-label="Amber" aria-pressed="false" style="--sw:#b45309"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="crimson" title="Crimson" aria-label="Crimson" aria-pressed="false" style="--sw:#be123c"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="wpblue" title="WP Blue" aria-label="WP Blue" aria-pressed="false" style="--sw:#2271b1"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="slate" title="Slate" aria-label="Slate" aria-pressed="false" style="--sw:#1e293b"></button>
+                        <label class="docs-pb-custom" title="Choose custom accent color">
+                          <input type="color" class="docs-pb-custom__input" value="#3b5bdb" data-pb-custom-color aria-label="Choose custom accent color">
+                          <span class="docs-pb-custom__label">Custom</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">Options</span>
+                      <div class="docs-pb-options">
+                        <select class="docs-pb-select" data-pb-lang aria-label="Target UI locale">
+                          <option value="auto">Match project</option>
+                          <option value="zh">Simplified Chinese</option>
+                          <option value="en">English</option>
+                        </select>
+                        <label class="docs-pb-check">
+                          <input type="checkbox" data-pb-offline>
+                          <span>Offline kit</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
                   <div class="docs-ai-box" data-doc-code>Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.</div>
-                  <button type="button" class="kiln-btn kiln-btn--secondary docs-ai-copy-btn" data-doc-copy>
-                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
-                    <span>Copy prompt</span>
-                  </button>
+                  <div class="docs-pb-foot">
+                    <span class="kiln-hint docs-pb-status" data-pb-status>Ready to copy as-is, or pick options above to tailor the prompt.</span>
+                    <div class="docs-pb-actions">
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pb-reset hidden>Reset</button>
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm docs-ai-copy-btn" data-doc-copy>
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
+                        <span>Copy prompt</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -3971,7 +4024,7 @@ verify_tls: true</div>
               </footer>
             </section>
 
-            <section class="kiln-card" aria-labelledby="sponsor-list-head">
+            <section class="kiln-card" aria-labelledby="sponsor-list-head" hidden>
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="sponsor-list-head">Supporters</h2></header>
               <div class="kiln-empty kiln-empty--sm">
                 <div class="kiln-empty__icon"><svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#heart"></use></svg></div>

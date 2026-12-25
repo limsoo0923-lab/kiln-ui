@@ -10,14 +10,14 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
-  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=20261225w">
-  <link rel="stylesheet" href="../docs/docs.css?v=20261225y">
+  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=dba49134">
+  <link rel="stylesheet" href="../docs/docs.css?v=667d5228">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="../dist/js/kiln-ui.js?v=20261225w" defer></script>
-  <script src="../docs/wp-sim.js?v=20261225y" defer></script>
-  <script src="../docs/docs.js?v=20261225w" defer></script>
-  <script src="../docs/playground.js?v=20261225w" defer></script>
+  <script src="../dist/js/kiln-ui.js?v=c23bdf1c" defer></script>
+  <script src="../docs/wp-sim.js?v=7fbecc11" defer></script>
+  <script src="../docs/docs.js?v=6ca0a4b6" defer></script>
+  <script src="../docs/playground.js?v=2636dc2f" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
@@ -76,12 +76,65 @@
                 </div>
               </header>
               <div class="kiln-card__body">
-                <div class="docs-ai-bar" data-doc-lab="ai">
+                <div class="docs-pb" data-doc-lab="ai">
+                  <div class="docs-pb-grid">
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">宿主</span>
+                      <div class="docs-pb-seg" role="group" aria-label="宿主">
+                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-host="web-standalone" aria-pressed="true">独立 Web</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-host="web-embedded" aria-pressed="false">嵌入现有</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-host="wp" aria-pressed="false">WordPress</button>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">场景</span>
+                      <div class="docs-pb-seg" role="group" aria-label="场景">
+                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-mode="new" aria-pressed="true">新建</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="migrate" aria-pressed="false">迁移</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="upgrade" aria-pressed="false">升级</button>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">主色</span>
+                      <div class="docs-pb-swatches" role="group" aria-label="主色">
+                        <button type="button" class="docs-pb-swatch is-active" data-pb-accent="indigo" title="靛蓝" aria-label="靛蓝" aria-pressed="true" style="--sw:#3b5bdb"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="teal" title="青瓷" aria-label="青瓷" aria-pressed="false" style="--sw:#087b78"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="amber" title="琥珀" aria-label="琥珀" aria-pressed="false" style="--sw:#b45309"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="crimson" title="绯红" aria-label="绯红" aria-pressed="false" style="--sw:#be123c"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="wpblue" title="WP 蓝" aria-label="WP 蓝" aria-pressed="false" style="--sw:#2271b1"></button>
+                        <button type="button" class="docs-pb-swatch" data-pb-accent="slate" title="石墨" aria-label="石墨" aria-pressed="false" style="--sw:#1e293b"></button>
+                        <label class="docs-pb-custom" title="选择自定义主题主色">
+                          <input type="color" class="docs-pb-custom__input" value="#3b5bdb" data-pb-custom-color aria-label="选择自定义主题主色">
+                          <span class="docs-pb-custom__label">自选</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="docs-pb-row">
+                      <span class="docs-pb-label">选项</span>
+                      <div class="docs-pb-options">
+                        <select class="docs-pb-select" data-pb-lang aria-label="目标界面语言">
+                          <option value="auto">跟随项目语言</option>
+                          <option value="zh">简体中文</option>
+                          <option value="en">English</option>
+                        </select>
+                        <label class="docs-pb-check">
+                          <input type="checkbox" data-pb-offline>
+                          <span>离线包</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
                   <div class="docs-ai-box" data-doc-code>请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</div>
-                  <button type="button" class="kiln-btn kiln-btn--secondary docs-ai-copy-btn" data-doc-copy>
-                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
-                    <span>复制提示词</span>
-                  </button>
+                  <div class="docs-pb-foot">
+                    <span class="kiln-hint docs-pb-status" data-pb-status>默认通用指令，可直接复制；点选上方配置会实时生成定制指令。</span>
+                    <div class="docs-pb-actions">
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pb-reset hidden>重置</button>
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm docs-ai-copy-btn" data-doc-copy>
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
+                        <span>复制提示词</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -3966,12 +4019,12 @@ verify_tls: true</div>
                 </div>
               </div>
               <footer class="kiln-card__foot">
-                <span class="kiln-hint">微信或支付宝扫码即可，欢迎在备注留下昵称或站点链接，我们将定期更新下方致谢名单。</span>
+                <span class="kiln-hint">微信或支付宝扫码即可，欢迎在备注留下昵称或站点链接，后续将定期整理致谢名单。</span>
                 <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">前往仓库</a>
               </footer>
             </section>
 
-            <section class="kiln-card" aria-labelledby="sponsor-list-head">
+            <section class="kiln-card" aria-labelledby="sponsor-list-head" hidden>
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="sponsor-list-head">咖啡致谢名单</h2></header>
               <div class="kiln-empty kiln-empty--sm">
                 <div class="kiln-empty__icon"><svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#heart"></use></svg></div>

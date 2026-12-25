@@ -15,6 +15,7 @@
     : `<div class="wp-sim__lang-switch" role="group" aria-label="Language"><a class="wp-sim__lang-item" href="${langSwitchHref}" hreflang="zh-CN" data-lang-switch>中文</a><span class="wp-sim__lang-item is-active" aria-current="true">EN</span></div>`;
   const GITHUB_URL = 'https://github.com/limsoo0923-lab/kiln-ui';
   const GITHUB_SVG = '<svg class="wp-sim__github-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>';
+  const PALETTE_SVG = '<svg class="kiln-docs__accent-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8zM8.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM13.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM17.5 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM6.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>';
   const tr = (zh, en) => (isZh ? zh : en);
   const presetLabel = (key) => {
     const names = isZh
@@ -343,9 +344,10 @@
         </button>
         <div class="wp-sim__search-results" id="wp-bar-search-results" hidden></div>
       </div>
+      ${!isTemplate ? langSwitchHtml : ''}
       <div class="kiln-docs__swatches" id="docs-accent-picker">
         <button type="button" class="kiln-docs__accent-trigger" id="docs-accent-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="docs-accent-popover" aria-label="${tr('切换主题主色', 'Switch accent color')}" title="${tr('切换主题主色', 'Switch accent color')}">
-          <span class="kiln-docs__accent-dot" aria-hidden="true"></span>
+          ${PALETTE_SVG}
         </button>
         <div class="kiln-docs__accent-popover" id="docs-accent-popover" role="group" aria-label="${tr('选择主题主色', 'Choose accent color')}" hidden>
           <span class="kiln-docs__accent-title">${tr('主题色', 'Accent')}</span>
@@ -359,7 +361,6 @@
           </div>
         </div>
       </div>
-      ${!isTemplate ? langSwitchHtml : ''}
       <a class="wp-sim__github-link" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="${tr('在 GitHub 查看 Kiln UI', 'View Kiln UI on GitHub')}" title="${tr('GitHub 仓库', 'GitHub')}">${GITHUB_SVG}</a>
     </div>`;
 
@@ -581,22 +582,70 @@
     slate: { '--kiln-primary': '#1e293b', '--kiln-primary-hover': '#0f172a', '--kiln-primary-active': '#020617', '--kiln-primary-soft': 'rgba(30, 41, 59, 0.08)', '--kiln-primary-border': 'rgba(30, 41, 59, 0.22)', '--kiln-focus-color': '#0f172a', '--kiln-focus-ring': '0 0 0 3px rgba(30, 41, 59, 0.16)' },
   };
 
-  function applyAccent(key) {
-    const preset = presets[key];
+  let accentState = { preset: 'indigo', hex: presets.indigo['--kiln-primary'] };
+
+  function darkenHex(hex, ratio) {
+    const num = parseInt(hex.slice(1), 16);
+    const r = Math.max(0, Math.round(((num >> 16) & 255) * (1 - ratio)));
+    const g = Math.max(0, Math.round(((num >> 8) & 255) * (1 - ratio)));
+    const b = Math.max(0, Math.round((num & 255) * (1 - ratio)));
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  function hexToRgbTuple(hex) {
+    const num = parseInt(hex.slice(1), 16);
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+  }
+
+  function applyThemeVars(vars, state) {
     const root = document.querySelector('.kiln-admin');
-    if (!preset || !root) return;
-    Object.entries(preset).forEach(([k, v]) => root.style.setProperty(k, v));
-    document.body.style.setProperty('--docs-primary', preset['--kiln-primary']);
-    document.body.style.setProperty('--docs-primary-hover', preset['--kiln-primary-hover']);
-    document.body.style.setProperty('--docs-primary-active', preset['--kiln-primary-active']);
+    if (!root) return false;
+    Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    document.body.style.setProperty('--docs-primary', vars['--kiln-primary']);
+    document.body.style.setProperty('--docs-primary-hover', vars['--kiln-primary-hover']);
+    document.body.style.setProperty('--docs-primary-active', vars['--kiln-primary-active']);
+    document.body.style.setProperty('--docs-primary-soft', vars['--kiln-primary-soft']);
+    document.body.style.setProperty('--docs-primary-border', vars['--kiln-primary-border']);
     window.KilnUI?.syncTheme();
+    accentState = state;
     document.querySelectorAll('[data-accent-preset]').forEach((b) => {
-      const active = b.dataset.accentPreset === key;
+      const active = state.preset !== 'custom' && b.dataset.accentPreset === state.preset;
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-pressed', String(active));
     });
+    document.dispatchEvent(new CustomEvent('kiln:docs-accent-change', { detail: { ...state } }));
+    return true;
+  }
+
+  function applyAccent(key) {
+    const preset = presets[key];
+    if (!preset) return;
+    if (!applyThemeVars(preset, { preset: key, hex: preset['--kiln-primary'] })) return;
     try {
       window.sessionStorage.setItem(ACCENT_KEY, key);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function applyCustomAccent(rawHex) {
+    const hex = String(rawHex || '').trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+    const hover = darkenHex(hex, 0.14);
+    const active = darkenHex(hex, 0.26);
+    const [r, g, b] = hexToRgbTuple(hex);
+    const vars = {
+      '--kiln-primary': hex,
+      '--kiln-primary-hover': hover,
+      '--kiln-primary-active': active,
+      '--kiln-primary-soft': `rgba(${r}, ${g}, ${b}, 0.09)`,
+      '--kiln-primary-border': `rgba(${r}, ${g}, ${b}, 0.26)`,
+      '--kiln-focus-color': hover,
+      '--kiln-focus-ring': `0 0 0 3px rgba(${r}, ${g}, ${b}, 0.18)`,
+    };
+    if (!applyThemeVars(vars, { preset: 'custom', hex })) return;
+    try {
+      window.sessionStorage.setItem(ACCENT_KEY, hex);
     } catch {
       // ignore storage errors
     }
@@ -645,7 +694,9 @@
       location.href = `${href.split('#')[0]}${location.hash}`;
     });
   });
-  if (presets[savedAccent] && savedAccent !== 'indigo') {
+  if (/^#[0-9a-f]{6}$/i.test(savedAccent)) {
+    applyCustomAccent(savedAccent);
+  } else if (presets[savedAccent] && savedAccent !== 'indigo') {
     applyAccent(savedAccent);
   }
 
@@ -870,6 +921,9 @@
     setDrawerOpen,
     applyHostMode,
     syncStoreChrome,
+    applyAccent,
+    applyCustomAccent,
+    getAccentState: () => ({ ...accentState }),
     setDocNavigator(fn) {
       onNavigateDoc = fn;
     },
