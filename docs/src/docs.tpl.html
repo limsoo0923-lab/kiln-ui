@@ -3936,18 +3936,26 @@ verify_tls: true</div>
 
             <section class="kiln-card" aria-labelledby="sponsor-pay-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="sponsor-pay-head">{{t:card.97}}</h2></header>
-              <div class="kiln-card__body kiln-grid">
-                <div class="kiln-stack kiln-stack--sm">
-                  <div class="docs-qr-slot">
-                    <svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#gift"></use></svg>
-                    <span>{{t:sponsor.wechatQr}}</span>
-                  </div>
-                </div>
-                <div class="kiln-stack kiln-stack--sm">
-                  <div class="docs-qr-slot">
-                    <svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#heart"></use></svg>
-                    <span>{{t:sponsor.alipayQr}}</span>
-                  </div>
+              <div class="kiln-card__body">
+                <div class="docs-qr-grid">
+                  <figure class="docs-qr-card">
+                    <div class="docs-qr-frame">
+                      <img class="docs-qr-img" src="{{ROOT}}docs/assets/sponsor-wechat.png" width="184" height="184" loading="lazy" decoding="async" alt="{{t:sponsor.wechatAlt}}">
+                    </div>
+                    <figcaption class="docs-qr-label">
+                      <span class="docs-qr-dot docs-qr-dot--wechat" aria-hidden="true"></span>
+                      <span>{{t:sponsor.wechatQr}}</span>
+                    </figcaption>
+                  </figure>
+                  <figure class="docs-qr-card">
+                    <div class="docs-qr-frame">
+                      <img class="docs-qr-img" src="{{ROOT}}docs/assets/sponsor-alipay.png" width="184" height="184" loading="lazy" decoding="async" alt="{{t:sponsor.alipayAlt}}">
+                    </div>
+                    <figcaption class="docs-qr-label">
+                      <span class="docs-qr-dot docs-qr-dot--alipay" aria-hidden="true"></span>
+                      <span>{{t:sponsor.alipayQr}}</span>
+                    </figcaption>
+                  </figure>
                 </div>
               </div>
               <footer class="kiln-card__foot">

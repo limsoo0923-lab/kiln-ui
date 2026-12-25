@@ -18,7 +18,7 @@ export function packAI(parent) {
     'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
-    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg'].map(name => 'docs/assets/' + name),
+    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png'].map(name => 'docs/assets/' + name),
     ...['registry.md', 'public.json', 'feedback.md', 'audit.md', 'prompts.md'].map(name => 'docs/ai/' + name),
     'docs/templates/suite-store.js', 'docs/templates/list-page.js',
     ...['dashboard', 'products', 'workbench', 'categories', 'list-page', 'detail-drawer', 'refunds', 'compare', 'marketing', 'finance', 'settings-page', 'entry-states'].map(name => 'docs/templates/' + name + '.html'),

@@ -194,5 +194,6 @@
   "closing.title": "开始使用 Kiln UI",
   "closing.ctaDocs": "浏览组件文档",
   "footer.tagline": "为 AI Agent 设计的后台组件库",
-  "footer.docs": "组件文档"
+  "footer.docs": "组件文档",
+  "footer.sponsor": "请喝咖啡"
 }

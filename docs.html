@@ -3943,22 +3943,30 @@ verify_tls: true</div>
 
             <section class="kiln-card" aria-labelledby="sponsor-pay-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="sponsor-pay-head">Buy Me a Coffee</h2></header>
-              <div class="kiln-card__body kiln-grid">
-                <div class="kiln-stack kiln-stack--sm">
-                  <div class="docs-qr-slot">
-                    <svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#gift"></use></svg>
-                    <span>WeChat Tip QR</span>
-                  </div>
-                </div>
-                <div class="kiln-stack kiln-stack--sm">
-                  <div class="docs-qr-slot">
-                    <svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#heart"></use></svg>
-                    <span>Alipay Tip QR</span>
-                  </div>
+              <div class="kiln-card__body">
+                <div class="docs-qr-grid">
+                  <figure class="docs-qr-card">
+                    <div class="docs-qr-frame">
+                      <img class="docs-qr-img" src="./docs/assets/sponsor-wechat.png" width="184" height="184" loading="lazy" decoding="async" alt="WeChat Pay QR code to support Kiln UI">
+                    </div>
+                    <figcaption class="docs-qr-label">
+                      <span class="docs-qr-dot docs-qr-dot--wechat" aria-hidden="true"></span>
+                      <span>WeChat Pay</span>
+                    </figcaption>
+                  </figure>
+                  <figure class="docs-qr-card">
+                    <div class="docs-qr-frame">
+                      <img class="docs-qr-img" src="./docs/assets/sponsor-alipay.png" width="184" height="184" loading="lazy" decoding="async" alt="Alipay QR code to support Kiln UI">
+                    </div>
+                    <figcaption class="docs-qr-label">
+                      <span class="docs-qr-dot docs-qr-dot--alipay" aria-hidden="true"></span>
+                      <span>Alipay</span>
+                    </figcaption>
+                  </figure>
                 </div>
               </div>
               <footer class="kiln-card__foot">
-                <span class="kiln-hint">You can also link GitHub Sponsors or Buy Me a Coffee here.</span>
+                <span class="kiln-hint">WeChat Pay & Alipay are supported here. Outside China? Starring the repo on GitHub helps just as much!</span>
                 <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">Visit repository</a>
               </footer>
             </section>
