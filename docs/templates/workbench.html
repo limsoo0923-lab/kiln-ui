@@ -90,7 +90,7 @@
                   <span class="kiln-label">商品营销标签（输入后按 Enter 添加）</span>
                   <div class="kiln-tag-input" id="wb-tag-widget" data-kiln-tag-input>
                     <div class="kiln-tag-input__list"></div>
-                    <input type="text" class="kiln-tag-input__entry" placeholder="例如：顺丰包邮、新品首发、礼盒装…">
+                    <input type="text" class="kiln-tag-input__entry" placeholder="例如：顺丰包邮、新品首发、礼盒装…" aria-label="商品营销标签">
                     <input type="hidden" name="tags" id="wb-tags" data-kiln-tag-value value="镇店爆款,顺丰包邮">
                   </div>
                 </div>
@@ -147,17 +147,17 @@
                   </div>
                   <div class="kiln-repeater__list" id="wb-sku-list">
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="标准款" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" required>
+                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="标准款" aria-label="规格名称" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="售价" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="现货库存" required>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </div>
                   <template data-kiln-repeater-template>
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="新配色礼盒款" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" required>
+                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="新配色礼盒款" aria-label="规格名称" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" aria-label="售价" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" aria-label="现货库存" required>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </template>
@@ -197,20 +197,20 @@
                   </div>
                   <input class="kiln-switch" id="wb-return7d" type="checkbox" role="switch" checked aria-label="支持 7 天无理由退换货">
                 </div>
-
-                <div class="kiln-serp">
-                  <div class="kiln-serp__site">
-                    <span class="kiln-serp__favicon">岚</span>
-                    <div class="kiln-serp__site-copy">
-                      <span class="kiln-serp__site-name" id="wb-serp-store">岚物生活商城</span>
-                      <span class="kiln-serp__url" id="wb-serp-url">https://shop.looma.example/products/aura</span>
-                    </div>
-                  </div>
-                  <h3 class="kiln-serp__title" id="wb-serp-title">商品标题</h3>
-                  <p class="kiln-serp__desc" id="wb-serp-desc">商品卖点描述</p>
-                </div>
               </div>
             </section>
+
+            <div class="kiln-serp">
+              <div class="kiln-serp__site">
+                <span class="kiln-serp__favicon">岚</span>
+                <div class="kiln-serp__site-copy">
+                  <span class="kiln-serp__site-name" id="wb-serp-store">岚物生活商城</span>
+                  <span class="kiln-serp__url" id="wb-serp-url">https://shop.looma.example/products/aura</span>
+                </div>
+              </div>
+              <h3 class="kiln-serp__title" id="wb-serp-title">商品标题</h3>
+              <p class="kiln-serp__desc" id="wb-serp-desc">商品卖点描述</p>
+            </div>
           </div>
 
           <aside id="wb-phone-pane" data-kiln-preview tabindex="-1" aria-label="消费者手机端实时预览" hidden>

@@ -193,17 +193,17 @@
                       </div>
                       <div class="kiln-repeater__list" id="ship-rule-list">
                         <div class="kiln-repeater__row">
-                          <input class="kiln-input" name="rules[0][region]" value="江浙沪皖核心区">
-                          <input class="kiln-input kiln-num" name="rules[0][firstFee]" value="8">
-                          <input class="kiln-input kiln-num" name="rules[0][extraFee]" value="2">
+                          <input class="kiln-input" name="rules[0][region]" value="江浙沪皖核心区" aria-label="配送区域范围">
+                          <input class="kiln-input kiln-num" name="rules[0][firstFee]" value="8" aria-label="首重运费">
+                          <input class="kiln-input kiln-num" name="rules[0][extraFee]" value="2" aria-label="续重每 kg">
                           <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                         </div>
                       </div>
                       <template data-kiln-repeater-template>
                         <div class="kiln-repeater__row">
-                          <input class="kiln-input" name="rules[__INDEX__][region]" value="新增配送区域（如：港澳台专线）" placeholder="输入配送省份或区域">
-                          <input class="kiln-input kiln-num" name="rules[__INDEX__][firstFee]" value="18" placeholder="首重运费">
-                          <input class="kiln-input kiln-num" name="rules[__INDEX__][extraFee]" value="6" placeholder="续重每kg">
+                          <input class="kiln-input" name="rules[__INDEX__][region]" value="新增配送区域（如：港澳台专线）" placeholder="输入配送省份或区域" aria-label="配送区域范围">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][firstFee]" value="18" placeholder="首重运费" aria-label="首重运费">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][extraFee]" value="6" placeholder="续重每kg" aria-label="续重每 kg">
                           <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                         </div>
                       </template>

@@ -86,7 +86,7 @@
           <div class="kiln-filter-bar__controls">
             <div class="kiln-search">
               <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
-              <input class="kiln-input kiln-input--sm" id="fin-search" type="search" placeholder="搜流水单号、关联订单号、支付通道或账目摘要…">
+              <input class="kiln-input kiln-input--sm" id="fin-search" type="search" placeholder="搜流水单号、关联订单号、支付通道或账目摘要…" aria-label="搜索资金流水">
               <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
                 <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
               </button>
@@ -141,7 +141,7 @@
             </select>
           </label>
           <div class="kiln-field">
-            <span class="kiln-label">本次申请提现金额 (¥) <span class="kiln-label__required">*</span></span>
+            <label class="kiln-label" for="fin-wd-amount">本次申请提现金额 (¥) <span class="kiln-label__required">*</span></label>
             <input class="kiln-input kiln-num" type="number" name="amount" id="fin-wd-amount" min="1" step="1" value="2000" required>
             <div class="kiln-cluster" id="fin-wd-presets">
               <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="1000">¥1,000</button>

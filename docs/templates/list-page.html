@@ -82,7 +82,7 @@
             <div class="kiln-filter-bar__controls">
               <div class="kiln-search">
                 <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
-                <input class="kiln-input kiln-input--sm" id="tpl-search" type="search" placeholder="搜订单号、收件人、手机号、商品、SKU 或运单号…">
+                <input class="kiln-input kiln-input--sm" id="tpl-search" type="search" placeholder="搜订单号、收件人、手机号、商品、SKU 或运单号…" aria-label="搜索订单">
                 <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
                   <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
                 </button>
@@ -237,7 +237,7 @@
             </label>
           </div>
           <div class="kiln-field">
-            <span class="kiln-label">使用优惠码（可点击下方生效券一键填入）</span>
+            <label class="kiln-label" for="ord-new-coupon">使用优惠码（可点击下方生效券一键填入）</label>
             <input class="kiln-input kiln-input--mono" name="couponCode" id="ord-new-coupon" placeholder="输入有效优惠码自动算价">
             <div class="kiln-cluster" id="ord-coupon-pills"></div>
             <span class="kiln-hint" id="ord-new-coupon-hint">满 ¥199 自动免运费</span>

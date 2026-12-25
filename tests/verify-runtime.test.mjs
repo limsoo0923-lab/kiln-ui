@@ -7,6 +7,9 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { verifyRuntime } from '../scripts/verify-runtime.mjs';
+import { auditPlugin } from '../scripts/audit-plugin.mjs';
+import { TEMPLATE_CATALOG, lookupTemplate } from '../scripts/template-lookup.mjs';
+import { initProject } from '../scripts/init-project.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => fs.readFileSync(path.join(repo, rel), 'utf8');
@@ -414,4 +417,216 @@ test('runtime regressions: i18n dropzone keys, sort locale, copy root forwarding
   assert.ok(publicJson.attributes.includes('data-kiln-scrollable'));
   const sorted = [...publicJson.attributes].sort();
   assert.deepEqual(publicJson.attributes, sorted, 'public.json attributes[] must remain alphabetically sorted');
+});
+
+test('false-positive fixes: dynamic for/id matching and hidden input attribute', (t) => {
+  const { write } = createFixture(t);
+
+  const dynPhp = write(
+    'dyn-label.php',
+    `<div class="kiln-admin">
+      <label for="order-<?php echo $name; ?>">Method</label>
+      <select id="order-<?php  echo $name; ?>" name="method"><option>Express</option></select>
+      <input type="file" id="hidden-upload" accept="image/*" hidden>
+      <input type="text" id="other-<?php echo $other; ?>" name="other">
+    </div>`
+  );
+  const rDyn = verifyRuntime(dynPhp, { host: 'wp', strict: true });
+  assert.deepEqual(rulesOf(rDyn), ['form-control-no-label']);
+  assert.equal(rDyn.findings[0].line, 5);
+
+  const cleanPhp = write(
+    'clean-dyn.php',
+    `<div class="kiln-admin">
+      <label for="field-<?php echo $k; ?>">Field</label>
+      <input id="field-<?php echo $k; ?>" type="text" name="field">
+      <input type="file" id="upload-hidden" hidden>
+    </div>`
+  );
+  const rClean = verifyRuntime(cleanPhp, { host: 'wp', strict: true });
+  assert.equal(rClean.status, 'pass');
+  assert.equal(rClean.score, 100);
+});
+
+test('new rules: missing-kiln-js, table-missing-mode, overlay-primary-in-body, inline-native-handler', (t) => {
+  const { write } = createFixture(t);
+
+  // 1. missing-kiln-js
+  const noJsHtml = write(
+    'no-js.html',
+    '<!doctype html><html><body><div class="kiln-admin"><div data-kiln-tabs></div></div></body></html>'
+  );
+  const rNoJs = verifyRuntime(noJsHtml, { strict: true, lang: 'en' });
+  assert.deepEqual(rulesOf(rNoJs), ['missing-kiln-js']);
+  assert.equal(rNoJs.checks.assetsAndSprites.warnings, 1);
+  assert.equal(rNoJs.passed, false);
+
+  const rNoJsZh = verifyRuntime(noJsHtml, { strict: true, lang: 'zh' });
+  assert.match(rNoJsZh.findings[0].message, /未引入 kiln-ui/);
+
+  const withJsHtml = write(
+    'with-js.html',
+    '<!doctype html><html><head><script src="assets/kiln-ui/js/kiln-ui.min.js" defer></script></head><body><div class="kiln-admin"><div data-kiln-tabs></div></div></body></html>'
+  );
+  assert.equal(verifyRuntime(withJsHtml, { strict: true }).score, 100);
+
+  const phpFragment = write(
+    'frag.php',
+    '<div class="kiln-admin"><div data-kiln-tabs></div></div>'
+  );
+  assert.equal(verifyRuntime(phpFragment, { host: 'wp', strict: true }).score, 100);
+
+  const wpEnqueueDoc = write(
+    'wp-enqueued.php',
+    '<?php KilnAssets::enqueue("my_hook"); ?><html><body><div class="wrap kiln-admin"><div data-kiln-tabs></div></div></body></html>'
+  );
+  assert.equal(verifyRuntime(wpEnqueueDoc, { host: 'wp', strict: true }).score, 100);
+
+  const vueNoJs = write(
+    'Tabs.vue',
+    '<template><div class="kiln-admin"><div data-kiln-tabs></div></div></template>'
+  );
+  assert.equal(verifyRuntime(vueNoJs, { strict: true }).score, 100);
+
+  // 2. table-missing-mode
+  const badTable = write(
+    'bad-table.html',
+    '<div class="kiln-admin"><div class="kiln-table-wrap"><table class="kiln-table"><tbody></tbody></table></div></div>'
+  );
+  const rBadTable = verifyRuntime(badTable, { strict: true, lang: 'zh' });
+  assert.deepEqual(rulesOf(rBadTable), ['table-missing-mode']);
+  assert.equal(rBadTable.checks.domAndTargets.warnings, 1);
+  assert.match(rBadTable.findings[0].message, /data-kiln-table/);
+
+  const goodTables = write(
+    'good-tables.html',
+    `<div class="kiln-admin">
+      <section class="kiln-card" data-kiln-table="adaptive"><div class="kiln-table-wrap"><table class="kiln-table"></table></div></section>
+      <div class="kiln-table-wrap" data-kiln-table="compare"><table class="kiln-table"></table></div>
+      <table class="kiln-table" data-kiln-table="adaptive"></table>
+    </div>`
+  );
+  assert.equal(verifyRuntime(goodTables, { strict: true }).score, 100);
+
+  // 3. overlay-primary-in-body
+  const badOverlay = write(
+    'bad-overlay.html',
+    `<div class="kiln-admin">
+      <div class="kiln-modal" id="m1"><div class="kiln-modal__dialog" role="dialog" aria-label="Edit">
+        <div class="kiln-modal__body"><button type="button" class="kiln-btn kiln-btn--primary">Save</button></div>
+        <div class="kiln-modal__foot"></div>
+      </div></div>
+      <div class="kiln-drawer" id="d1"><div class="kiln-drawer__panel" role="dialog" aria-label="Detail">
+        <form class="kiln-drawer__body"><button type="submit" class="kiln-btn kiln-btn--primary">Apply</button></form>
+        <div class="kiln-drawer__foot"></div>
+      </div></div>
+    </div>`
+  );
+  const rBadOverlay = verifyRuntime(badOverlay, { strict: true });
+  assert.deepEqual(rulesOf(rBadOverlay), ['overlay-primary-in-body', 'overlay-primary-in-body']);
+  assert.equal(rBadOverlay.checks.domAndTargets.warnings, 2);
+
+  const goodOverlay = write(
+    'good-overlay.html',
+    `<div class="kiln-admin">
+      <div class="kiln-modal" id="m1"><div class="kiln-modal__dialog" role="dialog" aria-label="Edit">
+        <form id="mf" class="kiln-modal__body"><button type="button" class="kiln-btn kiln-btn--secondary">Preview</button></form>
+        <div class="kiln-modal__foot"><button type="submit" form="mf" class="kiln-btn kiln-btn--primary">Save</button></div>
+      </div></div>
+    </div>`
+  );
+  assert.equal(verifyRuntime(goodOverlay, { strict: true }).score, 100);
+
+  // 4. inline-native-handler
+  const badInline = write(
+    'bad-inline.html',
+    `<div class="kiln-admin">
+      <button type="button" onclick="alert('hi')">A</button>
+      <button type="button" onclick="return confirm('sure?')">B</button>
+      <button type="button" onclick="window.prompt('name')">C</button>
+    </div>`
+  );
+  const rBadInline = verifyRuntime(badInline, { strict: false });
+  assert.deepEqual(rulesOf(rBadInline), ['inline-native-handler', 'inline-native-handler', 'inline-native-handler']);
+  assert.equal(rBadInline.status, 'fail');
+  assert.equal(rBadInline.passed, false);
+  assert.equal(rBadInline.checks.a11yAndKeyboard.errors, 3);
+  assert.equal(rBadInline.score, 55);
+
+  const badJsxInline = write(
+    'bad-inline.tsx',
+    'export const X = () => <div className="kiln-admin"><button type="button" onClick={() => alert("no")}>Go</button></div>;'
+  );
+  assert.deepEqual(rulesOf(verifyRuntime(badJsxInline)), ['inline-native-handler']);
+
+  const goodInline = write(
+    'good-inline.html',
+    `<div class="kiln-admin">
+      <button type="button" onclick="KilnUI.confirm({ danger: true })">Confirm</button>
+      <button type="button" onclick="showAlert('ok')">Safe</button>
+      <button type="button" onclick="openModal('confirm')">Modal</button>
+    </div>`
+  );
+  assert.equal(verifyRuntime(goodInline, { strict: true }).score, 100);
+});
+
+test('official PHP examples pass verifyRuntime 100/100', () => {
+  for (const rel of [
+    'docs/examples/orders.php',
+    'docs/examples/log-settings.php',
+    'docs/examples/kiln-example.php',
+  ]) {
+    const report = verifyRuntime(path.join(repo, rel), { host: 'wp', strict: true });
+    assert.equal(report.status, 'pass', `${rel} expected pass, got ${report.status}: ${JSON.stringify(report.findings)}`);
+    assert.equal(report.score, 100, `${rel} expected score 100, got ${report.score}`);
+    assert.equal(report.passed, true, `${rel} expected passed=true`);
+  }
+});
+
+test('all 24 official template skeletons (12 x web/wp) pass strict audit and verify 100/100', (t) => {
+  const webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-tpl-web-'));
+  const wpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-tpl-wp-'));
+  t.after(() => {
+    fs.rmSync(webDir, { recursive: true, force: true });
+    fs.rmSync(wpDir, { recursive: true, force: true });
+  });
+
+  initProject(webDir, { host: 'web' });
+  initProject(wpDir, { host: 'wp', prefix: 'tpl_test' });
+  const webAssets = path.join(webDir, 'assets/kiln-ui');
+  const wpAssets = path.join(wpDir, 'assets/kiln-ui');
+
+  // Verify workbench.html itself does not nest .kiln-serp inside .kiln-card
+  const wbHtml = read('docs/templates/workbench.html');
+  assert.match(wbHtml, /<\/section>\s*<div class="kiln-serp">/);
+
+  assert.equal(TEMPLATE_CATALOG.length, 12);
+  let checked = 0;
+  for (const meta of TEMPLATE_CATALOG) {
+    for (const host of ['web', 'wp']) {
+      const targetDir = host === 'wp' ? wpDir : webDir;
+      const assets = host === 'wp' ? wpAssets : webAssets;
+      const res = lookupTemplate(meta.id, { host, skeletonOnly: true });
+      const file = path.join(targetDir, `${meta.id}-${host}.html`);
+      fs.writeFileSync(file, res.html);
+
+      const ar = auditPlugin(file, { host, assets, strict: true });
+      assert.equal(
+        ar.status,
+        'static-pass',
+        `${meta.id}/${host} audit failed: ${JSON.stringify({ errors: ar.errors, warnings: ar.warnings, gaps: ar.gaps })}`
+      );
+      assert.equal(ar.passed, true, `${meta.id}/${host} audit passed must be true`);
+
+      const vr = verifyRuntime(file, { host, strict: true });
+      assert.equal(
+        vr.status,
+        'pass',
+        `${meta.id}/${host} verify failed: ${JSON.stringify(vr.findings)}`
+      );
+      assert.equal(vr.score, 100, `${meta.id}/${host} verify score must be 100`);
+      checked += 1;
+    }
+  }
+  assert.equal(checked, 24);
 });

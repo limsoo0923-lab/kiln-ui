@@ -75,7 +75,7 @@
                 <div class="kiln-filter-bar__controls">
                   <div class="kiln-search">
                     <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
-                    <input class="kiln-input kiln-input--sm" id="cus-search" type="search" placeholder="搜客户姓名、手机号、城市或偏好标签…">
+                    <input class="kiln-input kiln-input--sm" id="cus-search" type="search" placeholder="搜客户姓名、手机号、城市或偏好标签…" aria-label="搜索会员客户">
                     <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
                     </button>
@@ -248,7 +248,7 @@
 
           <section class="kiln-section kiln-stack kiln-stack--sm">
             <h3 class="kiln-section__title">该客户在本店的订单记录</h3>
-            <div class="kiln-table-wrap kiln-table-wrap--framed">
+            <div class="kiln-table-wrap kiln-table-wrap--framed" data-kiln-table="adaptive">
               <table class="kiln-table" data-density="compact" aria-label="客户历史订单">
                 <thead>
                   <tr>

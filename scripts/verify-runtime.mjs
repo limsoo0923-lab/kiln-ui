@@ -27,12 +27,27 @@ const KILN_COMPONENT_CLASSES = new Set([
   'kiln-workbench',
 ]);
 
+const KILN_INTERACTIVE_ATTRS = new Set([
+  'data-kiln-tabs',
+  'data-kiln-modal-open',
+  'data-kiln-drawer-open',
+  'data-kiln-repeater',
+  'data-kiln-listbox',
+  'data-kiln-combobox',
+  'data-kiln-date-range',
+  'data-kiln-unsaved-guard',
+  'data-kiln-app',
+]);
+const NATIVE_DIALOG_CALL_RE = /(?:^|[^\w$.]|window\.)(?:alert|confirm|prompt)\s*\(/;
+
 const CHECK_CATEGORIES = {
   domAndTargets: new Set([
     'missing-admin-root',
     'nested-form',
     'missing-modal-target',
     'missing-drawer-target',
+    'table-missing-mode',
+    'overlay-primary-in-body',
   ]),
   idsAndForms: new Set([
     'duplicate-id',
@@ -43,11 +58,13 @@ const CHECK_CATEGORIES = {
     'icon-button-no-label',
     'form-control-no-label',
     'dialog-missing-a11y',
+    'inline-native-handler',
   ]),
   assetsAndSprites: new Set([
     'wp-js-load-order',
     'wp-css-load-order',
     'cross-origin-sprite',
+    'missing-kiln-js',
   ]),
 };
 
@@ -549,6 +566,10 @@ function hasAnyLabelAttr(attrs) {
   return false;
 }
 
+function normalizeAttrExpr(val) {
+  return String(val || '').trim().replace(/\s+/g, ' ');
+}
+
 function parseSingleFile(filePath, relPath) {
   const raw = fs.readFileSync(filePath, 'utf8');
   const ext = path.extname(filePath).toLowerCase();
@@ -572,6 +593,7 @@ function analyzeFilePass1(doc, allIds) {
   const { markupTokens, allTokens, ext } = doc;
   const fileIds = new Set();
   const labelForIds = new Set();
+  const labelForDynamicIds = new Set();
   const submitFormIds = new Set();
   const scripts = [];
   const stylesheets = [];
@@ -618,8 +640,15 @@ function analyzeFilePass1(doc, allIds) {
 
       if (tok.tag === 'label') {
         const forEntry = tok.attrs.get('for') || tok.attrs.get('htmlfor');
-        if (forEntry && !forEntry.dynamic && forEntry.value.trim()) {
-          labelForIds.add(forEntry.value.trim());
+        if (forEntry && !forEntry.boolean) {
+          const normalized = normalizeAttrExpr(forEntry.value);
+          if (normalized) {
+            if (forEntry.dynamic) {
+              labelForDynamicIds.add(normalized);
+            } else {
+              labelForIds.add(forEntry.value.trim());
+            }
+          }
         }
       }
 
@@ -669,12 +698,12 @@ function analyzeFilePass1(doc, allIds) {
     }
   }
 
-  return { fileIds, labelForIds, submitFormIds, scripts, stylesheets, triggers, hasVFor: inVueForCount };
+  return { fileIds, labelForIds, labelForDynamicIds, submitFormIds, scripts, stylesheets, triggers, hasVFor: inVueForCount };
 }
 
 function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
   const { relPath, commentMasked, raw, ext, markupTokens, allTokens } = doc;
-  const { labelForIds, submitFormIds, scripts, stylesheets, triggers } = pass1;
+  const { labelForIds, labelForDynamicIds, submitFormIds, scripts, stylesheets, triggers } = pass1;
 
   // 4. Asset load order checks (same file)
   const coreJsIdx = scripts.findIndex((s) => /kiln-ui(?:\.min)?\.js(?:\?|$|#)/i.test(s.src));
@@ -796,6 +825,7 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
   let hasBody = false;
   let hasAdminRoot = false;
   let hasKilnComponent = false;
+  let firstInteractiveAttr = null;
   let hasSaveBar = false;
   let hasEditorBar = false;
   let firstSaveBarIndex = -1;
@@ -931,6 +961,95 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
       const inLabel = stack.some((n) => n.tag === 'label');
       const inMetabox = stack.some((n) => n.classes.has('kiln-admin--metabox')) || classes.has('kiln-admin--metabox');
 
+      // Track first interactive Kiln attribute for missing-kiln-js check
+      if (!inTemplate && !firstInteractiveAttr) {
+        for (const key of attrs.keys()) {
+          if (KILN_INTERACTIVE_ATTRS.has(key)) {
+            firstInteractiveAttr = { attr: key, index };
+            break;
+          }
+        }
+      }
+
+      // Inline native dialog calls in on* event attributes
+      for (const [attrName, attrEntry] of attrs) {
+        if (!/^on:?[a-z]+$/.test(attrName)) continue;
+        if (attrEntry.boolean || !attrEntry.value) continue;
+        if (NATIVE_DIALOG_CALL_RE.test(attrEntry.value)) {
+          pushFinding(
+            relPath,
+            lineAt(commentMasked, index),
+            'inline-native-handler',
+            'error',
+            msg(
+              lang,
+              `Inline event handler "${attrEntry.rawName}" invokes a native alert()/confirm()/prompt() dialog.`,
+              `内联事件属性 "${attrEntry.rawName}" 调用了原生 alert()/confirm()/prompt() 弹窗。`
+            ),
+            msg(
+              lang,
+              'Replace native browser dialogs with KilnUI.confirm(), KilnUI.prompt(), or KilnUI.toast.show().',
+              '改用 KilnUI.confirm()、KilnUI.prompt() 或 KilnUI.toast.show() 替代原生弹窗。'
+            )
+          );
+          break;
+        }
+      }
+
+      // .kiln-table missing data-kiln-table="adaptive|compare" on self or ancestor
+      const tableModeEntry = attrs.get('data-kiln-table');
+      const hasValidTableMode = Boolean(
+        tableModeEntry &&
+        !tableModeEntry.boolean &&
+        (tableModeEntry.dynamic || /^(?:adaptive|compare)$/i.test(tableModeEntry.value.trim()))
+      );
+      if (classes.has('kiln-table') && !inTemplate) {
+        const ancestorHasMode = stack.some((n) => n.hasTableMode);
+        if (!hasValidTableMode && !ancestorHasMode) {
+          pushFinding(
+            relPath,
+            lineAt(commentMasked, index),
+            'table-missing-mode',
+            'warn',
+            msg(
+              lang,
+              '.kiln-table is missing data-kiln-table="adaptive" or "compare" on itself or an ancestor.',
+              '.kiln-table 自身及祖先容器均未声明 data-kiln-table="adaptive" 或 "compare"。'
+            ),
+            msg(
+              lang,
+              'Add data-kiln-table="adaptive" for CRUD tables or data-kiln-table="compare" for pinned matrices on the card/table wrapper.',
+              '在所在卡片或表格包裹容器上补充 data-kiln-table="adaptive"（CRUD 列表）或 "compare"（对比矩阵）。'
+            )
+          );
+        }
+      }
+
+      // Primary button placed inside .kiln-modal__body / .kiln-drawer__body instead of __foot
+      if (classes.has('kiln-btn--primary') && !inTemplate) {
+        const inOverlayBody = stack.some(
+          (n) => n.classes.has('kiln-modal__body') || n.classes.has('kiln-drawer__body')
+        );
+        if (inOverlayBody) {
+          pushFinding(
+            relPath,
+            lineAt(commentMasked, index),
+            'overlay-primary-in-body',
+            'warn',
+            msg(
+              lang,
+              'Primary button (.kiln-btn--primary) is placed inside a modal/drawer body instead of __foot.',
+              '主操作按钮（.kiln-btn--primary）被放置在弹窗/抽屉的 __body 内，应移至 __foot。'
+            ),
+            msg(
+              lang,
+              'Move the primary action button into .kiln-modal__foot or .kiln-drawer__foot (use form="<id>" if submitting a form inside __body).',
+              '将主操作按钮移至 .kiln-modal__foot 或 .kiln-drawer__foot（如需提交 __body 内表单，请使用 form="<id>" 关联）。'
+            )
+          );
+        }
+      }
+
       // 2. Duplicate static IDs (skip template, comments, loop scopes, dynamic expressions,
       // and mutually exclusive PHP functions / if-else branches)
       const idEntry = attrs.get('id');
@@ -1018,9 +1137,13 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
       // 3. Form control labeling
       if ((tag === 'input' || tag === 'select' || tag === 'textarea') && !inTemplate) {
         const typeVal = (getAttrValue(attrs, 'type') || '').toLowerCase();
-        const skipInput = tag === 'input' && NON_LABEL_INPUT_TYPES.has(typeVal);
+        const skipInput = tag === 'input' && (NON_LABEL_INPUT_TYPES.has(typeVal) || attrs.has('hidden'));
         if (!skipInput) {
-          const hasForLabel = Boolean(idVal && labelForIds.has(idVal));
+          const rawIdExpr = idEntry && !idEntry.boolean ? normalizeAttrExpr(idEntry.value) : '';
+          const hasForLabel = Boolean(
+            (idVal && labelForIds.has(idVal)) ||
+            (rawIdExpr && labelForDynamicIds.has(rawIdExpr))
+          );
           if (!inLabel && !hasForLabel && !hasAnyLabelAttr(attrs)) {
             pushFinding(
               relPath,
@@ -1057,6 +1180,7 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
         hasDialogLabel: false,
         isOverlayRoot: classes.has('kiln-modal') || classes.has('kiln-drawer'),
         isOverlayDialog: classes.has('kiln-modal__dialog') || classes.has('kiln-drawer__panel'),
+        hasTableMode: hasValidTableMode,
         inTemplate,
       };
 
@@ -1145,6 +1269,36 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
         lang,
         'Wrap your admin content in <div class="kiln-admin"> (or <div class="wrap kiln-admin"> on WordPress).',
         '用 <div class="kiln-admin"> 包裹后台内容（WordPress 使用 <div class="wrap kiln-admin">）。'
+      )
+    );
+  }
+
+  // 4. Full HTML document using interactive data-kiln-* attributes without kiln-ui(.min).js
+  const hasWpEnqueue = /KilnAssets::enqueue\b/.test(raw) || /wp_enqueue_script\s*\([^)]*kiln-ui/i.test(raw);
+  if (
+    hasBody &&
+    ext !== '.vue' &&
+    ext !== '.svelte' &&
+    ext !== '.jsx' &&
+    ext !== '.tsx' &&
+    firstInteractiveAttr &&
+    coreJsIdx === -1 &&
+    !hasWpEnqueue
+  ) {
+    pushFinding(
+      relPath,
+      lineAt(commentMasked, firstInteractiveAttr.index),
+      'missing-kiln-js',
+      'warn',
+      msg(
+        lang,
+        `Full HTML document uses interactive attribute "${firstInteractiveAttr.attr}" without loading kiln-ui(.min).js.`,
+        `完整 HTML 文档使用了交互属性 "${firstInteractiveAttr.attr}"，但未引入 kiln-ui(.min).js。`
+      ),
+      msg(
+        lang,
+        'Include <script src="assets/kiln-ui/js/kiln-ui.min.js" defer></script> (load kiln-ui-wp.min.js before it on WordPress).',
+        '引入 <script src="assets/kiln-ui/js/kiln-ui.min.js" defer></script>（WordPress 需在其前加载 kiln-ui-wp.min.js）。'
       )
     );
   }
