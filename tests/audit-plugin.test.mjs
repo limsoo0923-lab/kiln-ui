@@ -377,3 +377,343 @@ test('Round 2 auditor catches query-string icons, multi-container repeater gap, 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Vue and Svelte SFC scanning supports nested templates, style lang gaps, dynamic class manual hints, and exact line numbers', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-sfc-test-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const write = (rel, content) => {
+      const dest = path.join(tmpDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, content);
+      return dest;
+    };
+
+    // 1. Clean Vue 3 SFC with nested <template v-if>, <script setup>, plain <style scoped>
+    const cleanVue = write('CleanPage.vue', `<template>
+  <div class="kiln-admin">
+    <div class="kiln-shell kiln-stack">
+      <template v-if="ready">
+        <div class="kiln-card" :class="{ 'is-active': active }">
+          <button type="button" class="kiln-btn kiln-btn--primary">
+            <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#plus"></use></svg>
+            Add
+          </button>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+<script setup lang="ts">
+const ready = true;
+const active = false;
+</script>
+<style scoped>
+.my-vue-admin.kiln-admin { --kiln-primary: #2271b1; }
+</style>
+`);
+    const vueCleanRes = auditPlugin(cleanVue, { host: 'web', assets: installed, strict: true });
+    assert.equal(vueCleanRes.status, 'static-pass', JSON.stringify(vueCleanRes));
+    assert.equal(vueCleanRes.passed, true);
+    assert.equal(vueCleanRes.gaps.length, 0);
+    assert.ok(vueCleanRes.manual.some(m => m.includes(':class')), 'Should record Vue :class in manual[]');
+
+    // 2. Violating Vue SFC with exact line numbers & plain <style scoped> CSS audit
+    const badVue = write('BadPage.vue', `<template>
+  <div class="kiln-admin">
+    <template v-if="show">
+      <div class="kiln-not-real">
+        <button class="kiln-btn">Save</button>
+      </div>
+    </template>
+  </div>
+</template>
+<script setup>
+const fake = () => confirm('really?');
+</script>
+<style scoped>
+.vue-local-box {
+  color: #123456;
+}
+</style>
+`);
+    const vueBadRes = auditPlugin(badVue, { host: 'web', assets: installed });
+    const badVueByRule = Object.fromEntries(vueBadRes.findings.map(f => [f.rule, f]));
+    assert.equal(badVueByRule['unknown-kiln-class']?.line, 4);
+    assert.equal(badVueByRule['missing-button-type']?.line, 5);
+    assert.equal(badVueByRule['native-dialog']?.line, 11);
+    assert.equal(badVueByRule['hardcoded-color']?.line, 14);
+    assert.ok(badVueByRule['private-style']);
+
+    // 3. Vue SFC with <style lang="scss"> reports uncovered gap & exit code 2
+    const scssVue = write('ScssPage.vue', `<template>
+  <div class="kiln-admin"><div class="kiln-shell"></div></div>
+</template>
+<style lang="scss" scoped>
+$c: #ff0000;
+.box { color: $c; }
+</style>
+`);
+    const scssRes = auditPlugin(scssVue, { host: 'web', assets: installed });
+    assert.equal(scssRes.status, 'uncovered');
+    assert.equal(scssRes.passed, false);
+    assert.ok(scssRes.gaps.some(g => g.includes('scss')));
+
+    // 4. Clean Svelte SFC with class: directive and plain <style>
+    const cleanSvelte = write('Settings.svelte', `<script>
+  let open = true;
+</script>
+
+<div class="kiln-admin">
+  <div class="kiln-shell kiln-stack">
+    {#if open}
+      <div class="kiln-card" class:is-open={open}>
+        <button type="button" class="kiln-btn kiln-btn--primary" on:click={() => { if (1 > 0) open = !open; }}>
+          Toggle
+        </button>
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .my-svelte.kiln-admin { --kiln-primary: #2271b1; }
+</style>
+`);
+    const svelteCleanRes = auditPlugin(cleanSvelte, { host: 'web', assets: installed, strict: true });
+    assert.equal(svelteCleanRes.status, 'static-pass', JSON.stringify(svelteCleanRes));
+    assert.equal(svelteCleanRes.passed, true);
+    assert.ok(svelteCleanRes.manual.some(m => m.includes('class:')), 'Should record Svelte class: in manual[]');
+
+    // 5. Violating Svelte SFC with <style lang="less">
+    const badSvelte = write('Bad.svelte', `<script>
+  const run = () => alert('x');
+</script>
+<div class="kiln-admin"><span class="kiln-ghost-fake"></span></div>
+<style lang="less">
+  @c: red;
+</style>
+`);
+    const svelteBadRes = auditPlugin(badSvelte, { host: 'web', assets: installed });
+    assert.equal(svelteBadRes.status, 'uncovered');
+    assert.ok(svelteBadRes.gaps.some(g => g.includes('less')));
+    assert.ok(svelteBadRes.findings.some(f => f.rule === 'unknown-kiln-class' && f.line === 4));
+    assert.ok(svelteBadRes.findings.some(f => f.rule === 'native-dialog' && f.line === 2));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('JSX style={{ ... }} allows dynamic width/height/CSS vars and flags hardcoded layout/appearance keys', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-jsx-style-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const okFile = path.join(tmpDir, 'Allowed.tsx');
+    fs.writeFileSync(okFile, `export function Bar({ pct, token, isOpen, extra }) {
+  return (
+    <div className="kiln-admin">
+      <div className="kiln-progress">
+        <div
+          className="kiln-progress__bar"
+          style={{
+            width: \`\${Math.max(0, pct)}%\`,
+            height: 8,
+            maxWidth: '100%',
+            minWidth: 0,
+            '--kiln-accent': token,
+            '--custom-offset': '4px',
+            display: isOpen ? 'block' : 'none',
+          }}
+        />
+      </div>
+      <div style={{ ...extra, width: 120 }} />
+    </div>
+  );
+}
+`);
+    const okReport = auditPlugin(okFile, { host: 'web', assets: installed, strict: true });
+    assert.equal(okReport.warnings.filter(w => w.rule === 'inline-layout-style').length, 0, JSON.stringify(okReport.warnings));
+    assert.ok(okReport.manual.some(m => m.includes('spread')));
+
+    const badFile = path.join(tmpDir, 'Blocked.tsx');
+    fs.writeFileSync(badFile, `export function Bad() {
+  return (
+    <div className="kiln-admin">
+      <div style={{ marginTop: 12, gap: '8px' }} />
+      <div style={{ 'padding-left': 16 }} />
+      <div style={{ display: 'flex' }} />
+      <div style={{ fontSize: 14, borderRadius: 6, boxShadow: 'none', color: '#333' }} />
+    </div>
+  );
+}
+`);
+    const badReport = auditPlugin(badFile, { host: 'web', assets: installed });
+    const inlineWarns = badReport.warnings.filter(w => w.rule === 'inline-layout-style');
+    assert.equal(inlineWarns.length, 4, JSON.stringify(inlineWarns));
+    assert.deepEqual(inlineWarns.map(w => w.line), [4, 5, 6, 7]);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('tag-stack structural rules catch multi-layer nesting, self-bordered in card, multiple primary buttons, and missing kiln-admin root', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-tagstack-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    // 1. Multi-layer nesting, self-bordered inside card, multiple primary buttons, and string immunity
+    const badHtml = path.join(tmpDir, 'structure.html');
+    fs.writeFileSync(badHtml, `<div class="kiln-admin">
+  <div class="kiln-card">
+    <div class="kiln-card__body">
+      <div class="wrapper">
+        <div class="kiln-stack">
+          <div class="kiln-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+    <div class="kiln-notice">Bad notice in card</div>
+    <div class="kiln-stat-grid"></div>
+    <div class="kiln-code-block"></div>
+    <div class="kiln-disclosure-group"></div>
+    <div class="kiln-serp"></div>
+  </div>
+  <div class="kiln-card">
+    <div class="kiln-card__body kiln-card__body--flush">
+      <div><div class="kiln-table-wrap"></div></div>
+    </div>
+  </div>
+  <div class="kiln-drawer__body">
+    <div class="kiln-stack">
+      <section class="kiln-card"></section>
+    </div>
+  </div>
+  <div class="kiln-page-actions">
+    <button type="button" class="kiln-btn kiln-btn--primary">A</button>
+    <button type="button" class="kiln-btn kiln-btn--primary">B</button>
+  </div>
+  <div class="kiln-modal__foot">
+    <button type="button" class="kiln-btn kiln-btn--primary">Save</button>
+    <button type="button" class="kiln-btn kiln-btn--secondary">Cancel</button>
+  </div>
+  <script>
+    const tpl = '<div class="kiln-card__body"><div class="kiln-table-wrap"></div></div>';
+  </script>
+  <template>
+    <div class="kiln-card__body"><div class="kiln-filter-bar"></div></div>
+  </template>
+</div>
+`);
+    const report = auditPlugin(badHtml, { host: 'web', assets: installed });
+    assert.equal(report.warnings.filter(w => w.rule === 'nested-card-padding').length, 1, 'Should catch 2-layer wrapper only, not flush/script/template');
+    assert.equal(report.warnings.filter(w => w.rule === 'nested-drawer-card').length, 1, 'Should catch card nested deeper inside drawer__body');
+    assert.equal(report.warnings.filter(w => w.rule === 'nested-self-bordered').length, 5, 'Should catch all 5 self-bordered block types inside card');
+    assert.equal(report.warnings.filter(w => w.rule === 'multiple-primary-buttons').length, 1, 'Should catch 2 primary buttons in same action container only');
+
+    // 2. Full HTML document missing kiln-admin root
+    const noRoot = path.join(tmpDir, 'no-root.html');
+    fs.writeFileSync(noRoot, `<!doctype html>
+<html lang="en">
+<body>
+  <div class="kiln-shell">
+    <div class="kiln-card">
+      <button type="button" class="kiln-btn kiln-btn--primary">Go</button>
+    </div>
+  </div>
+</body>
+</html>
+`);
+    const noRootRes = auditPlugin(noRoot, { host: 'web', assets: installed });
+    assert.ok(noRootRes.warnings.some(w => w.rule === 'missing-admin-root'));
+
+    // 3. Partial HTML fragment without <body> must NOT warn missing-admin-root
+    const fragment = path.join(tmpDir, 'partial.html');
+    fs.writeFileSync(fragment, `<div class="kiln-card"><button type="button" class="kiln-btn kiln-btn--primary">Go</button></div>`);
+    const fragRes = auditPlugin(fragment, { host: 'web', assets: installed });
+    assert.ok(!fragRes.warnings.some(w => w.rule === 'missing-admin-root'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('strict, passed, and bilingual --lang en|zh work consistently across API and CLI', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-lang-strict-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const warnOnlyFile = path.join(tmpDir, 'warn.html');
+    fs.writeFileSync(warnOnlyFile, `<div class="kiln-admin">
+  <div class="kiln-card">
+    <div class="kiln-notice">Inside card</div>
+  </div>
+</div>`);
+
+    const nonStrict = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false, lang: 'en' });
+    assert.equal(nonStrict.status, 'review');
+    assert.equal(nonStrict.strict, false);
+    assert.equal(nonStrict.lang, 'en');
+    assert.equal(nonStrict.passed, true);
+    const finding = nonStrict.warnings[0];
+    assert.equal(finding.rule, 'nested-self-bordered');
+    assert.match(finding.message, /Self-bordered block/);
+    assert.match(finding.hint, /Place self-bordered blocks/);
+    assert.ok(finding.spec);
+    assert.match(nonStrict.manual[0], /Runtime loading/);
+
+    const strictEn = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(strictEn.status, 'review');
+    assert.equal(strictEn.strict, true);
+    assert.equal(strictEn.passed, false);
+
+    // CLI --lang en --strict exits 1 with English output
+    const cliEn = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/audit-plugin.mjs'), warnOnlyFile, '--host', 'web', '--assets', installed, '--strict', '--lang', 'en'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliEn.status, 1, cliEn.stdout + cliEn.stderr);
+    assert.match(cliEn.stdout, /Target /);
+    assert.match(cliEn.stdout, /Warnings 1/);
+    assert.match(cliEn.stdout, /Fix:/);
+
+    // CLI invalid --lang exits 2
+    const cliBadLang = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/audit-plugin.mjs'), warnOnlyFile, '--host', 'web', '--assets', installed, '--lang', 'fr', '--json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliBadLang.status, 2);
+    const parsedBad = JSON.parse(cliBadLang.stdout);
+    assert.equal(parsedBad.status, 'uncovered');
+    assert.ok(parsedBad.gaps[0].includes('--lang'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('audit-policy requires scripts/template-lookup.mjs, scripts/verify-runtime.mjs, and types/kiln-ui.d.ts in kit.json', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-kit-policy-'));
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
+    fs.mkdirSync(path.join(tmpDir, 'docs/ai'), { recursive: true });
+    fs.copyFileSync(path.join(rootDir, 'docs/ai/public.json'), path.join(tmpDir, 'docs/ai/public.json'));
+    fs.cpSync(path.join(rootDir, 'dist'), path.join(tmpDir, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'kit.json'), JSON.stringify({
+      version: manifest.version,
+      buildId: manifest.buildId,
+      files: {},
+    }));
+    assert.throws(
+      () => loadKilnRegistry(tmpDir, 'web', 'en'),
+      /Offline kit manuals, audit rules, or manifest mismatch/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
