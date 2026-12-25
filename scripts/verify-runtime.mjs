@@ -83,10 +83,12 @@ function resolveLang(explicit) {
 }
 
 function isSkippedScriptFile(filePath) {
+  const lowerName = path.basename(filePath).toLowerCase();
+  if (lowerName.endsWith('.d.ts')) return true;
   const ext = path.extname(filePath).toLowerCase();
   if (!SCRIPT_EXTS.has(ext)) return false;
   if (KILN_ASSETS_DIR_RE.test(toPosix(filePath))) return true;
-  if (SELF_LIB_SCRIPT_RE.test(path.basename(filePath))) return true;
+  if (SELF_LIB_SCRIPT_RE.test(lowerName)) return true;
   return false;
 }
 
@@ -1008,6 +1010,19 @@ function analyzeFilePass1(doc, allIds) {
       const href = getAttrValue(tok.attrs, 'href');
       if (href && (!rel || rel.includes('stylesheet'))) {
         stylesheets.push({ href, index: tok.index });
+      }
+    } else if (ext === '.php' && tok.type === 'php-block') {
+      const phpCode = maskJsComments(tok.code);
+      const phpScanRe = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b((?:[a-zA-Z_]\w*)?(?:drawer|modal|dialog))\s*\(\s*(['"])([a-zA-Z][\w:-]*)\2/gi;
+      let hm;
+      while ((hm = phpScanRe.exec(phpCode)) !== null) {
+        if (!hm[1]) continue;
+        const fnName = hm[1].toLowerCase();
+        if (/^(?:open|close|toggle|show|hide)_?(?:drawer|modal|dialog)$/.test(fnName)) continue;
+        const prevIdx = prevNonWsIndex(phpCode, hm.index);
+        if (prevIdx >= 0 && phpCode[prevIdx] === '.') continue;
+        if (prevWordBefore(phpCode, hm.index).toLowerCase() === 'new') continue;
+        allIds.add(hm[3]);
       }
     }
   }

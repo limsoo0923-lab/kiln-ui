@@ -523,6 +523,10 @@ function collectFiles(targets, base, installed, skipped, gaps, filter, lang = re
         return;
       }
     } else if (!stat.isFile()) reason = 'special file';
+    else if (name.toLowerCase().endsWith('.d.ts')) {
+      const underInstalled = Boolean(installed && resolved.startsWith(path.resolve(installed) + path.sep));
+      reason = underInstalled ? 'library asset' : 'type declaration';
+    }
     else if (KILN_ASSET_NAMES.has(name) && installed && resolved === path.join(installed, path.extname(name).slice(1), name)) reason = 'library asset';
     else if (!SCAN_EXTS.has(path.extname(name).toLowerCase())) reason = 'unsupported extension';
     if (!reason) results.push(resolved);
@@ -1108,6 +1112,219 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
       )
     );
   }
+}
+
+function extractBalancedSpan(src, openIdx, openChar, closeChar) {
+  const len = src.length;
+  let i = openIdx + 1;
+  let depth = 1;
+  const tplBraceStack = [];
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  while (i < len) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      i += 1;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '/') { inLineComment = true; i += 2; continue; }
+    if (ch === '/' && next === '*') { inBlockComment = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i += 1;
+      while (i < len) {
+        if (src[i] === '\\' && i + 1 < len) { i += 2; continue; }
+        if (src[i] === quote) { i += 1; break; }
+        if (src[i] === '\n') break;
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === '`') {
+      i += 1;
+      while (i < len) {
+        if (src[i] === '\\' && i + 1 < len) { i += 2; continue; }
+        if (src[i] === '`') { i += 1; break; }
+        if (src[i] === '$' && src[i + 1] === '{') {
+          tplBraceStack.push(0);
+          i += 2;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (tplBraceStack.length > 0) {
+      if (ch === '{') {
+        tplBraceStack[tplBraceStack.length - 1] += 1;
+        i += 1;
+        continue;
+      }
+      if (ch === '}') {
+        if (tplBraceStack[tplBraceStack.length - 1] === 0) {
+          tplBraceStack.pop();
+          i += 1;
+          while (i < len) {
+            if (src[i] === '\\' && i + 1 < len) { i += 2; continue; }
+            if (src[i] === '`') { i += 1; break; }
+            if (src[i] === '$' && src[i + 1] === '{') {
+              tplBraceStack.push(0);
+              i += 2;
+              break;
+            }
+            i += 1;
+          }
+          continue;
+        }
+        tplBraceStack[tplBraceStack.length - 1] -= 1;
+        i += 1;
+        continue;
+      }
+    }
+    if (ch === openChar) depth += 1;
+    else if (ch === closeChar) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+function isComparisonBoundary(src, startIdx, endIdx) {
+  let left = startIdx - 1;
+  while (left >= 0 && /\s/.test(src[left])) left -= 1;
+  const leftSlice = src.slice(Math.max(0, left - 2), left + 1);
+  if (/(?:===|!==|==|!=)$/.test(leftSlice)) return true;
+  let right = endIdx;
+  while (right < src.length && /\s/.test(src[right])) right += 1;
+  const rightSlice = src.slice(right, Math.min(src.length, right + 3));
+  if (/^(?:===|!==|==|!=)/.test(rightSlice)) return true;
+  return false;
+}
+
+function extractKilnTokensFromStaticChunk(chunk, chunkOffset, { touchesStart = false, touchesEnd = false } = {}, out) {
+  for (const m of chunk.matchAll(/[^\s,]+/g)) {
+    const token = m[0];
+    if (!token.startsWith('kiln-')) continue;
+    const tokStart = m.index;
+    const tokEnd = tokStart + token.length;
+    if (touchesStart && tokStart === 0) continue;
+    if (touchesEnd && tokEnd === chunk.length) continue;
+    if (token.endsWith('-') || token.endsWith('_')) continue;
+    if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) continue;
+    out.push({ token, offset: chunkOffset + tokStart });
+  }
+}
+
+function collectDynamicKilnClassTokens(expr, baseOffset = 0) {
+  const out = [];
+  const walk = (src, offsetBase) => {
+    const len = src.length;
+    let i = 0;
+    while (i < len) {
+      const ch = src[i];
+      const next = src[i + 1];
+      if (ch === '/' && next === '/') {
+        while (i < len && src[i] !== '\n') i += 1;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        i += 2;
+        while (i < len && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+        i += 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        const quote = ch;
+        const start = i;
+        i += 1;
+        while (i < len) {
+          if (src[i] === '\\' && i + 1 < len) { i += 2; continue; }
+          if (src[i] === quote) break;
+          if (src[i] === '\n') break;
+          i += 1;
+        }
+        const rawEnd = i;
+        const afterQuote = src[i] === quote ? i + 1 : i;
+        if (!isComparisonBoundary(src, start, afterQuote)) {
+          let prev = start - 1;
+          while (prev >= 0 && /\s/.test(src[prev])) prev -= 1;
+          let after = afterQuote;
+          while (after < len && /\s/.test(src[after])) after += 1;
+          const touchesStart = prev >= 0 && src[prev] === '+';
+          const touchesEnd = after < len && src[after] === '+';
+          const body = src.slice(start + 1, rawEnd);
+          extractKilnTokensFromStaticChunk(body, offsetBase + start + 1, { touchesStart, touchesEnd }, out);
+        }
+        i = afterQuote;
+        continue;
+      }
+      if (ch === '`') {
+        const tplStart = i;
+        const chunks = [];
+        let segStart = i + 1;
+        let touchesPrevDyn = false;
+        i += 1;
+        while (i < len) {
+          if (src[i] === '\\' && i + 1 < len) { i += 2; continue; }
+          if (src[i] === '`') {
+            chunks.push({ text: src.slice(segStart, i), offset: offsetBase + segStart, touchesPrevDyn, touchesNextDyn: false });
+            i += 1;
+            break;
+          }
+          if (src[i] === '$' && src[i + 1] === '{') {
+            chunks.push({ text: src.slice(segStart, i), offset: offsetBase + segStart, touchesPrevDyn, touchesNextDyn: true });
+            const exprStart = i + 2;
+            const closeBrace = extractBalancedSpan(src, i + 1, '{', '}');
+            const exprEnd = closeBrace === -1 ? len : closeBrace;
+            walk(src.slice(exprStart, exprEnd), offsetBase + exprStart);
+            i = closeBrace === -1 ? len : closeBrace + 1;
+            segStart = i;
+            touchesPrevDyn = true;
+            continue;
+          }
+          i += 1;
+        }
+        const tplEnd = i;
+        if (!isComparisonBoundary(src, tplStart, tplEnd)) {
+          let prev = tplStart - 1;
+          while (prev >= 0 && /\s/.test(src[prev])) prev -= 1;
+          let after = tplEnd;
+          while (after < len && /\s/.test(src[after])) after += 1;
+          const outerTouchesStart = prev >= 0 && src[prev] === '+';
+          const outerTouchesEnd = after < len && src[after] === '+';
+          chunks.forEach((c, idx) => {
+            extractKilnTokensFromStaticChunk(
+              c.text,
+              c.offset,
+              {
+                touchesStart: c.touchesPrevDyn || (idx === 0 && outerTouchesStart),
+                touchesEnd: c.touchesNextDyn || (idx === chunks.length - 1 && outerTouchesEnd),
+              },
+              out
+            );
+          });
+        }
+        continue;
+      }
+      i += 1;
+    }
+  };
+  walk(expr, baseOffset);
+  return out;
 }
 
 function isOfficialTemplate(filePath) {
@@ -1708,7 +1925,65 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
     }
   }
 
-  // 2. Invented .kiln-* class names
+  // 2. Invented .kiln-* class names (static + dynamic JSX/Vue/Svelte/classList bindings)
+  const reportedClassKeys = new Set();
+  const hasSameClassFinding = (rule, line, token) => {
+    if (reportedClassKeys.has(`${line}:${rule}:${token}`)) return true;
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (rule === 'unknown-kiln-class') {
+      const re = new RegExp(`\\.${escaped}(?![a-zA-Z0-9_-])`);
+      return findings.some(f => f.file === relPath && f.line === line && f.rule === rule && re.test(f.message));
+    }
+    if (rule === 'internal-kiln-class') {
+      const re = new RegExp(`(?:^|\\s|\\.)${escaped}(?![a-zA-Z0-9_-])`);
+      return findings.some(f => f.file === relPath && f.line === line && f.rule === rule && re.test(f.message));
+    }
+    return findings.some(f => f.file === relPath && f.line === line && f.rule === rule && f.message.includes(token));
+  };
+  const checkKilnClassToken = (token, line, { allowInternal = false } = {}) => {
+    if (!token.startsWith('kiln-')) return;
+    if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) return;
+    if (registry.policy.internal.includes(token)) {
+      if (allowInternal) return;
+      if (hasSameClassFinding('internal-kiln-class', line, token)) return;
+      reportedClassKeys.add(`${line}:internal-kiln-class:${token}`);
+      push('error', 'internal-kiln-class', line,
+        tr(token + ' 由运行时生成，请改用公开的触发器或 API。', token + ' is generated at runtime; use the public trigger or JS API.'));
+      return;
+    }
+    if (host === 'wp' && ['kiln-app', 'kiln-standalone'].includes(token)) {
+      if (hasSameClassFinding('host-mismatch', line, token)) return;
+      reportedClassKeys.add(`${line}:host-mismatch:${token}`);
+      push('error', 'host-mismatch', line,
+        tr(`WP 复用原生导航，移除独立 Web 外壳类 ".${token}"。`, `WordPress reuses native navigation; remove standalone web shell class ".${token}".`));
+      return;
+    }
+    if (registry.validClasses.has(token)) return;
+    if (hasSameClassFinding('unknown-kiln-class', line, token)) return;
+    reportedClassKeys.add(`${line}:unknown-kiln-class:${token}`);
+    const isWpOnly = host === 'web' && registry.policy.wpOnly.includes(token);
+    const suggestions = isWpOnly ? [] : suggestClosest(token, registry.validClasses);
+    const details = isWpOnly
+      ? {
+          hint: tr(
+            `".${token}" 为 WordPress 宿主专用类，Web 宿主请移除或改用 .kiln-admin / .kiln-shell。`,
+            `".${token}" is a WordPress-only class; remove it or use .kiln-admin / .kiln-shell for web.`
+          ),
+          spec: 'docs/SPEC.md#L26-L69',
+        }
+      : (suggestions.length ? { suggestions } : {});
+    push(
+      'error',
+      'unknown-kiln-class',
+      line,
+      tr(
+        `类名 ".${token}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`,
+        `Class ".${token}" does not exist in Kiln UI; check docs/SPEC.md.`
+      ),
+      details
+    );
+  };
+
   if (markup || SCRIPT_EXTS.has(ext)) {
     const classScanTargets = isSfc
       ? [{ text: markupContent, offset: 0 }, ...sfc.scripts.map(s => ({ text: s.code, offset: s.offset }))]
@@ -1717,44 +1992,58 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
       for (const m of target.text.matchAll(/\b(?:class|className)\s*=\s*(?:\{\s*)?(["'`])([\s\S]*?)\1/g)) {
         const classAttr = m[2];
         const baseIndex = target.offset + m.index;
-        // Ignore dynamic PHP / JS interpolation fragments attached directly to a class token
-        const cleaned = classAttr
-          .replace(/<\?[\s\S]*?\?>/g, ' __DYN__ ')
-          .replace(/\$\{[\s\S]*?\}/g, ' __DYN__ ');
-        for (const token of cleaned.split(/\s+/)) {
+        const concatAfter = /^\s*\+/.test(target.text.slice(m.index + m[0].length));
+        const maskedAttr = classAttr.replace(/<\?[\s\S]*?\?>|\$\{[\s\S]*?\}/g, seg => ' '.repeat(seg.length));
+        for (const tm of maskedAttr.matchAll(/[^\s]+/g)) {
+          const token = tm[0];
           if (!token.startsWith('kiln-')) continue;
-          if ((token.endsWith('-') || token.endsWith('_')) && cleaned.includes('__DYN__')) continue;
+          const tokStart = tm.index;
+          const tokEnd = tokStart + token.length;
+          const touchesDynBefore = tokStart > 0 && maskedAttr[tokStart - 1] !== classAttr[tokStart - 1];
+          const touchesDynAfter = tokEnd < classAttr.length && maskedAttr[tokEnd] !== classAttr[tokEnd];
+          if (touchesDynBefore || touchesDynAfter) continue;
+          if (concatAfter && tokEnd === classAttr.length) continue;
+          if (token.endsWith('-') || token.endsWith('_')) continue;
           if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) { gap(tr('复杂类名需核对实际 DOM', 'Complex class expression needs rendered DOM verification')); continue; }
           if (official && content.slice(0, baseIndex).endsWith('<body ') && ['kiln-docs-shell', 'kiln-wp-shell'].includes(token)) continue;
-          if (registry.policy.internal.includes(token)) {
-            push('error', 'internal-kiln-class', at(baseIndex),
-              tr(token + ' 由运行时生成，请改用公开的触发器或 API。', token + ' is generated at runtime; use the public trigger or JS API.'));
-          } else if (host === 'wp' && ['kiln-app', 'kiln-standalone'].includes(token)) {
-            push('error', 'host-mismatch', at(baseIndex),
-              tr('WP 复用原生导航，移除独立 Web 外壳。', 'WordPress reuses native navigation; remove standalone web shell classes.'));
-          } else if (!registry.validClasses.has(token)) {
-            const isWpOnly = host === 'web' && registry.policy.wpOnly.includes(token);
-            const suggestions = isWpOnly ? [] : suggestClosest(token, registry.validClasses);
-            const details = isWpOnly
-              ? {
-                  hint: tr(
-                    `".${token}" 为 WordPress 宿主专用类，Web 宿主请移除或改用 .kiln-admin / .kiln-shell。`,
-                    `".${token}" is a WordPress-only class; remove it or use .kiln-admin / .kiln-shell for web.`
-                  ),
-                  spec: 'docs/SPEC.md#L26-L69',
-                }
-              : (suggestions.length ? { suggestions } : {});
-            push(
-              'error',
-              'unknown-kiln-class',
-              lineNumberAt(content, baseIndex),
-              tr(
-                `类名 ".${token}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`,
-                `Class ".${token}" does not exist in Kiln UI; check docs/SPEC.md.`
-              ),
-              details
-            );
+          checkKilnClassToken(token, at(baseIndex));
+        }
+      }
+    }
+
+    // Dynamic bindings: JSX className={...}, Vue :class / v-bind:class, Svelte class:kiln-xxx
+    if (ext === '.jsx' || ext === '.tsx') {
+      for (const tagInfo of iterOpenTags(content, true)) {
+        for (const m of tagInfo.raw.matchAll(/(?:^|\s)className\s*=\s*\{/g)) {
+          const openIdx = m.index + m[0].length - 1;
+          const closeIdx = extractBalancedSpan(tagInfo.raw, openIdx, '{', '}');
+          if (closeIdx === -1) continue;
+          const expr = tagInfo.raw.slice(openIdx + 1, closeIdx);
+          const exprOffset = tagInfo.index + openIdx + 1;
+          for (const item of collectDynamicKilnClassTokens(expr, exprOffset)) {
+            checkKilnClassToken(item.token, at(item.offset));
           }
+        }
+      }
+    }
+    if (isVue) {
+      for (const tagInfo of iterOpenTags(markupContent, false)) {
+        for (const m of tagInfo.raw.matchAll(/(?:^|\s)(?::class|v-bind:class)\s*=\s*(?:"([\s\S]*?)"|'([\s\S]*?)')/g)) {
+          const quote = m[1] !== undefined ? '"' : "'";
+          const expr = m[1] ?? m[2] ?? '';
+          const exprOffset = tagInfo.index + m.index + m[0].indexOf(quote) + 1;
+          for (const item of collectDynamicKilnClassTokens(expr, exprOffset)) {
+            checkKilnClassToken(item.token, at(item.offset));
+          }
+        }
+      }
+    }
+    if (isSvelte) {
+      for (const tagInfo of iterOpenTags(markupContent, true)) {
+        for (const m of tagInfo.raw.matchAll(/(?:^|\s)class:(kiln-[a-zA-Z0-9_-]+)(?=\s|=|\/|>|$)/g)) {
+          const token = m[1];
+          const tokOffset = tagInfo.index + m.index + m[0].indexOf(token);
+          checkKilnClassToken(token, at(tokOffset));
         }
       }
     }
@@ -1888,9 +2177,20 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
         )
       );
     }
-    // Check explicit BEM modifier classes (kiln-*--*) inside JS/TS string literals
+    // Check classList.(add|remove|toggle|contains)(...) static string literals (internal classes allowed)
     const jsNoComments = seg.code.replace(/(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
       match => (match.startsWith('/*') || match.startsWith('//') ? match.replace(/[^\n]/g, ' ') : match));
+    for (const clm of cleanJs.matchAll(/\.classList\s*\?\.\s*(?:add|remove|toggle|contains)\s*\(|\.classList\s*\.\s*(?:add|remove|toggle|contains)\s*\(/g)) {
+      const openIdx = clm.index + clm[0].length - 1;
+      const closeIdx = extractBalancedSpan(seg.code, openIdx, '(', ')');
+      if (closeIdx === -1) continue;
+      const argsExpr = seg.code.slice(openIdx + 1, closeIdx);
+      const argsOffset = seg.offset + openIdx + 1;
+      for (const item of collectDynamicKilnClassTokens(argsExpr, argsOffset)) {
+        checkKilnClassToken(item.token, at(item.offset), { allowInternal: true });
+      }
+    }
+    // Check explicit BEM modifier classes (kiln-*--*) inside JS/TS string literals
     for (const strMatch of jsNoComments.matchAll(/(["'`])((?:\\[\s\S]|(?!\1)[^\\])*)\1/g)) {
       const rawBody = strMatch[2];
       if (!rawBody.includes('kiln-') || !rawBody.includes('--')) continue;

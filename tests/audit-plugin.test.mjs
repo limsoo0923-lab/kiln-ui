@@ -1068,3 +1068,183 @@ test('auditPlugin skips TS/class confirm signatures and flags invented BEM modif
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('auditPlugin skips .d.ts files (marking installed ones as library asset)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-dts-skip-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    fs.mkdirSync(path.join(installed, 'types'), { recursive: true });
+    fs.writeFileSync(
+      path.join(installed, 'types/kiln-ui.d.ts'),
+      "export interface KilnApi { confirm(msg: string): void; className: 'kiln-not-real'; }\n"
+    );
+    fs.mkdirSync(path.join(tmpDir, 'types'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, 'types/app.d.ts'),
+      "declare global { function alert(msg: string): void; }\nexport {};\n"
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, 'index.html'),
+      '<div class="kiln-admin"><div class="kiln-shell"></div></div>\n'
+    );
+
+    const report = auditPlugin(tmpDir, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(report.status, 'static-pass', JSON.stringify(report));
+    assert.equal(report.gaps.length, 0);
+    assert.deepEqual(report.scanned, ['index.html']);
+    const libSkip = report.skipped.find(s => s.file === 'assets/kiln-ui/types/kiln-ui.d.ts');
+    assert.equal(libSkip?.reason, 'library asset');
+    const bizSkip = report.skipped.find(s => s.file === 'types/app.d.ts');
+    assert.equal(bizSkip?.reason, 'type declaration');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('auditPlugin checks static kiln-* classes in JSX className, Vue :class, Svelte class:, and classList.*', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-dyn-classes-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    // 1. React JSX className={...}
+    const tsxPath = path.join(tmpDir, 'Orders.tsx');
+    fs.writeFileSync(tsxPath, `export function Orders({ bad, status, mod, suffix }: any) {
+  return (
+    <div className="kiln-admin">
+      <button type="button" className={clsx('kiln-btn', bad && 'kiln-bttn', { 'kiln-badge--err': bad })}>A</button>
+      <div className={status === 'kiln-ignore' ? 'kiln-card' : 'kiln-card__heeder'} />
+      <div className={['kiln-btn', 'kiln-drower'].join(' ')} />
+      <div className={clsx('kiln-toast--success')} />
+      <div className={bad ? 'kiln-bttn' : 'kiln-bttn'} />
+      <div className={\`kiln-badge--\${status} kiln-btn\${mod}\`} />
+      <div className={'kiln-foo--' + mod} />
+      <div className={'kiln-bar_' + mod} />
+      <div className={'kiln-card' + suffix} />
+      <div className={clsx('--kiln-primary', 'assets/kiln-ui/css/kiln-ui.min.css')} />
+    </div>
+  );
+}
+`);
+    const tsxReport = auditPlugin(tsxPath, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    const tsxUnknown = tsxReport.errors.filter(e => e.rule === 'unknown-kiln-class');
+    assert.deepEqual(
+      tsxUnknown.map(e => [e.line, /"\.(kiln-[^"]+)"/.exec(e.message)?.[1]]),
+      [
+        [4, 'kiln-bttn'],
+        [4, 'kiln-badge--err'],
+        [5, 'kiln-card__heeder'],
+        [6, 'kiln-drower'],
+        [8, 'kiln-bttn'],
+      ],
+      JSON.stringify(tsxUnknown)
+    );
+    assert.ok(tsxUnknown.every(e => Array.isArray(e.suggestions) && e.suggestions.length > 0));
+    const tsxInternal = tsxReport.errors.filter(e => e.rule === 'internal-kiln-class');
+    assert.equal(tsxInternal.length, 1);
+    assert.equal(tsxInternal[0].line, 7);
+
+    // 2. Host mismatch & WP-only hint inside dynamic bindings
+    const hostTsx = path.join(tmpDir, 'HostCheck.tsx');
+    fs.writeFileSync(hostTsx, `export const H = ({ ok }: any) => (
+  <div className={clsx(ok ? 'kiln-app' : 'kiln-standalone', 'kiln-admin--fullbleed')} />
+);
+`);
+    const wpHostRes = auditPlugin(hostTsx, { host: 'wp', assets: installed, lang: 'en' });
+    assert.equal(wpHostRes.errors.filter(e => e.rule === 'host-mismatch').length, 2);
+    const webHostRes = auditPlugin(hostTsx, { host: 'web', assets: installed, lang: 'en' });
+    const wpOnlyErr = webHostRes.errors.find(e => e.message.includes('.kiln-admin--fullbleed'));
+    assert.ok(wpOnlyErr?.hint?.includes('WordPress-only'));
+
+    // 3. Vue :class / v-bind:class
+    const vuePath = path.join(tmpDir, 'Products.vue');
+    fs.writeFileSync(vuePath, `<template>
+  <div class="kiln-admin">
+    <span :class="{ 'kiln-badge--err': bad, 'kiln-btn--sm': small }">A</span>
+    <button type="button" v-bind:class="['kiln-btn', ok ? 'kiln-bttn' : 'kiln-btn--primary']">B</button>
+    <div :class="{ 'kiln-toast--success': ok }">C</div>
+  </div>
+</template>
+<script setup>
+const bad = true;
+const small = false;
+const ok = true;
+</script>
+`);
+    const vueReport = auditPlugin(vuePath, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    const vueUnknown = vueReport.errors.filter(e => e.rule === 'unknown-kiln-class');
+    assert.deepEqual(
+      vueUnknown.map(e => [e.line, /"\.(kiln-[^"]+)"/.exec(e.message)?.[1]]),
+      [
+        [3, 'kiln-badge--err'],
+        [4, 'kiln-bttn'],
+      ],
+      JSON.stringify(vueUnknown)
+    );
+    assert.ok(vueUnknown.every(e => Array.isArray(e.suggestions) && e.suggestions.length > 0));
+    assert.equal(vueReport.errors.filter(e => e.rule === 'internal-kiln-class' && e.line === 5).length, 1);
+    assert.ok(vueReport.manual.some(m => m.includes(':class')), 'Vue :class manual note should remain');
+
+    // 4. Svelte class:kiln-* directive
+    const sveltePath = path.join(tmpDir, 'Settings.svelte');
+    fs.writeFileSync(sveltePath, `<script>
+  let ok = true;
+</script>
+<div class="kiln-admin">
+  <div class:kiln-btn--primary={ok} class:kiln-card__heeder={ok} class:kiln-toast--success={ok}>S</div>
+</div>
+`);
+    const svelteReport = auditPlugin(sveltePath, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    const svelteUnknown = svelteReport.errors.filter(e => e.rule === 'unknown-kiln-class');
+    assert.equal(svelteUnknown.length, 1);
+    assert.equal(svelteUnknown[0].line, 5);
+    assert.ok(svelteUnknown[0].message.includes('.kiln-card__heeder'));
+    assert.ok(svelteUnknown[0].suggestions.length > 0);
+    assert.equal(svelteReport.errors.filter(e => e.rule === 'internal-kiln-class' && e.line === 5).length, 1);
+
+    // 5. Native JS classList.(add|remove|toggle|contains) — internal allowed, typos caught, strings ignored
+    const jsPath = path.join(tmpDir, 'dom.js');
+    fs.writeFileSync(jsPath, `export function update(el, flag, mod) {
+  el.classList.add('kiln-toast--success');
+  el.classList.add('kiln-bttn');
+  el.classList.toggle('kiln-card__heeder', flag);
+  el.classList.remove('kiln-badge--err');
+  el?.classList?.contains('kiln-drower');
+  el.classList.add('kiln-foo--' + mod, \`kiln-bar_\${mod}\`, '--kiln-primary');
+  const sample = "el.classList.add('kiln-fake-in-string')";
+  return sample;
+}
+`);
+    const jsReport = auditPlugin(jsPath, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(jsReport.errors.filter(e => e.rule === 'internal-kiln-class').length, 0, 'classList.add internal class must be allowed');
+    const jsUnknown = jsReport.errors.filter(e => e.rule === 'unknown-kiln-class');
+    assert.deepEqual(
+      jsUnknown.map(e => [e.line, /"\.(kiln-[^"]+)"/.exec(e.message)?.[1]]),
+      [
+        [3, 'kiln-bttn'],
+        [4, 'kiln-card__heeder'],
+        [5, 'kiln-badge--err'],
+        [6, 'kiln-drower'],
+      ],
+      JSON.stringify(jsUnknown)
+    );
+    assert.ok(jsUnknown.every(e => Array.isArray(e.suggestions) && e.suggestions.length > 0));
+
+    // 6. Zero false positives on docs/examples modern framework files & web.php
+    const examplesReport = auditPlugin(
+      [
+        path.join(rootDir, 'docs/examples/react-orders.tsx'),
+        path.join(rootDir, 'docs/examples/vue-products.vue'),
+        path.join(rootDir, 'docs/examples/svelte-settings.svelte'),
+        path.join(rootDir, 'docs/examples/web.php'),
+        path.join(rootDir, 'docs/examples/orders.js'),
+        path.join(rootDir, 'docs/examples/log-settings.js'),
+      ],
+      { host: 'web', assets: path.join(rootDir, 'dist'), strict: true, lang: 'en' }
+    );
+    assert.equal(examplesReport.status, 'static-pass', JSON.stringify(examplesReport.findings));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

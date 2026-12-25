@@ -803,3 +803,63 @@ test('KILN_LANG env var sets default language with explicit option/flag preceden
   assert.equal(cliInvalidEnv.status, 0);
   assert.equal(JSON.parse(cliInvalidEnv.stdout).lang, 'en');
 });
+
+test('verifyRuntime skips .d.ts type declaration files', (t) => {
+  const { dir, write } = createFixture(t);
+  write('assets/kiln-ui/types/kiln-ui.d.ts', "alert('bad'); KilnUI.configure({ spriteUrl: 'https://cdn.example.com/kiln-ui.svg' });");
+  write('types/global.d.ts', "confirm('bad'); export declare function prompt(): void;");
+  write('app.js', "KilnUI.toast.show('Ready', { type: 'success' });");
+
+  const report = verifyRuntime(dir, { host: 'web', strict: true });
+  assert.equal(report.scannedFiles, 1);
+  assert.equal(report.status, 'pass');
+  assert.equal(report.score, 100);
+});
+
+test('docs/examples/web.php and full docs/examples pass verifyRuntime 100/100', () => {
+  const webReport = verifyRuntime(path.join(repo, 'docs/examples/web.php'), { host: 'web', strict: true });
+  assert.equal(webReport.status, 'pass', JSON.stringify(webReport.findings));
+  assert.equal(webReport.score, 100);
+  assert.equal(webReport.summary.total, 0);
+
+  const examplesReport = verifyRuntime(path.join(repo, 'docs/examples'), { host: 'web', strict: true });
+  assert.equal(examplesReport.status, 'pass', JSON.stringify(examplesReport.findings));
+  assert.equal(examplesReport.score, 100);
+  assert.equal(examplesReport.summary.total, 0);
+});
+
+test('PHP helper drawer/modal IDs are recognized without excusing KilnUI.drawer.open("missing")', (t) => {
+  const { dir, write } = createFixture(t);
+  write(
+    'page.php',
+    `<div class="kiln-admin">
+      <button type="button" data-kiln-drawer-open="acct-drawer">Account</button>
+      <button type="button" data-kiln-modal-open="edit-modal">Edit</button>
+      <?php info_drawer( 'acct-drawer', 'Account', [], '' ); ?>
+      <?php render_modal("edit-modal", "Edit"); ?>
+      <?php
+        // info_drawer('commented-drawer', 'Nope', [], '');
+        $str = "info_drawer('quoted-drawer', 'Nope', [], '')";
+        $js = "KilnUI.drawer.open('missing')";
+      ?>
+    </div>`
+  );
+  write(
+    'app.js',
+    `KilnUI.drawer.open('acct-drawer');
+     KilnUI.modal.open('edit-modal');
+     KilnUI.drawer.open('missing');
+     KilnUI.drawer.open('commented-drawer');
+     KilnUI.drawer.open('quoted-drawer');`
+  );
+
+  const report = verifyRuntime(dir, { host: 'web', strict: true });
+  assert.deepEqual(rulesOf(report), [
+    'missing-drawer-target',
+    'missing-drawer-target',
+    'missing-drawer-target',
+  ]);
+  assert.ok(report.findings[0].message.includes('missing'));
+  assert.ok(report.findings[1].message.includes('commented-drawer'));
+  assert.ok(report.findings[2].message.includes('quoted-drawer'));
+});
