@@ -128,13 +128,14 @@ body[data-wp-template] .wp-sim__bar-right {
 }
 
 .wp-sim__brand {
-  gap: 9px;
+  gap: 7px;
 }
 
 .wp-sim__brand strong {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--docs-text);
 }
 

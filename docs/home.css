@@ -188,7 +188,7 @@ body.kiln-home {
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   min-height: 40px;
   color: var(--home-ink);
   text-decoration: none;
@@ -218,6 +218,7 @@ body.kiln-home {
   font-size: 16.5px;
   font-weight: 680;
   letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .home-nav__right {
@@ -1928,7 +1929,7 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
   }
 
   .home-brand {
-    gap: 8px;
+    gap: 6px;
   }
 
   .home-brand__mark {
