@@ -343,25 +343,35 @@
         </button>
         <div class="wp-sim__search-results" id="wp-bar-search-results" hidden></div>
       </div>
-      <div class="kiln-docs__swatches" aria-label="${tr('切换主题主色', 'Switch accent color')}">
-        <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="${presetLabel('indigo')}" aria-pressed="true" style="--sw:#3b5bdb"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="${presetLabel('teal')}" aria-pressed="false" style="--sw:#087b78"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="${presetLabel('amber')}" aria-pressed="false" style="--sw:#b45309"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="${presetLabel('crimson')}" aria-pressed="false" style="--sw:#be123c"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="${presetLabel('wpblue')}" aria-pressed="false" style="--sw:#2271b1"></button>
-        <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="${presetLabel('slate')}" aria-pressed="false" style="--sw:#1e293b"></button>
+      <div class="kiln-docs__swatches" id="docs-accent-picker">
+        <button type="button" class="kiln-docs__accent-trigger" id="docs-accent-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="docs-accent-popover" aria-label="${tr('切换主题主色', 'Switch accent color')}" title="${tr('切换主题主色', 'Switch accent color')}">
+          <span class="kiln-docs__accent-dot" aria-hidden="true"></span>
+        </button>
+        <div class="kiln-docs__accent-popover" id="docs-accent-popover" role="group" aria-label="${tr('选择主题主色', 'Choose accent color')}" hidden>
+          <span class="kiln-docs__accent-title">${tr('主题色', 'Accent')}</span>
+          <div class="kiln-docs__accent-grid">
+            <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="${presetLabel('indigo')}" aria-label="${presetLabel('indigo')}" aria-pressed="true" style="--sw:#3b5bdb"></button>
+            <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="${presetLabel('teal')}" aria-label="${presetLabel('teal')}" aria-pressed="false" style="--sw:#087b78"></button>
+            <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="${presetLabel('amber')}" aria-label="${presetLabel('amber')}" aria-pressed="false" style="--sw:#b45309"></button>
+            <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="${presetLabel('crimson')}" aria-label="${presetLabel('crimson')}" aria-pressed="false" style="--sw:#be123c"></button>
+            <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="${presetLabel('wpblue')}" aria-label="${presetLabel('wpblue')}" aria-pressed="false" style="--sw:#2271b1"></button>
+            <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="${presetLabel('slate')}" aria-label="${presetLabel('slate')}" aria-pressed="false" style="--sw:#1e293b"></button>
+          </div>
+        </div>
       </div>
       ${!isTemplate ? langSwitchHtml : ''}
       <a class="wp-sim__github-link" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="${tr('在 GitHub 查看 Kiln UI', 'View Kiln UI on GitHub')}" title="${tr('GitHub 仓库', 'GitHub')}">${GITHUB_SVG}</a>
     </div>`;
 
   if (!isTemplate) {
-    topbar.querySelector('.wp-sim__wp-logo').innerHTML =
+    const logoEl = topbar.querySelector('.wp-sim__wp-logo');
+    logoEl.classList.add('wp-sim__wp-logo--mark');
+    logoEl.innerHTML =
       '<svg class="wp-sim__kiln-mark" viewBox="0 0 32 32" aria-hidden="true">' +
-      '<path fill="currentColor" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>' +
-      '<path fill="currentColor" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>' +
-      '<path fill="currentColor" d="M 26.10 6.82 A 13 13 0 0 1 29 15 V 26.28 L 17.82 15.10 Z"/>' +
-      '<path fill="currentColor" d="M 15.70 17.22 L 27.70 29.22 A 3.5 3.5 0 0 1 25.5 30 H 13.5 V 19.42 Z"/>' +
+      '<path fill="var(--docs-primary-active, #2640ab)" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>' +
+      '<path fill="var(--docs-primary, #3b5bdb)" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>' +
+      '<path fill="var(--docs-primary, #3b5bdb)" d="M 26.10 6.82 A 13 13 0 0 1 29 15 V 26.28 L 17.82 15.10 Z"/>' +
+      '<path fill="var(--docs-primary, #3b5bdb)" d="M 15.70 17.22 L 27.70 29.22 A 3.5 3.5 0 0 1 25.5 30 H 13.5 V 19.42 Z"/>' +
       '</svg>';
     topbar.querySelector('#wp-sim-live-ver').textContent = window.KilnUI?.version || '2.0';
   } else {
@@ -578,6 +588,7 @@
     Object.entries(preset).forEach(([k, v]) => root.style.setProperty(k, v));
     document.body.style.setProperty('--docs-primary', preset['--kiln-primary']);
     document.body.style.setProperty('--docs-primary-hover', preset['--kiln-primary-hover']);
+    document.body.style.setProperty('--docs-primary-active', preset['--kiln-primary-active']);
     window.KilnUI?.syncTheme();
     document.querySelectorAll('[data-accent-preset]').forEach((b) => {
       const active = b.dataset.accentPreset === key;
@@ -591,12 +602,40 @@
     }
   }
 
+  const accentPicker = topbar.querySelector('#docs-accent-picker');
+  const accentTrigger = topbar.querySelector('#docs-accent-trigger');
+  const accentPopover = topbar.querySelector('#docs-accent-popover');
+
+  function setAccentOpen(open) {
+    if (!accentPopover || !accentTrigger) return;
+    accentPopover.hidden = !open;
+    accentTrigger.setAttribute('aria-expanded', String(open));
+  }
+
+  accentTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setAccentOpen(Boolean(accentPopover?.hidden));
+  });
+
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-accent-preset]');
-    if (!btn) return;
-    applyAccent(btn.dataset.accentPreset);
-    const label = btn.title || btn.textContent.trim() || btn.dataset.accentPreset;
-    window.KilnUI?.toast?.show({ id: 'docs-theme', type: 'info', title: isZh ? `主色已切换：${label}` : `Accent switched: ${label}` });
+    if (btn) {
+      applyAccent(btn.dataset.accentPreset);
+      setAccentOpen(false);
+      const label = btn.title || btn.textContent.trim() || btn.dataset.accentPreset;
+      window.KilnUI?.toast?.show({ id: 'docs-theme', type: 'info', title: isZh ? `主色已切换：${label}` : `Accent switched: ${label}` });
+      return;
+    }
+    if (accentPopover && !accentPopover.hidden && !accentPicker?.contains(e.target)) {
+      setAccentOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && accentPopover && !accentPopover.hidden) {
+      setAccentOpen(false);
+      accentTrigger?.focus();
+    }
   });
   document.querySelectorAll('[data-lang-switch]').forEach((link) => {
     link.addEventListener('click', (event) => {
