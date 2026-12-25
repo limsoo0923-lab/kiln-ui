@@ -1589,8 +1589,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (statusText) {
         const localeLabel = state.locale === 'en' ? 'English (en)' : '中文 (zh)';
         const cardLabel = state.card
-          ? tr('微卡底座', 'Card tile')
-          : tr('默认流光', 'Default beam');
+          ? tr('白底卡片', 'White card')
+          : tr('默认样式', 'Default');
         statusText.textContent = IS_ZH
           ? `当前：${localeLabel} · ${state.toastPosition} · ${cardLabel}`
           : `Current: ${localeLabel} · ${state.toastPosition} · ${cardLabel}`;
@@ -1676,8 +1676,8 @@ document.addEventListener('DOMContentLoaded', () => {
       window.KilnUI?.loading?.show({
         text: state.locale === 'en' ? 'Opening workspace…' : '正在打开工作台…',
         hint: state.card
-          ? (state.locale === 'en' ? 'Badge card mode enabled' : '已启用纯白微卡底座')
-          : (state.locale === 'en' ? 'Default sheen mode enabled' : '已启用默认流光扫过'),
+          ? (state.locale === 'en' ? 'White card logo enabled' : '已启用白底卡片')
+          : (state.locale === 'en' ? 'Default logo style enabled' : '已启用默认样式'),
       });
       loadingTimer = window.setTimeout(() => {
         window.KilnUI?.loading?.hide();
