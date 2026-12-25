@@ -580,3 +580,180 @@ test('all 48 template outputs are sanitized, free of dead .html links, preserve 
   assert.ok(synthSkel.html.includes(`<p class="kiln-page-sub">${longSub}</p>`), 'Protected .kiln-page-sub must not be truncated');
   assert.ok(synthSkel.html.includes('<p>This is a very long regular paragraph describing workflow rules and operational context in complete words.</p>'), 'Long regular <p> should trim at complete sentence boundary');
 });
+
+test('initProject bundles types/kiln-ui.d.ts by default for web (toggleable via --ts/--no-types) and audit/verify skip it', t => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const makeDir = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-init-types-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+  };
+
+  // 1) Web default copies assets/kiln-ui/types/kiln-ui.d.ts and audit/verify skip it cleanly
+  const webDir = makeDir();
+  const webInit = initProject(webDir, { host: 'web' });
+  assert.equal(webInit.typesFile, path.join('assets', 'kiln-ui', 'types', 'kiln-ui.d.ts'));
+  assert.ok(fs.existsSync(path.join(webDir, 'assets/kiln-ui/types/kiln-ui.d.ts')));
+  assert.ok(webInit.copiedCount >= 1);
+  fs.writeFileSync(path.join(webDir, 'index.html'), '<main class="kiln-admin"><div class="kiln-shell"><h1 class="kiln-title">OK</h1></div></main>\n');
+  const webAudit = auditPlugin(webDir, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(webAudit.status, 'static-pass', JSON.stringify(webAudit, null, 2));
+  assert.equal(webAudit.passed, true);
+  assert.ok(!webAudit.scanned.some(f => f.endsWith('.d.ts')), `audit must skip .d.ts files: ${webAudit.scanned}`);
+  const webVerify = spawnSync(process.execPath, [bin, 'verify', webDir, '--host', 'web', '--strict', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(webVerify.status, 0, webVerify.stdout + webVerify.stderr);
+  const webVerifyJson = JSON.parse(webVerify.stdout);
+  assert.equal(webVerifyJson.status, 'pass');
+  assert.equal(webVerifyJson.score, 100);
+  assert.equal(webVerifyJson.passed, true);
+
+  // 2) Web with types: false and CLI --no-types skip copying .d.ts
+  const webNoTypesDir = makeDir();
+  const webNoTypes = initProject(webNoTypesDir, { host: 'web', types: false });
+  assert.equal(webNoTypes.typesFile, null);
+  assert.equal(fs.existsSync(path.join(webNoTypesDir, 'assets/kiln-ui/types/kiln-ui.d.ts')), false);
+
+  const webCliNoTypesDir = makeDir();
+  const cliNoTypes = spawnSync(process.execPath, [bin, 'init', webCliNoTypesDir, '--host', 'web', '--no-types', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(cliNoTypes.status, 0, cliNoTypes.stderr);
+  assert.equal(JSON.parse(cliNoTypes.stdout).typesFile, null);
+  assert.equal(fs.existsSync(path.join(webCliNoTypesDir, 'assets/kiln-ui/types/kiln-ui.d.ts')), false);
+
+  // 3) WP default omits .d.ts, while types: true and CLI --ts opt in
+  const wpDefaultDir = makeDir();
+  const wpDefault = initProject(wpDefaultDir, { host: 'wp', prefix: 'acme_shop' });
+  assert.equal(wpDefault.typesFile, null);
+  assert.equal(fs.existsSync(path.join(wpDefaultDir, 'assets/kiln-ui/types/kiln-ui.d.ts')), false);
+
+  const wpTsDir = makeDir();
+  const wpTs = initProject(wpTsDir, { host: 'wp', prefix: 'acme_shop', types: true });
+  assert.equal(wpTs.typesFile, path.join('assets', 'kiln-ui', 'types', 'kiln-ui.d.ts'));
+  assert.ok(fs.existsSync(path.join(wpTsDir, 'assets/kiln-ui/types/kiln-ui.d.ts')));
+
+  const wpCliTsDir = makeDir();
+  const cliWpTs = spawnSync(process.execPath, [bin, 'init', wpCliTsDir, '--host', 'wp', '--prefix', 'acme_ts', '--ts', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(cliWpTs.status, 0, cliWpTs.stderr);
+  assert.equal(JSON.parse(cliWpTs.stdout).typesFile, path.join('assets', 'kiln-ui', 'types', 'kiln-ui.d.ts'));
+  assert.ok(fs.existsSync(path.join(wpCliTsDir, 'assets/kiln-ui/types/kiln-ui.d.ts')));
+});
+
+test('spec --compact and --max-chars work via CLI and MCP kiln_spec with balanced code fences', () => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const totalSliceChars = res => (res.slices || []).reduce((sum, s) => sum + (s.content || '').length, 0);
+  const assertClosedFences = text => {
+    const count = (String(text || '').match(/^\s*```/gm) || []).length;
+    assert.equal(count % 2, 0, `Unclosed fenced code block detected:\n${text}`);
+  };
+
+  // CLI: spec drawer --compact --max-chars 1200 --json
+  const cliRes = spawnSync(process.execPath, [bin, 'spec', 'drawer', '--compact', '--max-chars', '1200', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(cliRes.status, 0, cliRes.stderr);
+  const cliJson = JSON.parse(cliRes.stdout);
+  assert.equal(cliJson.compact, true);
+  assert.equal(cliJson.maxChars, 1200);
+  assert.equal(cliJson.truncated, true);
+  assert.ok(cliJson.slices.length >= 1);
+  assert.ok(totalSliceChars(cliJson) <= 1200, `Expected total slice chars <= 1200, got ${totalSliceChars(cliJson)}`);
+  for (const s of cliJson.slices) {
+    assertClosedFences(s.content);
+  }
+
+  // CLI also rejects invalid --max-chars < 400
+  const badMax = spawnSync(process.execPath, [bin, 'spec', 'drawer', '--max-chars=100', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.notEqual(badMax.status, 0);
+
+  // MCP: kiln_spec with compact + maxChars
+  const mcpResp = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 101,
+    method: 'tools/call',
+    params: {
+      name: 'kiln_spec',
+      arguments: { query: 'drawer', compact: true, maxChars: 1200 },
+    },
+  });
+  const mcpJson = JSON.parse(mcpResp.result.content[0].text);
+  assert.equal(mcpJson.compact, true);
+  assert.equal(mcpJson.maxChars, 1200);
+  assert.equal(mcpJson.truncated, true);
+  assert.ok(totalSliceChars(mcpJson) <= 1200, `Expected MCP total slice chars <= 1200, got ${totalSliceChars(mcpJson)}`);
+  for (const s of mcpJson.slices) {
+    assertClosedFences(s.content);
+  }
+});
+
+test('template --section and --max-chars work via CLI and MCP kiln_template and report availableSections', () => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+
+  // CLI: orders --section table
+  const tableCli = spawnSync(process.execPath, [bin, 'template', 'orders', '--section', 'table', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(tableCli.status, 0, tableCli.stderr);
+  const tableJson = JSON.parse(tableCli.stdout);
+  assert.equal(tableJson.section, 'table');
+  assert.ok(Array.isArray(tableJson.availableSections) && tableJson.availableSections.includes('table'));
+  assert.ok(tableJson.availableSections.includes('drawer'));
+  assert.match(tableJson.html, /kiln-table/i);
+  assert.equal(tableJson.truncated, false);
+
+  // CLI: orders --section drawer
+  const drawerCli = spawnSync(process.execPath, [bin, 'template', 'orders', '--section=drawer', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(drawerCli.status, 0, drawerCli.stderr);
+  const drawerJson = JSON.parse(drawerCli.stdout);
+  assert.equal(drawerJson.section, 'drawer');
+  assert.match(drawerJson.html, /kiln-drawer/i);
+
+  // CLI: missing section fails with availableSections list
+  const missingCli = spawnSync(process.execPath, [bin, 'template', 'dashboard', '--section', 'modal', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.notEqual(missingCli.status, 0);
+  const missingOutput = missingCli.stderr + missingCli.stdout;
+  assert.match(missingOutput, /Available sections:/i);
+  assert.match(missingOutput, /header/i);
+
+  // CLI: --max-chars truncates cleanly and hints --section
+  const truncCli = spawnSync(process.execPath, [bin, 'template', 'orders', '--max-chars', '800', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(truncCli.status, 0, truncCli.stderr);
+  const truncJson = JSON.parse(truncCli.stdout);
+  assert.equal(truncJson.truncated, true);
+  assert.equal(truncJson.maxChars, 800);
+  assert.ok(truncJson.html.length <= 800, `Expected truncated html <= 800 chars, got ${truncJson.html.length}`);
+  assert.match(truncJson.html, /--section/);
+
+  // MCP: kiln_template with section & missing-section error & maxChars
+  const mcpTable = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 201,
+    method: 'tools/call',
+    params: {
+      name: 'kiln_template',
+      arguments: { query: 'orders', section: 'table' },
+    },
+  });
+  const mcpTableJson = JSON.parse(mcpTable.result.content[0].text);
+  assert.equal(mcpTableJson.section, 'table');
+  assert.match(mcpTableJson.html, /kiln-table/i);
+
+  const mcpMissing = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 202,
+    method: 'tools/call',
+    params: {
+      name: 'kiln_template',
+      arguments: { query: 'dashboard', section: 'modal' },
+    },
+  });
+  assert.equal(mcpMissing.result.isError, true);
+  assert.match(mcpMissing.result.content[0].text, /Available sections:/i);
+
+  const mcpTrunc = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 203,
+    method: 'tools/call',
+    params: {
+      name: 'kiln_template',
+      arguments: { query: 'orders', maxChars: 800 },
+    },
+  });
+  const mcpTruncJson = JSON.parse(mcpTrunc.result.content[0].text);
+  assert.equal(mcpTruncJson.truncated, true);
+  assert.ok(mcpTruncJson.html.length <= 800);
+});

@@ -171,3 +171,25 @@ All 3 vendors' `web-orders/index.html` outputs were served locally over ephemera
 - This cross-vendor section is a single-run, 3-task benchmark (`9` total runs). It is useful for surfacing concrete agent failure modes and verifying end-to-end toolchains, not as a broad statistical leaderboard.
 - The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); zero-git direct distribution is now live at `https://kilnui.r-66.cn/cli.tgz` (with `cli.sha256` checksum and versioned `releases/kiln-admin-ui-2.2.0.tgz` archive), requiring neither `git` nor an npm account. Package metadata is also prepared under `kiln-admin-ui` (`package.json`, keeping both `kiln-ui` and `kiln-admin-ui` CLI bin aliases) for optional future npm publishing.
 - Post-benchmark follow-up: findings #1 (TS/class `confirm()`/`alert()`/`prompt()` method signatures triggering `native-dialog`) and #2 (invented `kiln-*--*` BEM modifiers such as `kiln-status--primary` inside JS/TS string literals) have been fixed in `scripts/audit-plugin.mjs` with regression tests in `tests/audit-plugin.test.mjs`.
+
+## Phase 5 Closure: Zero-Dependency Polish & 10-Scenario Stress Suite (v2.2.0)
+
+All historical evaluation data above is preserved verbatim. Following the cross-vendor benchmark, four zero-dependency polish upgrades were completed while keeping version `2.2.0` unchanged (code commits: `e3c612f` DX/slicing, `b30baf4` audit/verify hardening):
+
+1. **Web `init` bundles `types/kiln-ui.d.ts` (skipped by `audit`/`verify`)**: `initProject()` adds `options.types` (default `true` on `--host web`, `false` on `--host wp`), CLI flags `--ts`/`--no-types`, and returns `typesFile` (copying to `<assetsDest>/types/kiln-ui.d.ts`). `audit-plugin.mjs` skips installed `.d.ts` as `library asset` (other `.d.ts` as `type declaration`), and `verify-runtime.mjs` skips all `.d.ts` declarations without breaking `up-to-date` checks on older installs.
+2. **Truncation-safe `spec` & `template` slicing (CLI + MCP)**:
+   - `spec-lookup.mjs` / `kiln_spec` add `--compact` (`heading` + first fenced code block + up to 3 bullets, or first 18 lines when no block exists) and `--max-chars <n>` (`>= 400`, automatically closing fenced code blocks and linking the full `docs/SPEC.md#Lxx-Lyy` range).
+   - `template-lookup.mjs` / `kiln_template` add `--section <header|filters|table|form|drawer|modal>` (with EN/ZH aliases and balanced HTML tag extraction; missing sections report `availableSections`) and `--max-chars <n>` (`>= 400`, line-boundary trim hinting `--section`).
+3. **Dynamic class binding static validation**: `audit-plugin.mjs` extracts static `kiln-*` tokens from JSX `className={...}` (`clsx`, `cn`, ternaries, array joins), Vue `:class`/`v-bind:class`, Svelte `class:kiln-*`, and JS/TS `classList.(add|remove|toggle|contains)(...)` — skipping `--kiln-*` CSS variables, trailing `-`/`_`, `${` interpolations, and `+` concatenation boundaries. Unknown tokens report `unknown-kiln-class` with Levenshtein `suggestions`; `internal` classes are flagged in template/JSX bindings and permitted in `classList.*`. Zero new false positives across `docs/examples/` and `docs/templates/`.
+4. **`docs/examples/web.php` zero false positives**: `verify-runtime.mjs` scans PHP helper calls inside `<?php ... ?>` blocks matching `(?:drawer|modal|dialog)('id', ...)` (excluding `open_`/`close_`/`toggle_`/`show_`/`hide_`, `.` prefixes, and `new` calls), registering static IDs so `docs/examples/web.php` and `docs/examples` both pass `verify --strict` at **`100/100`**.
+
+### 10-Scenario Stress-Test Expansion (`tests/ai-eval.test.mjs`)
+
+Existing Scenarios 1–6 were preserved untouched and Scenarios 7–10 were added (all using auto-cleaned temp fixtures):
+
+| Scenario | Scope | Strict Gate Expectation |
+| --- | --- | --- |
+| **Scenario 7** | Multi-step wizard + sortable gallery + Lightbox product workbench (`.kiln-workbench`, `.kiln-stepper`, `[data-kiln-gallery]`, `data-kiln-lightbox`, `.kiln-editor-bar`) | `static-pass` / `pass` **100/100** |
+| **Scenario 8** | AI-native workbench (`.kiln-ai-field`, `.kiln-ai-thought`, `.kiln-ai-stream`, `KilnUI.aiStream`, `KilnUI.aiStage.mount`) | `static-pass` / `pass` **100/100** |
+| **Scenario 9** | Modern framework dynamic class binding self-healing (React `clsx`, Vue `:class`, Svelte `class:`, JS `classList.add` mixing `kiln-bttn`, `kiln-badge--err`, `kiln-card__heeder`) | Intercepted with `suggestions` → healed `static-pass` / **100/100** |
+| **Scenario 10** | Enterprise multi-root security admin (dual `.kiln-admin` roots, `data-kiln-watermark`, `data-kiln-command` ⌘K, `KilnUI.copy(..., { root })`, `KilnUI.toast.show('Saved', { type: 'success', root })`, `data-kiln-unsaved-guard`, `.kiln-save-bar`) | `static-pass` / `pass` **100/100** |

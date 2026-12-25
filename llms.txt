@@ -8,12 +8,12 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~34 KB CSS + 67 KB J
 
 - Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|mcp>`
   - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
-  - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter]`
-  - Slice-read component spec: `kiln-ui spec <query>` (supports English and Chinese keywords) or `kiln-ui spec --list`
-  - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]`
-  - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]`
-  - Runtime contract verification (markup/SFCs + standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts; defaults to `--lang en` or `KILN_LANG=en|zh`): `kiln-ui verify <admin-dir-or-file...> --host web|wp --strict [--lang en|zh] [--json]`
-  - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec`, `kiln_list_topics`, `kiln_template`, `kiln_check`, `kiln_audit` with read-only `fixPreview`, `kiln_verify`)
+  - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter] [--ts|--no-types]` (`web` auto-copies `assets/kiln-ui/types/kiln-ui.d.ts`)
+  - Slice-read component spec: `kiln-ui spec <query> [--compact] [--max-chars <n>]` (supports EN/ZH keywords; safely closes fenced blocks) or `kiln-ui spec --list`
+  - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section header|filters|table|form|drawer|modal] [--max-chars <n>] [--json]`
+  - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`; skips `.d.ts`; checks JSX/Vue/Svelte/`classList` dynamic class bindings): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]`
+  - Runtime contract verification (markup/SFCs + standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts; skips `.d.ts`; recognizes PHP helper drawer/modal IDs): `kiln-ui verify <admin-dir-or-file...> --host web|wp --strict [--lang en|zh] [--json]`
+  - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec` with `compact`/`maxChars`, `kiln_list_topics`, `kiln_template` with `section`/`maxChars`, `kiln_check`, `kiln_audit` with read-only `fixPreview`, `kiln_verify`)
 - Install Agent Skill: `npx skills add limsoo0923-lab/kiln-ui`
 - One-click prompt: `Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.`
 

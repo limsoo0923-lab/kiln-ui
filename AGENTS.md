@@ -45,14 +45,14 @@ Do not hand-copy assets or hand-edit PHP namespaces. Pass `--assets-dir <rel>` f
 ```sh
 # 0) Read-only check
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--assets-dir <rel>] --check --json
-# 1) Web Admin (add --starter for a new app)
+# 1) Web Admin (auto-copies assets/kiln-ui/types/kiln-ui.d.ts; --no-types skips; add --starter for a new app)
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
-# 2) WordPress plugin (generates namespaced includes/KilnAssets.php; --force overwrites)
+# 2) WordPress plugin (generates namespaced includes/KilnAssets.php; --ts adds .d.ts; --force overwrites)
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
 # 3) Unified CLI (preferred no-git URL: npx -y https://kilnui.r-66.cn/cli.tgz <cmd>; mirror: npx github:limsoo0923-lab/kiln-ui <cmd>)
 node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
-node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword>                         # EN/ZH SPEC slice (e.g. drawer, 抽屉)
-node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--json]
+node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword> [--compact] [--max-chars <n>]             # EN/ZH SPEC slice (closes fences)
+node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]
 node <KILN_DIR>/bin/kiln-ui.mjs verify <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs mcp                                    # stdio MCP (6 tools: spec/list_topics/template/check/audit[fixPreview]/verify)
@@ -74,7 +74,7 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② call
 - **SVG sprites (same-origin only)**: `<svg><use href>` blocks cross-origin CDNs — serve `kiln-ui.svg`/`kiln-brands.svg` same-origin.
 - **No Shadow DOM**: Overlays teleport to `.kiln-portal` on `document.body`.
 - **WP JS/CSS order**: `kiln-ui-wp.min.js` **must** load before `kiln-ui.min.js` (`kiln-ui-wp.min.css` after `kiln-ui.min.css`), or `#wpadminbar` offset, media overlay ownership, notice relocation, and `wp.media` silently fail.
-- **React / Vue / Svelte & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init`, keep overlays outside hot subtrees. `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`. Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
+- **React / Vue / Svelte & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init`, keep overlays outside hot subtrees. `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`; static typos in JSX `className={...}`, Vue `:class`, Svelte `class:`, and `classList.*` are caught by `audit`. Web `init` bundles `assets/kiln-ui/types/kiln-ui.d.ts` (toggle with `--ts`/`--no-types`; skipped by `audit`/`verify`). Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
 
 ## 3. Mandatory 4-Step Component Selection & Cheat Sheet
 
@@ -115,7 +115,7 @@ Run these **4 steps** before writing UI code — **never guess classes, attribut
 
 ## 5. 12-Page Store Admin Template Map
 
-Fetch stripped starters via `kiln-ui template <name-or-alias> [--host web|wp] [--skeleton-only]` (or MCP `kiln_template`). All 12 templates and 24/24 `web`/`wp` skeletons pass strict `audit` + `verify` at **100/100** (`workbench.html` no longer exempts `.kiln-serp`; see `docs/ai/eval-report.md`):
+Fetch stripped starters via `kiln-ui template <name-or-alias> [--host web|wp] [--skeleton-only] [--section header|filters|table|form|drawer|modal] [--max-chars <n>]` (or MCP `kiln_template`; missing section errors list `availableSections`). All 12 templates and 24/24 `web`/`wp` skeletons pass strict `audit` + `verify` at **100/100** (`docs/examples/web.php` also passes at `100/100` via PHP helper drawer/modal ID recognition; see `docs/ai/eval-report.md`):
 
 | Page Scenario | Core Skeleton | Template (structure only) |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir-or-file> --host <web|wp> --a
 node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
 ```
 
-Multiple paths allowed. Both `audit` and `verify` default to English (`--lang en`); switch to Chinese with `--lang zh` or `KILN_LANG=zh` (`--lang` overrides `KILN_LANG`). `verify` natively scans standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts alongside markup/SFCs (skipping `assets/kiln-ui/`). `--fix` applies safe deterministic edits (`--dry-run` previews without writing); MCP `kiln_audit` supports read-only `fixPreview: true`. Exclude non-admin dirs/legacy code via `--exclude <pattern>` or `.kiln/audit.json` (details: [`docs/ai/audit.md`](docs/ai/audit.md); benchmark: `docs/ai/eval-report.md`).
+Multiple paths allowed. Both `audit` and `verify` default to English (`--lang en`); switch to Chinese with `--lang zh` or `KILN_LANG=zh` (`--lang` overrides `KILN_LANG`). Both skip `.d.ts` declarations (incl. `assets/kiln-ui/types/kiln-ui.d.ts`). `audit` also validates static `kiln-*` tokens inside JSX `className={...}`, Vue `:class`/`v-bind:class`, Svelte `class:`, and JS/TS `classList.*`. `verify` natively scans standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts alongside markup/SFCs (skipping `assets/kiln-ui/`). `--fix` applies safe deterministic edits (`--dry-run` previews without writing); MCP `kiln_audit` supports read-only `fixPreview: true`. Exclude non-admin dirs/legacy code via `--exclude <pattern>` or `.kiln/audit.json` (details: [`docs/ai/audit.md`](docs/ai/audit.md); benchmark: `docs/ai/eval-report.md`).
 
 | Exit Code | `audit` Status | `verify` Status | Required Action |
 | --- | --- | --- | --- |

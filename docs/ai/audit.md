@@ -71,7 +71,9 @@ Return payload (`fixes` object under `--fix`, or `fixPreview` object in MCP `kil
   }
   ```
 - **Default ignored directories**: `node_modules`, `.git`, `vendor`, `dist`, `build`, `.cache`, `.next`.
+- **Skipped declaration files**: `.d.ts` files inside installed `assets/kiln-ui/` (e.g. `assets/kiln-ui/types/kiln-ui.d.ts` bundled by `init --host web` / `--ts`) are skipped as `library asset`; other `.d.ts` files are skipped as `type declaration`.
 - **Scanned extensions**: `.php`, `.html`, `.htm`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.jsx`, `.css`, `.vue`, `.svelte`.
+- **Dynamic class binding static validation**: Extracts static `kiln-*` tokens (skipping `--kiln-*` CSS vars, trailing `-`/`_`, `${` interpolations, and `+` concatenation boundaries; deduplicated per file/line/token) from JSX `className={...}` (`clsx`, `cn`, ternaries, array joins), Vue `:class` / `v-bind:class`, Svelte `class:kiln-*`, and JS/TS `classList.(add|remove|toggle|contains)(...)`. Flags unknown tokens with Levenshtein `suggestions` (`unknown-kiln-class`), `host-mismatch` on WP, and `wpOnly` guidance on Web; `internal` classes are flagged in template/JSX bindings and allowed in `classList.*`.
 - **Vue / Svelte SFC scanning**:
   - Parses top-level `<template>` (tracking nested `<template v-if>` depth in Vue; treating everything outside `<script>`/`<style>` as template in Svelte), `<script>` (including `setup` and `lang="ts"`), and `<style>` (including `scoped` and `module`) while preserving exact original line numbers.
   - Plain CSS `<style>` blocks are audited by `auditStyles()` (including `.kiln-*` selector checks).
@@ -159,7 +161,7 @@ The report always appends a baseline manual check reminder (runtime loading, aut
 
 ## Runtime Contract Verifier (`kiln-ui verify`)
 
-Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, `.svelte`, and standalone `.js`/`.mjs`/`.cjs`/`.ts` script files (skipping `assets/kiln-ui/` and `kiln-ui(-wp)?(.min)?.js` library bundles):
+Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, `.svelte`, and standalone `.js`/`.mjs`/`.cjs`/`.ts` script files (skipping all `.d.ts` declarations, `assets/kiln-ui/`, and `kiln-ui(-wp)?(.min)?.js` library bundles):
 
 ```sh
 node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
@@ -185,4 +187,4 @@ Additional rule & accuracy notes:
   - `invalid-toast-call` (`warn`, `domAndTargets`): `KilnUI.toast.show()` with no arguments or an obviously non-object/non-string first argument (number, boolean, `null`, `undefined`, array); guides callers to `KilnUI.toast.show({ type, title })` or `KilnUI.toast.show('Title', { type })`.
   - `cross-origin-sprite` (`error`, `assetsAndSprites`): absolute cross-origin `spriteUrl` pointing to `kiln-ui.svg` / `kiln-brands.svg`.
   - Cross-file `missing-modal-target` / `missing-drawer-target` (`error`, `domAndTargets`): validates static string IDs in `KilnUI.modal.open('id')` / `KilnUI.drawer.open('id')` against IDs collected from scanned markup files when at least one markup file is in scope.
-- False-positive fixes: dynamic PHP/template `for`/`id` expressions are treated as associated when equal after whitespace normalization; `<input ... hidden>` controls skip `form-control-no-label`.
+- False-positive fixes: dynamic PHP/template `for`/`id` expressions are treated as associated when equal after whitespace normalization; `<input ... hidden>` controls skip `form-control-no-label`; PHP helper calls inside `<?php ... ?>` blocks matching `(?:drawer|modal|dialog)('id', ...)` (excluding `open_`/`close_`/`toggle_`/`show_`/`hide_`, `.` method prefixes, and `new` calls) register static IDs so `docs/examples/web.php` passes at `100/100`.

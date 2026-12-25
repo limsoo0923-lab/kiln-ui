@@ -534,3 +534,477 @@ test('Scenario 6: AI mistake book self-healing loop detects defects with guidanc
   assert.equal(healedVerify.passed, true);
   assert.equal(healedVerify.score, 100);
 });
+
+test('Scenario 7: Multi-step wizard, sortable gallery, and lightbox product workbench pass strict audit and verify', t => {
+  const root = makeFixture(t, {
+    'product-workbench.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Product Workbench</title>
+  <link rel="stylesheet" href="./assets/kiln-ui/css/kiln-ui.min.css">
+  <script defer src="./assets/kiln-ui/js/kiln-ui.min.js"></script>
+</head>
+<body class="kiln-standalone">
+  <div class="kiln-admin">
+    <div class="kiln-shell kiln-workbench" data-kiln-workbench>
+      <form id="product-form" data-kiln-unsaved-guard class="kiln-stack">
+        <header class="kiln-editor-bar">
+          <div class="kiln-editor-bar__left">
+            <a class="kiln-editor-bar__back" href="#products" aria-label="Back to products">
+              <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#arrow-left"></use></svg>
+            </a>
+            <div class="kiln-editor-bar__crumb">
+              <a class="kiln-editor-bar__parent" href="#products">Products</a>
+              <span class="kiln-editor-bar__sep" aria-hidden="true">/</span>
+              <h1 class="kiln-editor-bar__title" id="kiln-main" tabindex="-1">Edit Ceramic Mug</h1>
+            </div>
+          </div>
+          <div class="kiln-editor-bar__actions">
+            <span class="kiln-dirty-dot" hidden>Unsaved</span>
+            <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-preview-toggle data-kiln-preview-label="Preview" data-kiln-edit-label="Back to edit" data-kiln-hide-label="Hide preview" aria-controls="product-preview">
+              <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#eye"></use></svg>
+              <span data-kiln-preview-label>Preview</span>
+            </button>
+            <button type="submit" class="kiln-btn kiln-btn--primary">Save product</button>
+          </div>
+        </header>
+
+        <ol class="kiln-stepper kiln-stepper--compact" aria-label="Product publish steps">
+          <li class="kiln-stepper__step is-done">
+            <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#check"></use></svg></span>
+            <span class="kiln-stepper__label">Basic details</span>
+          </li>
+          <li class="kiln-stepper__step is-active">
+            <span class="kiln-stepper__badge">2</span>
+            <span class="kiln-stepper__label">Media gallery</span>
+          </li>
+          <li class="kiln-stepper__step">
+            <span class="kiln-stepper__badge">3</span>
+            <span class="kiln-stepper__label">Publish</span>
+          </li>
+        </ol>
+
+        <div class="kiln-workbench__panes">
+          <section data-kiln-edit class="kiln-stack" tabindex="-1" aria-label="Product editor">
+            <div class="kiln-card">
+              <div class="kiln-card__head">
+                <h2 class="kiln-card__title">Basic details</h2>
+              </div>
+              <div class="kiln-card__body kiln-stack">
+                <div class="kiln-field">
+                  <label class="kiln-label" for="prod-title">Product title</label>
+                  <input id="prod-title" name="title" class="kiln-input" type="text" value="Ceramic Mug">
+                </div>
+              </div>
+            </div>
+
+            <div class="kiln-card">
+              <div class="kiln-card__head">
+                <h2 class="kiln-card__title">Media gallery</h2>
+              </div>
+              <div class="kiln-card__body">
+                <div class="kiln-gallery-grid kiln-gallery-grid--hero" data-kiln-gallery>
+                  <div class="kiln-gallery-tile" data-kiln-lightbox data-kiln-lightbox-group="product" data-kiln-lightbox-caption="Primary angle">
+                    <img src="./media/mug-front.jpg" alt="Ceramic Mug front view">
+                    <span class="kiln-gallery-tile__badge">Cover</span>
+                    <button type="button" class="kiln-gallery-tile__del" data-kiln-lightbox-ignore aria-label="Remove front image">
+                      <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#trash-2"></use></svg>
+                    </button>
+                  </div>
+                  <div class="kiln-gallery-tile" data-kiln-lightbox data-kiln-lightbox-group="product" data-kiln-lightbox-caption="Detail angle">
+                    <img src="./media/mug-side.jpg" alt="Ceramic Mug side view">
+                    <button type="button" class="kiln-gallery-tile__del" data-kiln-lightbox-ignore aria-label="Remove side image">
+                      <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#trash-2"></use></svg>
+                    </button>
+                  </div>
+                  <button type="button" class="kiln-gallery-add" aria-label="Add product image">
+                    <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#plus"></use></svg>
+                    <span>Add image</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside id="product-preview" data-kiln-preview class="kiln-workbench__preview" tabindex="-1" aria-label="Storefront preview" hidden>
+            <div class="kiln-card">
+              <div class="kiln-card__head">
+                <h2 class="kiln-card__title">Storefront preview</h2>
+              </div>
+              <div class="kiln-card__body">
+                <p class="kiln-multiline">Ceramic Mug — ready to publish with 2 gallery photos.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('product-form');
+      if (form) KilnUI.forms.markClean(form);
+    });
+  </script>
+</body>
+</html>
+`,
+  });
+
+  const audit = auditPlugin(root, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(audit.status, 'static-pass', JSON.stringify(audit, null, 2));
+  assert.equal(audit.passed, true);
+
+  const verify = verifyRuntime([path.join(root, 'product-workbench.html')], { host: 'web', strict: true });
+  assert.equal(verify.status, 'pass', JSON.stringify(verify, null, 2));
+  assert.equal(verify.passed, true);
+  assert.equal(verify.score, 100);
+});
+
+test('Scenario 8: AI-native workbench with field assist, thought trace, stream, and stage passes strict gates', t => {
+  const root = makeFixture(t, {
+    'ai-workbench.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AI Copy Workbench</title>
+  <link rel="stylesheet" href="./assets/kiln-ui/css/kiln-ui.min.css">
+  <script defer src="./assets/kiln-ui/js/kiln-ui.min.js"></script>
+</head>
+<body class="kiln-standalone">
+  <div class="kiln-admin">
+    <div class="kiln-shell kiln-stack">
+      <div class="kiln-page-header">
+        <div class="kiln-page-header__copy">
+          <h1 class="kiln-title">AI Copy Studio</h1>
+          <p class="kiln-subtitle">Draft, inspect reasoning, and stream product copy.</p>
+        </div>
+        <div class="kiln-page-actions">
+          <button type="button" id="run-stage" class="kiln-btn kiln-btn--primary">
+            <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#sparkles"></use></svg>
+            Generate brief
+          </button>
+        </div>
+      </div>
+
+      <div class="kiln-card">
+        <div class="kiln-card__body kiln-stack">
+          <div class="kiln-field">
+            <label class="kiln-label" for="ai-copy-input">Product description</label>
+            <div class="kiln-ai-field" id="copy-ai-field" data-kiln-ai-field>
+              <textarea id="ai-copy-input" name="copy" class="kiln-textarea" rows="4" placeholder="Write draft copy or rough notes..."></textarea>
+              <div class="kiln-ai-field__bar">
+                <div class="kiln-ai-field__chips">
+                  <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="translate">Translate</button>
+                  <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="polish">Polish copy</button>
+                </div>
+                <div class="kiln-ai-field__actions">
+                  <button type="button" class="kiln-ai-field__undo" data-kiln-ai-undo hidden>Undo</button>
+                  <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger>
+                    <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#sparkles"></use></svg>
+                    <span>AI Polish</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <details class="kiln-ai-thought" open>
+            <summary class="kiln-ai-thought__head">
+              <span>Reasoning steps</span>
+              <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#chevron-right"></use></svg>
+            </summary>
+            <div class="kiln-ai-thought__body">Reviewed product specs and tone guidelines.</div>
+          </details>
+
+          <div id="ai-output" class="kiln-ai-stream" aria-live="polite"></div>
+          <div id="ai-stage-host"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="./ai-workbench.js"></script>
+</body>
+</html>
+`,
+    'ai-workbench.js': `document.addEventListener('DOMContentLoaded', () => {
+  const field = document.getElementById('copy-ai-field');
+  const streamTarget = document.getElementById('ai-output');
+  const stageHost = document.getElementById('ai-stage-host');
+  const runBtn = document.getElementById('run-stage');
+
+  if (field) {
+    field.addEventListener('kiln:ai-trigger', async () => {
+      KilnUI.aiField.setLoading(field, true);
+      KilnUI.aiField.applyResult(field, 'Handcrafted stoneware mug fired at 1280C.');
+      KilnUI.aiField.setLoading(field, false);
+    });
+  }
+
+  if (runBtn && streamTarget && stageHost) {
+    runBtn.addEventListener('click', () => {
+      const stage = KilnUI.aiStage.mount(stageHost, { theme: 'light', palette: 'brand' });
+      KilnUI.aiStream(streamTarget, { text: 'Streaming polished brief ready for review.' });
+      stage.destroy();
+    });
+  }
+});
+`,
+  });
+
+  const audit = auditPlugin(root, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(audit.status, 'static-pass', JSON.stringify(audit, null, 2));
+  assert.equal(audit.passed, true);
+
+  const verify = verifyRuntime([path.join(root, 'ai-workbench.html'), path.join(root, 'ai-workbench.js')], { host: 'web', strict: true });
+  assert.equal(verify.status, 'pass', JSON.stringify(verify, null, 2));
+  assert.equal(verify.passed, true);
+  assert.equal(verify.score, 100);
+});
+
+test('Scenario 9: Modern framework dynamic class bindings catch typos with suggestions and heal cleanly', t => {
+  const brokenRoot = makeFixture(t, {
+    'src/ReactActions.tsx': `import React from 'react';
+import clsx from 'clsx';
+
+export function ReactActions({ active = true }: { active?: boolean }) {
+  return (
+    <div className="kiln-admin">
+      <div className="kiln-shell">
+        <button type="button" className={clsx('kiln-bttn', active && 'kiln-btn--primary')}>
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+`,
+    'src/VueBadge.vue': `<script setup>
+const hasError = true;
+</script>
+<template>
+  <div class="kiln-admin">
+    <div class="kiln-shell">
+      <span class="kiln-badge" :class="{ 'kiln-badge--err': hasError }">Status</span>
+    </div>
+  </div>
+</template>
+`,
+    'src/SvelteCard.svelte': `<script>
+  let highlighted = true;
+</script>
+<div class="kiln-admin">
+  <div class="kiln-shell">
+    <div class="kiln-card">
+      <div class:kiln-card__heeder={highlighted}>Summary</div>
+    </div>
+  </div>
+</div>
+`,
+    'src/dom-helper.js': `export function markTrigger(el) {
+  el.classList.add('kiln-bttn');
+}
+`,
+  });
+
+  const brokenAudit = auditPlugin(brokenRoot, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(brokenAudit.passed, false);
+
+  const findTypo = (fileSub, token) =>
+    brokenAudit.errors.find(f => f.rule === 'unknown-kiln-class' && f.file.includes(fileSub) && f.message.includes(token));
+
+  const reactHit = findTypo('ReactActions.tsx', 'kiln-bttn');
+  assert.ok(reactHit, `Expected React clsx typo finding, got: ${JSON.stringify(brokenAudit.errors)}`);
+  assert.ok(reactHit.suggestions?.includes('kiln-btn'), `Expected kiln-btn suggestion for React: ${JSON.stringify(reactHit)}`);
+
+  const vueHit = findTypo('VueBadge.vue', 'kiln-badge--err');
+  assert.ok(vueHit, `Expected Vue :class typo finding, got: ${JSON.stringify(brokenAudit.errors)}`);
+  assert.ok(Array.isArray(vueHit.suggestions) && vueHit.suggestions.length > 0, `Expected suggestions for Vue: ${JSON.stringify(vueHit)}`);
+
+  const svelteHit = findTypo('SvelteCard.svelte', 'kiln-card__heeder');
+  assert.ok(svelteHit, `Expected Svelte class: typo finding, got: ${JSON.stringify(brokenAudit.errors)}`);
+  assert.ok(svelteHit.suggestions?.includes('kiln-card__head'), `Expected kiln-card__head suggestion for Svelte: ${JSON.stringify(svelteHit)}`);
+
+  const jsHit = findTypo('dom-helper.js', 'kiln-bttn');
+  assert.ok(jsHit, `Expected classList.add typo finding, got: ${JSON.stringify(brokenAudit.errors)}`);
+  assert.ok(jsHit.suggestions?.includes('kiln-btn'), `Expected kiln-btn suggestion for JS: ${JSON.stringify(jsHit)}`);
+
+  // Healed version passes both strict gates at 100/100
+  const healedRoot = makeFixture(t, {
+    'src/ReactActions.tsx': `import React from 'react';
+import clsx from 'clsx';
+
+export function ReactActions({ active = true }: { active?: boolean }) {
+  return (
+    <div className="kiln-admin">
+      <div className="kiln-shell">
+        <button type="button" className={clsx('kiln-btn', active && 'kiln-btn--primary')}>
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+`,
+    'src/VueBadge.vue': `<script setup>
+const hasError = true;
+</script>
+<template>
+  <div class="kiln-admin">
+    <div class="kiln-shell">
+      <span class="kiln-badge" :class="{ 'kiln-badge--danger': hasError }">Status</span>
+    </div>
+  </div>
+</template>
+`,
+    'src/SvelteCard.svelte': `<script>
+  let highlighted = true;
+</script>
+<div class="kiln-admin">
+  <div class="kiln-shell">
+    <div class="kiln-card">
+      <div class:kiln-card__head={highlighted}>Summary</div>
+    </div>
+  </div>
+</div>
+`,
+    'src/dom-helper.js': `export function markTrigger(el) {
+  el.classList.add('kiln-btn');
+}
+`,
+  });
+
+  const healedAudit = auditPlugin(healedRoot, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(healedAudit.status, 'static-pass', JSON.stringify(healedAudit, null, 2));
+  assert.equal(healedAudit.passed, true);
+
+  const healedVerify = verifyRuntime([path.join(healedRoot, 'src')], { host: 'web', strict: true });
+  assert.equal(healedVerify.status, 'pass', JSON.stringify(healedVerify, null, 2));
+  assert.equal(healedVerify.passed, true);
+  assert.equal(healedVerify.score, 100);
+});
+
+test('Scenario 10: Enterprise multi-root security admin with watermark, command palette, copy, and toast passes strict gates', t => {
+  const root = makeFixture(t, {
+    'enterprise.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Security Console</title>
+  <link rel="stylesheet" href="./assets/kiln-ui/css/kiln-ui.min.css">
+  <script defer src="./assets/kiln-ui/js/kiln-ui.min.js"></script>
+</head>
+<body class="kiln-standalone">
+  <div id="admin-root-main" class="kiln-admin">
+    <div class="kiln-shell kiln-stack">
+      <div class="kiln-page-header">
+        <div class="kiln-page-header__copy">
+          <h1 class="kiln-title">Security Policies</h1>
+          <p class="kiln-subtitle">Audit watermarks, command shortcuts, and retention settings.</p>
+        </div>
+        <div class="kiln-page-actions">
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-command-open="app-command">Command palette</button>
+          <button type="button" id="copy-audit-id" class="kiln-btn kiln-btn--secondary">
+            <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#copy"></use></svg>
+            Copy policy ID
+          </button>
+        </div>
+      </div>
+
+      <form id="security-form" data-kiln-unsaved-guard class="kiln-stack">
+        <div class="kiln-card" data-kiln-watermark="Acme Internal" data-kiln-watermark-sub="SecOps" data-kiln-watermark-opacity="0.12" data-kiln-watermark-gap="180">
+          <div class="kiln-card__head">
+            <h2 class="kiln-card__title">Retention Policy</h2>
+          </div>
+          <div class="kiln-card__body kiln-stack">
+            <div class="kiln-field">
+              <label class="kiln-label" for="retention-days">Audit log retention (days)</label>
+              <input id="retention-days" name="retention_days" class="kiln-input kiln-num" type="number" value="90">
+            </div>
+          </div>
+        </div>
+
+        <div class="kiln-save-bar" data-kiln-save-bar>
+          <div class="kiln-save-bar__info">
+            <span class="kiln-save-bar__dot" aria-hidden="true"></span>
+            <span>Unsaved changes</span>
+          </div>
+          <div class="kiln-save-bar__actions">
+            <button type="reset" class="kiln-btn kiln-btn--secondary">Discard</button>
+            <button type="submit" class="kiln-btn kiln-btn--primary">Save policy</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="kiln-command" id="app-command" data-kiln-command="default" aria-hidden="true" hidden>
+        <div class="kiln-command__panel" role="dialog" aria-modal="true" aria-label="Command palette">
+          <div class="kiln-command__head">
+            <input type="search" class="kiln-command__input" data-kiln-command-input placeholder="Search commands..." aria-label="Search commands">
+            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-command-close>Esc</button>
+          </div>
+          <div class="kiln-command__list" role="listbox">
+            <div class="kiln-command__group">
+              <div class="kiln-command__group-label">Security</div>
+              <button type="button" class="kiln-command__item" role="option" data-value="export-logs">
+                <span>Export audit logs</span>
+                <span class="kiln-command__item-meta">Action</span>
+              </button>
+            </div>
+            <div class="kiln-command__empty" hidden>No matching commands.</div>
+          </div>
+          <div class="kiln-command__foot">Enter Run · Esc Close</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-root-side" class="kiln-admin kiln-admin--embedded">
+    <div class="kiln-shell kiln-shell--narrow">
+      <div class="kiln-card" data-kiln-watermark="Confidential">
+        <div class="kiln-card__head">
+          <h2 class="kiln-card__title">Compliance Snapshot</h2>
+        </div>
+        <div class="kiln-card__body">
+          <p class="kiln-mono">POL-2026-091</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./enterprise.js"></script>
+</body>
+</html>
+`,
+    'enterprise.js': `document.addEventListener('DOMContentLoaded', () => {
+  const mainRoot = document.getElementById('admin-root-main');
+  const form = document.getElementById('security-form');
+  const copyBtn = document.getElementById('copy-audit-id');
+
+  if (copyBtn && mainRoot) {
+    copyBtn.addEventListener('click', async () => {
+      await KilnUI.copy('POL-2026-091', { root: mainRoot });
+      KilnUI.toast.show('Saved', { type: 'success', root: mainRoot });
+    });
+  }
+
+  if (form && mainRoot) {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      KilnUI.forms.markClean(form);
+      KilnUI.toast.show('Saved', { type: 'success', root: mainRoot });
+    });
+  }
+});
+`,
+  });
+
+  const audit = auditPlugin(root, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(audit.status, 'static-pass', JSON.stringify(audit, null, 2));
+  assert.equal(audit.passed, true);
+
+  const verify = verifyRuntime([path.join(root, 'enterprise.html'), path.join(root, 'enterprise.js')], { host: 'web', strict: true });
+  assert.equal(verify.status, 'pass', JSON.stringify(verify, null, 2));
+  assert.equal(verify.passed, true);
+  assert.equal(verify.score, 100);
+});
