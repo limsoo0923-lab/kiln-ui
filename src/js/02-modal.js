@@ -497,7 +497,8 @@ const overlayEngine = (() => {
     if (!target) return;
     if (hostAdapter.ownsOverlay?.(target)) return;
     if (target.closest('.kiln-listbox__menu, .kiln-combobox__menu, .kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel, .kiln-command__list')) return;
-    if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
+    const scrollable = target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]');
+    if (scrollable && activeModal.contains(scrollable)) return;
     event.preventDefault();
   }
 

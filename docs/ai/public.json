@@ -814,6 +814,7 @@
     "data-kiln-row-check",
     "data-kiln-row-click",
     "data-kiln-save-bar",
+    "data-kiln-scrollable",
     "data-kiln-secret-toggle",
     "data-kiln-segmented",
     "data-kiln-select-all",

@@ -40,6 +40,8 @@ const defaultI18n = {
   mediaLocalPreview: '本地预览',
   mediaInvalidType: '仅支持图片格式（JPG / PNG / WebP / SVG）',
   mediaTooLarge: '图片体积超过 {max} MB 上限',
+  dropzoneInvalidType: '不支持的文件类型',
+  dropzoneAllowedHint: '仅限 {accept}',
   meterLow: '偏短',
   meterOver: '超出上限，可能被截断',
   meterWarn: '略超建议长度',
@@ -116,6 +118,8 @@ const enI18n = {
   mediaLocalPreview: 'Local preview',
   mediaInvalidType: 'Only image files are supported (JPG / PNG / WebP / SVG)',
   mediaTooLarge: 'Image exceeds the {max} MB limit',
+  dropzoneInvalidType: 'Unsupported file type',
+  dropzoneAllowedHint: 'Allowed: {accept}',
   meterLow: 'Too short',
   meterOver: 'Over limit, may be truncated',
   meterWarn: 'Above ideal length',
@@ -380,6 +384,14 @@ function getI18n(source) {
 
 function t(key, source) {
   return getI18n(source)[key] ?? enI18n[key] ?? defaultI18n[key] ?? '';
+}
+
+function getSortLocale(source) {
+  const dict = getI18n(source);
+  return (
+    dict?.dropzoneInvalidType === defaultI18n.dropzoneInvalidType ||
+    dict?.dateRangeWeekdays === defaultI18n.dateRangeWeekdays
+  ) ? 'zh-CN' : 'en';
 }
 
 function queryAllWithSelf(scope, selector) {

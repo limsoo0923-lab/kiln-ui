@@ -84,8 +84,9 @@ const formsApi = (() => {
   }
 
   function copyText(text, options = {}) {
-    const successMsg = options.successMessage || t('copySuccess');
-    const errorMsg = options.errorMessage || t('copyError');
+    const root = options?.root;
+    const successMsg = options.successMessage || t('copySuccess', root);
+    const errorMsg = options.errorMessage || t('copyError', root);
     const showToast = options.toast !== false;
 
     const done = (ok) => {
@@ -94,6 +95,7 @@ const formsApi = (() => {
           id: 'kiln-copy-feedback',
           type: ok ? 'success' : 'error',
           title: ok ? successMsg : errorMsg,
+          root,
         });
       }
       return ok;
@@ -243,8 +245,9 @@ const formsApi = (() => {
         event.preventDefault();
         const value = copyBtn.dataset.kilnCopy ?? copyBtn.dataset.copyValue ?? '';
         const ok = await copyText(value, {
-          successMessage: copyBtn.dataset.copySuccess || t('copySuccess'),
-          errorMessage: copyBtn.dataset.copyError || t('copyError'),
+          root: copyBtn,
+          successMessage: copyBtn.dataset.copySuccess || t('copySuccess', copyBtn),
+          errorMessage: copyBtn.dataset.copyError || t('copyError', copyBtn),
         });
         if (ok) {
           if (copyBtn._kilnCopyTimer) {
@@ -289,6 +292,7 @@ const formsApi = (() => {
           if (table.hasAttribute('data-kiln-sort-client') && table.tBodies[0]) {
             const tbody = table.tBodies[0];
             const rows = [...tbody.rows];
+            const sortLocale = getSortLocale(table);
             const parseSortNum = (raw) => {
               const cleaned = raw.replace(/[,¥$€£￥%\s]/g, '');
               if (cleaned === '' || cleaned === '-' || cleaned === '—' || cleaned === '–' || cleaned === '--') return NaN;
@@ -309,7 +313,7 @@ const formsApi = (() => {
               let cmp;
               if (aNum && bNum) cmp = na - nb;
               else if (aNum !== bNum) cmp = aNum ? -1 : 1;
-              else cmp = va.localeCompare(vb, 'zh-CN');
+              else cmp = va.localeCompare(vb, sortLocale);
               return next === 'ascending' ? cmp : -cmp;
             });
             rows.forEach((r) => tbody.appendChild(r));
@@ -857,7 +861,14 @@ const formsApi = (() => {
         const accept = input.getAttribute('accept') || '';
         const allowed = dropped.filter((f) => matchesAccept(f, accept));
         if (!allowed.length) {
-          toastApi.show({ type: 'error', title: `不支持的文件类型${accept ? `（仅限 ${accept}）` : ''}`, root: zone });
+          const dict = getI18n(zone);
+          const baseMsg = dict.dropzoneInvalidType || enI18n.dropzoneInvalidType;
+          const hint = accept
+            ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept })
+            : '';
+          const isZh = getSortLocale(zone) === 'zh-CN';
+          const title = hint ? (isZh ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
+          toastApi.show({ type: 'error', title, root: zone });
           return;
         }
         const finalFiles = input.multiple ? allowed : [allowed[0]];
