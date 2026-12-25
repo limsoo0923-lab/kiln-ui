@@ -1,6 +1,6 @@
 # Handling Missing Components & Allowed Private Styles
 
-[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Static Audit Rules](audit.md)
+[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Static Audit Rules](audit.md) · [Component Spec](../SPEC.md) · [Public Contract](public.json)
 
 ## Classify the Gap First
 
@@ -25,7 +25,11 @@
 
 ## Register Domain-Specific Styles (`.kiln/private-styles.json`)
 
-Tables, buttons, badges, forms, layouts, and overlays must always use public Kiln UI components. For approved domain-specific graphics (such as floor plans or part contours), create `.kiln/private-styles.json` at the **audited business directory root** and register each rule by hash (do not create an empty file if none are needed):
+Tables, buttons, badges, forms, layouts, and overlays must always use public Kiln UI components. For approved domain-specific graphics (such as floor plans or part contours), register each individual rule as a JSON array entry (do not create an empty file if none are needed).
+
+**File discovery priority** (`applyReviews()` in `scripts/audit-policy.mjs`):
+1. `<audited-base>/.kiln/private-styles.json`
+2. `<configRoot>/.kiln/private-styles.json` (when using `--config` or auto-discovered `.kiln/audit.json` in a parent directory)
 
 ```json
 [
@@ -47,5 +51,35 @@ Tables, buttons, badges, forms, layouts, and overlays must always use public Kil
 ]
 ```
 
-- `kind` accepts only `domain` (domain-specific graphics) or `temporary` (time-boxed gap with an exit date). Each entry must match the exact file, line, scope, descendant selector, SHA-256, host, and `buildId`, with an unexpired `reviewBy` date.
-- Exemptions are never allowed for unknown `.kiln-*` class names, suspected duplicate generic controls (`possible-ui-duplicate`), shared selector overrides (`shared-style-override`), hard-coded colors, or entire CSS files.
+### Exact Schema Validation Rules
+
+Every field is strictly validated by `audit-policy.mjs`. Any failure produces an `invalid-exception` error:
+
+| Field | Required Constraint |
+| --- | --- |
+| `id` | Unique within the file; must match `^GAP-\d+-R\d+$`. |
+| `kind` | Must be `"domain"` (domain-specific graphics) or `"temporary"` (time-boxed gap with exit plan). |
+| `owner`, `purpose`, `exit` | Non-empty strings. |
+| `scope` | Single CSS class selector matching `^\.[a-zA-Z][\w-]*$` (no `*`, spaces, or combinators). |
+| `file` | Non-empty path relative to `<configRoot>` (or `<audited-base>`). Must **not** contain `*` or `..`. |
+| `selector` | Must start with `scope + " "` (descendant selector inside `scope`, never the scope alone or a global selector). |
+| `line` | Positive integer (`>= 1`, 1-based line number of the rule). |
+| `sha256` | Exact 64-character lowercase hex digest reported by `audit-plugin.mjs` for that trimmed rule block. |
+| `host` | Must match the audited `--host` (`"web"` or `"wp"`). |
+| `buildId` | Must match the installed `manifest.json` `buildId` (update when upgrading Kiln UI). |
+| `reviewBy` | `YYYY-MM-DD` date that is **not expired** (`reviewBy >= today` in UTC ISO date). |
+
+> **Line-shift warning:** Because entries bind to exact `line` + `sha256`, adding or removing lines **above** a registered CSS rule shifts its line number and triggers a `stale-exception` error. Update `line` (and `sha256` if edited) in `.kiln/private-styles.json` whenever the file shifts.
+
+## Rules That Can Never Be Exempted
+
+`.kiln/private-styles.json` can **only** waive individual `private-style` warnings. It can **never** exempt:
+
+- `unknown-kiln-class` (invented `.kiln-*` classes or `wpOnly` classes on `--host web`)
+- `shared-style-override` (selectors touching `.kiln-`, `[data-kiln-`, bare elements, or `--kiln-host-top` on `--host wp`)
+- `unsafe-kiln-link-override` (`.kiln-admin a` outside `:where(...)`)
+- `possible-ui-duplicate` (custom selectors containing `btn`, `button`, `modal`, `badge`, `drawer`, `input`, `card`, `table`, `toast`, `sidebar`, `select`, `dropdown`)
+- `hardcoded-color` (`#hex`, `rgb(a)`, `hsl(a)` values)
+- `hardcoded-ui-size` (`px` layout/radius/font/shadow values)
+- `custom-css-bloat` (> 30 non-token CSS lines in a file)
+- Entire CSS files or globs (one rule block per entry only)

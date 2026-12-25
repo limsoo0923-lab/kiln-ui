@@ -2,7 +2,7 @@
 
 [AI Entrypoint](../../AGENTS.md) · [Component Spec & API](../SPEC.md) · [Dual-Host Integration](../INTEGRATION.md)
 
-Applies to **2.1.0**. The 31 topics below map business intent to the exact [SPEC](../SPEC.md) line ranges so you can slice-read only what you need (never ingest `index.html` whole when writing code). In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
+Applies to **2.1.0**. Use the decision matrix below to pick the right pattern first, then slice-read only the exact [SPEC](../SPEC.md) line ranges for the 31 topics (never ingest `index.html` whole when writing code). In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
 
 ## Choose Page Skeleton & Host First
 
@@ -18,6 +18,105 @@ Applies to **2.1.0**. The 31 topics below map business intent to the exact [SPEC
 | Standalone sign-in & 403 / 404 / 503 | [Staff & Entry States](../templates/entry-states.html) and `.kiln-entry` in [Entry (SPEC L228–254)](../SPEC.md) | Standalone Web Admin only; use inline Notice for partial request failures and keep host login in WordPress |
 
 Reuse existing shells on the Web and native menus in WordPress. Never nest a second `<form>` inside a metabox. The adapter owns top bar offset and canvas background, components own internal behavior, and your app owns permissions, data, routing, and async results. Check accessible names, Tab order, visible focus, reduced motion, and touch reach on every interaction.
+
+## Component Decision Matrix (What Fits Where)
+
+### Host & Page Shell
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Greenfield Web Admin with no host nav | `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` | Never use inside WordPress or existing admin frames; switch to embedded `.kiln-shell` if host owns sidebar/topbar |
+| Existing Web Admin frame owns nav/auth | `<div class="kiln-admin"><div class="kiln-shell">…</div></div>` | Do not nest `.kiln-app`; set `--kiln-host-top` only if a fixed host header overlaps sticky bars |
+| WordPress plugin full admin screen | `div.wrap.kiln-admin > .kiln-shell` | Never add `.kiln-app`, `.kiln-standalone`, or `--kiln-host-top` on WP; use native WP menus/capabilities/nonces |
+| WP edge-to-edge custom admin canvas | `div.wrap.kiln-admin.kiln-admin--fullbleed` (`wpOnly`) | Never use on Web Admin (`host-mismatch`); switch to plain `.wrap.kiln-admin` for standard padded pages |
+| WP post metabox, term field, or list column | `.kiln-admin.kiln-admin--embedded` (`--metabox` for compact sidebar) | Never nest a second `<form>` inside WP's native `<form>`; never use `wpOnly` classes on `--host web` |
+| Standalone login or 403 / 404 / 503 screen | `.kiln-entry` (with `.kiln-result` for errors) | Standalone Web Admin only; keep host login in WP/existing apps and use `.kiln-notice` for partial request errors |
+
+### Editing & Confirmation Surfaces
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Rapid low-risk inline cell edits (price/stock) | `.kiln-quiet-group` inside `.kiln-table` | Do not use for multi-field edits, validation-heavy forms, or destructive changes — switch to Drawer or Modal |
+| Inline confirm for row delete / disable | `Popconfirm` (`data-kiln-popconfirm` / `KilnUI.popconfirm`) | Never use for heavy destructive wipes or multi-paragraph impact summaries — switch to `KilnUI.confirm({ danger: true })` |
+| Single-value user input (rename, slug, reason) | `KilnUI.prompt({ validate })` | Do not use native `prompt()`; switch to a custom `Modal` when collecting 2+ fields |
+| Blocking decision, short form, or destructive confirm | `Modal` (`.kiln-modal--sm` / default / `--lg` / `--preview` / `--full`) or `KilnUI.confirm({ danger })` | Never use native `alert()`/`confirm()`; switch to `Drawer` when users must keep the background list in context |
+| Inspect/edit one record while browsing its list | `Drawer` (`--sm` `380px` / default `480px` / `--md` `540px` / `--lg` `640px`) | Never nest `.kiln-card` inside `.kiln-drawer__body`; move complex multi-group forms + preview to `.kiln-workbench` |
+| Multi-group editing alongside live preview | `.kiln-workbench[data-kiln-workbench]` + `.kiln-editor-bar` | Overkill for single-note edits (use `Drawer`); never add a second sticky `.kiln-save-bar` below `.kiln-editor-bar` |
+
+### Selection & Input Controls
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Independent boolean on/off setting | `.kiln-switch` (`role="switch"`) | Never use for mutually exclusive modes or multi-select agreement lists — switch to `.kiln-radio` or `.kiln-checkbox` |
+| 2–5 mutually exclusive short choices | `.kiln-radio` | Switch to `.kiln-choice-cards` when each option needs a title + description; switch to `Listbox` when space is tight |
+| Mutually exclusive options with explanatory copy | `.kiln-choice-cards` | Do not cram long copy into `.kiln-segmented` or `Listbox`; keep one primary decision per group |
+| 2–4 exclusive view/period/mode toggles | `.kiln-segmented[data-kiln-segmented]` | Switch to `Listbox` or `.kiln-dropdown` when labels wrap or exceed 4 options |
+| Fixed short single-select (no search needed) | `.kiln-select` + `data-kiln-listbox` (`--sm` in filter bars) | Switch to `Combobox` for long lists or search; never hand-author `.kiln-listbox*` |
+| Long single- or multi-select from known vocabulary | `<select data-kiln-combobox>` (optional `multiple`) | Switch to `Tag Input` for user-invented freeform strings; app owns remote async search |
+| Freeform user-created keywords or allowlists | `.kiln-tag-input[data-kiln-tag-input]` (+ hidden `[data-kiln-tag-value]`) | Do not use for fixed IDs/enums — use `Combobox` instead |
+| Dynamic rows of structured fields (shipping/maps) | `.kiln-repeater[data-kiln-repeater]` (+ `<template data-kiln-repeater-template>`) | Skip for single fixed groups; always keep `<template>` inside so new rows initialize cleanly |
+| Integer/decimal count (inventory, sort order) | `.kiln-number[data-kiln-number]` (`--sm`) | Switch to `.kiln-slider` for relative/continuous thresholds (`%`, opacity, quality) |
+| Continuous threshold, quality, or ratio | `.kiln-slider[data-kiln-slider]` | Switch to `.kiln-number` when exact entry matters more than dragging a range |
+| 2FA, SMS, or short license verification code | `.kiln-otp[data-kiln-otp]` (+ hidden `[data-kiln-otp-value]`) | Do not hand-code 6 separate inputs; supports `numeric` / `alphanumeric`, paste cleanup, and SMS autofill |
+| Start/end date window with presets | `.kiln-date-range[data-kiln-date-range]` (`--sm` in filter bars) | Never hand-roll ad-hoc dual calendar scripts; `.kiln-date-range__*` is runtime-generated |
+| Field needing AI polish, rewrite, or translate | `.kiln-ai-field[data-kiln-ai-field]` | Do not bolt floating sparkles onto raw inputs; built-in shimmer loading + Undo |
+| API key / password or read-only webhook URL | `.kiln-secret` (mask toggle) / `.kiln-copyable` (`KilnUI.copy`) | Never leak secrets in toasts, logs, or screenshots; show explicit copy-failure feedback |
+
+### Data Display & Lists
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Headline KPIs (count, revenue, rate) | `.kiln-stat-grid` + `.kiln-stat` (self-bordered) | Never wrap inside `.kiln-card`; never show unknown values as `0`; switch to tables for row-by-row comparisons |
+| Row-by-row CRUD / filter / bulk-action records | `data-kiln-table="adaptive"` (+ `data-priority="2\|3"`) | Never use `compare` for CRUD; never run `data-kiln-sort-client` on server-paginated tables |
+| Quota, pricing tier, or role permission matrix | `data-kiln-table="compare"` (sticky first column) | Do not drop onto wide CRUD lists; pair with `.kiln-table-scroll-hint` immediately before `.kiln-table-wrap` |
+| Queue, todo, or status list inside a card | `.kiln-card-list` (direct child of `.kiln-card`) | Never nest inside plain `.kiln-card__body`; switch to `table="adaptive"` once sorting/bulk selection is needed |
+| Key-value record details or compact summary | `.kiln-kv` (`--stacked` in narrow) / `.kiln-summary-grid` | Do not nest `.kiln-card` inside a drawer to group details — use `.kiln-section` + `.kiln-summary-grid` |
+| Before/after field or address comparison | `.kiln-diff` (`.kiln-diff__pane--removed` / `--added`) | Use `.kiln-kv` or compact table for unrelated pairs; keep labels clear on mobile |
+| Ordered workflow vs chronological history | `.kiln-stepper` (ordered steps) / `.kiln-timeline` (past events) | Never use `stepper` for unordered logs; use `--vertical` inside drawers or annotated approvals |
+| Diagnostic/webhook stream or static code snippet | `.kiln-log` (leveled rows) / `.kiln-code-block` (self-bordered) | Never wrap `.kiln-code-block` inside `.kiln-card`; redact secrets before rendering |
+
+### Feedback, Empty & Loading States
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Field-level validation failure | `.kiln-error` + `aria-invalid="true"` on the input | Never rely solely on a toast for field errors; keep user input intact and reveal hidden tabs containing errors |
+| Persistent blocker, warning, or policy banner | `.kiln-notice` (direct child of `.kiln-shell`/`.kiln-stack`) | Never wrap inside `.kiln-card`; switch to `Toast` for transient non-blocking receipts |
+| Transient receipt or background job update | `KilnUI.toast.show` / `update` (same `id`) | Never fire success before the server responds; keep an in-page recovery path for errors |
+| Full completion or 403 / 404 / 503 screen | `.kiln-result` (`--success`/`--warning`/`--danger`/`--info`) | Do not use inside small list areas — switch to `.kiln-empty` |
+| Zero records vs zero filter matches | `.kiln-empty` (with Reset only for filtered-empty) | Never add fake shortcut buttons to genuinely empty zero-todo states |
+| Cold boot / workspace switch (4-way loading 1/4) | `.kiln-loading-screen` / `KilnUI.loading.show()` (`--contained` in WP) | Call `configure({ brand })` first; add `__brand--card` for light/white-box logos; never cover WP native nav |
+| Known-shape first paint (4-way loading 2/4) | `.kiln-skeleton` (`-media` / `-stack`) | Do not replace already-loaded data with skeletons — switch to `.kiln-loading-overlay` on refresh |
+| Refreshing existing visible data (4-way loading 3/4) | `.kiln-loading-region` + `.kiln-loading-overlay` (`inert` content) | Keep title, retry, and close buttons outside the busy region; never fake progress percentages |
+| Known/unknown total or multi-item run (4-way 4/4) | `.kiln-progress` (`--indeterminate` if unknown) / `.kiln-batch` | Omit `aria-valuenow` when indeterminate; report real failure counts in `.kiln-batch__metric--danger` |
+
+### AI-Native Patterns
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Subtle accent on an AI/featured card | `.kiln-border-beam` (`--dual` / `--subtle`) | Decorative only — never replace focus rings or error borders; cap at 1–2 per screen |
+| Inline waiting, reasoning accordion, or rewrite glow | `.kiln-ai-shimmer` / `.kiln-ai-thought` / `.kiln-ai-flash` | Remove `.kiln-ai-flash` after `1.2s`; use `.kiln-ai-field` when paired directly with an input/textarea |
+| SSE token-by-token prose reply | `KilnUI.aiStream(container, opts)` (`.kiln-ai-stream`) | Supports `### `, `- `, `**bold**`, and inline `` `code` ``; do not hand-build typing timers |
+| Full-page or section AI generation reveal | `KilnUI.aiStage.mount(container, opts)` | Defaults to `theme: 'light'` frosted porcelain with auto fallback (no WebGL2 / reduced motion); never hand-author stage nodes |
+
+### Save & Action Bars
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Multi-section settings form (`[data-kiln-unsaved-guard]`) | `.kiln-save-bar[data-kiln-save-bar]` | Never add a second bottom primary Save button; auto-shows when dirty and hides on `markClean(form)` |
+| Split-pane editor or record workbench | `.kiln-editor-bar` (`.kiln-dirty-dot` + Save) | Never pair with `.kiln-save-bar` on the same page; keep Save single and sticky at top |
+| Modal or Drawer dialog submit/cancel | `.kiln-modal__foot` / `.kiln-drawer__foot` | Never bury the primary action inside the scrolling `__body` |
+| Generic sticky filter/toolbar/summary strip | `.kiln-affix` (`--bottom`) | Clears `--kiln-host-top` automatically; override to `0px` inside local scroll containers |
+
+### Media, Preview & Protection
+
+| Trigger Condition | Use This | Do NOT Use / Switch When |
+|---|---|---|
+| Single image bar, logo, avatar, or 16:9 cover | `.kiln-media-picker` (default / `--square` / `--checker` / `--avatar` / `--cover`) | Use `--checker` for transparent logos, `--cover` for heroes; switch to `gallery` for multi-image drag sorting |
+| Multi-image sortable collection with zoom | `.kiln-gallery-grid[data-kiln-gallery]` + `data-kiln-lightbox` | Use `.kiln-gallery-grid--hero` for 2×2 cover slot; mark delete buttons with `data-kiln-lightbox-ignore` |
+| Multi-file document/CSV/JSON upload | `.kiln-dropzone` (`--compact` in drawers/rows) | App owns actual upload & validation; use `.kiln-media-picker` for single previewed image fields |
+| SEO snippet & length guidance | `.kiln-serp` (`--card`) + `.kiln-meter` | SEO pages only; do not repurpose as generic social/product cards |
+| Mobile storefront / email preview frame | `.kiln-phone` (`--slim`) | Preview chrome only; keep real mobile forms responsive via `.kiln-shell` / `.kiln-workbench` |
+| Tamper-resistant confidential overlay | `data-kiln-watermark` / `KilnUI.watermark.mount` | Canvas tiles with SVG fallback + `MutationObserver` recovery; never hand-author runtime nodes |
 
 ## Layout, Navigation & Actions
 
@@ -94,9 +193,27 @@ The first 39 items are public modifier classes paired with their base class; the
 | [Tables (L680–742)](../SPEC.md) | `kiln-table--fixed` | Pair with `<colgroup>` for fixed widths; use adaptive table modes for responsiveness instead of clipping buttons |
 | [Toasts (L975–1005)](../SPEC.md) | `kiln-toast--error`, `kiln-toast--loading`, `kiln-toast--success`, `kiln-toast--warning` | **Internal output — never hand-author**. Call `KilnUI.toast.show({ type, title })` and update pending jobs by returned ID |
 
-## Capability Boundaries & Follow-Ups
+## Capability Boundaries & Explicit Non-Goals
+
+### Explicit Non-Goals (Do Not Force Kiln UI Here)
+
+| Out-of-Scope Need | Why Excluded |
+|---|---|
+| Public marketing / storefront pages | Kiln UI targets light-baseline admin workspaces, not editorial hero layouts or consumer landing pages |
+| Transactional / marketing email HTML | Email clients require table-based inline CSS and strip external stylesheets/JS |
+| Data visualization charts | Use a dedicated library (e.g., ECharts, Chart.js) instead of hand-coding SVG/CSS charts |
+| Rich-text, Markdown, or code editors | Use a specialized editor (e.g., TipTap, CodeMirror, Monaco) with a light surface matching `--kiln-*` |
+| Drag-and-drop kanban, node graphs, or canvas editors | Only 1D list/gallery sorting (`data-kiln-gallery`, `.kiln-sortable-item`) is built in |
+| Shadow DOM isolation | Overlays mount in `body > .kiln-portal`; Shadow DOM breaks portal scoping, focus return, and theme sync |
+
+**Mandatory Escalation Path** — When a real requirement hits a non-goal or gap, follow this exact sequence:
+1. **Pause and ask the user** before adding any third-party library or domain-specific CSS.
+2. **Wrap in `.kiln-card`** (keep outer headers, actions, filters, and states on built-in Kiln UI components).
+3. **Read 100% of colors, radii, borders, and spacing from `--kiln-*` tokens** (zero hardcoded hex colors, zero external UI frameworks).
+4. **Register every private CSS rule in `.kiln/private-styles.json`** per the [feedback & private-styles workflow](feedback.md) (`kind: "domain"` or time-boxed `"temporary"`).
+
+### Runtime, Table & Version Boundaries
 
 - **Dynamic mounting** — Check [SPEC §5 (L1358–1574)](../SPEC.md) and the [bundled script](../../dist/js/kiln-ui.js) for `KilnUI.configure`, `getI18n`, `init`, `destroy`, `syncTheme`, `command`, `loading`, `aiStage`, `aiStream`, `watermark`, `forms.isDirty`, and `forms.markClean`. Verify listener and portal cleanup after partial DOM swaps; never depend on internal nodes or private events.
-- **Tables** — Management tables fold low-priority columns first, then stack; reports scroll horizontally with a sticky first column; embedded short tables use compact density. Use `data-kiln-table="adaptive"` for [management tables (SPEC L680–742)](../SPEC.md), `data-kiln-table="compare"` for comparisons, and `data-density="compact"` for short tables. Never invent attributes, write duplicate mobile tables, add custom responsive table CSS, or hide primary actions. Track container width, sorting, selected IDs, drafts, and focus.
-- **Version check** — Check `dist/manifest.json` (`version` and `buildId`) before integrating. Legacy 1.3.0 has no manifest; do not call 2.0+ APIs until upgraded.
-- **Public scope** — Demo mock routing, WP simulator shell, timer-based fake success toasts, and runtime-generated internals are not public components. Use `.kiln-date-range` + `data-kiln-date-range` (or two native date inputs) for date ranges, and log new component gaps via the [feedback workflow](feedback.md).
+- **Tables** — Use `data-kiln-table="adaptive"` for [management tables (SPEC L680–742)](../SPEC.md), `data-kiln-table="compare"` for sticky first-column comparisons, and `data-density="compact"` for short embedded tables. Never invent attributes, duplicate mobile tables, write custom responsive table CSS, or hide primary actions. Track container width, sorting, selected IDs, drafts, and focus.
+- **Version & public scope** — Check `dist/manifest.json` (`version` and `buildId`) before integrating; legacy 1.3.0 lacks a manifest and must be upgraded before calling 2.0+ APIs. Demo mock routing, WP simulator shell, timer-based fake success toasts, and runtime-generated internals are never public components.

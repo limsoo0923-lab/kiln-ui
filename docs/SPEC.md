@@ -19,7 +19,7 @@ This manual is the single-source reference for component markup, events, and pub
 | §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1154–1296` |
 | §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1297–1357` |
 | §5 Complete JavaScript API (TypeScript signatures & custom events) | `1358–1575` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1576–1585` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1576–1590` |
 
 ---
 
@@ -1582,3 +1582,9 @@ interface KilnUI {
 5. **Nested overlay `Escape` order**: Pressing `Escape` inside a Listbox, Dropdown, or Popover within a Modal or Drawer closes only the innermost layer first; pressing again closes the outer overlay. No custom handler needed.
 6. **WP core form overrides are built in**: `src/css/12-wp-compat.css` already neutralizes WordPress `forms.css` Dashicons checkmarks on `checkbox/radio:checked::before` and the `.wp-core-ui select` `max-width: 25rem` cap.
 7. **Never use `wpOnly` classes in pure Web Admins**: `.kiln-admin--fullbleed`, `.kiln-admin--metabox`, and `.kiln-metabox-result` live in `12-wp-compat.css` and only take effect on WordPress screens loading the WP adapter.
+8. **SVG sprites must be same-origin**: Browser `<svg><use href>` blocks cross-origin URLs silently, leaving icons blank even when `KilnUI.configure({ spriteUrl })` is set. Serve `icons/kiln-ui.svg` from the same origin or a same-origin proxy path.
+9. **WordPress `SCRIPT_DEBUG` integrity & `KilnAssets::ready()`**: Under `SCRIPT_DEBUG`, `KilnAssets::enqueue()` verifies SHA-256 on the non-`.min` CSS/JS files (`kiln-ui.*`, `kiln-ui-wp.*`). Never prune non-`.min` files or `manifest.json`. Because checks run on `admin_print_styles` priority `1`, call `KilnAssets::ready()` during page render (after that hook), not inside `admin_enqueue_scripts`.
+10. **Multi-root pages require `{ root }`**: When more than one `.kiln-admin` root exists on a page, pass `{ root }` to async `toast.show()`, `confirm()`, `prompt()`, `loading.show()`, and `aiStage.mount()`. Without it, theme/locale resolution warns and falls back ambiguously. (`KilnUI.copy()` does not forward `root` to its toast.)
+11. **`<html lang>` locale detection & `configure({ locale })`**: Kiln UI reads `<html lang>` at load (`en*` → English, `zh*` → Simplified Chinese, fallback English); override globally or per root via `KilnUI.configure({ locale, i18n, root })`. Note that `data-kiln-sort-client` always sorts with `'zh-CN'` and dropzone drag-reject toasts are hardcoded Simplified Chinese.
+12. **Shadow DOM is unsupported**: `.kiln-portal` always mounts on `document.body`, and focus/theme sync query light DOM. Keep Kiln UI outside Shadow DOM roots.
+13. **Never set `--kiln-host-top` on WordPress**: The WP adapter (`kiln-ui-wp.min.js`) owns the `#wpadminbar` offset via `--kiln-wp-top` and must load **before** `kiln-ui.min.js`. Setting `--kiln-host-top` under `--host wp` fails static audit as `shared-style-override`.
