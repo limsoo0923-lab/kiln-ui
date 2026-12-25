@@ -533,7 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
     wbForm.addEventListener('submit', (e) => {
       e.preventDefault();
       window.KilnUI?.forms.markClean(wbForm);
-      window.KilnUI?.toast.show({ type: 'success', title: 'Workbench changes saved' });
+      window.KilnUI?.toast.show({ type: 'success', title: tr('工作台变更已保存', 'Workbench changes saved') });
     });
     syncWb();
   }
@@ -545,10 +545,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const wizardNext = document.getElementById('demo-stepper-next');
   if (wizardSteps.length && wizardPrev && wizardNext) {
     const stepTexts = [
-      'Step 1: Enter API credentials and verify server connectivity.',
-      'Step 2: Map order fields and inventory status rules.',
-      'Step 3: Confirm sync interval and enable the background queue.',
-      'Setup complete: all 3 steps passed validation.',
+      tr('第 1 步：填写 API 凭证并验证服务器连通性。', 'Step 1: Enter API credentials and verify server connectivity.'),
+      tr('第 2 步：映射订单字段与库存状态规则。', 'Step 2: Map order fields and inventory status rules.'),
+      tr('第 3 步：确认同步周期并启用后台队列。', 'Step 3: Confirm sync interval and enable the background queue.'),
+      tr('配置完成：全部 3 个步骤均已通过校验。', 'Setup complete: all 3 steps passed validation.'),
     ];
     let stepIdx = 1;
     const renderWizard = () => {
@@ -566,7 +566,9 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       if (wizardDesc) wizardDesc.textContent = stepTexts[stepIdx] || '';
       wizardPrev.disabled = stepIdx === 0;
-      wizardNext.textContent = stepIdx >= wizardSteps.length ? 'Restart' : (stepIdx === wizardSteps.length - 1 ? 'Finish' : 'Next');
+      wizardNext.textContent = stepIdx >= wizardSteps.length
+        ? tr('重新开始', 'Restart')
+        : (stepIdx === wizardSteps.length - 1 ? tr('完成', 'Finish') : tr('下一步', 'Next'));
     };
     wizardPrev.addEventListener('click', () => {
       if (stepIdx > 0) { stepIdx -= 1; renderWizard(); }
@@ -576,7 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
         stepIdx += 1;
         renderWizard();
         if (stepIdx === wizardSteps.length) {
-          window.KilnUI?.toast.show({ type: 'success', title: 'Setup wizard completed' });
+          window.KilnUI?.toast.show({ type: 'success', title: tr('配置向导已完成', 'Setup wizard completed') });
         }
       } else {
         stepIdx = 0;
@@ -641,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.setTimeout(() => {
         asyncBtn.classList.remove('is-loading');
         asyncBtn.disabled = false;
-        window.KilnUI?.toast.show({ type: 'success', title: 'Cache refreshed' });
+        window.KilnUI?.toast.show({ type: 'success', title: tr('缓存已刷新', 'Cache refreshed') });
       }, 900);
     });
   }
@@ -667,7 +669,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (liveListbox && liveListboxOut) {
     liveListbox.addEventListener('change', () => {
       const text = liveListbox.selectedOptions[0]?.textContent?.trim() || liveListbox.value;
-      liveListboxOut.textContent = `Policy: ${text}`;
+      liveListboxOut.textContent = tr(`当前策略：${text}`, `Policy: ${text}`);
     });
   }
 
@@ -779,14 +781,14 @@ document.addEventListener('DOMContentLoaded', () => {
   if (demoPagination && demoTable) {
     const pageData = {
       1: [
-        { id: '101', title: 'Catalog delta sync', sub: '#JOB-1042', cls: 'success', status: 'Done', ms: 142, http: 'HTTP 200', hook: 'catalog.item.updated', items: '14 items' },
-        { id: '102', title: 'Image conversion', sub: '#JOB-1041', cls: 'warning', status: 'Retrying', ms: 1820, http: 'HTTP 429', hook: 'media.asset.uploaded', items: '6 files' },
-        { id: '103', title: 'Cache cleanup', sub: '#JOB-1040', cls: 'info', status: 'Queued', ms: 58, http: 'Pending', hook: 'system.cache.gc', items: '0 items' },
+        { id: '101', title: tr('商品增量同步', 'Catalog delta sync'), sub: '#JOB-1042', cls: 'success', status: tr('已完成', 'Done'), ms: 142, http: 'HTTP 200', hook: 'catalog.item.updated', items: tr('14 条', '14 items') },
+        { id: '102', title: tr('图片转码压缩', 'Image conversion'), sub: '#JOB-1041', cls: 'warning', status: tr('重试中', 'Retrying'), ms: 1820, http: 'HTTP 429', hook: 'media.asset.uploaded', items: tr('6 个文件', '6 files') },
+        { id: '103', title: tr('过期缓存清理', 'Cache cleanup'), sub: '#JOB-1040', cls: 'info', status: tr('排队中', 'Queued'), ms: 58, http: tr('等待中', 'Pending'), hook: 'system.cache.gc', items: tr('0 条', '0 items') },
       ],
       2: [
-        { id: '104', title: 'Locale string check', sub: '#JOB-1039', cls: 'success', status: 'Done', ms: 214, http: 'HTTP 200', hook: 'locale.bundle.verify', items: '128 keys' },
-        { id: '105', title: 'Sitemap rebuild', sub: '#JOB-1038', cls: 'success', status: 'Done', ms: 390, http: 'HTTP 200', hook: 'sitemap.index.rebuild', items: '420 pages' },
-        { id: '106', title: 'Order webhook retry', sub: '#JOB-1037', cls: 'danger', status: 'Failed', ms: 3004, http: 'HTTP 502', hook: 'order.paid.webhook', items: '0 orders' },
+        { id: '104', title: tr('多语言词条校验', 'Locale string check'), sub: '#JOB-1039', cls: 'success', status: tr('已完成', 'Done'), ms: 214, http: 'HTTP 200', hook: 'locale.bundle.verify', items: tr('128 个词条', '128 keys') },
+        { id: '105', title: tr('站点地图重建', 'Sitemap rebuild'), sub: '#JOB-1038', cls: 'success', status: tr('已完成', 'Done'), ms: 390, http: 'HTTP 200', hook: 'sitemap.index.rebuild', items: tr('420 页', '420 pages') },
+        { id: '106', title: tr('订单 Webhook 重试', 'Order webhook retry'), sub: '#JOB-1037', cls: 'danger', status: tr('失败', 'Failed'), ms: 3004, http: 'HTTP 502', hook: 'order.paid.webhook', items: tr('0 单', '0 orders') },
       ],
     };
     let currentPage = 1;
@@ -795,12 +797,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const tbody = demoTable.querySelector('tbody');
       if (tbody && pageData[pageNum]) {
         tbody.innerHTML = pageData[pageNum].map((r) => `<tr>
-          <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${r.id}" aria-label="Select ${r.sub}"></td>
+          <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${r.id}" aria-label="${tr(`选择 ${r.sub}`, `Select ${r.sub}`)}"></td>
           <th scope="row" class="kiln-table__primary"><strong>${r.title}</strong><span class="kiln-table__cell-sub">${r.sub}</span><span class="kiln-table__summary">${r.hook}</span></th>
           <td data-priority="2"><code>${r.hook}</code></td>
           <td class="kiln-table__status"><span class="kiln-status kiln-status--${r.cls}">${r.status}</span></td>
           <td class="kiln-table__value is-numeric" data-sort-value="${r.ms}">${r.ms.toLocaleString()}</td>
-          <td class="is-actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-doc-job="${r.id}">Details</button></td>
+          <td class="is-actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-doc-job="${r.id}">${tr('详情', 'Details')}</button></td>
         </tr>`).join('');
         demoTable.closest('[data-kiln-table-select]')?.dispatchEvent(new Event('kiln:table-sync'));
       }
@@ -814,7 +816,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const nextBtn = demoPagination.querySelector('[data-page-dir="1"]');
       if (prevBtn) prevBtn.disabled = pageNum <= 1;
       if (nextBtn) nextBtn.disabled = pageNum >= 2;
-      if (demoPageInfo) demoPageInfo.textContent = `Page ${pageNum} of 2 · 6 items`;
+      if (demoPageInfo) demoPageInfo.textContent = tr(`第 ${pageNum} / 2 页 · 共 6 条`, `Page ${pageNum} of 2 · 6 items`);
     };
     demoTable.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-doc-job]');
@@ -874,7 +876,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const c = document.getElementById('demo-drawer-dual-customer');
       const a = document.getElementById('demo-drawer-dual-amount');
       const city = document.getElementById('demo-drawer-dual-city');
-      if (t) t.textContent = `Order ${rec.id}`;
+      if (t) t.textContent = tr(`订单 ${rec.id}`, `Order ${rec.id}`);
       if (d) d.textContent = rec.item;
       if (b) b.textContent = rec.banner;
       if (c) c.textContent = rec.customer;
@@ -942,7 +944,9 @@ document.addEventListener('DOMContentLoaded', () => {
       skeleton.hidden = !showSkeleton;
       overlay.hidden = showSkeleton;
       region.querySelector('.kiln-table-wrap').inert = !showSkeleton;
-      status.textContent = showSkeleton ? 'Loading sync queue…' : 'Refreshing records…';
+      status.textContent = showSkeleton
+        ? tr('正在加载同步队列…', 'Loading sync queue…')
+        : tr('正在刷新记录…', 'Refreshing records…');
       await new Promise((resolve) => window.setTimeout(resolve, 1100));
       skeleton.hidden = true;
       overlay.hidden = true;
@@ -953,10 +957,12 @@ document.addEventListener('DOMContentLoaded', () => {
       failure.disabled = false;
       retry.hidden = !simulateError;
       if (simulateError) {
-        status.textContent = showSkeleton ? 'Load failed. Please retry.' : 'Refresh failed; previous rows kept.';
+        status.textContent = showSkeleton
+          ? tr('加载失败，请点击重试。', 'Load failed. Please retry.')
+          : tr('刷新失败，已保留原记录。', 'Refresh failed; previous rows kept.');
         failure.checked = false;
       } else {
-        status.textContent = 'Updated: 3 jobs.';
+        status.textContent = tr('已更新：3 条任务。', 'Updated: 3 jobs.');
       }
     }
 
@@ -1005,20 +1011,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'fallback') {
           window.KilnUI.loading.show({
             logo: false,
-            text: 'Opening workspace…',
-            hint: 'Falls back to a large spinner when no logo is set',
+            text: tr('正在打开工作台…', 'Opening workspace…'),
+            hint: tr('未配置 Logo 时自动降级为大号加载圈', 'Falls back to a large spinner when no logo is set'),
           });
         } else if (mode === 'backdrop') {
           window.KilnUI.loading.show({
             backdrop: true,
             card: true,
-            text: 'Switching workspace…',
-            hint: 'Press Esc to close preview early',
+            text: tr('正在切换工作区…', 'Switching workspace…'),
+            hint: tr('按 Esc 可提前关闭预览', 'Press Esc to close preview early'),
           });
         } else {
           window.KilnUI.loading.show({
-            text: 'Opening workspace…',
-            hint: 'Press Esc to close preview early',
+            text: tr('正在打开工作台…', 'Opening workspace…'),
+            hint: tr('按 Esc 可提前关闭预览', 'Press Esc to close preview early'),
           });
         }
         if (!escListenerBound) {
@@ -1026,7 +1032,7 @@ document.addEventListener('DOMContentLoaded', () => {
           escListenerBound = true;
         }
         demoUpdateTimer = window.setTimeout(() => {
-          window.KilnUI.loading.update({ text: 'Almost ready…' });
+          window.KilnUI.loading.update({ text: tr('即将就绪…', 'Almost ready…') });
         }, 1200);
         demoHideTimer = window.setTimeout(() => {
           window.KilnUI.loading.hide();
@@ -1519,7 +1525,7 @@ document.addEventListener('DOMContentLoaded', () => {
         otpEl.classList.remove('is-invalid', 'is-shaking');
         otpEl.classList.add('is-valid');
         if (errEl) errEl.hidden = true;
-        window.KilnUI?.toast?.show({ type: 'success', title: 'Verification code accepted' });
+        window.KilnUI?.toast?.show({ type: 'success', title: tr('验证码已通过', 'Verification code accepted') });
       } else {
         otpEl.classList.remove('is-valid', 'is-shaking');
         void otpEl.offsetWidth;
@@ -1687,20 +1693,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const popconfirmDemo = document.getElementById('popconfirm-example');
   if (popconfirmDemo) {
     popconfirmDemo.addEventListener('kiln:popconfirm-confirm', (event) => {
-      const label = event.detail?.trigger?.dataset?.itemName || 'this item';
-      window.KilnUI?.toast?.show({ type: 'success', title: `Confirmed: ${label}` });
+      const label = event.detail?.trigger?.dataset?.itemName || tr('该条目', 'this item');
+      window.KilnUI?.toast?.show({ type: 'success', title: tr(`已确认：${label}`, `Confirmed: ${label}`) });
     });
     const impBtn = document.getElementById('demo-popconfirm-imperative');
     impBtn?.addEventListener('click', async () => {
       const ok = await window.KilnUI?.popconfirm?.(impBtn, {
-        title: 'Reset active filters?',
-        description: 'Restores the default filter criteria.',
-        confirmLabel: 'Reset',
-        cancelLabel: 'Cancel',
+        title: tr('重置当前筛选条件？', 'Reset active filters?'),
+        description: tr('将恢复为默认筛选条件。', 'Restores the default filter criteria.'),
+        confirmLabel: tr('重置', 'Reset'),
+        cancelLabel: tr('取消', 'Cancel'),
         danger: true,
       });
       if (ok) {
-        window.KilnUI?.toast?.show({ type: 'success', title: 'Filters reset' });
+        window.KilnUI?.toast?.show({ type: 'success', title: tr('筛选已重置', 'Filters reset') });
       }
     });
   }
@@ -1735,38 +1741,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialNoticeHtml = noticeStack.innerHTML;
     noticeRestore.addEventListener('click', () => {
       noticeStack.innerHTML = initialNoticeHtml;
-      window.KilnUI?.toast.show({ id: 'notice-reset', type: 'info', title: 'Notices restored' });
+      window.KilnUI?.toast.show({ id: 'notice-reset', type: 'info', title: tr('已恢复横幅提示', 'Notices restored') });
     });
   }
 
   // Toast Demos
   document.getElementById('demo-toast-pos')?.addEventListener('kiln:change', (e) => {
     window.KilnUI.configure({ toastPosition: e.detail.value });
-    window.KilnUI.toast.show({ type: 'info', title: e.detail.value === 'bottom-right' ? 'Moved to bottom-right' : 'Moved to top center' });
+    window.KilnUI.toast.show({
+      type: 'info',
+      title: e.detail.value === 'bottom-right'
+        ? tr('已切换至右下角', 'Moved to bottom-right')
+        : tr('已切换至顶部居中', 'Moved to top center'),
+    });
   });
   document.getElementById('demo-toast-success')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'success', title: 'Settings saved', message: 'Rules synced to background queue.' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('设置已保存', 'Settings saved'), message: tr('规则已同步至后台队列。', 'Rules synced to background queue.') });
   });
   document.getElementById('demo-toast-short')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'success', title: 'Copied to clipboard' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('已复制到剪贴板', 'Copied to clipboard') });
   });
   document.getElementById('demo-toast-warning')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'warning', title: 'Approaching quota', message: '88% of monthly sync calls used.' });
+    window.KilnUI.toast.show({ type: 'warning', title: tr('配额接近上限', 'Approaching quota'), message: tr('本月同步调用已使用 88%。', '88% of monthly sync calls used.') });
   });
   document.getElementById('demo-toast-error')?.addEventListener('click', () => {
     const { toast } = window.KilnUI;
     let retrying = false;
     toast.show({
-      id: 'demo-connection', type: 'error', title: 'Connection timed out',
+      id: 'demo-connection', type: 'error', title: tr('连接超时', 'Connection timed out'),
       action: {
-        label: 'Retry', dismiss: false,
+        label: tr('重试', 'Retry'), dismiss: false,
         onClick(item) {
           if (retrying) return;
           retrying = true;
-          toast.update(item.id, { type: 'loading', title: 'Reconnecting…' });
+          toast.update(item.id, { type: 'loading', title: tr('正在重连…', 'Reconnecting…') });
           window.setTimeout(() => {
             if (item.element.classList.contains('is-visible') && item.type === 'loading') {
-              toast.update(item.id, { type: 'success', title: 'Connection restored' });
+              toast.update(item.id, { type: 'success', title: tr('连接已恢复', 'Connection restored') });
             }
           }, 1000);
         },
@@ -1774,92 +1785,95 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   document.getElementById('demo-toast-loading')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ id: 'demo-sync', type: 'loading', title: 'Syncing data…' });
+    window.KilnUI.toast.show({ id: 'demo-sync', type: 'loading', title: tr('正在同步数据…', 'Syncing data…') });
     window.setTimeout(() => {
-      window.KilnUI.toast.update('demo-sync', { type: 'success', title: 'Sync complete', message: 'Updated 18 product records.' });
+      window.KilnUI.toast.update('demo-sync', { type: 'success', title: tr('同步完成', 'Sync complete'), message: tr('已更新 18 条商品记录。', 'Updated 18 product records.') });
     }, 1100);
   });
   document.getElementById('demo-toast-queue')?.addEventListener('click', () => {
-    window.KilnUI.toast.show({ type: 'info', title: 'Step 1/2: Config verified', duration: 1200 });
-    window.KilnUI.toast.show({ type: 'success', title: 'Step 2/2: Node active', duration: 2400 });
+    window.KilnUI.toast.show({ type: 'info', title: tr('步骤 1/2：配置校验通过', 'Step 1/2: Config verified'), duration: 1200 });
+    window.KilnUI.toast.show({ type: 'success', title: tr('步骤 2/2：节点已上线', 'Step 2/2: Node active'), duration: 2400 });
   });
 
   // Confirm, Modal & Drawer Demos
   document.getElementById('demo-confirm-normal')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: 'Rebuild search index?',
-      body: 'Runs in the background queue without blocking storefront traffic.',
-      confirmLabel: 'Rebuild',
+      title: tr('重建搜索索引？', 'Rebuild search index?'),
+      body: tr('将在后台队列执行，不会阻塞前台访问。', 'Runs in the background queue without blocking storefront traffic.'),
+      confirmLabel: tr('开始重建', 'Rebuild'),
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: 'Queued background job' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: tr('已加入后台任务队列', 'Queued background job') });
   });
 
   document.getElementById('demo-confirm-multi')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: 'Sync warehouse stock',
-      description: 'Primary warehouse SKUs',
+      title: tr('同步主仓库存', 'Sync warehouse stock'),
+      description: tr('主仓商品 SKU', 'Primary warehouse SKUs'),
       icon: 'refresh-cw',
-      body: 'Sync pending SKU counts?\n\nLocked promo stock will not be overwritten, and completed records are skipped.',
-      confirmLabel: 'Start sync',
+      body: tr('确认同步待处理 SKU 库存？\n\n已锁定的活动库存不会被覆盖，已完成记录会自动跳过。', 'Sync pending SKU counts?\n\nLocked promo stock will not be overwritten, and completed records are skipped.'),
+      confirmLabel: tr('开始同步', 'Start sync'),
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: 'Stock sync started' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: tr('库存同步已启动', 'Stock sync started') });
   });
 
   document.getElementById('demo-confirm-warning')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: 'Overwrite mapping rules?',
-      description: 'Export a backup before continuing.',
-      body: 'The imported file will replace 12 custom rules.',
-      confirmLabel: 'Overwrite',
+      title: tr('覆盖现有映射规则？', 'Overwrite mapping rules?'),
+      description: tr('建议先导出备份再继续操作。', 'Export a backup before continuing.'),
+      body: tr('导入文件将覆盖当前 12 条自定义规则。', 'The imported file will replace 12 custom rules.'),
+      confirmLabel: tr('确认覆盖', 'Overwrite'),
       warning: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'warning', title: 'Mapping updated' });
+    if (ok) window.KilnUI.toast.show({ type: 'warning', title: tr('映射规则已更新', 'Mapping updated') });
   });
 
   document.getElementById('demo-confirm-danger')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: 'Clear delivery logs?',
-      description: 'This action cannot be undone.',
-      body: 'Permanently removes 90 days of webhook records.',
-      confirmLabel: 'Clear logs',
+      title: tr('清空投递日志？', 'Clear delivery logs?'),
+      description: tr('此操作无法撤销。', 'This action cannot be undone.'),
+      body: tr('将永久删除近 90 天的 Webhook 投递记录。', 'Permanently removes 90 days of webhook records.'),
+      confirmLabel: tr('清空日志', 'Clear logs'),
       danger: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: 'Logs cleared' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: tr('日志已清空', 'Logs cleared') });
   });
 
   document.getElementById('demo-confirm-verify')?.addEventListener('click', async (event) => {
     const ok = await window.KilnUI.confirm({
-      title: 'Permanently reset site data?',
-      description: 'This action cannot be undone.',
+      title: tr('永久重置站点数据？', 'Permanently reset site data?'),
+      description: tr('此操作无法撤销。', 'This action cannot be undone.'),
       icon: 'trash-2',
-      body: 'Deletes sync settings and cached queues for this site:',
-      details: ['Webhook delivery log (1,284 entries)', '4 pending jobs in the retry queue'],
-      verification: { label: 'Type DELETE to confirm', code: 'DELETE' },
-      confirmLabel: 'Reset site',
+      body: tr('将清空当前站点的同步配置与缓存队列：', 'Deletes sync settings and cached queues for this site:'),
+      details: [
+        tr('Webhook 投递日志（1,284 条）', 'Webhook delivery log (1,284 entries)'),
+        tr('重试队列中的 4 个待处理任务', '4 pending jobs in the retry queue'),
+      ],
+      verification: { label: tr('输入 DELETE 以确认', 'Type DELETE to confirm'), code: 'DELETE' },
+      confirmLabel: tr('重置站点', 'Reset site'),
       danger: true,
     }, event.currentTarget);
-    if (ok) window.KilnUI.toast.show({ type: 'success', title: 'Site data reset' });
+    if (ok) window.KilnUI.toast.show({ type: 'success', title: tr('站点数据已重置', 'Site data reset') });
   });
 
   document.getElementById('demo-prompt-rename')?.addEventListener('click', async (event) => {
     const name = await window.KilnUI.prompt({
-      title: 'Rename collection',
-      description: 'Updates the display label only.',
-      label: 'Collection name',
-      placeholder: 'e.g. Spring arrivals',
-      defaultValue: 'Spring arrivals',
-      confirmLabel: 'Save name',
-      validate: (value) => (value.trim().length < 2 ? 'Enter at least 2 characters.' : true),
+      title: tr('重命名合集', 'Rename collection'),
+      description: tr('仅更新前台显示名称。', 'Updates the display label only.'),
+      label: tr('合集名称', 'Collection name'),
+      placeholder: tr('例如：春季上新', 'e.g. Spring arrivals'),
+      defaultValue: tr('春季上新', 'Spring arrivals'),
+      confirmLabel: tr('保存名称', 'Save name'),
+      validate: (value) => (value.trim().length < 2 ? tr('请至少输入 2 个字符。', 'Enter at least 2 characters.') : true),
     }, event.currentTarget);
     if (name !== null) {
-      window.KilnUI.toast.show({ type: 'success', title: 'Renamed', message: `New name: ${name.trim()}` });
+      window.KilnUI.toast.show({ type: 'success', title: tr('已重命名', 'Renamed'), message: tr(`新名称：${name.trim()}`, `New name: ${name.trim()}`) });
     }
   });
 
   document.getElementById('demo-guarded-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     window.KilnUI.forms.markClean(e.currentTarget);
-    window.KilnUI.toast.show({ type: 'success', title: 'Settings saved' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('设置已保存', 'Settings saved') });
   });
 
   const deliveryLog = document.getElementById('delivery-log');
@@ -1881,7 +1895,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       deliveryTable.hidden = visible === 0;
       deliveryEmpty.hidden = visible > 0;
-      deliveryCount.textContent = `Showing ${visible} / ${deliveryRows.length}`;
+      deliveryCount.textContent = tr(`显示 ${visible} / ${deliveryRows.length}`, `Showing ${visible} / ${deliveryRows.length}`);
     }
 
     function resetDeliveries() {
@@ -1903,12 +1917,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('demo-modal-form');
     if (form) window.KilnUI.forms.markClean(form);
     window.KilnUI.modal.close();
-    window.KilnUI.toast.show({ type: 'success', title: 'Subscription saved' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('订阅已保存', 'Subscription saved') });
   });
 
   document.getElementById('demo-drawer-save')?.addEventListener('click', () => {
     window.KilnUI.drawer.close();
-    window.KilnUI.toast.show({ type: 'success', title: 'Retry triggered' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('已触发重试', 'Retry triggered') });
   });
 
   // SEO SERP Device Switcher & Sticky Save Bar
@@ -1920,7 +1934,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('demo-savebar-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     window.KilnUI.forms.markClean(e.currentTarget);
-    window.KilnUI.toast.show({ type: 'success', title: 'Metadata saved' });
+    window.KilnUI.toast.show({ type: 'success', title: tr('元数据已保存', 'Metadata saved') });
   });
 
   // Editor Bar Scroll State Toggle
@@ -1933,14 +1947,14 @@ document.addEventListener('DOMContentLoaded', () => {
     editor.addEventListener('submit', (e) => {
       e.preventDefault();
       window.KilnUI.forms.markClean(editor);
-      window.KilnUI.toast.show({ type: 'success', title: 'Product saved' });
+      window.KilnUI.toast.show({ type: 'success', title: tr('商品已保存', 'Product saved') });
     });
   }
   document.getElementById('demo-editor-bar-toggle')?.addEventListener('click', (e) => {
     const bar = document.getElementById('demo-editor-bar');
     if (!bar) return;
     const scrolled = bar.classList.toggle('is-scrolled');
-    e.currentTarget.textContent = scrolled ? 'Reset state' : 'Preview sticky';
+    e.currentTarget.textContent = scrolled ? tr('恢复状态', 'Reset state') : tr('预览吸底', 'Preview sticky');
   });
 
   // Card-Top Status Tabs + Clickable Table Filter
@@ -2022,7 +2036,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.querySelectorAll('.kiln-phone__dock-cta').forEach((cta) => {
     cta.addEventListener('click', () => {
-      window.KilnUI?.toast.show({ type: 'info', title: 'Preview action triggered' });
+      window.KilnUI?.toast.show({ type: 'info', title: tr('已触发预览操作', 'Preview action triggered') });
     });
   });
 
@@ -2033,15 +2047,15 @@ document.addEventListener('DOMContentLoaded', () => {
     window.KilnUI.aiField.setLoading(field, true);
     window.setTimeout(() => {
       const isTextarea = input.tagName === 'TEXTAREA';
-      let result = 'Aura Matte Black Thermostatic Shower Set';
+      let result = tr('极光恒温花洒套装（哑光黑）', 'Aura Matte Black Thermostatic Shower Set');
       if (isTextarea && action === 'translate') {
         result = 'Solid brass thermostatic shower set in matte black. Stable water temperature, smudge-resistant finish, with scheduled on-site installation.';
       } else if (isTextarea) {
-        result = 'Solid brass valve holds steady temperature; fingerprint-resistant matte black finish with scheduled install.';
+        result = tr('全铜恒温阀芯稳控水温，哑光黑防指纹工艺，支持预约上门安装。', 'Solid brass valve holds steady temperature; fingerprint-resistant matte black finish with scheduled install.');
       }
       window.KilnUI.aiField.setLoading(field, false);
       window.KilnUI.aiField.applyResult(field, result);
-      window.KilnUI.toast.show({ type: 'success', title: 'AI rewrite applied. Click Undo to revert.' });
+      window.KilnUI.toast.show({ type: 'success', title: tr('AI 改写已应用，点击撤销可还原。', 'AI rewrite applied. Click Undo to revert.') });
     }, 550);
   });
 
@@ -2461,7 +2475,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const nextBtn = pgDemo.querySelector('[data-demo-page-step="1"]');
       if (prevBtn) prevBtn.disabled = pgCurrent <= 1;
       if (nextBtn) nextBtn.disabled = pgCurrent >= pgTotal;
-      if (pgStatus) pgStatus.textContent = `Page ${pgCurrent} / ${pgTotal}`;
+      if (pgStatus) pgStatus.textContent = tr(`第 ${pgCurrent} / ${pgTotal} 页`, `Page ${pgCurrent} / ${pgTotal}`);
       if (pgJump) {
         pgJump.max = String(pgTotal);
         pgJump.value = String(pgCurrent);

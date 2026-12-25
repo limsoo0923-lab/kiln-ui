@@ -11,6 +11,7 @@ import { initProject, inspectProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
 import { listSpecTopics, lookupSpec } from '../scripts/spec-lookup.mjs';
 import { handleRpcMessage } from '../scripts/mcp-server.mjs';
+import { auditZhHtmlCoverage } from '../scripts/build-docs.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
@@ -496,4 +497,17 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.ok(enHome.includes('href="./"'), 'index.html should link to ./');
   assert.ok(enHome.includes('href="./zh/"'), 'index.html should link to ./zh/');
   assert.ok(zhHome.includes('href="../"'), 'zh/index.html should link to ../');
+});
+
+test('zh/docs.html achieves 100% localized UI copy with zero untranslated leaks', () => {
+  const zhDocs = read('zh/docs.html');
+  const demoDict = JSON.parse(read('docs/i18n/docs.zh-demos.json'));
+  assert.ok(Object.keys(demoDict).length >= 900, 'docs.zh-demos.json unexpectedly small');
+  for (const [k, v] of Object.entries(demoDict)) {
+    assert.equal(typeof v, 'string', `Invalid value for ${k}`);
+    assert.ok(v.trim().length > 0, `Empty translation for ${k}`);
+  }
+  const { untranslatedTexts, untranslatedAttrs } = auditZhHtmlCoverage(zhDocs);
+  assert.deepEqual(untranslatedTexts, [], `Untranslated texts in zh/docs.html: ${untranslatedTexts.slice(0, 10).join(' | ')}`);
+  assert.deepEqual(untranslatedAttrs, [], `Untranslated attrs in zh/docs.html: ${untranslatedAttrs.slice(0, 10).join(' | ')}`);
 });
