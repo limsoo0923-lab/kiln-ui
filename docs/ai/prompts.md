@@ -2,6 +2,26 @@
 
 The single entry point for coding agents is [`AGENTS.md`](../../AGENTS.md) at the repository root.
 
+## CLI / Skill / MCP Shortcuts (Zero Dependencies, Node 18+)
+
+- **Unified CLI (no clone needed)**: `npx github:limsoo0923-lab/kiln-ui <check|init|audit|spec|mcp>`
+  - `kiln-ui check <PROJECT_DIR> --host <web|wp> --json` — read-only install diagnostics
+  - `kiln-ui init <PROJECT_DIR> --host <web|wp> [--prefix <slug>] [--starter]` — copy assets & scaffold
+  - `kiln-ui spec <keyword>` / `kiln-ui spec --list` — on-demand `SPEC.md` slice lookup (EN or ZH)
+  - `kiln-ui audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` — self-healing static audit
+- **Optional Agent Skill** *(for frequent multi-project users only — not required, version-free thin pointer)*: `npx skills add limsoo0923-lab/kiln-ui` (uses [`skills/kiln-ui/SKILL.md`](../../skills/kiln-ui/SKILL.md); scoped strictly to Kiln UI projects and fetches live tools via `npx -y github:limsoo0923-lab/kiln-ui`, so you never need to reinstall it on new releases).
+- **Local stdio MCP Server**:
+  ```json
+  {
+    "mcpServers": {
+      "kiln-ui": {
+        "command": "npx",
+        "args": ["-y", "github:limsoo0923-lab/kiln-ui", "mcp"]
+      }
+    }
+  }
+  ```
+
 ## 0. Agent One-Click Onboarding (Recommended Default)
 
 Send either prompt below directly inside your project, with no path placeholders needed. The agent syncs the latest repo, diagnoses the host and install state read-only (**new setup, legacy migration, in-place upgrade, or incremental work**), confirms the plan, initializes assets, and runs the strict static audit:
@@ -16,6 +36,20 @@ Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its ste
 
 ```text
 请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。
+```
+
+### One-Click Check & Safe Upgrade (Existing Projects)
+
+English:
+
+```text
+Check whether this project's Kiln UI installation is outdated using AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui (run check --json read-only first, show me the version diff and any WP helper or private-styles drift, and upgrade in place + run strict audit only after I confirm).
+```
+
+简体中文:
+
+```text
+请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，先只读检查当前项目的 Kiln UI 是否有新版（运行 check --json，列出版本差异、WP 助手与私有样式漂移），等我确认后再原地升级并跑通严格审计。
 ```
 
 ## Pre-Flight & Edge-Case Checklist (All Modes)

@@ -27,11 +27,15 @@ npm run preview
 node scripts/init-project.mjs ../my-web-admin --host web --starter
 node scripts/init-project.mjs ../my-wp-plugin --host wp --prefix my_shop
 
-# 3. Run strict static auditing before delivery
+# 3. Run strict static auditing before delivery (unified CLI: kiln-ui check / init / spec / audit / mcp)
 node scripts/audit-plugin.mjs ../my-web-admin --host web --assets ../my-web-admin/assets/kiln-ui --strict
 node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin/assets/kiln-ui --strict
 
-# 4. Rebuild dist/ or package a standalone offline integration kit
+# 4. Or use the zero-dependency unified CLI directly (supports EN/ZH spec lookup & local stdio MCP)
+npx github:limsoo0923-lab/kiln-ui spec drawer
+npx github:limsoo0923-lab/kiln-ui mcp
+
+# 5. Rebuild dist/ or package a standalone offline integration kit
 npm run build && npm run kit
 ```
 
@@ -92,7 +96,10 @@ For full DOM contracts, the whitelist of 152 UI icons + 8 brand icons, and event
 ```text
 kiln-ui/
 ├── AGENTS.md                 # Single entry point for AI coding agents (onboarding, dual-host rules, 10 rules, 12-page map)
+├── llms.txt                  # AI crawler/agent discovery index following the llmstxt.org convention
 ├── README.zh-CN.md           # Simplified Chinese README
+├── bin/kiln-ui.mjs           # Unified CLI entrypoint (check / init / spec / audit / mcp)
+├── skills/kiln-ui/SKILL.md   # Standard Agent Skill (Claude Code, Cursor, Codex, Antigravity)
 ├── index.html                # English default landing page (live theme studio, dual-host view, AI setup, GitHub)
 ├── zh/index.html             # Simplified Chinese landing page
 ├── docs.html                 # Component gallery (click "HTML" in the top-right to view and copy markup)
@@ -106,7 +113,9 @@ kiln-ui/
 │   ├── wp-helper.php         # WordPress asset integrity check and page-scoped enqueue helper
 └── scripts/
     ├── init-project.mjs      # Copies dist/ and generates starter/helper scaffolding in one command
-    ├── audit-plugin.mjs      # Zero-violation static auditor for consuming projects
+    ├── audit-plugin.mjs      # Self-healing static auditor for consuming projects
+    ├── spec-lookup.mjs       # On-demand EN/ZH SPEC.md slice lookup for AI agents
+    ├── mcp-server.mjs        # Zero-dependency local stdio MCP server
     ├── build.mjs             # Zero-dependency bundler and minifier
     └── pack-ai.mjs           # Builds the self-contained offline integration kit
 ```

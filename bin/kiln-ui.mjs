@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, mcp).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runCli as runInitCli } from '../scripts/init-project.mjs';
+import { runCli as runAuditCli } from '../scripts/audit-plugin.mjs';
+import { runSpecCli } from '../scripts/spec-lookup.mjs';
+import { startMcpServer } from '../scripts/mcp-server.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+function readManifest() {
+  return JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
+}
+
+const HELP = `Kiln UI CLI — zero-dependency toolkit for Web Admin & WordPress AI workflows
+
+Usage:
+  kiln-ui check <target-dir> --host web|wp [--assets-dir <rel>] [--json]
+  kiln-ui init <target-dir> --host web|wp [--prefix <slug>] [--assets-dir <rel>] [--starter] [--force] [--json]
+  kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--json]
+  kiln-ui spec <query> [--max-slices <n>] [--json]
+  kiln-ui spec --list [--json]
+  kiln-ui mcp
+  kiln-ui --version | -v
+  kiln-ui --help | -h`;
+
+const [cmd, ...rest] = process.argv.slice(2);
+
+try {
+  if (!cmd || cmd === '-h' || cmd === '--help' || cmd === 'help') {
+    console.log(HELP);
+  } else if (cmd === '-v' || cmd === '--version') {
+    const manifest = readManifest();
+    console.log(`kiln-ui v${manifest.version} (${manifest.buildId.slice(0, 12)})`);
+  } else if (cmd === 'check') {
+    const args = rest.includes('--check') ? rest : [...rest, '--check'];
+    runInitCli(args);
+  } else if (cmd === 'init') {
+    runInitCli(rest);
+  } else if (cmd === 'audit') {
+    runAuditCli(rest);
+  } else if (cmd === 'spec') {
+    runSpecCli(rest);
+  } else if (cmd === 'mcp') {
+    startMcpServer();
+  } else {
+    console.error(`Unknown command: ${cmd}\n\n${HELP}`);
+    process.exitCode = 1;
+  }
+} catch (err) {
+  if (rest.includes('--json') && cmd === 'audit') {
+    console.log(JSON.stringify({ status: 'uncovered', gaps: [err.message] }));
+    process.exitCode = 2;
+  } else {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = cmd === 'audit' ? 2 : 1;
+  }
+}

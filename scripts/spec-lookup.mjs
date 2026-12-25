@@ -1,0 +1,382 @@
+#!/usr/bin/env node
+// On-demand SPEC.md slice lookup and symbol discovery for AI agents (zero dependencies).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+const SYNONYMS = new Map([
+  ['抽屉', 'drawer'],
+  ['侧滑', 'drawer'],
+  ['弹窗', 'modal'],
+  ['对话框', 'modal'],
+  ['确认', 'confirm'],
+  ['确认框', 'popconfirm confirm'],
+  ['气泡确认', 'popconfirm'],
+  ['表格', 'table adaptive'],
+  ['对比表', 'table compare'],
+  ['列表', 'table card-list'],
+  ['表单', 'input form'],
+  ['输入', 'input'],
+  ['图标', 'icon sprite'],
+  ['上传', 'dropzone media'],
+  ['图片', 'media gallery'],
+  ['图库', 'gallery lightbox'],
+  ['日期', 'date range'],
+  ['导航', 'app shell header'],
+  ['侧栏', 'app shell sidebar'],
+  ['外壳', 'app shell'],
+  ['面包屑', 'breadcrumb'],
+  ['通知', 'notice toast'],
+  ['提示', 'toast tooltip'],
+  ['轻提示', 'toast'],
+  ['横幅', 'notice'],
+  ['结果页', 'result'],
+  ['空状态', 'empty'],
+  ['水印', 'watermark'],
+  ['流式', 'aistream ai'],
+  ['揭幕', 'aistage ai'],
+  ['极光', 'aistage ai'],
+  ['加载', 'loading skeleton'],
+  ['骨架', 'skeleton'],
+  ['启动屏', 'loading screen'],
+  ['进度', 'progress batch'],
+  ['批量', 'batch bulk'],
+  ['标签', 'tag input badge'],
+  ['分页', 'pagination'],
+  ['搜索', 'search combobox'],
+  ['下拉', 'listbox dropdown combobox'],
+  ['选择器', 'listbox combobox'],
+  ['开关', 'switch'],
+  ['单选', 'radio choice'],
+  ['多选', 'checkbox'],
+  ['分段', 'segmented'],
+  ['验证码', 'otp'],
+  ['滑块', 'slider'],
+  ['数字', 'number'],
+  ['步进', 'number stepper'],
+  ['步骤', 'stepper'],
+  ['向导', 'stepper'],
+  ['工作台', 'workbench'],
+  ['保存栏', 'save bar editor bar'],
+  ['重复器', 'repeater'],
+  ['颜色', 'color'],
+  ['时间线', 'timeline'],
+  ['代码块', 'code block'],
+  ['日志', 'log'],
+  ['对比', 'diff compare'],
+  ['折叠', 'disclosure accordion'],
+  ['命令面板', 'command'],
+  ['快捷键', 'command'],
+  ['按钮', 'button'],
+  ['卡片', 'card'],
+  ['统计', 'stat'],
+  ['指标', 'stat'],
+  ['登录', 'entry'],
+  ['主题', 'brand accent token'],
+  ['换肤', 'brand accent token'],
+  ['令牌', 'token'],
+  ['变量', 'token'],
+  ['灯箱', 'lightbox'],
+  ['手机预览', 'phone preview'],
+  ['密钥', 'secret copyable'],
+  ['复制', 'copyable copy'],
+  ['浮层', 'popover tooltip'],
+  ['徽章', 'badge status'],
+  ['头像', 'avatar'],
+  ['粘性', 'affix'],
+  ['光束', 'border-beam'],
+  ['选项卡', 'tabs'],
+  ['页签', 'tabs'],
+]);
+
+function readText(kilnRoot, rel) {
+  return fs.readFileSync(path.join(kilnRoot, rel), 'utf8');
+}
+
+function readIcons(kilnRoot, rel) {
+  const full = path.join(kilnRoot, rel);
+  if (!fs.existsSync(full)) return [];
+  const svg = fs.readFileSync(full, 'utf8');
+  return [...svg.matchAll(/<symbol\b[^>]*\bid="([a-z0-9-]+)"/g)].map(m => m[1]);
+}
+
+function parseSections(lines) {
+  const rawHeadings = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = lines[i].match(/^(#{2,4})\s+(.+?)\s*$/);
+    if (!m) continue;
+    const level = m[1].length;
+    const title = m[2];
+    if (level === 2 && title.startsWith('AI Line-Range Quick Index')) continue;
+    rawHeadings.push({ level, title, startLine: i + 1 });
+  }
+  const sections = [];
+  for (let i = 0; i < rawHeadings.length; i += 1) {
+    const curr = rawHeadings[i];
+    let endLine = lines.length;
+    for (let j = i + 1; j < rawHeadings.length; j += 1) {
+      if (rawHeadings[j].level <= curr.level) {
+        endLine = rawHeadings[j].startLine - 1;
+        break;
+      }
+    }
+    while (endLine > curr.startLine && !lines[endLine - 1].trim()) {
+      endLine -= 1;
+    }
+    const slug = curr.title
+      .toLowerCase()
+      .replace(/`[^`]*`/g, s => s.slice(1, -1))
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    sections.push({
+      id: slug || `section-${curr.startLine}`,
+      level: curr.level,
+      heading: curr.title,
+      startLine: curr.startLine,
+      endLine,
+      ref: `docs/SPEC.md#L${curr.startLine}-L${endLine}`,
+    });
+  }
+  return sections;
+}
+
+export function listSpecTopics(kilnRoot = rootDir) {
+  const lines = readText(kilnRoot, 'docs/SPEC.md').split('\n');
+  return parseSections(lines);
+}
+
+function expandTerms(query) {
+  const raw = String(query || '').trim();
+  const baseTerms = new Set();
+  const lower = raw.toLowerCase();
+  const cleaned = lower.replace(/^\./, '');
+  if (cleaned) baseTerms.add(cleaned);
+  for (const part of cleaned.split(/[\s,;/|]+/)) {
+    if (part) baseTerms.add(part);
+    for (const sub of part.split(/[-_]+/)) {
+      if (sub.length >= 2) baseTerms.add(sub);
+    }
+  }
+  for (const [zh, en] of SYNONYMS.entries()) {
+    if (raw.includes(zh)) {
+      for (const word of en.split(/\s+/)) {
+        if (word) baseTerms.add(word.toLowerCase());
+      }
+    }
+  }
+  // Split camelCase identifiers like aiStream -> ai, stream
+  for (const token of raw.split(/[\s,;/|.]+/)) {
+    if (/[a-z][A-Z]/.test(token)) {
+      const split = token.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/\s+/);
+      for (const part of split) {
+        if (part.length >= 2) baseTerms.add(part);
+      }
+    }
+  }
+  const stop = new Set(['kiln', 'ui', 'data', 'the', 'and', 'for', 'with']);
+  return [...baseTerms].filter(t => t && (t === cleaned || !stop.has(t)));
+}
+
+function scoreText(heading, body, terms, fullQuery) {
+  const h = heading.toLowerCase();
+  const b = body.toLowerCase();
+  let score = 0;
+  if (fullQuery && fullQuery.length >= 2) {
+    if (h.includes(fullQuery)) score += 18;
+    else if (b.includes(fullQuery)) score += 8;
+  }
+  for (const term of terms) {
+    if (term.length < 2) continue;
+    const isCodeToken = term.includes('-') || term.startsWith('data-') || term.includes('.');
+    if (h.includes(term)) score += isCodeToken ? 14 : 10;
+    const hits = b.split(term).length - 1;
+    if (hits > 0) score += Math.min(isCodeToken ? 10 : 6, hits * (isCodeToken ? 3 : 2));
+  }
+  return score;
+}
+
+function parseRegistryRows(registryMd) {
+  const rows = [];
+  let section = '';
+  for (const line of registryMd.split('\n')) {
+    const h = line.match(/^#{2,3}\s+(.+?)\s*$/);
+    if (h) {
+      section = h[1];
+      continue;
+    }
+    if (!line.startsWith('|') || /^\|[\s:|-]+\|$/.test(line.trim())) continue;
+    if (/^\|\s*(?:Trigger Condition|Task & SPEC Range|Out-of-Scope Need|Decision Group)\b/.test(line)) continue;
+    rows.push({ section, row: line.trim() });
+  }
+  return rows;
+}
+
+function matchList(list, terms, fullQuery, limit) {
+  const hits = [];
+  for (const item of list) {
+    const low = item.toLowerCase();
+    let score = 0;
+    if (fullQuery && low === fullQuery) score += 20;
+    else if (fullQuery && low.includes(fullQuery)) score += 10;
+    for (const term of terms) {
+      if (term.length < 2) continue;
+      if (low === term) score += 12;
+      else if (low.includes(term)) score += 4;
+    }
+    if (score > 0) hits.push({ item, score });
+  }
+  hits.sort((a, b) => b.score - a.score || a.item.length - b.item.length || a.item.localeCompare(b.item));
+  return hits.slice(0, limit).map(x => x.item);
+}
+
+export function lookupSpec(query, options = {}) {
+  const q = String(query || '').trim();
+  if (!q) throw new Error('Query is required for lookupSpec.');
+  const kilnRoot = options.kilnRoot || rootDir;
+  const maxSlices = Math.max(1, Math.min(10, Number(options.maxSlices) || 3));
+  const maxRegistry = Math.max(1, Math.min(20, Number(options.maxRegistry) || 10));
+  const maxSymbols = Math.max(1, Math.min(50, Number(options.maxSymbols) || 24));
+
+  const manifest = JSON.parse(readText(kilnRoot, 'dist/manifest.json'));
+  const policy = JSON.parse(readText(kilnRoot, 'docs/ai/public.json'));
+  const specLines = readText(kilnRoot, 'docs/SPEC.md').split('\n');
+  const registryMd = readText(kilnRoot, 'docs/ai/registry.md');
+  const uiIcons = readIcons(kilnRoot, 'dist/icons/kiln-ui.svg');
+  const brandIcons = readIcons(kilnRoot, 'dist/icons/kiln-brands.svg');
+
+  const fullQuery = q.toLowerCase().replace(/^\./, '');
+  const matchedTerms = expandTerms(q);
+  const allSections = parseSections(specLines);
+
+  // Prefer fine-grained level 4 slices, fall back to level 2/3 sections when none match well.
+  const scored = allSections.map(sec => {
+    const content = specLines.slice(sec.startLine - 1, sec.endLine).join('\n');
+    const baseScore = scoreText(sec.heading, content, matchedTerms, fullQuery);
+    const granularityBonus = sec.level === 4 ? 3 : sec.level === 3 ? 1 : 0;
+    const isVeryLarge = sec.endLine - sec.startLine > 180;
+    const sizePenalty = isVeryLarge ? 2 : 0;
+    return { ...sec, content, rawScore: baseScore, score: baseScore + (baseScore > 0 ? granularityBonus - sizePenalty : 0) };
+  }).filter(sec => sec.rawScore > 0);
+
+  scored.sort((a, b) => b.score - a.score || (a.endLine - a.startLine) - (b.endLine - b.startLine));
+
+  // Avoid returning both a huge parent section and its own child slice
+  const slices = [];
+  for (const item of scored) {
+    if (slices.length >= maxSlices) break;
+    const overlaps = slices.some(
+      picked => item.startLine <= picked.endLine && item.endLine >= picked.startLine
+    );
+    if (overlaps) continue;
+    slices.push({
+      heading: item.heading,
+      level: item.level,
+      startLine: item.startLine,
+      endLine: item.endLine,
+      ref: item.ref,
+      content: item.content,
+    });
+  }
+
+  const registryRows = parseRegistryRows(registryMd)
+    .map(entry => ({ ...entry, score: scoreText(entry.section, entry.row, matchedTerms, fullQuery) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxRegistry)
+    .map(({ section, row }) => ({ section, row }));
+
+  const classes = matchList([...policy.classes, ...policy.wpOnly], matchedTerms, fullQuery, maxSymbols);
+  const attributes = matchList(policy.attributes, matchedTerms, fullQuery, maxSymbols);
+  const methods = matchList(policy.methods, matchedTerms, fullQuery, maxSymbols);
+  const icons = matchList(uiIcons, matchedTerms, fullQuery, maxSymbols);
+  const matchedBrandIcons = matchList(brandIcons, matchedTerms, fullQuery, maxSymbols);
+
+  return {
+    version: manifest.version,
+    query: q,
+    matchedTerms,
+    slices,
+    registryRows,
+    classes,
+    attributes,
+    methods,
+    icons,
+    brandIcons: matchedBrandIcons,
+  };
+}
+
+const usage = 'kiln-ui spec <query> [--max-slices <n>] [--json] | kiln-ui spec --list [--json]';
+
+export function runSpecCli(argv = process.argv.slice(2)) {
+  let list = false;
+  let json = false;
+  let maxSlices = 3;
+  const terms = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '-h' || a === '--help') {
+      console.log(usage);
+      return;
+    } else if (a === '--list') {
+      list = true;
+    } else if (a === '--json') {
+      json = true;
+    } else if (a === '--max-slices' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
+      maxSlices = Number(argv[++i]) || 3;
+    } else if (!a.startsWith('-')) {
+      terms.push(a);
+    } else {
+      console.error(usage);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (list) {
+    const topics = listSpecTopics();
+    if (json) console.log(JSON.stringify(topics, null, 2));
+    else {
+      for (const t of topics) {
+        const indent = '  '.repeat(Math.max(0, t.level - 2));
+        console.log(`${indent}${t.heading}  [${t.ref}]`);
+      }
+    }
+    return;
+  }
+  if (!terms.length) {
+    console.error(usage);
+    process.exitCode = 1;
+    return;
+  }
+  const result = lookupSpec(terms.join(' '), { maxSlices });
+  if (json) {
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+  console.log(`Kiln UI v${result.version} spec lookup: "${result.query}"`);
+  if (!result.slices.length && !result.registryRows.length && !result.classes.length && !result.icons.length) {
+    console.log('未找到匹配小节，请运行 kiln-ui spec --list 查看全部主题。');
+    return;
+  }
+  if (result.registryRows.length) {
+    console.log('\n[选型建议 registry.md]');
+    for (const r of result.registryRows.slice(0, 6)) {
+      console.log(`- (${r.section}) ${r.row}`);
+    }
+  }
+  if (result.classes.length) console.log(`\n[公开类名] ${result.classes.join(', ')}`);
+  if (result.attributes.length) console.log(`[公开属性] ${result.attributes.join(', ')}`);
+  if (result.methods.length) console.log(`[JS 方法] ${result.methods.map(m => `KilnUI.${m}`).join(', ')}`);
+  if (result.icons.length) console.log(`[UI 图标] ${result.icons.join(', ')}`);
+  if (result.brandIcons.length) console.log(`[品牌图标] ${result.brandIcons.join(', ')}`);
+  for (const slice of result.slices) {
+    console.log(`\n=== ${slice.heading} (${slice.ref}) ===`);
+    console.log(slice.content);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runSpecCli();
+}

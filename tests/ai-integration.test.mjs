@@ -9,6 +9,8 @@ import { auditPlugin } from '../scripts/audit-plugin.mjs';
 import { digest } from '../scripts/audit-policy.mjs';
 import { initProject, inspectProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
+import { listSpecTopics, lookupSpec } from '../scripts/spec-lookup.mjs';
+import { handleRpcMessage } from '../scripts/mcp-server.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
@@ -292,4 +294,192 @@ test('init-project --check diagnoses fresh, legacy-1x, outdated, up-to-date, wpH
   const upToDate = inspectProject(tmp, { host: 'wp' });
   assert.equal(upToDate.state, 'up-to-date');
   assert.equal(upToDate.wpHelper.needsUpdate, false);
+});
+
+test('audit-plugin attaches self-healing hints, spec refs, and fuzzy candidates', t => {
+  const { write, audit } = project(t);
+  write('bad.html', [
+    '<div class="kiln-admin kiln-admin--fullbleed">',
+    '  <button class="kiln-btn kiln-btn--primry" data-kiln-tabl="adaptive">Save</button>',
+    '  <div data-kiln-table="cards"></div>',
+    '  <svg><use href="assets/kiln-ui/icons/kiln-ui.svg#trsh"></use></svg>',
+    '  <div class="kiln-drawer__body"><div class="kiln-card">nested</div></div>',
+    '  <script>KilnUI.toast.shw({ title: "x" });</script>',
+    '</div>',
+  ].join('\n'));
+  const report = audit({ host: 'web' });
+
+  const clsErr = report.errors.find(f => f.rule === 'unknown-kiln-class' && f.message.includes('kiln-btn--primry'));
+  assert.ok(clsErr?.suggestions?.includes('kiln-btn--primary'), JSON.stringify(clsErr));
+  assert.ok(clsErr?.hint && clsErr?.spec, JSON.stringify(clsErr));
+
+  const wpOnlyErr = report.errors.find(f => f.rule === 'unknown-kiln-class' && f.message.includes('kiln-admin--fullbleed'));
+  assert.match(wpOnlyErr?.hint || '', /WordPress/);
+
+  const attrErr = report.errors.find(f => f.rule === 'unknown-kiln-attribute');
+  assert.ok(attrErr?.suggestions?.includes('data-kiln-table'), JSON.stringify(attrErr));
+
+  const valErr = report.errors.find(f => f.rule === 'invalid-kiln-value');
+  assert.deepEqual(valErr?.suggestions, ['adaptive', 'compare']);
+
+  const iconErr = report.errors.find(f => f.rule === 'unknown-kiln-icon');
+  assert.ok(iconErr?.suggestions?.includes('trash-2'), JSON.stringify(iconErr));
+
+  const methodErr = report.errors.find(f => f.rule === 'unknown-kiln-method');
+  assert.ok(methodErr?.suggestions?.includes('toast.show'), JSON.stringify(methodErr));
+
+  const btnWarn = report.warnings.find(f => f.rule === 'missing-button-type');
+  assert.match(btnWarn?.hint || '', /type="button"/);
+
+  const nestedWarn = report.warnings.find(f => f.rule === 'nested-drawer-card');
+  assert.match(nestedWarn?.hint || '', /kiln-section/);
+});
+
+test('spec-lookup slices SPEC.md finely for English, Chinese, class, and method queries', () => {
+  const topics = listSpecTopics(repo);
+  const specLines = read('docs/SPEC.md').split('\n').length;
+  assert.ok(topics.length >= 40, `Expected >=40 spec topics, got ${topics.length}`);
+  for (const t of topics) {
+    assert.ok(t.startLine >= 1 && t.endLine >= t.startLine && t.endLine <= specLines, JSON.stringify(t));
+    assert.equal(t.ref, `docs/SPEC.md#L${t.startLine}-L${t.endLine}`);
+  }
+
+  const drawer = lookupSpec('drawer', { kilnRoot: repo });
+  assert.ok(drawer.slices.some(s => /Drawer/i.test(s.heading)), 'drawer slice missing');
+  assert.ok(drawer.classes.includes('kiln-drawer'));
+
+  const zhDrawer = lookupSpec('抽屉', { kilnRoot: repo });
+  assert.ok(zhDrawer.slices.some(s => /Drawer/i.test(s.heading)), 'ZH 抽屉 slice missing');
+
+  const zhStream = lookupSpec('流式', { kilnRoot: repo });
+  assert.ok(zhStream.methods.includes('aiStream'), JSON.stringify(zhStream.methods));
+
+  const stepper = lookupSpec('kiln-stepper', { kilnRoot: repo });
+  assert.ok(stepper.slices.some(s => /Stepper/i.test(s.heading)), 'kiln-stepper slice missing');
+
+  const aiStream = lookupSpec('aiStream', { kilnRoot: repo });
+  assert.ok(aiStream.methods.includes('aiStream'));
+  assert.ok(aiStream.slices.length >= 1);
+});
+
+test('unified kiln-ui CLI executes version, help, spec, check, and audit cleanly', t => {
+  const { base, write } = project(t);
+  write('index.html', '<main class="kiln-admin"><div class="kiln-shell"></div></main>');
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const run = (...args) => spawnSync(process.execPath, [bin, ...args], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+
+  const ver = run('--version');
+  assert.equal(ver.status, 0);
+  assert.match(ver.stdout, new RegExp(`kiln-ui v${manifest.version}`));
+
+  const help = run('--help');
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /kiln-ui spec/);
+  assert.match(help.stdout, /kiln-ui mcp/);
+
+  const specRes = run('spec', 'drawer', '--json');
+  assert.equal(specRes.status, 0);
+  const specJson = JSON.parse(specRes.stdout);
+  assert.ok(specJson.slices.length >= 1);
+
+  const checkRes = run('check', base, '--host', 'web', '--json');
+  assert.equal(checkRes.status, 0);
+  assert.equal(JSON.parse(checkRes.stdout).state, 'up-to-date');
+
+  const auditRes = run('audit', base, '--host', 'web', '--strict', '--json');
+  assert.equal(auditRes.status, 0);
+  assert.equal(JSON.parse(auditRes.stdout).status, 'static-pass');
+});
+
+test('local zero-dependency MCP server supports handleRpcMessage and stdio NDJSON + Content-Length frames', t => {
+  const { base, write } = project(t);
+  write('index.html', '<main class="kiln-admin"><div class="kiln-shell"></div></main>');
+
+  // Direct handler assertions
+  const init = handleRpcMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
+  assert.equal(init.result.serverInfo.name, 'kiln-ui');
+  assert.equal(init.result.serverInfo.version, manifest.version);
+  assert.equal(handleRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+  assert.deepEqual(handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'ping' }).result, {});
+  const toolsList = handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
+  assert.deepEqual(toolsList.result.tools.map(x => x.name), ['kiln_spec', 'kiln_list_topics', 'kiln_check', 'kiln_audit']);
+  const unknown = handleRpcMessage({ jsonrpc: '2.0', id: 4, method: 'nope/missing' });
+  assert.equal(unknown.error.code, -32601);
+
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const requests = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'kiln_spec', arguments: { query: '抽屉', maxSlices: 1 } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'kiln_list_topics', arguments: {} } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'kiln_check', arguments: { targetDir: base, host: 'web' } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'kiln_audit', arguments: { targets: [base], host: 'web', strict: true } } },
+  ];
+
+  // NDJSON transport
+  const ndjsonIn = requests.map(r => JSON.stringify(r)).join('\n') + '\n';
+  const ndjsonRun = spawnSync(process.execPath, [bin, 'mcp'], { cwd: repo, input: ndjsonIn, encoding: 'utf8', timeout: 5000 });
+  assert.equal(ndjsonRun.status, 0, ndjsonRun.stderr);
+  const ndjsonOut = ndjsonRun.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(ndjsonOut.length, 5);
+  assert.equal(JSON.parse(ndjsonOut[1].result.content[0].text).slices.length, 1);
+  assert.ok(JSON.parse(ndjsonOut[2].result.content[0].text).length >= 40);
+  assert.equal(JSON.parse(ndjsonOut[3].result.content[0].text).state, 'up-to-date');
+  assert.equal(JSON.parse(ndjsonOut[4].result.content[0].text).status, 'static-pass');
+
+  // Content-Length transport
+  const framedIn = requests
+    .map(r => {
+      const body = JSON.stringify(r);
+      return `Content-Length: ${Buffer.byteLength(body, 'utf8')}\r\n\r\n${body}`;
+    })
+    .join('');
+  const framedRun = spawnSync(process.execPath, [bin, 'mcp'], { cwd: repo, input: framedIn, encoding: 'utf8', timeout: 5000 });
+  assert.equal(framedRun.status, 0, framedRun.stderr);
+  const framedMsgs = [];
+  let raw = Buffer.from(framedRun.stdout, 'utf8');
+  while (raw.length > 0) {
+    const sep = raw.indexOf('\r\n\r\n');
+    assert.ok(sep > 0);
+    const len = Number(raw.subarray(0, sep).toString('utf8').match(/Content-Length:\s*(\d+)/i)[1]);
+    framedMsgs.push(JSON.parse(raw.subarray(sep + 4, sep + 4 + len).toString('utf8')));
+    raw = raw.subarray(sep + 4 + len);
+  }
+  assert.equal(framedMsgs.length, 5);
+  assert.equal(framedMsgs[0].result.serverInfo.name, 'kiln-ui');
+});
+
+test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integrity', () => {
+  const llms = read('llms.txt');
+  assert.ok(llms.includes(`v${manifest.version}`), 'llms.txt version mismatch');
+  for (const link of [
+    'https://kilnui.r-66.cn/AGENTS.md',
+    'https://kilnui.r-66.cn/docs/ai/registry.md',
+    'https://kilnui.r-66.cn/docs/SPEC.md',
+    'https://kilnui.r-66.cn/docs/ai/public.json',
+    'https://kilnui.r-66.cn/docs/INTEGRATION.md',
+    'https://kilnui.r-66.cn/docs/ai/audit.md',
+    'https://kilnui.r-66.cn/docs/ai/prompts.md',
+    'https://kilnui.r-66.cn/docs/ai/feedback.md',
+    'kiln-ui mcp',
+  ]) {
+    assert.ok(llms.includes(link), `llms.txt missing: ${link}`);
+  }
+
+  const skill = read('skills/kiln-ui/SKILL.md');
+  const fmMatch = skill.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(fmMatch, 'SKILL.md missing YAML frontmatter');
+  assert.match(fmMatch[1], /^name:\s*kiln-ui$/m);
+  assert.match(fmMatch[1], /Kiln UI/);
+  assert.match(fmMatch[1], /manifest\.json/, 'SKILL.md description should guard trigger scope with manifest.json');
+  assert.doesNotMatch(fmMatch[1], /v\d+\.\d+\.\d+/, 'SKILL.md frontmatter should stay version-free to avoid going stale');
+  assert.ok(skill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'SKILL.md should point to live npx CLI');
+  assert.match(skill, /Never silently upgrade/i, 'SKILL.md should prohibit silent upgrades');
+  for (const expected of ['check', 'init', 'spec', 'audit', 'kiln_spec', 'kiln_audit']) {
+    assert.ok(skill.includes(expected), `SKILL.md missing: ${expected}`);
+  }
+
+  const prompts = read('docs/ai/prompts.md');
+  assert.ok(prompts.includes('Check whether this project\'s Kiln UI installation is outdated'));
+  assert.ok(prompts.includes('先只读检查当前项目的 Kiln UI 是否有新版'));
 });

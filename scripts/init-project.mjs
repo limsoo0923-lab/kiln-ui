@@ -461,15 +461,15 @@ add_action( 'admin_menu', static function (): void {
 
 const usage = 'node scripts/init-project.mjs <target-dir> --host web|wp [--prefix <plugin_slug>] [--assets-dir <rel-dir>] [--starter] [--force] [--check] [--json]';
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+export function runCli(argv = process.argv.slice(2)) {
+  const args = argv;
   let target;
   const opts = { prefix: 'my_plugin', starter: false, force: false, check: false, json: false };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '-h' || a === '--help') {
       console.log(usage);
-      process.exit(0);
+      return;
     } else if (a === '--starter') {
       opts.starter = true;
     } else if (a === '--force') {
@@ -488,12 +488,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       target = a;
     } else {
       console.error(usage);
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
   }
   if (!target || !opts.host) {
     console.error(usage);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   try {
     const res = initProject(target, opts);
@@ -534,6 +536,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
   } catch (err) {
     console.error(err.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runCli();
 }

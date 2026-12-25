@@ -13,9 +13,11 @@ export function packAI(parent) {
   if (JSON.parse(read('docs/ai/public.json')).version !== version ||
       JSON.parse(read('package.json')).version !== version) throw Error('Rebuild the matching version first.');
   const files = [
-    'README.md', 'README.zh-CN.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
+    'README.md', 'README.zh-CN.md', 'AGENTS.md', 'llms.txt', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
+    'bin/kiln-ui.mjs',
+    'skills/kiln-ui/SKILL.md',
     ...Object.keys(assets).map(name => 'dist/' + name),
-    'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs',
+    'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs', 'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
     ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png'].map(name => 'docs/assets/' + name),

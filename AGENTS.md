@@ -4,8 +4,9 @@ Kiln UI is a **lightweight, zero-dependency admin UI component library for moder
 
 - **Human previews**: `index.html` (landing page), `docs.html` (component gallery: click **HTML** in the top-right corner of any component page to view and copy markup), and [`docs/templates/dashboard.html`](docs/templates/dashboard.html) (12-page store admin demo). **Never** copy doc-shell files (`docs/wp-sim.js`, `docs/docs.*`, `docs/home.*`) or demo data (`docs/templates/suite-store.js`) into a real project.
 - **Minimal AI reading path (no full-repo scan)**:
-  1. **Read this file (`AGENTS.md`)**: Confirms auto-onboarding, host paths, init CLI commands, 10 hard rules, and the 12-page template map.
-  2. **Pick components and slice-read the spec**: Check [`docs/ai/registry.md`](docs/ai/registry.md) to map intent across 43 easily confused variants and find exact line numbers. Open the **line-number index** at the top of [`docs/SPEC.md`](docs/SPEC.md) and read only the 30–60 lines for your target component (do not load the whole file). Consult [`docs/ai/public.json`](docs/ai/public.json) only when the static auditor reports an unknown class or attribute. For host, SPA, CSP, and troubleshooting details, see [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+  1. **Read this file (`AGENTS.md`)**: Confirms auto-onboarding, unified CLI/Skill/MCP tools, host paths, 10 hard rules, and the 12-page template map.
+  2. **Pick components and slice-read the spec**: Check [`docs/ai/registry.md`](docs/ai/registry.md) to map intent across 43 easily confused variants and find exact line numbers. Use `kiln-ui spec <keyword>` (or the **line-number index** at the top of [`docs/SPEC.md`](docs/SPEC.md)) to read only the matching 30–60 lines (do not load the whole file). Consult [`docs/ai/public.json`](docs/ai/public.json) only when the static auditor reports an unknown class or attribute. For host, SPA, CSP, and troubleshooting details, see [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+- **Agent discovery & tooling**: Unified zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check` / `init` / `spec` / `audit` / `mcp`), site index [`llms.txt`](llms.txt), and an **optional** thin-pointer Agent Skill [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) (for frequent multi-project users — do not install it globally into a user's machine during normal project onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
 
@@ -52,6 +53,12 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 # 2) WordPress plugin: copy core + WP adapter and generate namespaced includes/KilnAssets.php
 #    (skips existing file and checks version drift; pass --force to overwrite)
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
+
+# 3) Unified CLI shortcuts (or via npx github:limsoo0923-lab/kiln-ui <cmd>, zero dependencies)
+node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
+node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword>            # EN/ZH on-demand SPEC.md slice (e.g. drawer, 抽屉)
+node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict
+node <KILN_DIR>/bin/kiln-ui.mjs mcp                       # Local stdio MCP server (kiln_spec / kiln_check / kiln_audit)
 ```
 
 Three essentials for existing WordPress plugins: ① `require_once __DIR__ . '/includes/KilnAssets.php'` in the plugin bootstrap; ② in `admin_enqueue_scripts`, call `KilnAssets::enqueue(...)` only when matching the target `hook_suffix` (and check `KilnAssets::ready()` before rendering); ③ call `wp_enqueue_media()` on pages using `[data-kiln-media-picker]`. Note `open_page()` sanitizes `$actions_html` via `wp_kses()`. Preserve existing routes, capabilities, nonces, field `name` attributes, and backend save contracts (see [`docs/ai/prompts.md`](docs/ai/prompts.md) for the online one-click prompt and offline templates).

@@ -1,0 +1,34 @@
+# Kiln UI
+
+> Lightweight, zero-dependency admin UI component library (v2.1.0) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
+
+Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB JS gzipped) plus an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, a strict static auditor with self-healing suggestions, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
+
+## AI Agent Quick Start
+
+- Unified CLI (no clone needed with Node 18+): `npx github:limsoo0923-lab/kiln-ui <check|init|audit|spec|mcp>`
+  - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
+  - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter]`
+  - Slice-read component spec: `kiln-ui spec <query>` (supports English and Chinese keywords) or `kiln-ui spec --list`
+  - Strict pre-delivery audit: `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict`
+  - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec`, `kiln_list_topics`, `kiln_check`, `kiln_audit`)
+- Install Agent Skill: `npx skills add limsoo0923-lab/kiln-ui`
+- One-click prompt: `Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.`
+
+## Core Documentation
+
+- [AGENTS.md](https://kilnui.r-66.cn/AGENTS.md): Single entry point with auto-onboarding, dual-host matrix, 10 hard rules, and 12-page template map
+- [Component Registry](https://kilnui.r-66.cn/docs/ai/registry.md): Decision matrix across 31 topics, 43 commonly confused variants, and explicit non-goals
+- [Component Specification](https://kilnui.r-66.cn/docs/SPEC.md): Full HTML/JS/CSS contracts with a top line-number slice index
+- [Public Contract JSON](https://kilnui.r-66.cn/docs/ai/public.json): Machine-readable allowlist of classes, attributes, enums, methods, and internal/wpOnly classes
+- [Integration Guide](https://kilnui.r-66.cn/docs/INTEGRATION.md): Web Admin and WordPress mounting, dynamic DOM lifecycle, SPA, CSP, and troubleshooting
+- [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags, `.kiln/audit.json` scope control, exit codes, and complete rule table
+- [Prompt Templates](https://kilnui.r-66.cn/docs/ai/prompts.md): One-click onboarding, CLI/Skill/MCP shortcuts, and offline migration/upgrade prompts
+- [Missing Components & Private Styles](https://kilnui.r-66.cn/docs/ai/feedback.md): Rules for `.kiln/feedback.md` and `.kiln/private-styles.json`
+
+## Optional
+
+- [Kiln UI Home](https://kilnui.r-66.cn/): Live theme studio, Web/WordPress shell preview, and quick setup
+- [Component Gallery](https://kilnui.r-66.cn/docs.html): Interactive previews with copyable clean HTML markup
+- [Agent Skill Definition](https://kilnui.r-66.cn/skills/kiln-ui/SKILL.md): Standard `SKILL.md` for Claude Code, Cursor, Codex, and Antigravity
+- [GitHub Repository](https://github.com/limsoo0923-lab/kiln-ui): Source code, release notes, and offline kit generator

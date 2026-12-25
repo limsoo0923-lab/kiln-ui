@@ -56,6 +56,8 @@ whitelist=(
   docs.html
   zh
   AGENTS.md
+  llms.txt
+  skills
   THIRD_PARTY_NOTICES.md
   dist
   docs/assets
@@ -97,7 +99,7 @@ if grep -Eq '\.php$|(^|/)(docs/examples|docs/_archive|docs/templates)(\/|$)|(^|/
   exit 1
 fi
 
-for required in index.html docs.html zh/index.html zh/docs.html THIRD_PARTY_NOTICES.md dist/manifest.json dist/js/kiln-ui.min.js; do
+for required in index.html docs.html zh/index.html zh/docs.html llms.txt skills/kiln-ui/SKILL.md THIRD_PARTY_NOTICES.md dist/manifest.json dist/js/kiln-ui.min.js; do
   grep -Eq "^(\./)?${required}$" "$archive_list" || { echo "Archive missing required file: $required" >&2; exit 1; }
 done
 

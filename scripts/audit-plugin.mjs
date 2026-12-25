@@ -40,6 +40,171 @@ export function loadKilnRegistry(kilnRoot = rootDir, host) {
   return registryFor(kilnRoot, host);
 }
 
+const RULE_GUIDANCE = {
+  'external-ui': {
+    hint: '移除 Bootstrap / Tailwind / FontAwesome 引用，改用 Kiln UI 内置布局类与组件。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'demo-dependency': {
+    hint: '移除 docs/wp-sim.js、suite-store.js、docs.js 或 docs.css，仅加载项目 assets/kiln-ui/ 下的核心资源。',
+    spec: 'docs/SPEC.md#L26-L69',
+  },
+  'unknown-kiln-attribute': {
+    hint: '替换为 suggestions 中的合法 data-kiln-* 属性，或查 docs/ai/public.json 的 attributes[]。',
+    spec: 'docs/ai/public.json',
+  },
+  'invalid-kiln-value': {
+    hint: '将属性值改为 suggestions 中列出的合法枚举值。',
+    spec: 'docs/ai/public.json',
+  },
+  'missing-repeater-template': {
+    hint: '在 [data-kiln-repeater] 容器内补齐 <template data-kiln-repeater-template> 克隆模板。',
+    spec: 'docs/SPEC.md#L1184-L1209',
+  },
+  'missing-tag-input-value': {
+    hint: '在 [data-kiln-tag-input] 容器内补齐 <input type="hidden" data-kiln-tag-value name="...">。',
+    spec: 'docs/SPEC.md#L1174-L1182',
+  },
+  'missing-otp-value': {
+    hint: '在 [data-kiln-otp] 容器内补齐 <input type="hidden" data-kiln-otp-value name="...">。',
+    spec: 'docs/SPEC.md#L599-L617',
+  },
+  'unknown-kiln-icon': {
+    hint: '从 suggestions 中选择接近的内置图标名，或查 152 个 UI 图标 / 8 个品牌图标白名单。',
+    spec: 'docs/SPEC.md#L103-L135',
+  },
+  'internal-kiln-class': {
+    hint: '该类名由 KilnUI 运行时自动生成，请删除手写标记并改用对应的公开触发器或 JS API。',
+    spec: 'docs/ai/registry.md',
+  },
+  'host-mismatch': {
+    hint: 'WordPress 后台复用原生侧栏与顶栏，请移除 .kiln-app / .kiln-standalone 并改用 .wrap.kiln-admin > .kiln-shell。',
+    spec: 'docs/SPEC.md#L26-L69',
+  },
+  'unknown-kiln-class': {
+    hint: '替换为 suggestions 中的合法 .kiln-* 类名，或运行 kiln-ui spec <关键词> 查询准确结构。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'unknown-kiln-method': {
+    hint: '替换为 suggestions 中的合法 KilnUI.* 方法，或查阅完整 JS API 签名。',
+    spec: 'docs/SPEC.md#L1360-L1587',
+  },
+  'native-dialog': {
+    hint: '改用 await KilnUI.confirm({ title, body, danger })、KilnUI.prompt(...) 或 KilnUI.toast.show(...)。',
+    spec: 'docs/SPEC.md#L975-L1068',
+  },
+  'unsafe-kiln-link-override': {
+    hint: '将选择器包裹为 :where(.kiln-admin a) { text-decoration: none; }，避免覆盖按钮链接前景色。',
+    spec: 'docs/SPEC.md#L26-L69',
+  },
+  'shared-style-override': {
+    hint: '删除对 .kiln-* / [data-kiln-*] 或裸标签的覆盖（WP 宿主禁止覆写 --kiln-host-top）；仅允许在复合根类下覆写 --kiln-primary*。',
+    spec: 'docs/SPEC.md#L26-L69',
+  },
+  'invalid-exception': {
+    hint: '核对 .kiln/private-styles.json 字段完整性、host、buildId、reviewBy 日期及唯一 id。',
+    spec: 'docs/ai/feedback.md',
+  },
+  'stale-exception': {
+    hint: '代码行号、选择器或哈希已变动，请更新该条登记或删除不再使用的临时例外。',
+    spec: 'docs/ai/feedback.md',
+  },
+  'missing-button-type': {
+    hint: '在 <button> 上显式添加 type="button"（仅表单提交按钮写 type="submit"）。',
+    spec: 'docs/SPEC.md#L365-L399',
+  },
+  'inline-layout-style': {
+    hint: '移除内联排版样式，改用 .kiln-stack、.kiln-cluster、.kiln-grid 或 .kiln-text-* 布局与文字类。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'nested-card-padding': {
+    hint: '将 .kiln-card__body 改为 .kiln-card__body.kiln-card__body--flush，或将子块直接放在 .kiln-card 下。',
+    spec: 'docs/SPEC.md#L619-L660',
+  },
+  'nested-drawer-card': {
+    hint: '移除 .kiln-drawer__body 内的 .kiln-card，改用 .kiln-section + .kiln-summary-grid。',
+    spec: 'docs/SPEC.md#L1070-L1091',
+  },
+  'subpixel-font-size': {
+    hint: '改为整数 Token 字号（var(--kiln-text-xs/sm/md/lg/xl/2xl)，即 12/13/14/15/18/22px）。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'hardcoded-color': {
+    hint: '将硬编码色值替换为 --kiln-* 语义或中性色 Token（仅品牌根覆写允许写主色十六进制）。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'hardcoded-ui-size': {
+    hint: '将像素间距、圆角、字号或阴影替换为对应的 --kiln-* Token。',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'possible-ui-duplicate': {
+    hint: '先运行 kiln-ui spec <关键词> 检查是否已有内置组件；通用 UI 控件禁止在私有 CSS 中重造。',
+    spec: 'docs/ai/registry.md',
+  },
+  'private-style': {
+    hint: '确认确属领域专属样式且 100% 使用 --kiln-* Token，再按规则登记到 .kiln/private-styles.json。',
+    spec: 'docs/ai/feedback.md',
+  },
+  'custom-css-bloat': {
+    hint: '精简超过 30 行阈值的自定义 CSS，优先复用内置布局与组件类。',
+    spec: 'docs/ai/audit.md',
+  },
+};
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1);
+  let curr = new Array(n + 1);
+  for (let j = 0; j <= n; j += 1) prev[j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    curr[0] = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= n; j += 1) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[n];
+}
+
+function suggestClosest(input, candidates, limit = 3) {
+  const query = String(input || '').trim().toLowerCase();
+  if (!query || !candidates) return [];
+  const qTokens = new Set(query.split(/[-_.]+/).filter(Boolean));
+  const scored = [];
+  for (const raw of candidates) {
+    const cand = String(raw);
+    const low = cand.toLowerCase();
+    if (low === query) continue;
+    const maxLen = Math.max(query.length, low.length);
+    const dist = levenshtein(query, low);
+    const normDist = dist / maxLen;
+    let bonus = 0;
+    if (low.startsWith(query) || query.startsWith(low)) bonus += 0.25;
+    else if (low.includes(query) || query.includes(low)) bonus += 0.16;
+    const cTokens = low.split(/[-_.]+/).filter(Boolean);
+    let overlap = 0;
+    for (const tok of cTokens) {
+      if (qTokens.has(tok)) overlap += 1;
+    }
+    if (overlap > 0) {
+      bonus += Math.min(0.28, (overlap / Math.max(qTokens.size, cTokens.length)) * 0.28);
+    }
+    const score = normDist - bonus;
+    if (normDist <= 0.55 || bonus >= 0.2 || dist <= 2) {
+      scored.push({ cand, score, dist });
+    }
+  }
+  scored.sort((a, b) => a.score - b.score || a.dist - b.dist || a.cand.localeCompare(b.cand));
+  return scored.slice(0, limit).map(item => item.cand);
+}
+
 function lineNumberAt(content, index) {
   return content.slice(0, index).split('\n').length;
 }
@@ -282,7 +447,12 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
   const official = path.dirname(filePath) === path.join(rootDir, 'docs/templates')
     && ['dashboard.html', 'products.html', 'workbench.html', 'categories.html', 'list-page.html', 'detail-drawer.html', 'refunds.html', 'compare.html', 'marketing.html', 'finance.html', 'settings-page.html', 'entry-states.html'].includes(path.basename(filePath));
   const push = (severity, rule, line, message, details = {}) => {
-    findings.push({ severity, rule, file: relPath, line, message, ...details });
+    const guide = RULE_GUIDANCE[rule] || {};
+    const entry = { severity, rule, file: relPath, line, message };
+    if (guide.hint) entry.hint = guide.hint;
+    if (guide.spec) entry.spec = guide.spec;
+    Object.assign(entry, details);
+    findings.push(entry);
   };
   const at = index => lineNumberAt(content, index);
   const markup = MARKUP_EXTS.has(ext) || ['.jsx', '.tsx'].includes(ext);
@@ -303,11 +473,14 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
         const key = attr[1], value = attr[2] ?? attr[3] ?? attr[4];
         const line = at(m.index + attr.index + 1);
         if (!registry.attributes.has(key)) {
-          push('error', 'unknown-kiln-attribute', line, key + ' 未公开，请查 docs/ai/public.json。');
+          const suggestions = suggestClosest(key, registry.attributes);
+          push('error', 'unknown-kiln-attribute', line, key + ' 未公开，请查 docs/ai/public.json。',
+            suggestions.length ? { suggestions } : {});
         } else if (registry.policy.values[key]) {
           if (value && /[<{`]/.test(value)) gap(key + ' 动态值需核对');
           else if (!registry.policy.values[key].includes(value)) {
-            push('error', 'invalid-kiln-value', line, key + ' 仅支持 ' + registry.policy.values[key].join(' / '));
+            const suggestions = [...registry.policy.values[key]];
+            push('error', 'invalid-kiln-value', line, key + ' 仅支持 ' + suggestions.join(' / '), { suggestions });
           }
         }
       }
@@ -346,34 +519,42 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
   for (const m of content.matchAll(/kiln-ui\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
     const iconName = m[1];
     if (!registry.validIcons.has(iconName)) {
+      const suggestions = suggestClosest(iconName, registry.validIcons);
       push(
         'error',
         'unknown-kiln-icon',
         lineNumberAt(content, m.index),
-        `图标 "#${iconName}" 不在 Kiln UI 152 个内置 UI 图标白名单中`
+        `图标 "#${iconName}" 不在 Kiln UI 152 个内置 UI 图标白名单中`,
+        suggestions.length ? { suggestions } : {}
       );
     }
   }
   for (const m of content.matchAll(/kiln-brands\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
     const brandName = m[1];
     if (registry.validBrandIcons && !registry.validBrandIcons.has(brandName)) {
+      const suggestions = suggestClosest(brandName, registry.validBrandIcons);
       push(
         'error',
         'unknown-kiln-icon',
         lineNumberAt(content, m.index),
-        `品牌图标 "#${brandName}" 不在 kiln-brands.svg 白名单中`
+        `品牌图标 "#${brandName}" 不在 kiln-brands.svg 白名单中`,
+        suggestions.length ? { suggestions } : {}
       );
     }
   }
   if (ext === '.php') {
     for (const m of content.matchAll(/\bKilnAssets::icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
       if (!registry.validIcons.has(m[2])) {
-        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `图标 "${m[2]}" 不在 Kiln UI 152 个内置 UI 图标白名单中`);
+        const suggestions = suggestClosest(m[2], registry.validIcons);
+        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `图标 "${m[2]}" 不在 Kiln UI 152 个内置 UI 图标白名单中`,
+          suggestions.length ? { suggestions } : {});
       }
     }
     for (const m of content.matchAll(/\bKilnAssets::brand_icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
       if (registry.validBrandIcons && !registry.validBrandIcons.has(m[2])) {
-        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `品牌图标 "${m[2]}" 不在 kiln-brands.svg 白名单中`);
+        const suggestions = suggestClosest(m[2], registry.validBrandIcons);
+        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `品牌图标 "${m[2]}" 不在 kiln-brands.svg 白名单中`,
+          suggestions.length ? { suggestions } : {});
       }
     }
   }
@@ -397,11 +578,17 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
         } else if (host === 'wp' && ['kiln-app', 'kiln-standalone'].includes(token)) {
           push('error', 'host-mismatch', at(baseIndex), 'WP 复用原生导航，移除独立 Web 外壳。');
         } else if (!registry.validClasses.has(token)) {
+          const isWpOnly = host === 'web' && registry.policy.wpOnly.includes(token);
+          const suggestions = isWpOnly ? [] : suggestClosest(token, registry.validClasses);
+          const details = isWpOnly
+            ? { hint: `".${token}" 为 WordPress 宿主专用类，Web 宿主请移除或改用 .kiln-admin / .kiln-shell。`, spec: 'docs/SPEC.md#L26-L69' }
+            : (suggestions.length ? { suggestions } : {});
           push(
             'error',
             'unknown-kiln-class',
             lineNumberAt(content, baseIndex),
-            `类名 ".${token}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`
+            `类名 ".${token}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`,
+            details
           );
         }
       }
@@ -411,11 +598,17 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
     for (const m of strippedCss.matchAll(/\.(kiln-[a-z0-9_-]+)/g)) {
       const cls = m[1];
       if (!registry.validClasses.has(cls)) {
+        const isWpOnly = host === 'web' && registry.policy.wpOnly.includes(cls);
+        const suggestions = isWpOnly ? [] : suggestClosest(cls, registry.validClasses);
+        const details = isWpOnly
+          ? { hint: `".${cls}" 为 WordPress 宿主专用类，Web 宿主请移除或改用 .kiln-admin / .kiln-shell。`, spec: 'docs/SPEC.md#L26-L69' }
+          : (suggestions.length ? { suggestions } : {});
         push(
           'error',
           'unknown-kiln-class',
           lineNumberAt(strippedCss, m.index),
-          `CSS 选择器 ".${cls}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`
+          `CSS 选择器 ".${cls}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`,
+          details
         );
       }
     }
@@ -489,7 +682,9 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
     const cleanJs = maskJsLiterals(seg.code);
     for (const m of cleanJs.matchAll(/\bKilnUI(?:\?)?\.([\w$]+(?:\.[\w$]+)?)\s*\(/g)) {
       if (!registry.policy.methods.includes(m[1])) {
-        push('error', 'unknown-kiln-method', at(seg.offset + m.index), '未知调用 KilnUI.' + m[1] + '，请查 docs/SPEC.md。');
+        const suggestions = suggestClosest(m[1], registry.policy.methods);
+        push('error', 'unknown-kiln-method', at(seg.offset + m.index), '未知调用 KilnUI.' + m[1] + '，请查 docs/SPEC.md。',
+          suggestions.length ? { suggestions } : {});
       }
     }
     for (const m of cleanJs.matchAll(/(?<![.\w$])(?:(?:window|globalThis)\s*\.\s*)?(alert|confirm|prompt)\s*\(/g)) {
@@ -615,8 +810,8 @@ export function auditPlugin(targetPath, options = {}) {
 }
 
 const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--strict] [--json]';
-function runCli() {
-  const args = process.argv.slice(2);
+export function runCli(argv = process.argv.slice(2)) {
+  const args = argv;
   const targets = [];
   const options = { expect: [], exclude: [] };
   for (let i = 0; i < args.length; i++) {
@@ -640,6 +835,13 @@ function runCli() {
     console.log('目标', report.targets.length > 1 ? report.targets.join(', ') : report.target, '扫描', report.scannedFiles, '跳过', report.skipped.length, '项');
     for (const f of [...report.findings, ...report.exceptions]) {
       console.log('['+f.severity+']', f.file+':'+f.line, f.rule, f.message, f.selector || '', f.sha256 || '');
+      if (f.severity !== 'exception' && ((f.suggestions && f.suggestions.length) || f.hint)) {
+        const parts = [];
+        if (f.suggestions?.length) parts.push(`候选 [${f.suggestions.join(', ')}]`);
+        if (f.hint) parts.push(f.hint);
+        const ref = f.spec ? ` (${f.spec})` : '';
+        console.log(`  ↳ 建议: ${parts.join(' · ')}${ref}`);
+      }
     }
     report.gaps.forEach(gap => console.log('[未覆盖]', gap));
     report.manual.forEach(item => console.log('[人工验证]', item));

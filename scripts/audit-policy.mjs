@@ -17,9 +17,11 @@ export function registryFor(root, host) {
   if (fs.existsSync(catalogPath)) {
     const catalog = read(catalogPath);
     const required = [
-      'AGENTS.md', policyFile, 'dist/manifest.json', 'docs/ai/registry.md',
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'bin/kiln-ui.mjs',
+      policyFile, 'dist/manifest.json', 'docs/ai/registry.md',
       'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md',
       'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',
+      'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
     ];
     if (catalog.version !== policy.version || catalog.buildId !== manifest.buildId ||
         required.some(file => catalog.files?.[file] !== digest(fs.readFileSync(path.join(root, file))))) {

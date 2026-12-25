@@ -27,11 +27,16 @@ npm run preview
 node scripts/init-project.mjs ../my-web-admin --host web --starter
 node scripts/init-project.mjs ../my-wp-plugin --host wp --prefix my_shop
 
-# 3. 业务项目交付前运行零违例静态审计
+# 3. 业务项目交付前运行零违例静态审计（支持自愈建议与候选提示）
 node scripts/audit-plugin.mjs ../my-web-admin --host web --assets ../my-web-admin/assets/kiln-ui --strict
 node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin/assets/kiln-ui --strict
 
-# 4. 重新构建或打包可独立分发的离线接入包
+# 4. 使用统一零依赖 CLI（查组件切片 / 本地 stdio MCP 服务 / 一键安装 Skill）
+npx github:limsoo0923-lab/kiln-ui spec 抽屉
+npx github:limsoo0923-lab/kiln-ui mcp
+npx skills add limsoo0923-lab/kiln-ui
+
+# 5. 重新构建或打包可独立分发的离线接入包
 npm run build && npm run kit
 ```
 
@@ -92,6 +97,9 @@ npm run build && npm run kit
 ```text
 kiln-ui/
 ├── AGENTS.md                 # AI 编码助手唯一总入口（一键初始化、双端规范、十大铁律与 12 页样板映射）
+├── llms.txt                  # 遵循 llmstxt.org 的 AI 发现索引页（随官网发布至 /llms.txt）
+├── bin/kiln-ui.mjs           # 统一 CLI 入口（check / init / spec / audit / mcp）
+├── skills/kiln-ui/SKILL.md   # 标准 Agent Skill（兼容 Claude Code / Cursor / Codex / Antigravity）
 ├── index.html                # 英文默认官网首页（实时主题工坊、Web 与 WordPress 对照、AI 接入与 GitHub 入口）
 ├── zh/index.html             # 简体中文官网首页
 ├── docs.html                 # 组件视觉目录站（点击组件页右上角「HTML」在侧栏查看并复制标记）
@@ -105,7 +113,9 @@ kiln-ui/
 │   ├── wp-helper.php         # WordPress 资源完整性校验与按页入队 PHP 助手
 └── scripts/
     ├── init-project.mjs      # 新项目一键拷贝 dist/ 与生成挂载代码脚手架
-    ├── audit-plugin.mjs      # 业务项目零违例静态审计器
+    ├── audit-plugin.mjs      # 业务项目零违例静态审计器（含自愈修复建议与模糊候选）
+    ├── spec-lookup.mjs       # 面向 AI 的中英文按需 SPEC.md 切片检索
+    ├── mcp-server.mjs        # 零依赖本地 stdio MCP 服务
     ├── build.mjs             # 零依赖打包与压缩脚本
     └── pack-ai.mjs           # 自包含离线接入包生成脚本
 ```

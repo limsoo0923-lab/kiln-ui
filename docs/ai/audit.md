@@ -5,12 +5,22 @@
 Applies to `2.1.0`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
 
 ```sh
-# Strict audit for a Modern Web Admin project
+# Strict audit for a Modern Web Admin project (unified CLI alias: kiln-ui audit ...)
 node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR> --host web --assets <PROJECT_DIR>/assets/kiln-ui --expect index.html --strict
 
 # Strict audit for a WordPress plugin (multiple dirs + --exclude for frontend/email/legacy folders)
 node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR>/admin <PROJECT_DIR>/includes/admin-views --host wp --assets <PROJECT_DIR>/assets/kiln-ui --exclude public/ --exclude emails/ --strict
 ```
+
+### Self-Healing Output Fields (Agent Auto-Fix)
+
+Every finding keeps its core fields (`severity`, `rule`, `file`, `line`, `message`, plus optional `selector`/`sha256`) and attaches actionable recovery guidance to cut multi-turn trial-and-error:
+
+- `hint`: one-line fix instruction specific to the triggered rule (including explicit `wpOnly` host guidance when a WordPress-only class is used under `--host web`).
+- `spec`: exact `docs/SPEC.md#L<start>-L<end>` or doc link for that rule.
+- `suggestions` (optional array): fuzzy-matched valid candidates for `unknown-kiln-class`, `unknown-kiln-attribute`, `unknown-kiln-icon`, `unknown-kiln-method`, and exact allowed enum values for `invalid-kiln-value`.
+
+In human-readable CLI output, findings with `suggestions` or `hint` print a compact `↳ 建议: ...` line right beneath the violation.
 
 ## CLI Reference
 
