@@ -2,16 +2,18 @@
 
 > Lightweight, zero-dependency admin UI component library (v2.1.0) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
 
-Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB JS gzipped) plus an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, a strict static auditor with self-healing suggestions, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
+Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB JS gzipped), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
 
 ## AI Agent Quick Start
 
-- Unified CLI (no clone needed with Node 18+): `npx github:limsoo0923-lab/kiln-ui <check|init|audit|spec|mcp>`
+- Unified CLI (no clone needed with Node 18+): `npx github:limsoo0923-lab/kiln-ui <check|init|spec|template|audit|verify|mcp>`
   - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
   - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter]`
   - Slice-read component spec: `kiln-ui spec <query>` (supports English and Chinese keywords) or `kiln-ui spec --list`
-  - Strict pre-delivery audit: `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict`
-  - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec`, `kiln_list_topics`, `kiln_check`, `kiln_audit`)
+  - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]`
+  - Strict pre-delivery static audit: `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--lang en|zh]`
+  - Runtime contract verification: `kiln-ui verify <admin-dir-or-file...> --host web|wp --strict [--lang en|zh] [--json]`
+  - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec`, `kiln_list_topics`, `kiln_template`, `kiln_check`, `kiln_audit`, `kiln_verify`)
 - Install Agent Skill: `npx skills add limsoo0923-lab/kiln-ui`
 - One-click prompt: `Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.`
 
@@ -21,8 +23,9 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB J
 - [Component Registry](https://kilnui.r-66.cn/docs/ai/registry.md): Decision matrix across 31 topics, 43 commonly confused variants, and explicit non-goals
 - [Component Specification](https://kilnui.r-66.cn/docs/SPEC.md): Full HTML/JS/CSS contracts with a top line-number slice index
 - [Public Contract JSON](https://kilnui.r-66.cn/docs/ai/public.json): Machine-readable allowlist of classes, attributes, enums, methods, and internal/wpOnly classes
-- [Integration Guide](https://kilnui.r-66.cn/docs/INTEGRATION.md): Web Admin and WordPress mounting, dynamic DOM lifecycle, SPA, CSP, and troubleshooting
-- [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags, `.kiln/audit.json` scope control, exit codes, and complete rule table
+- [TypeScript Declarations](https://kilnui.r-66.cn/types/kiln-ui.d.ts): Full TypeScript types for `KilnUI`, options, instances, and custom events
+- [Integration Guide](https://kilnui.r-66.cn/docs/INTEGRATION.md): Web Admin and WordPress mounting, TypeScript usage, dynamic DOM lifecycle, SPA, CSP, and troubleshooting
+- [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags, Vue/Svelte & JSX rules, `.kiln/audit.json` scope control, exit codes, and complete rule table
 - [Prompt Templates](https://kilnui.r-66.cn/docs/ai/prompts.md): One-click onboarding, CLI/Skill/MCP shortcuts, and offline migration/upgrade prompts
 - [Missing Components & Private Styles](https://kilnui.r-66.cn/docs/ai/feedback.md): Rules for `.kiln/feedback.md` and `.kiln/private-styles.json`
 

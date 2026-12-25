@@ -6,7 +6,7 @@ Applies to `2.1.0`. Run against your **actual application source directories or 
 
 ```sh
 # Strict audit for a Modern Web Admin project (unified CLI alias: kiln-ui audit ...)
-node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR> --host web --assets <PROJECT_DIR>/assets/kiln-ui --expect index.html --strict
+node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR> --host web --assets <PROJECT_DIR>/assets/kiln-ui --expect index.html --strict --lang en
 
 # Strict audit for a WordPress plugin (multiple dirs + --exclude for frontend/email/legacy folders)
 node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR>/admin <PROJECT_DIR>/includes/admin-views --host wp --assets <PROJECT_DIR>/assets/kiln-ui --exclude public/ --exclude emails/ --strict
@@ -16,11 +16,11 @@ node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR>/admin <PROJECT_DIR>/inclu
 
 Every finding keeps its core fields (`severity`, `rule`, `file`, `line`, `message`, plus optional `selector`/`sha256`) and attaches actionable recovery guidance to cut multi-turn trial-and-error:
 
-- `hint`: one-line fix instruction specific to the triggered rule (including explicit `wpOnly` host guidance when a WordPress-only class is used under `--host web`).
+- `hint`: one-line fix instruction localized according to `--lang` (`zh` by default or `en`; includes explicit `wpOnly` host guidance when a WordPress-only class is used under `--host web`).
 - `spec`: exact `docs/SPEC.md#L<start>-L<end>` or doc link for that rule.
 - `suggestions` (optional array): fuzzy-matched valid candidates for `unknown-kiln-class`, `unknown-kiln-attribute`, `unknown-kiln-icon`, `unknown-kiln-method`, and exact allowed enum values for `invalid-kiln-value`.
 
-In human-readable CLI output, findings with `suggestions` or `hint` print a compact `↳ 建议: ...` line right beneath the violation.
+In human-readable CLI output, findings with `suggestions` or `hint` print a compact suggestion line (`↳ 建议: ...` / `↳ Fix: ...`) right beneath the violation.
 
 ## CLI Reference
 
@@ -32,9 +32,12 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--exclude <pattern>` | No | Repeatable. Excludes directory names, relative paths, or globs (`*`, `**`, `?`). Evaluated before symlink/extension checks. |
 | `--config <file>` | No | Explicit audit config JSON path. Overrides auto-discovered `.kiln/audit.json`. |
 | `--expect <rel-file>` | No | Repeatable. Fails with `uncovered` (exit `2`) if the relative file path was not scanned. |
-| `--strict` | No | Promotes `review` warnings to exit code `1`. |
-| `--json` | No | Prints the full JSON report (`status`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`). |
+| `--strict` | No | Promotes `review` warnings to exit code `1` and sets `passed: false` in the JSON/MCP report. |
+| `--lang en\|zh` | No | Report language (`zh` default for backwards compatibility; `en` for English messages/hints/manual checks). Invalid/missing value exits `2` (`uncovered`). |
+| `--json` | No | Prints the full JSON report (`status`, `strict`, `lang`, `passed`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`). |
 | `-h`, `--help` | No | Prints CLI usage. Unknown flags exit `2` (`uncovered`). |
+
+Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. MCP `kiln_audit` forwards `strict` and `lang` and guarantees the same `strict` and `passed` fields in its response payload.
 
 ## Auto-Discovery & Scope Control (`.kiln/audit.json`)
 
@@ -48,19 +51,26 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
   }
   ```
 - **Default ignored directories**: `node_modules`, `.git`, `vendor`, `dist`, `build`, `.cache`, `.next`.
-- **Scanned extensions**: `.php`, `.html`, `.htm`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.jsx`, `.css`.
+- **Scanned extensions**: `.php`, `.html`, `.htm`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.jsx`, `.css`, `.vue`, `.svelte`.
+- **Vue / Svelte SFC scanning**:
+  - Parses top-level `<template>` (tracking nested `<template v-if>` depth in Vue; treating everything outside `<script>`/`<style>` as template in Svelte), `<script>` (including `setup` and `lang="ts"`), and `<style>` (including `scoped` and `module`) while preserving exact original line numbers.
+  - Plain CSS `<style>` blocks are audited by `auditStyles()` (including `.kiln-*` selector checks).
+  - Non-CSS `<style lang="...">` blocks (e.g. `scss`, `sass`, `less`, `stylus`, `postcss`) trigger an `uncovered` gap (exit `2`).
+  - Dynamic bindings (`:class`, `v-bind:class`, `:style`, `v-bind:style`, Svelte `class:`) are logged in `manual[]`.
 - **Strict boundaries**: Excluded paths will not trigger `uncovered` or legacy style violations. Code inside the included admin scope stays under full `--strict` enforcement.
 
 ## Status & Exit Codes
 
 | Status | Exit Code | Condition |
 | --- | --- | --- |
-| `static-pass` | `0` | 0 gaps, 0 errors, 0 warnings (verified assets & clean code). |
-| `review` | `1` with `--strict` (`0` without) | 0 gaps, 0 errors, ≥1 warning. Always run with `--strict` before delivery. |
-| `error` | `1` | 0 gaps, ≥1 error. |
-| `uncovered` | `2` | ≥1 coverage/verification gap (always fails regardless of `--strict`). |
+| `static-pass` | `0` | 0 gaps, 0 errors, 0 warnings (`passed: true`). |
+| `review` | `1` with `--strict` (`0` without) | 0 gaps, 0 errors, ≥1 warning (`passed: false` when `strict: true`). Always run with `--strict` before delivery. |
+| `error` | `1` | 0 gaps, ≥1 error (`passed: false`). |
+| `uncovered` | `2` | ≥1 coverage/verification gap (always fails regardless of `--strict`; `passed: false`). |
 
 ## Complete Rule Reference
+
+All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 
 ### Blocking Errors (`severity: "error"`)
 
@@ -89,9 +99,12 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | Rule | Trigger |
 | --- | --- |
 | `missing-button-type` | `<button>` element without an explicit `type` attribute. |
-| `inline-layout-style` | HTML `style="..."` with `margin`/`padding`/`gap`/`row-gap`/`column-gap`/`font-size`/`font-weight`/`border-radius`/`box-shadow`/`color` or `display: flex\|inline-flex\|grid\|inline-grid`, **or any JSX `style={{ ... }}`**. |
-| `nested-card-padding` | `.kiln-card__body` (without `--flush`) directly wrapping `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list`, or `.kiln-card__tabs`. |
-| `nested-drawer-card` | `.kiln-drawer__body` directly wrapping `.kiln-card`. |
+| `inline-layout-style` | HTML `style="..."` or JSX `style={{ ... }}` containing hardcoded layout/appearance keys (`margin*`, `padding*`, `gap`, `rowGap`/`row-gap`, `columnGap`/`column-gap`, `fontSize`/`font-size`, `fontWeight`/`font-weight`, `borderRadius`/`border-radius`, `boxShadow`/`box-shadow`, `color`, or literal `display: 'flex'\|'inline-flex'\|'grid'\|'inline-grid'`). **Allows** dynamic sizing/variables such as `width`, `height`, `maxWidth`, `minWidth`, `--kiln-*`, `--*`, and dynamic `display` expressions (`...spread` logs to `manual[]`). |
+| `nested-card-padding` | `.kiln-card__body` (without `--flush`) wrapping `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list`, or `.kiln-card__tabs` directly or through 1–2 intermediate wrapper elements (checked with a tag-stack parser). |
+| `nested-drawer-card` | `.kiln-card` at any descendant depth inside `.kiln-drawer__body`. |
+| `nested-self-bordered` | Self-bordered block (`.kiln-notice`, `.kiln-stat-grid`, `.kiln-code-block`, `.kiln-disclosure-group`, or `.kiln-serp`) nested anywhere inside `.kiln-card` (official demo `workbench.html` only exempts `.kiln-serp`). |
+| `multiple-primary-buttons` | Two or more `.kiln-btn--primary` buttons inside the same action container (`.kiln-page-actions`, `.kiln-card__actions`, `.kiln-modal__foot`, `.kiln-drawer__foot`, `.kiln-editor-bar`, or `.kiln-save-bar`). |
+| `missing-admin-root` | Full HTML document containing `<body>` that uses Kiln components (`.kiln-shell`, `.kiln-card`, `.kiln-table`, `.kiln-page-header`, `.kiln-btn`, etc.) without a `.kiln-admin` root wrapper. |
 | `subpixel-font-size` | Half-pixel `font-size: X.5px` in `.css`. |
 | `hardcoded-color` | `#hex`, `rgb(a)`, or `hsl(a)` color value in custom CSS (outside allowed root variable overrides). |
 | `hardcoded-ui-size` | `margin`/`padding`/`gap`/`border-radius`/`font-size`/`box-shadow` with `px` units in custom CSS. |
@@ -106,19 +119,37 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 
 ### Coverage Gaps (`uncovered`, exit `2`)
 
-- Missing/invalid `--host`, zero scanned files, missing `--expect` file, or unknown CLI flag.
+- Missing/invalid `--host`, zero scanned files, missing `--expect` file, invalid `--lang`, or unknown CLI flag.
 - Missing, invalid, or ambiguous `assets/kiln-ui/manifest.json`, or `--assets` pointing to the tool's own `dist/`.
-- Version/`buildId` mismatch, missing/tampered asset SHA-256 (verified against `icons/kiln-ui.svg`, `icons/LUCIDE-LICENSE.txt`, optional `icons/kiln-brands.svg`, and present normal / `.min` CSS & JS files; `kiln-ui-wp.*` required for `wp`), or tampered `kit.json` files inside an offline kit.
+- Version/`buildId` mismatch, missing/tampered asset SHA-256 (verified against `icons/kiln-ui.svg`, `icons/LUCIDE-LICENSE.txt`, optional `icons/kiln-brands.svg`, and present normal / `.min` CSS & JS files; `kiln-ui-wp.*` required for `wp`), or tampered/missing `kit.json` files inside an offline kit (including `scripts/template-lookup.mjs`, `scripts/verify-runtime.mjs`, and `types/kiln-ui.d.ts`).
 - Missing or invalid `--config` / `.kiln/audit.json` (bad JSON, non-object, or non-string-array `include`/`exclude`).
 - Unexcluded **symlinks**.
-- Unexcluded unsupported template/style extensions: `.vue`, `.svelte`, `.astro`, `.twig`, `.hbs`, `.liquid`, `.scss`, `.less`, `.sass`, `.phtml`, `.erb`.
+- Unexcluded unsupported template/style extensions: `.astro`, `.twig`, `.hbs`, `.liquid`, `.scss`, `.less`, `.sass`, `.phtml`, `.erb`.
+- Non-CSS `<style lang="...">` blocks inside `.vue` / `.svelte` SFCs.
 - CSS constructs needing extra context: `@import`, `@layer`, `@media`, `@supports`, `@container`, `@keyframes`, nested blocks (`{...{`), or nested selectors (`&.`, `&:`, `&#`).
 
 ### Informational `manual[]` Triggers
 
 The report always appends a baseline manual check reminder (runtime loading, auth/capabilities, save/reload persistence, focus return, narrow viewport). Additional `manual[]` notes appear for:
 
-- Dynamic `class`/`className`/`style` interpolations, `.classList.`, or `.innerHTML =`;
+- Dynamic `class`/`className`/`style` interpolations, Vue `:class`/`v-bind:class`/`:style`/`v-bind:style`, Svelte `class:`, JSX `style={{ ...spread }}`, `.classList.`, or `.innerHTML =`;
 - Dynamic expressions (`<`, `{`, `` ` ``) in enumerated `data-kiln-*` attributes;
 - Complex/malformed `kiln-*` class tokens;
 - Template expressions (`${...}`), `style.<prop>`, or `setAttribute(` inside scripts or inline `on*` handlers.
+
+## Runtime Contract Verifier (`kiln-ui verify`)
+
+Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, and `.svelte` files:
+
+```sh
+node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
+```
+
+Scoring starts at `100` (`-15` per `error`, `-5` per `warn`, floored at `0`). Status is `fail` (`error > 0`), `warn` (`warn > 0`), or `pass`; `passed = strict ? status === 'pass' : status !== 'fail'`.
+
+| Category | Rules |
+| --- | --- |
+| `domAndTargets` | `missing-admin-root` (`warn`), `nested-form` (`error`), `missing-modal-target` (`error`), `missing-drawer-target` (`error`) |
+| `idsAndForms` | `duplicate-id` (`error`), `unsaved-form-no-submit` (`warn`), `mixed-save-bars` (`warn`) |
+| `a11yAndKeyboard` | `icon-button-no-label` (`warn`), `form-control-no-label` (`warn`), `dialog-missing-a11y` (`warn`) |
+| `assetsAndSprites` | `wp-js-load-order` (`error`), `wp-css-load-order` (`error`), `cross-origin-sprite` (`error`) |

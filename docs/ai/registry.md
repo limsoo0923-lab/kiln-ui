@@ -2,7 +2,7 @@
 
 [AI Entrypoint](../../AGENTS.md) · [Component Spec & API](../SPEC.md) · [Dual-Host Integration](../INTEGRATION.md)
 
-Applies to **2.1.0**. Use the decision matrix below to pick the right pattern first, then slice-read only the exact [SPEC](../SPEC.md) line ranges for the 31 topics (never ingest `index.html` whole when writing code). In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
+Applies to **2.1.0**. Use the decision matrix below to pick the right pattern first, fetch stripped starters via `kiln-ui template <query> --skeleton-only`, and slice-read only the exact [SPEC](../SPEC.md) line ranges for the 31 topics (never ingest `index.html` whole when writing code). Run `kiln-ui audit --strict` and `kiln-ui verify --strict` before delivery. In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
 
 ## Choose Page Skeleton & Host First
 
@@ -39,7 +39,7 @@ Reuse existing shells on the Web and native menus in WordPress. Never nest a sec
 | Rapid low-risk inline cell edits (price/stock) | `.kiln-quiet-group` inside `.kiln-table` | Do not use for multi-field edits, validation-heavy forms, or destructive changes — switch to Drawer or Modal |
 | Inline confirm for row delete / disable | `Popconfirm` (`data-kiln-popconfirm` / `KilnUI.popconfirm`) | Never use for heavy destructive wipes or multi-paragraph impact summaries — switch to `KilnUI.confirm({ danger: true })` |
 | Single-value user input (rename, slug, reason) | `KilnUI.prompt({ validate })` | Do not use native `prompt()`; switch to a custom `Modal` when collecting 2+ fields |
-| Blocking decision, short form, or destructive confirm | `Modal` (`.kiln-modal--sm` / default / `--lg` / `--preview` / `--full`) or `KilnUI.confirm({ danger })` | Never use native `alert()`/`confirm()`; switch to `Drawer` when users must keep the background list in context |
+| Blocking decision, short form, or destructive confirm | `Modal` (`.kiln-modal--sm` / default / `--lg` / `--preview` / `--full`) or `KilnUI.confirm({ danger })` | Never use native `alert()`/`confirm()`; mark custom inner scroll containers with `data-kiln-scrollable`; switch to `Drawer` when users must keep the background list in context |
 | Inspect/edit one record while browsing its list | `Drawer` (`--sm` `380px` / default `480px` / `--md` `540px` / `--lg` `640px`) | Never nest `.kiln-card` inside `.kiln-drawer__body`; move complex multi-group forms + preview to `.kiln-workbench` |
 | Multi-group editing alongside live preview | `.kiln-workbench[data-kiln-workbench]` + `.kiln-editor-bar` | Overkill for single-note edits (use `Drawer`); never add a second sticky `.kiln-save-bar` below `.kiln-editor-bar` |
 

@@ -43,7 +43,7 @@ KilnUI.configure({
 | **Automatic `<html lang>` detection** | Reads `<html lang>` at load time: `en` / `en-*` / `en_*` → English; `zh` / `zh-*` / `zh_*` → Simplified Chinese; missing or other values fall back to **English (`en`)**. |
 | **Per-root configuration** | Passing `root` stores settings in a `WeakMap` scoped to that `.kiln-admin` container instead of mutating the global default config. Call `KilnUI.getI18n(root)` to read the merged dictionary. |
 | **Multi-root async feedback** | When a page mounts more than one `.kiln-admin` root, pass `{ root }` to async calls (`KilnUI.toast.show`, `KilnUI.confirm`, `KilnUI.prompt`, `KilnUI.loading.show`, `KilnUI.aiStage.mount`). Without `root` or an active focused element inside one root, Kiln UI logs a console warning and drops theme/root resolution. |
-| **Known i18n/root gaps** | `KilnUI.copy()` does not forward `options.root` to its feedback toast. Client table sorting (`data-kiln-sort-client`) compares strings with `'zh-CN'` locale regardless of `<html lang>`. Dropzone drag-reject error toasts are currently hardcoded in Simplified Chinese (and `accept` filtering runs only on drag-and-drop, replacing rather than appending `input.files`). |
+| **Known i18n/root status** | `KilnUI.copy()` forwards `options.root` to its feedback toast (and `[data-kiln-copy]` forwards `root: copyBtn`). Client table sorting (`data-kiln-sort-client`) reads the enclosing root locale (`'zh-CN'` for Chinese, `'en'` otherwise). Dropzone drag-reject error toasts use `getI18n(zone)` (`dropzoneInvalidType` and `dropzoneAllowedHint`). |
 
 ## 3. SVG Sprite Same-Origin / CDN Boundary
 
@@ -137,8 +137,9 @@ function replacePanel(host, nextNode) {
 ```
 
 - **Keep overlays outside frequently re-rendered subtrees**: `.kiln-modal` and `.kiln-drawer` move to `body > .kiln-portal` on init. Calling `KilnUI.destroy(scope)` closes a stacked modal **and everything above it** if its `themeSource` or origin anchor is inside `scope`, and removes the portal node if the anchor was removed.
-- **Avoid JSX `style={{ ... }}`**: The static auditor flags every JSX `style={{ ... }}` attribute as `inline-layout-style` (review warning under `--strict`). Use Kiln layout classes (`.kiln-stack`, `.kiln-cluster`, `.kiln-grid`) or CSS classes instead.
-- **Configure `.kiln/audit.json` for non-standard extensions**: Files ending in `.vue`, `.svelte`, `.astro`, `.twig`, `.hbs`, `.liquid`, `.scss`, `.less`, `.sass`, `.phtml`, or `.erb` trigger `uncovered` (exit `2`) unless excluded or verified separately (see [Static Audit Rules](ai/audit.md)).
+- **TypeScript declarations (`types/kiln-ui.d.ts`)**: `package.json` exposes `"types": "./types/kiln-ui.d.ts"` and `"exports"` entries (`.`, `./css`, `./wp.css`, `./wp.js`, `./icons/*`, `./public.json`, `./package.json`). Use `KilnUI`, `KilnConfigureOptions`, `KilnCopyOptions`, `KilnCustomEventMap`, and global `window.KilnUI` types directly without hand-writing shims.
+- **Dynamic JSX `style={{ ... }}` rules**: The static auditor inspects JSX object literal keys. Dynamic sizing and custom properties (`width`, `height`, `minWidth`, `maxWidth`, `--kiln-*`, `--*`, dynamic `display`) pass; hardcoded layout/appearance keys (`margin*`, `padding*`, `gap`, `fontSize`, `fontWeight`, `borderRadius`, `boxShadow`, `color`, or literal `display: 'flex'|'inline-flex'|'grid'|'inline-grid'`) warn as `inline-layout-style` (`...spread` logs to `manual[]`).
+- **Vue / Svelte SFC scanning & `.kiln/audit.json`**: `.vue` and `.svelte` SFCs are scanned natively (plain CSS `<style>` including `scoped`/`module` is audited; non-CSS `<style lang="scss|less|...">` triggers `uncovered`). Exclude other non-standard extensions (`.astro`, `.twig`, `.hbs`, `.liquid`, `.scss`, `.less`, `.sass`, `.phtml`, `.erb`) via `--exclude` or `.kiln/audit.json` (see [Static Audit Rules](ai/audit.md)).
 - **Dirty forms & dynamic widget updates**:
   - `KilnUI.forms.markClean(form)` is a silent no-op unless the `<form>` has `data-kiln-unsaved-guard`; AJAX saves never auto-clear dirty state.
   - Unnamed UI-only search/filter inputs inside `form[data-kiln-unsaved-guard]` are still tracked (`__kiln_unnamed_*`) and trigger leave prompts.
@@ -148,7 +149,7 @@ function replacePanel(host, nextNode) {
 ## 6. Overlay Focus, Scroll & Environment Boundaries
 
 - **Modal/confirm/prompt concurrency**: Pass the trigger to `KilnUI.modal.open(id, trigger)` or `KilnUI.drawer.open(id, trigger)` so focus restores on close. Set `aria-busy="true"` during submission. `KilnUI.confirm()` and `KilnUI.prompt()` mutually block: calling `confirm()` while either is open resolves `false`, and `prompt()` resolves `null`. `confirm({ verification })` also resolves `false` silently if `verification.code` is empty.
-- **Scrolling inside overlays**: Background `wheel`/`touchmove` events are blocked while a modal or drawer is open. Scrollable regions must sit inside `.kiln-modal__body`, `.kiln-drawer__body`, or `.kiln-phone__screen` (note: `src/js/02-modal.js` also checks `[data-kiln-scrollable]`, but that attribute is not in `docs/ai/public.json` and fails strict static audit).
+- **Scrolling inside overlays**: Background `wheel`/`touchmove` events are blocked while a modal or drawer is open. Scrollable regions must sit inside `.kiln-modal__body`, `.kiln-drawer__body`, `.kiln-phone__screen`, or a container marked with `[data-kiln-scrollable]` inside the active overlay (`activeModal.contains(scrollable)`).
 - **No Shadow DOM**: `getPortal()` always appends `.kiln-portal` to `document.body`, and theme sync, focus management, and delegated listeners query the light DOM. Do not mount Kiln UI inside a Shadow DOM root.
 - **Content Security Policy (CSP)**:
   - **No `eval` / `new Function`**: Kiln UI JS executes safely under strict `script-src` without `'unsafe-eval'`.
@@ -170,12 +171,13 @@ function replacePanel(host, nextNode) {
 | **Double checkmarks on WP checkboxes or narrow selects** | Confirm an outer `.kiln-admin` wrapper exists, `kiln-ui-wp.min.css` loads after `kiln-ui.min.css`, and `kiln-ui-wp.min.js` loads before `kiln-ui.min.js`. |
 | **Repeater add-row button does nothing** | Verify `[data-kiln-repeater]` contains `<template data-kiln-repeater-template>`. |
 
-## 8. Pre-Delivery Static Audit
+## 8. Pre-Delivery Static Audit & Runtime Verification
 
-After integrating or updating a project, run the strict static auditor and verify it returns `static-pass` (exit `0`, 0 errors, 0 warnings):
+After integrating or updating a project, run both the strict static auditor (`static-pass`, exit `0`) and the runtime contract verifier (`pass`, exit `0`, score `100`):
 
 ```sh
-node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir-or-file> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict
+node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir-or-file> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict --lang en
+node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict --lang en --json
 ```
 
-To exclude frontend pages, email templates, or unmigrated legacy directories, pass `--exclude <dir-or-pattern>` or configure `.kiln/audit.json` at the project root (see [Static Audit Rules](ai/audit.md)).
+`kiln-ui verify` (MCP `kiln_verify`) validates 13 runtime contracts across `.html`/`.htm`/`.php`/`.jsx`/`.tsx`/`.vue`/`.svelte`: `.kiln-admin` roots, nested `<form>`s, dead modal/drawer triggers, duplicate IDs, unsaved form submit bars, mixed save/editor bars, accessible labels on icon buttons/inputs/dialogs, WP JS/CSS load order, and same-origin SVG sprites. To exclude frontend pages, email templates, or unmigrated legacy directories from static audit, pass `--exclude <dir-or-pattern>` or configure `.kiln/audit.json` at the project root (see [Static Audit Rules](ai/audit.md)).

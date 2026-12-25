@@ -18,8 +18,8 @@ This manual is the single-source reference for component markup, events, and pub
 | §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `945–1155` |
 | §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1156–1298` |
 | §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1299–1359` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1360–1587` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1588–1602` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1360–1588` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1589–1603` |
 
 ---
 
@@ -564,7 +564,7 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
   <div class="kiln-dropzone__files" data-kiln-dropzone-files></div>
 </div>
 ```
-- Compact horizontal variant: `.kiln-dropzone--compact` (great for drawers and settings rows). Use `aria-invalid="true"` for errors and `aria-disabled="true"` (plus `disabled` on `<input type="file">`) when disabled.
+- Compact horizontal variant: `.kiln-dropzone--compact` (great for drawers and settings rows). Use `aria-invalid="true"` for errors and `aria-disabled="true"` (plus `disabled` on `<input type="file">`) when disabled. Drag-reject toasts read `i18n.dropzoneInvalidType` (`'Unsupported file type'` / `'不支持的文件类型'`) and `i18n.dropzoneAllowedHint` (`'Allowed: {accept}'` / `'仅限 {accept}'`) from the enclosing root locale.
 
 #### Date Range Picker
 ```html
@@ -1044,7 +1044,7 @@ Separate body paragraphs with blank lines (multi-paragraph bodies automatically 
 ##### Dismissal, Unsaved Guard & Focus
 
 - Close buttons, `Escape`, backdrop clicks, and `requestClose()` share one dismissal pipeline. `data-kiln-static` disables `Escape` and backdrop dismissal while leaving explicit close buttons active. Add `data-kiln-initial-focus` to focus a specific control on open. Starting a text selection drag inside the dialog and releasing on the backdrop keeps the modal open.
-- Set `aria-busy="true"` on the modal root or `.kiln-modal__dialog` while saving, and clear it when finished (same rule for drawers). For partial async loads, place `aria-busy` on that sub-region only.
+- Set `aria-busy="true"` on the modal root or `.kiln-modal__dialog` while saving, and clear it when finished (same rule for drawers). For partial async loads, place `aria-busy` on that sub-region only. Custom scrollable containers inside an active modal or drawer can carry `data-kiln-scrollable` so wheel/touch scrolling stays allowed inside the overlay (guarded by `activeModal.contains(scrollable)`).
 - To intercept dismissal, listen for cancelable `kiln:modal-before-close` on the overlay root. `detail.reason` is `button`, `escape`, `backdrop`, or `api`; `detail.trigger` is the close button or `null`. Call `event.preventDefault()` to keep it open.
 - Dirty forms marked `data-kiln-unsaved-guard` open a confirmation prompt focusing "Keep editing" by default (override label with `unsavedModalCancel`). Continuing returns to the control that triggered dismissal; discarding restores focus to the opener (or menu trigger when opened from a portaled menu item).
 - Call `KilnUI.forms.markClean(form)` and `KilnUI.modal.close()` after saving. Calling `KilnUI.confirm()` while another confirm is open immediately returns `false`.
@@ -1468,6 +1468,7 @@ interface KilnUI {
     successMessage?: string;
     errorMessage?: string;
     toast?: boolean;
+    root?: Element | null;
   }): Promise<boolean>;
 
   forms: {
@@ -1596,7 +1597,7 @@ interface KilnUI {
 7. **Never use `wpOnly` classes in pure Web Admins**: `.kiln-admin--fullbleed`, `.kiln-admin--metabox`, and `.kiln-metabox-result` live in `12-wp-compat.css` and only take effect on WordPress screens loading the WP adapter.
 8. **SVG sprites must be same-origin**: Browser `<svg><use href>` blocks cross-origin URLs silently, leaving icons blank even when `KilnUI.configure({ spriteUrl })` is set. Serve `icons/kiln-ui.svg` from the same origin or a same-origin proxy path.
 9. **WordPress `SCRIPT_DEBUG` integrity & `KilnAssets::ready()`**: Under `SCRIPT_DEBUG`, `KilnAssets::enqueue()` verifies SHA-256 on the non-`.min` CSS/JS files (`kiln-ui.*`, `kiln-ui-wp.*`). Never prune non-`.min` files or `manifest.json`. Because checks run on `admin_print_styles` priority `1`, call `KilnAssets::ready()` during page render (after that hook), not inside `admin_enqueue_scripts`.
-10. **Multi-root pages require `{ root }`**: When more than one `.kiln-admin` root exists on a page, pass `{ root }` to async `toast.show()`, `confirm()`, `prompt()`, `loading.show()`, and `aiStage.mount()`. Without it, theme/locale resolution warns and falls back ambiguously. (`KilnUI.copy()` does not forward `root` to its toast.)
-11. **`<html lang>` locale detection & `configure({ locale })`**: Kiln UI reads `<html lang>` at load (`en*` → English, `zh*` → Simplified Chinese, fallback English); override globally or per root via `KilnUI.configure({ locale, i18n, root })`. Note that `data-kiln-sort-client` always sorts with `'zh-CN'` and dropzone drag-reject toasts are hardcoded Simplified Chinese.
+10. **Multi-root pages require `{ root }`**: When more than one `.kiln-admin` root exists on a page, pass `{ root }` to async `toast.show()`, `confirm()`, `prompt()`, `copy()`, `loading.show()`, and `aiStage.mount()`. Without it, theme/locale resolution warns and falls back ambiguously.
+11. **`<html lang>` locale detection & `configure({ locale })`**: Kiln UI reads `<html lang>` at load (`en*` → English, `zh*` → Simplified Chinese, fallback English); override globally or per root via `KilnUI.configure({ locale, i18n, root })`. Client table sorting (`data-kiln-sort-client`) and dropzone drag-reject toasts (`dropzoneInvalidType`, `dropzoneAllowedHint`) follow the enclosing root locale automatically.
 12. **Shadow DOM is unsupported**: `.kiln-portal` always mounts on `document.body`, and focus/theme sync query light DOM. Keep Kiln UI outside Shadow DOM roots.
 13. **Never set `--kiln-host-top` on WordPress**: The WP adapter (`kiln-ui-wp.min.js`) owns the `#wpadminbar` offset via `--kiln-wp-top` and must load **before** `kiln-ui.min.js`. Setting `--kiln-host-top` under `--host wp` fails static audit as `shared-style-override`.

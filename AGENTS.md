@@ -5,8 +5,8 @@ Kiln UI is a **lightweight, zero-dependency admin UI component library for moder
 - **Human previews**: `index.html` / [`zh/index.html`](zh/index.html) (landing), `docs.html` / [`zh/docs.html`](zh/docs.html) (gallery — click **HTML** top-right to copy markup), and [`docs/templates/dashboard.html`](docs/templates/dashboard.html) (12-page store admin demo). **Never** copy doc-shell files (`docs/wp-sim.js`, `docs/docs.*`, `docs/home.*`) or demo data (`docs/templates/suite-store.js`) into real projects.
 - **Minimal AI reading path (no full-repo scan)**:
   1. **Read `AGENTS.md`**: Auto-onboarding, CLI/Skill/MCP tools, host paths, 10 hard rules, and 12-page template map.
-  2. **Pick & slice-read**: Check [`docs/ai/registry.md`](docs/ai/registry.md) (31 topics, 43 easily confused variants, non-goals). Run `kiln-ui spec <keyword>` (or use the top index in [`docs/SPEC.md`](docs/SPEC.md)) to read only 30–60 lines. Read [`docs/ai/public.json`](docs/ai/public.json) only when audit flags an unknown name. Host/SPA/CSP details: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
-- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`spec`/`audit`/`mcp`), [`llms.txt`](llms.txt), and optional thin-pointer Skill [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) (never install globally during normal onboarding).
+  2. **Pick & slice-read**: Check [`docs/ai/registry.md`](docs/ai/registry.md) (31 topics, 43 easily confused variants, non-goals). Run `kiln-ui template <query> --skeleton-only` for clean page starters and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Read [`docs/ai/public.json`](docs/ai/public.json) only when audit flags an unknown name. Host/SPA/CSP/TS details: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`spec`/`template`/`audit`/`verify`/`mcp`), TypeScript declarations [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), and optional thin-pointer Skill [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) (never install globally during normal onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
 
@@ -18,7 +18,7 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **do not scrape w
    - **(c)** Fresh clone — `git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui`.
    - **Fallback**: Never overwrite/reset dirty `/tmp/kiln-ui`. On git/network failure, fall back to a verified local copy (state version) or ask for the offline kit.
 2. **Detect root, host & scope (read-only)**:
-   - Pinpoint the actual app/plugin root in monorepos/mixed stacks. Note non-admin dirs and unsupported template extensions (`public/`, `emails/`, `vendor/`, `.vue`, `.svelte`, `.scss`) to exclude via `--exclude` or `.kiln/audit.json`.
+   - Pinpoint the actual app/plugin root in monorepos/mixed stacks. `.vue` and `.svelte` SFCs are scanned natively (plain CSS `<style>` supported); exclude non-admin dirs and unsupported extensions (`public/`, `emails/`, `vendor/`, `.astro`, `.twig`, `.scss`) via `--exclude` or `.kiln/audit.json`.
    - Host: `--host wp` if `<PROJECT_DIR>` has `Plugin Name:`, `wp-content`, `add_menu_page`, or `admin_enqueue_scripts`; otherwise `--host web`.
    - Run:
      ```sh
@@ -32,11 +32,11 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **do not scrape w
      1. Re-run `init-project.mjs` with `--assets-dir <orig-path>` (atomic overwrite of `css/`, `js/`, `icons/`, `manifest.json`); remove duplicate copies & stale enqueues.
      2. **WP**: Sync `VERSION` and new methods in `includes/KilnAssets.php` against [`docs/wp-helper.php`](docs/wp-helper.php) (`--force` if uncustomized; mismatched `VERSION` silently disables `enqueue()`). **Web**: Cache-bust asset URLs (`?v=<8-char-buildId>`).
      3. In `.kiln/private-styles.json`, remove covered `temporary` rules and update `buildId` on retained `domain` entries.
-     4. Run `audit-plugin.mjs --strict` (§6) until `static-pass` (0 errors, 0 warnings).
+     4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until `static-pass` / `pass` (exit `0`).
      5. Optionally list short modernization ideas (date range, uploader, inline edit) without expanding scope.
    - **`up-to-date`**: Skip reinstalling assets; go straight to §3.
    - **Integrity guard**: **Never hand-edit, reformat, or prune files inside `assets/kiln-ui/`** (including non-`.min` files for WP `SCRIPT_DEBUG`, `icons/LUCIDE-LICENSE.txt`, `manifest.json`) — breaks SHA-256 checks and silently disables WP `enqueue()`.
-4. **Audit & verify**: Run §6 strict audit (`static-pass`, exit `0`) and complete the §6 runtime smoke checks.
+4. **Audit & verify**: Run §6 strict static audit (`static-pass`, exit `0`) and runtime verification (`pass`, exit `0`), plus runtime smoke checks.
 
 ## 1. Fast Project Initialization & Diagnostics
 
@@ -51,9 +51,11 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
 # 3) Unified CLI (or npx github:limsoo0923-lab/kiln-ui <cmd>)
 node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
-node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword>            # EN/ZH SPEC slice (e.g. drawer, 抽屉)
-node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict
-node <KILN_DIR>/bin/kiln-ui.mjs mcp                       # stdio MCP (kiln_spec / kiln_check / kiln_audit)
+node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword>                         # EN/ZH SPEC slice (e.g. drawer, 抽屉)
+node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--json]
+node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--lang en|zh]
+node <KILN_DIR>/bin/kiln-ui.mjs verify <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
+node <KILN_DIR>/bin/kiln-ui.mjs mcp                                    # stdio MCP (6 tools: spec/list_topics/template/check/audit/verify)
 ```
 
 WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② call `KilnAssets::enqueue(...)` in `admin_enqueue_scripts` only for matching `hook_suffix` (check `KilnAssets::ready()` before render); ③ call `wp_enqueue_media()` for `[data-kiln-media-picker]`. `open_page()` sanitizes `$actions_html` via `wp_kses()`. Preserve routes, capabilities, nonces, `name` attributes, and save contracts ([`docs/ai/prompts.md`](docs/ai/prompts.md)).
@@ -67,18 +69,18 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② call
 | **WP plugin full page** | Core + `kiln-ui-wp.min.css` (after) & `kiln-ui-wp.min.js` (before), target `hook_suffix` only | `<div class="wrap kiln-admin my-plugin"><div class="kiln-shell">…</div></div>` | WP menus/caps/nonces ([`docs/wp-helper.php`](docs/wp-helper.php)); no `.kiln-app` |
 | **WP meta box / column / term** | Same (match hook + `post_type`) | `<div class="kiln-admin kiln-admin--embedded my-plugin">…</div>` | Inside WP `<form>`; never nest a 2nd `<form>` |
 
-- **Locale**: `<html lang>` auto-detects `en*`/`zh*` (fallback `en`); override via `KilnUI.configure({ locale, i18n, root })` before `init()`.
-- **Multi-root**: Pass `{ root }` to async calls (`toast`, `confirm`, `loading`) when multiple `.kiln-admin` roots exist.
+- **Locale**: `<html lang>` auto-detects `en*`/`zh*` (fallback `en`); override via `KilnUI.configure({ locale, i18n, root })` before `init()`. Client sorting and dropzone reject messages follow the root locale.
+- **Multi-root**: Pass `{ root }` to async calls (`toast`, `confirm`, `prompt`, `copy`, `loading`, `aiStage`) when multiple `.kiln-admin` roots exist.
 - **SVG sprites (same-origin only)**: `<svg><use href>` blocks cross-origin CDNs — serve `kiln-ui.svg`/`kiln-brands.svg` same-origin.
 - **No Shadow DOM**: Overlays teleport to `.kiln-portal` on `document.body`.
 - **WP JS/CSS order**: `kiln-ui-wp.min.js` **must** load before `kiln-ui.min.js` (`kiln-ui-wp.min.css` after `kiln-ui.min.css`), or `#wpadminbar` offset, media overlay ownership, notice relocation, and `wp.media` silently fail.
-- **React / Vue / Svelte**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy` / `KilnUI.init`, keep modals/drawers outside hot subtrees, avoid JSX `style={{ ... }}`, configure `.kiln/audit.json` ([`docs/INTEGRATION.md`](docs/INTEGRATION.md)).
+- **React / Vue / Svelte & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy` / `KilnUI.init`, keep modals/drawers outside hot subtrees. `.vue` and `.svelte` SFCs are audited natively (plain CSS `<style>` only); JSX allows dynamic `style={{ width, height, --* }}` while blocking hardcoded layout/color keys. Import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts) (`package.json` `"types"` & `"exports"`).
 
 ## 3. Mandatory 4-Step Component Selection & Cheat Sheet
 
 Run these **4 steps** before writing UI code — **never guess classes, attributes, or icons**:
 1. **Shell & width**: Set root per §2 (`--narrow` 780 / `--dashboard` 920 / default 1040 / `--wide` 1280).
-2. **Page skeleton**: Match the 12-page map (§5) instead of inventing nesting.
+2. **Page skeleton**: Fetch a stripped starter via `kiln-ui template <query> --host <web|wp> --skeleton-only` (12-page map in §5) instead of inventing nesting.
 3. **Read [`docs/ai/registry.md`](docs/ai/registry.md)**: Verify all 31 topics, 43 confused variants, and non-goals.
 4. **Slice-read [`docs/SPEC.md`](docs/SPEC.md)**: Read only the matching 30–60 lines for exact markup/JS contracts.
 
@@ -95,23 +97,25 @@ Run these **4 steps** before writing UI code — **never guess classes, attribut
 
 **Scope fallback**: **Ask the user before adding third-party functional libraries (charts, rich-text editors) or domain CSS.** Once approved, wrap in `.kiln-card`, use `--kiln-*` tokens only, and register rules in `.kiln/private-styles.json` ([`docs/ai/feedback.md`](docs/ai/feedback.md)).
 
-## 4. Ten Engineering & Visual Rules (Enforced by Static Audit)
+## 4. Ten Engineering & Visual Rules (Enforced by Static Audit & Verify)
 
-1. **Stay inside `.kiln-admin`**: Overlays move to `.kiln-portal`. Set `KilnUI.configure({ spriteUrl })` (same-origin only) if script paths change.
+1. **Stay inside `.kiln-admin`**: Overlays move to `.kiln-portal`. Full HTML docs with `<body>` missing `.kiln-admin` trigger `missing-admin-root`. Set `KilnUI.configure({ spriteUrl })` (same-origin only) if script paths change.
 2. **Zero external UI frameworks / utility CSS**: No Tailwind, Bootstrap, AntD, FontAwesome. Use `.kiln-stack` (`--sm`/`--lg`), `.kiln-cluster` (`--between`/`--end`), `.kiln-grid` (`--3`/`--4`), `.kiln-split`. Add `.kiln-num` (numbers), `.kiln-mono` (IDs/code), `.kiln-truncate` (ellipsis).
-3. **No inline layout `style` or CSS bloat**: Inline only for dynamic `width` or swatch vars. Custom CSS `>30` non-token lines triggers `custom-css-bloat`; `@media`, `@keyframes`, `@import`, `@layer`, `@supports`, `@container`, and `&` nesting trigger `uncovered`. Register approved domain rules in `.kiln/private-styles.json` ([`docs/ai/feedback.md`](docs/ai/feedback.md)).
+3. **No inline layout `style` or CSS bloat**: HTML `style="..."` and JSX `style={{ ... }}` allow dynamic `width`/`height`/`minWidth`/`maxWidth`/CSS vars (`--*`), but block `margin*`/`padding*`/`gap`/`font*`/`borderRadius`/`boxShadow`/`color`/flex-grid `display`. Custom CSS `>30` non-token lines triggers `custom-css-bloat`; `@media`, `@keyframes`, `@import`, `@layer`, `@supports`, `@container`, `&` nesting, and non-CSS SFC `<style lang="...">` trigger `uncovered`. Register approved domain rules in `.kiln/private-styles.json` ([`docs/ai/feedback.md`](docs/ai/feedback.md)).
 4. **No hallucinated names**: Never write runtime `internal` classes (e.g. `.kiln-toast--success`). Use only the **152 UI + 8 brand** SVG icons in [`docs/SPEC.md` §3](docs/SPEC.md).
-5. **Required structure & button types**: Explicit `type="button"` on non-submit buttons. `[data-kiln-repeater]` needs `<template data-kiln-repeater-template>`; `[data-kiln-tag-input]` needs `input[type="hidden"][data-kiln-tag-value]`; `[data-kiln-otp]` needs `input[type="hidden"][data-kiln-otp-value]`.
+5. **Required structure & button types**: Explicit `type="button"` on non-submit buttons; accessible labels on icon-only buttons, form inputs, and dialogs. `[data-kiln-repeater]` needs `<template data-kiln-repeater-template>`; `[data-kiln-tag-input]` needs `input[type="hidden"][data-kiln-tag-value]`; `[data-kiln-otp]` needs `input[type="hidden"][data-kiln-otp-value]`.
 6. **No native dialogs or fake success**: No `alert()`/`confirm()`/`prompt()` — use `KilnUI.confirm`, `KilnUI.prompt`, `KilnUI.toast.show`. Retain input & offer retry on failure.
 7. **Dynamic DOM lifecycle**: Call `KilnUI.destroy(oldNode)` before AJAX/partial swaps and `KilnUI.init(host)` after; call `KilnUI.forms.markClean(form)` after save. Keep modals/drawers outside refresh regions.
 8. **Brand tokens & host offsets**: Keep light baseline (`#f4f7f7` canvas + `#ffffff` cards). Override `--kiln-primary*` only under `.my-app.kiln-admin` and call `KilnUI.syncTheme()`. **Never override `--kiln-host-top` on WP** (fails `--host wp` audit). Avoid high-specificity rules like `.kiln-admin a { color: ... }`.
 9. **No AI clutter or box-in-box nesting**:
-   - `.kiln-notice`, `.kiln-disclosure-group`, `.kiln-code-block`, `.kiln-serp`, `.kiln-stat-grid` are self-bordered — place directly in `.kiln-shell`/`.kiln-stack`, never inside `.kiln-card`.
-   - Inside `.kiln-card`, put `.kiln-card__tabs`, `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list` as direct children (or inside `__body--flush`), never plain `__body`. Never put `.kiln-card` inside `.kiln-drawer__body` (use `.kiln-section` + `.kiln-summary-grid`).
-   - Max **1** `.kiln-btn--primary` per action area. No bottom save button when `.kiln-save-bar`/`.kiln-editor-bar` exists. Put modal/drawer primary actions in `__foot`. No fake buttons on empty zero-todo states.
+   - `.kiln-notice`, `.kiln-disclosure-group`, `.kiln-code-block`, `.kiln-serp`, `.kiln-stat-grid` are self-bordered — place directly in `.kiln-shell`/`.kiln-stack`, never inside `.kiln-card` (`nested-self-bordered`).
+   - Inside `.kiln-card`, put `.kiln-card__tabs`, `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list` as direct children (or inside `__body--flush`), never plain `__body` even through 1–2 wrappers (`nested-card-padding`). Never put `.kiln-card` inside `.kiln-drawer__body` (`nested-drawer-card`; use `.kiln-section` + `.kiln-summary-grid`).
+   - Max **1** `.kiln-btn--primary` per action area (`multiple-primary-buttons`). No bottom save button or mixed `.kiln-save-bar` + `.kiln-editor-bar`. Put modal/drawer primary actions in `__foot`. No fake buttons on empty zero-todo states.
 10. **Width, table mode & 4 states**: `--narrow` (780), `--dashboard` (920), default (1040), `--wide` (1280). Use `data-kiln-table="adaptive"` for CRUD, `compare` for matrices. Always handle empty, filtered-empty (with reset), loading/double-click lock, and error retry.
 
 ## 5. 12-Page Store Admin Template Map
+
+Fetch clean, stripped HTML starters with `kiln-ui template <name-or-alias> [--host web|wp] [--skeleton-only]` (or MCP `kiln_template`):
 
 | Page Scenario | Core Skeleton | Template (structure only) |
 | --- | --- | --- |
@@ -128,18 +132,19 @@ Run these **4 steps** before writing UI code — **never guess classes, attribut
 | **Payment & shipping** | `.kiln-tabs--vertical.kiln-tabs--pills` + `.kiln-secret` + shipping Repeater + `.kiln-save-bar` + typed reset | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
 | **Staff roles & entry** | `data-kiln-tabs-hash` + role/toggle table + login form (`.kiln-error`) + maintenance toggle | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
 
-## 6. Mandatory Static Audit & Pre-Delivery Gate
+## 6. Mandatory Static Audit, Verify & Pre-Delivery Gate
 
 ```sh
-node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir-or-file> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --expect <key-entry-file> --strict
+node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir-or-file> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --expect <key-entry-file> --strict [--lang en|zh]
+node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
 ```
 
 Multiple paths allowed. Exclude non-admin dirs/emails/legacy code via `--exclude <pattern>` or `.kiln/audit.json` (`{ "include": [...], "exclude": [...] }`; see [`docs/ai/audit.md`](docs/ai/audit.md)).
 
-| Exit Code | Status | Required Action |
-| --- | --- | --- |
-| **`0`** | `static-pass` | Version/SHA-256 passed; **0 errors, 0 review warnings** |
-| **`1`** | `error` / `review` | Blocking violation or `--strict` warning — fix before delivery |
-| **`2`** | `uncovered` | Missing `--host`, 0 files, missing `--expect`, SHA-256 mismatch, unexcluded `.vue`/`.svelte`/`.scss`, or `@media`/nested CSS — fix scope/assets & re-run |
+| Exit Code | `audit` Status | `verify` Status | Required Action |
+| --- | --- | --- | --- |
+| **`0`** | `static-pass` | `pass` (score `100`) | Verified assets; **0 errors, 0 review warnings** |
+| **`1`** | `error` / `review` | `fail` / `warn` (strict) | Blocking violation or `--strict` warning — fix before delivery |
+| **`2`** | `uncovered` | CLI/path error | Missing `--host`, 0 files, missing `--expect`, SHA-256 mismatch, non-CSS SFC `<style lang>`, unexcluded `.astro`/`.twig`/`.scss`, or `@media`/nested CSS — fix scope/assets & re-run |
 
 **Runtime smoke checks before delivery**: narrow-viewport reflow, `Esc` close with focus return, save/reload persistence, failure retry (input retained, no fake success), and on WP verify `KilnAssets::ready()` returns `true` with assets enqueued. When maintaining Kiln UI itself, run `npm run build && npm run build:docs && npm run check && npm test` (include `build:docs` after doc template/i18n changes).
