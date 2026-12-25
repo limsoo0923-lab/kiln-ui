@@ -81,6 +81,16 @@
   display: flex;
 }
 
+.kiln-table-scroll-hint.is-hidden {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .kiln-table-scroll-hint:not(.is-hidden) {
+    display: flex;
+  }
+}
+
 .kiln-table-wrap {
   width: 100%;
   overflow-x: auto;

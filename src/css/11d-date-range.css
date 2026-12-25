@@ -4,7 +4,19 @@
   display: inline-flex;
   align-items: center;
   min-width: 232px;
+  min-height: var(--kiln-h-input);
   max-width: 100%;
+}
+
+.kiln-date-range--sm {
+  min-height: var(--kiln-h-sm);
+}
+
+.kiln-date-range:not(:has(> .kiln-date-range__trigger)) {
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-surface);
+  box-shadow: var(--kiln-shadow-control);
 }
 
 .kiln-field > .kiln-date-range {
@@ -425,6 +437,9 @@
 }
 
 @media (hover: none), (pointer: coarse) {
+  .kiln-date-range {
+    min-height: 44px;
+  }
   .kiln-date-range__trigger {
     min-height: 44px;
   }

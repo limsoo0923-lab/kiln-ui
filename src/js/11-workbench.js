@@ -13,6 +13,7 @@
     const small = window.matchMedia('(max-width: 1120px)');
     let single, expanded;
     function sync() {
+      if (root.clientWidth === 0) return;
       const narrow = small.matches || root.clientWidth < 780;
       if (single !== narrow) {
         single = narrow;
@@ -29,6 +30,7 @@
         ? (single ? button.dataset.kilnEditLabel : button.dataset.kilnHideLabel)
         : button.dataset.kilnPreviewLabel;
       if (nextText) label.textContent = nextText;
+      root.setAttribute?.('data-ready', '');
     }
     button.addEventListener('click', () => {
       expanded = !expanded;
@@ -55,6 +57,7 @@
     for (const [root, controller] of mounts) {
       if (root.isConnected && !scope?.contains(root)) continue;
       controller.abort();
+      root.removeAttribute?.('data-ready');
       mounts.delete(root);
     }
   });

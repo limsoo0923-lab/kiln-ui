@@ -250,6 +250,7 @@
     const useWp = isTemplate && hostMode === 'wp';
     const folded = useWp && isFolded;
     document.body.classList.toggle('is-wp-folded', folded);
+    document.documentElement.toggleAttribute('data-wp-folded', folded);
     if (collapseBtn) {
       collapseBtn.setAttribute('aria-expanded', String(!folded));
     }
@@ -259,6 +260,7 @@
     hostMode = mode === 'wp' ? 'wp' : 'modern';
     const useWp = isTemplate && hostMode === 'wp';
     document.body.classList.toggle('wp-sim', useWp);
+    document.documentElement.toggleAttribute('data-wp-sim', useWp);
     if (wpCssLink) wpCssLink.disabled = !useWp;
     syncFoldState();
     try {
@@ -934,6 +936,8 @@
       const sidebarChannel = channel || 'guide';
       if (!isTemplate) {
         document.body.dataset.docChannel = channel;
+        if (channel) document.documentElement.dataset.docChannel = channel;
+        else delete document.documentElement.dataset.docChannel;
         document.querySelectorAll('[data-doc-channel]').forEach((el) => {
           if (el.classList.contains('kiln-wp-group')) return;
           const active = Boolean(channel) && el.dataset.docChannel === channel;

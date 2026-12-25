@@ -472,6 +472,17 @@ const aiStageApi = (() => {
     });
     container.appendChild(overlay);
 
+    let maxPillW = 0;
+    function lockPillWidth() {
+      if (typeof pill.getBoundingClientRect !== 'function') return;
+      const w = Math.ceil(pill.getBoundingClientRect().width);
+      if (w > maxPillW) {
+        maxPillW = w;
+        pill.style.minWidth = `${maxPillW}px`;
+      }
+    }
+    lockPillWidth();
+
     let destroyed = false;
     let state = 'running';
     let stopFired = false;
@@ -607,7 +618,10 @@ const aiStageApi = (() => {
         if (!destroyed) titleEl.textContent = String(text ?? '');
       },
       setStep(text) {
-        if (!destroyed) stepEl.textContent = String(text ?? '');
+        if (!destroyed) {
+          stepEl.textContent = String(text ?? '');
+          lockPillWidth();
+        }
       },
       reveal(cb) {
         if (destroyed || state !== 'running') return;

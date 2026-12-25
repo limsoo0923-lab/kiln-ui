@@ -177,13 +177,15 @@ const formsApi = (() => {
 
   function syncTableWrapOverflow(wrap) {
     if (!(wrap instanceof HTMLElement)) return;
-    const overflows = wrap.clientWidth > 0 && wrap.scrollWidth > wrap.clientWidth + 1;
+    if (wrap.clientWidth <= 0) return;
+    const overflows = wrap.scrollWidth > wrap.clientWidth + 1;
     if (overflows) wrap.setAttribute('tabindex', '0');
     else wrap.removeAttribute('tabindex');
     // Only reveal adjacent scroll hint when table genuinely overflows!
     const prev = wrap.previousElementSibling;
     if (prev && prev.classList.contains('kiln-table-scroll-hint')) {
       prev.classList.toggle('is-visible', overflows);
+      prev.classList.toggle('is-hidden', !overflows);
     }
   }
 

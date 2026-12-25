@@ -298,6 +298,17 @@
   let streamTimers = [];
   let userTriggeredAiCard = false;
   let updateParticleColor = null;
+  let lockedStreamHeight = 0;
+
+  function lockStreamBoxHeight() {
+    const box = document.getElementById('home-stream-box');
+    if (!box || box.childElementCount === 0) return;
+    const h = Math.ceil(box.getBoundingClientRect().height);
+    if (h > lockedStreamHeight) {
+      lockedStreamHeight = h;
+      box.style.minHeight = `${lockedStreamHeight}px`;
+    }
+  }
 
   function applyAccent(key, { notify = false } = {}) {
     const resolved = PRESETS[key] ? key : 'indigo';
@@ -449,6 +460,7 @@
   function playAiStageDemo() {
     const host = document.getElementById('home-ai-demo-host');
     if (!host) return;
+    lockStreamBoxHeight();
     cleanupAiDemoStage();
     clearStream();
     if (isReducedMotion() || typeof window.KilnUI?.aiStage?.mount !== 'function') {
@@ -539,6 +551,7 @@
     const box = document.getElementById('home-stream-box');
     if (!box) return;
     if (!keepStage) cleanupAiDemoStage();
+    lockStreamBoxHeight();
     clearStream();
 
     const chunks = UI_TEXT.aiStreamChunks;
@@ -960,6 +973,17 @@
     };
     syncNavScroll();
     window.addEventListener('scroll', syncNavScroll, { passive: true });
+
+    let lastWinWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth === lastWinWidth) return;
+      lastWinWidth = window.innerWidth;
+      if (!activeDemoStage && !activeStream?.isStreaming?.()) {
+        const box = document.getElementById('home-stream-box');
+        if (box) box.style.minHeight = '';
+        lockedStreamHeight = 0;
+      }
+    }, { passive: true });
 
     // Subtle theme-synced pixel-dust canvas behind closing section
     const initClosingParticles = () => {

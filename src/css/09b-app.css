@@ -161,6 +161,8 @@
 
 @container kiln-app (max-width: 820px) {
   .kiln-app__menu { --kiln-app-mobile: 1; }
+  .kiln-app:not([data-ready]) .kiln-app__dock { display: none; }
+  .kiln-app:not([data-ready]) .kiln-app__menu { display: inline-flex; }
   .kiln-app__bar { gap: var(--kiln-space-2); padding: 0 var(--kiln-space-3); }
   .kiln-app__bar .kiln-breadcrumb li:not(:last-child),
   .kiln-app__bar .kiln-breadcrumb li::before { display: none; }

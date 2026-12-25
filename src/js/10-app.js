@@ -52,12 +52,18 @@
     }, options);
 
     function layout() {
+      if (app.clientWidth === 0) return;
       const mobile = getComputedStyle(menu).getPropertyValue('--kiln-app-mobile').trim() === '1';
       const parent = mobile ? body : dock;
-      if (sidebar.parentNode === parent) return;
+      if (sidebar.parentNode === parent) {
+        app.toggleAttribute('data-mobile', mobile);
+        app.setAttribute('data-ready', '');
+        return;
+      }
       const focused = sidebar.contains(document.activeElement) || document.activeElement === menu || getActive() === drawer;
       if (getActive() === drawer) close();
       app.toggleAttribute('data-mobile', mobile);
+      app.setAttribute('data-ready', '');
       parent.appendChild(sidebar);
       if (focused) {
         const target = mobile ? menu : sidebar.querySelector('[aria-current="page"]');
@@ -78,6 +84,7 @@
     apps.set(app, { revealCurrent, destroy() {
       events.abort();
       app.removeAttribute('data-mobile');
+      app.removeAttribute('data-ready');
       dock.appendChild(sidebar);
       menu.setAttribute('aria-expanded', 'false');
     } });

@@ -34,6 +34,14 @@
 .kiln-workbench :is(input, textarea, select, button, [tabindex]) {
   scroll-margin-block-start: calc(var(--kiln-host-top, 0px) + 80px);
 }
+@media (max-width: 1120px) {
+  .kiln-workbench:not([data-ready]) .kiln-workbench__panes { grid-template-columns: minmax(0, 1fr); }
+  .kiln-workbench:not([data-ready]) [data-kiln-preview] { display: none; }
+}
+@container kiln-workbench (max-width: 779px) {
+  .kiln-workbench:not([data-ready]) .kiln-workbench__panes { grid-template-columns: minmax(0, 1fr); }
+  .kiln-workbench:not([data-ready]) [data-kiln-preview] { display: none; }
+}
 @container kiln-workbench (max-width: 440px) {
   .kiln-workbench .kiln-editor-bar__left { flex-basis: 100%; }
   .kiln-workbench .kiln-editor-bar__actions { margin-inline-start: auto; }

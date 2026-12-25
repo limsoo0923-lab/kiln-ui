@@ -10,21 +10,21 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
-  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=dba49134">
-  <link rel="stylesheet" href="../docs/docs.css?v=667d5228">
-  <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
+  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=279b312b">
+  <link rel="stylesheet" href="../docs/docs.css?v=142fb935">
+  <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="../dist/js/kiln-ui.js?v=c23bdf1c" defer></script>
-  <script src="../docs/wp-sim.js?v=7fbecc11" defer></script>
+  <script src="../dist/js/kiln-ui.js?v=5e4a7c27" defer></script>
+  <script src="../docs/wp-sim.js?v=b2193707" defer></script>
   <script src="../docs/docs.js?v=6ca0a4b6" defer></script>
-  <script src="../docs/playground.js?v=2636dc2f" defer></script>
+  <script src="../docs/playground.js?v=29002293" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
     <div class="kiln-loading-screen" id="docs-boot-screen" role="status" aria-live="polite">
       <div class="kiln-loading-screen__inner">
         <div class="kiln-loading-screen__brand">
-          <img src="../docs/assets/logo-mark.svg" alt="Kiln UI">
+          <img src="../docs/assets/logo-mark.svg" alt="Kiln UI" width="40" height="40">
         </div>
         <span class="kiln-loading-screen__bar" aria-hidden="true"></span>
         <div class="kiln-loading-screen__copy">
@@ -65,7 +65,7 @@
             </div>
 
             <section class="kiln-card" aria-labelledby="overview-ai-title">
-              <header class="kiln-card__head">
+              <header class="kiln-card__head docs-ai-head">
                 <div class="docs-ai-head-copy">
                   <h2 class="kiln-card__title" id="overview-ai-title">Agent 一键接入</h2>
                   <span class="kiln-hint">发送给 AI Agent，自动识别环境并完成配置。</span>
@@ -81,9 +81,8 @@
                     <div class="docs-pb-row">
                       <span class="docs-pb-label">宿主</span>
                       <div class="docs-pb-seg" role="group" aria-label="宿主">
-                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-host="web-standalone" aria-pressed="true">独立 Web</button>
-                        <button type="button" class="docs-pb-seg__btn" data-pb-host="web-embedded" aria-pressed="false">嵌入现有</button>
-                        <button type="button" class="docs-pb-seg__btn" data-pb-host="wp" aria-pressed="false">WordPress</button>
+                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-host="web" aria-pressed="true">独立 Web Admin</button>
+                        <button type="button" class="docs-pb-seg__btn" data-pb-host="wp" aria-pressed="false">WordPress Admin</button>
                       </div>
                     </div>
                     <div class="docs-pb-row">
@@ -106,20 +105,6 @@
                         <label class="docs-pb-custom" title="选择自定义主题主色">
                           <input type="color" class="docs-pb-custom__input" value="#3b5bdb" data-pb-custom-color aria-label="选择自定义主题主色">
                           <span class="docs-pb-custom__label">自选</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div class="docs-pb-row">
-                      <span class="docs-pb-label">选项</span>
-                      <div class="docs-pb-options">
-                        <select class="docs-pb-select" data-pb-lang aria-label="目标界面语言">
-                          <option value="auto">跟随项目语言</option>
-                          <option value="zh">简体中文</option>
-                          <option value="en">English</option>
-                        </select>
-                        <label class="docs-pb-check">
-                          <input type="checkbox" data-pb-offline>
-                          <span>离线包</span>
                         </label>
                       </div>
                     </div>
@@ -3251,7 +3236,7 @@ verify_tls: true</div>
                   <div class="kiln-loading-screen kiln-loading-screen--contained" role="status" aria-live="polite">
                     <div class="kiln-loading-screen__inner">
                       <div class="kiln-loading-screen__brand">
-                        <img src="../docs/assets/logo-app-icon.svg" alt="Kiln UI">
+                        <img src="../docs/assets/logo-app-icon.svg" alt="Kiln UI" width="40" height="40">
                       </div>
                       <span class="kiln-loading-screen__bar" aria-hidden="true"></span>
                       <div class="kiln-loading-screen__copy">
@@ -3265,7 +3250,7 @@ verify_tls: true</div>
                   <div class="kiln-loading-screen kiln-loading-screen--contained" role="status" aria-live="polite">
                     <div class="kiln-loading-screen__inner">
                       <div class="kiln-loading-screen__brand kiln-loading-screen__brand--card">
-                        <img src="../docs/assets/logo-mark.svg" alt="Kiln UI">
+                        <img src="../docs/assets/logo-mark.svg" alt="Kiln UI" width="40" height="40">
                       </div>
                       <span class="kiln-loading-screen__bar" aria-hidden="true"></span>
                       <div class="kiln-loading-screen__copy">

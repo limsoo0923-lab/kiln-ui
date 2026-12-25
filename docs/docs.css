@@ -1136,15 +1136,19 @@ body.kiln-docs .docs-sidebar-meta {
 }
 
 @media (min-width: 961px) {
+  html[data-doc-channel="icons"] body.kiln-docs .kiln-docs__sidebar,
+  html[data-doc-channel="icons"] body.kiln-docs .kiln-wp-menuback,
   body.kiln-docs[data-doc-channel="icons"] .kiln-docs__sidebar,
   body.kiln-docs[data-doc-channel="icons"] .kiln-wp-menuback {
     display: none;
   }
 
+  html[data-doc-channel="icons"] body.kiln-docs .kiln-docs__layout,
   body.kiln-docs[data-doc-channel="icons"] .kiln-docs__layout {
     margin-left: 0;
   }
 
+  html[data-doc-channel="icons"] body.kiln-docs .kiln-docs__container,
   body.kiln-docs[data-doc-channel="icons"] .kiln-docs__container {
     width: min(100%, 1080px);
   }
@@ -1159,12 +1163,14 @@ body.kiln-docs .docs-sidebar-meta {
 /* =========================================================================
    Optional WordPress 1:1 Admin Shell Preview (body.wp-sim on Templates only)
    ========================================================================= */
+html[data-wp-sim] body.kiln-wp-shell,
 body.wp-sim {
   background: #f4f7f7;
   --kiln-host-top: 32px;
   --docs-menu-width: 160px;
 }
 
+html[data-wp-sim][data-wp-folded] body.kiln-wp-shell,
 body.wp-sim.is-wp-folded {
   --docs-menu-width: 36px;
 }
@@ -1441,10 +1447,11 @@ body.wp-sim .kiln-docs__backdrop {
   inset: 32px 0 0 0;
 }
 
+html[data-wp-sim] body.kiln-wp-shell .wp-sim__content,
 body.wp-sim .wp-sim__content {
-  margin-top: 32px;
-  min-height: calc(100vh - 32px);
-  padding: 24px 32px 64px;
+  margin-top: 0;
+  min-height: 100vh;
+  padding: 56px 32px 64px;
 }
 
 body.wp-sim .kiln-wp-sep {
@@ -2919,6 +2926,10 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 /* Overview Inline One-Click Agent Onboarding */
+.docs-ai-head {
+  align-items: center;
+}
+
 .docs-ai-head-copy {
   display: flex;
   flex-wrap: wrap;
@@ -2933,9 +2944,10 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 .docs-pb-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
 }
 
 .docs-pb-row {
@@ -3002,6 +3014,7 @@ html[data-doc-booting] .kiln-docs__container {
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
+  padding-left: 3px;
 }
 
 .docs-pb-swatch {
@@ -3022,7 +3035,7 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 .docs-pb-swatch.is-active {
-  box-shadow: 0 0 0 2px var(--docs-surface), 0 0 0 3.5px var(--sw);
+  box-shadow: 0 0 0 1.5px var(--docs-surface), 0 0 0 3px var(--sw);
 }
 
 .docs-pb-swatch:focus-visible {
@@ -3081,45 +3094,6 @@ html[data-doc-booting] .kiln-docs__container {
   border-radius: 50%;
 }
 
-.docs-pb-options {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.docs-pb-select {
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--docs-border-control, #d4dde3);
-  border-radius: 7px;
-  background: var(--docs-surface);
-  color: var(--docs-text);
-  font-family: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.docs-pb-select:focus-visible {
-  outline: 2px solid var(--docs-primary);
-  outline-offset: 1px;
-}
-
-.docs-pb-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--docs-text-secondary);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.docs-pb-check input {
-  accent-color: var(--docs-primary);
-  cursor: pointer;
-}
-
 .docs-ai-bar {
   display: flex;
   align-items: center;
@@ -3174,10 +3148,6 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 @media (max-width: 760px) {
-  .docs-pb-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .docs-pb-row {
     align-items: flex-start;
   }
