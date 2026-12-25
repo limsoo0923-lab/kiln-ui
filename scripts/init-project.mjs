@@ -276,6 +276,19 @@ export function initProject(targetPath, options = {}) {
     copied.push(path.relative(targetDir, dstFile));
   }
 
+  const includeTypes = options.types === undefined ? host === 'web' : Boolean(options.types);
+  let typesFile = null;
+  if (includeTypes) {
+    const typesSrc = path.join(kilnRoot, 'types/kiln-ui.d.ts');
+    if (fs.existsSync(typesSrc)) {
+      const typesDst = path.join(assetsDest, 'types/kiln-ui.d.ts');
+      fs.mkdirSync(path.dirname(typesDst), { recursive: true });
+      fs.copyFileSync(typesSrc, typesDst);
+      typesFile = path.relative(targetDir, typesDst);
+      copied.push(typesFile);
+    }
+  }
+
   const generated = [];
   const skipped = [];
   const slug = toSlug(options.prefix);
@@ -451,6 +464,7 @@ add_action( 'admin_menu', static function (): void {
     targetDir,
     assetsDest,
     copiedCount: copied.length,
+    typesFile,
     generated,
     skipped,
     wpHelper: afterWpHelper,
@@ -459,7 +473,7 @@ add_action( 'admin_menu', static function (): void {
   };
 }
 
-const usage = 'node scripts/init-project.mjs <target-dir> --host web|wp [--prefix <plugin_slug>] [--assets-dir <rel-dir>] [--starter] [--force] [--check] [--json]';
+const usage = 'node scripts/init-project.mjs <target-dir> --host web|wp [--prefix <plugin_slug>] [--assets-dir <rel-dir>] [--starter] [--force] [--ts|--no-types] [--check] [--json]';
 
 export function runCli(argv = process.argv.slice(2)) {
   const args = argv;
@@ -474,6 +488,10 @@ export function runCli(argv = process.argv.slice(2)) {
       opts.starter = true;
     } else if (a === '--force') {
       opts.force = true;
+    } else if (a === '--ts') {
+      opts.types = true;
+    } else if (a === '--no-types') {
+      opts.types = false;
     } else if (a === '--check') {
       opts.check = true;
     } else if (a === '--json') {
@@ -529,6 +547,7 @@ export function runCli(argv = process.argv.slice(2)) {
           : `v${res.version} (${res.buildId.slice(0, 12)}) 已初始化`;
       console.log(`Kiln UI (${res.host}) ${actionLabel} -> ${res.targetDir}`);
       console.log(`  已拷贝静态资产: ${res.copiedCount} 个文件 -> ${toPosixRel(res.targetDir, res.assetsDest)}`);
+      if (res.typesFile) console.log(`  TypeScript 类型: ${res.typesFile}`);
       if (res.generated.length) console.log(`  已生成脚手架文件: ${res.generated.join(', ')}`);
       if (res.skipped.length) console.log(`  已跳过已存在文件（如需覆盖请追加 --force）: ${res.skipped.join(', ')}`);
       for (const w of res.warnings) console.log(`  [注意] ${w}`);

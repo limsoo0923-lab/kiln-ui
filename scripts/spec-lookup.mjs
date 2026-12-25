@@ -236,6 +236,127 @@ function matchList(list, terms, fullQuery, limit) {
   return hits.slice(0, limit).map(x => x.item);
 }
 
+function normalizeMaxChars(raw) {
+  if (raw === undefined || raw === null || raw === '' || raw === false || raw === 0 || raw === '0') {
+    return 0;
+  }
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 400) {
+    throw new Error(`Invalid maxChars "${raw}". Expected an integer >= 400 (or 0 to disable).`);
+  }
+  return num;
+}
+
+function getFenceInfo(line) {
+  const m = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+  if (!m) return null;
+  return { marker: m[1], char: m[1][0], len: m[1].length, rest: m[2] };
+}
+
+function findUnclosedFence(text) {
+  let open = null;
+  for (const line of text.split('\n')) {
+    const info = getFenceInfo(line);
+    if (!info) continue;
+    if (!open) {
+      open = { char: info.char, len: info.len };
+    } else if (info.char === open.char && info.len >= open.len && !info.rest.trim()) {
+      open = null;
+    }
+  }
+  return open;
+}
+
+function compactSliceContent(slice) {
+  const lines = slice.content.split('\n');
+  const headingLine = lines[0]?.startsWith('#') ? lines[0] : `${'#'.repeat(Math.max(2, slice.level || 4))} ${slice.heading}`;
+  const bodyLines = lines[0]?.startsWith('#') ? lines.slice(1) : lines;
+
+  let firstBlock = null;
+  let open = null;
+  let blockStart = -1;
+  const bullets = [];
+
+  for (let i = 0; i < bodyLines.length; i += 1) {
+    const line = bodyLines[i];
+    const fence = getFenceInfo(line);
+    if (fence) {
+      if (!open) {
+        open = { char: fence.char, len: fence.len };
+        blockStart = i;
+      } else if (fence.char === open.char && fence.len >= open.len && !fence.rest.trim()) {
+        if (!firstBlock) {
+          firstBlock = bodyLines.slice(blockStart, i + 1);
+        }
+        open = null;
+        blockStart = -1;
+      }
+      continue;
+    }
+    if (!open && bullets.length < 3 && /^(?:[-*]|\d+\.)\s+\S/.test(line.trim())) {
+      bullets.push(line);
+    }
+  }
+
+  let compacted;
+  if (firstBlock) {
+    const parts = [headingLine, '', ...firstBlock];
+    if (bullets.length) parts.push('', ...bullets);
+    compacted = parts.join('\n');
+  } else {
+    const kept = lines.slice(0, 18);
+    compacted = kept.join('\n');
+    const unclosed = findUnclosedFence(compacted);
+    if (unclosed) {
+      compacted += `\n${unclosed.char.repeat(unclosed.len)}`;
+    }
+  }
+
+  const changed = compacted !== slice.content;
+  if (changed && slice.ref) {
+    compacted += `\n<!-- ... truncated; see ${slice.ref} -->`;
+  }
+  return { content: compacted, truncated: changed };
+}
+
+function truncateSliceToBudget(text, budget, ref) {
+  if (text.length <= budget) {
+    return { content: text, truncated: false };
+  }
+  const marker = `\n<!-- ... truncated; see ${ref} -->`;
+  const lines = text.split('\n');
+
+  const finalize = (candidate) => {
+    const unclosed = findUnclosedFence(candidate);
+    const closer = unclosed ? `\n${unclosed.char.repeat(unclosed.len)}` : '';
+    return candidate + closer + marker;
+  };
+
+  let kept = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const nextCandidate = [...kept, lines[i]].join('\n');
+    if (finalize(nextCandidate).length <= budget) {
+      kept.push(lines[i]);
+    } else {
+      break;
+    }
+  }
+
+  if (!kept.length) {
+    const baseReserve = marker.length + 5; // reserve for potential "\n```"
+    const room = Math.max(0, budget - baseReserve);
+    let partial = lines[0].slice(0, room).trimEnd();
+    let out = finalize(partial);
+    while (out.length > budget && partial.length > 0) {
+      partial = partial.slice(0, Math.max(0, partial.length - (out.length - budget)));
+      out = finalize(partial);
+    }
+    return { content: out, truncated: true };
+  }
+
+  return { content: finalize(kept.join('\n')), truncated: true };
+}
+
 export function lookupSpec(query, options = {}) {
   const q = String(query || '').trim();
   if (!q) throw new Error('Query is required for lookupSpec.');
@@ -243,6 +364,8 @@ export function lookupSpec(query, options = {}) {
   const maxSlices = Math.max(1, Math.min(10, Number(options.maxSlices) || 3));
   const maxRegistry = Math.max(1, Math.min(20, Number(options.maxRegistry) || 10));
   const maxSymbols = Math.max(1, Math.min(50, Number(options.maxSymbols) || 24));
+  const compact = Boolean(options.compact);
+  const maxChars = normalizeMaxChars(options.maxChars);
 
   const manifest = JSON.parse(readText(kilnRoot, 'dist/manifest.json'));
   const policy = JSON.parse(readText(kilnRoot, 'docs/ai/public.json'));
@@ -282,7 +405,40 @@ export function lookupSpec(query, options = {}) {
       endLine: item.endLine,
       ref: item.ref,
       content: item.content,
+      truncated: false,
     });
+  }
+
+  let anyTruncated = false;
+  if (compact) {
+    for (const slice of slices) {
+      const res = compactSliceContent(slice);
+      slice.content = res.content;
+      slice.truncated = res.truncated;
+      if (res.truncated) anyTruncated = true;
+    }
+  }
+
+  if (maxChars > 0 && slices.length > 0) {
+    const totalLen = slices.reduce((sum, s) => sum + s.content.length, 0);
+    if (totalLen > maxChars) {
+      anyTruncated = true;
+      const MIN_PER_SLICE = 220;
+      const maxFit = Math.max(1, Math.floor(maxChars / MIN_PER_SLICE));
+      if (slices.length > maxFit) {
+        slices.length = maxFit;
+      }
+      let remaining = maxChars;
+      for (let i = 0; i < slices.length; i += 1) {
+        const left = slices.length - i;
+        const budget = Math.floor(remaining / left);
+        const slice = slices[i];
+        const res = truncateSliceToBudget(slice.content, budget, slice.ref);
+        slice.content = res.content;
+        if (res.truncated) slice.truncated = true;
+        remaining = Math.max(0, remaining - slice.content.length);
+      }
+    }
   }
 
   const registryRows = parseRegistryRows(registryMd)
@@ -301,6 +457,9 @@ export function lookupSpec(query, options = {}) {
   return {
     version: manifest.version,
     query: q,
+    compact,
+    maxChars,
+    truncated: anyTruncated,
     matchedTerms,
     slices,
     registryRows,
@@ -312,11 +471,13 @@ export function lookupSpec(query, options = {}) {
   };
 }
 
-const usage = 'kiln-ui spec <query> [--max-slices <n>] [--json] | kiln-ui spec --list [--json]';
+const usage = 'kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json] | kiln-ui spec --list [--json]';
 
 export function runSpecCli(argv = process.argv.slice(2)) {
   let list = false;
   let json = false;
+  let compact = false;
+  let maxChars = 0;
   let maxSlices = 3;
   const terms = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -328,6 +489,16 @@ export function runSpecCli(argv = process.argv.slice(2)) {
       list = true;
     } else if (a === '--json') {
       json = true;
+    } else if (a === '--compact') {
+      compact = true;
+    } else if (a === '--max-chars') {
+      const next = argv[++i];
+      if (next === undefined) {
+        throw new Error('Option --max-chars requires an integer >= 400.');
+      }
+      maxChars = normalizeMaxChars(next);
+    } else if (a.startsWith('--max-chars=')) {
+      maxChars = normalizeMaxChars(a.slice('--max-chars='.length));
     } else if (a === '--max-slices' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
       maxSlices = Number(argv[++i]) || 3;
     } else if (!a.startsWith('-')) {
@@ -354,7 +525,7 @@ export function runSpecCli(argv = process.argv.slice(2)) {
     process.exitCode = 1;
     return;
   }
-  const result = lookupSpec(terms.join(' '), { maxSlices });
+  const result = lookupSpec(terms.join(' '), { maxSlices, compact, maxChars });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
     return;
@@ -376,11 +547,20 @@ export function runSpecCli(argv = process.argv.slice(2)) {
   if (result.icons.length) console.log(`[UI 图标] ${result.icons.join(', ')}`);
   if (result.brandIcons.length) console.log(`[品牌图标] ${result.brandIcons.join(', ')}`);
   for (const slice of result.slices) {
-    console.log(`\n=== ${slice.heading} (${slice.ref}) ===`);
+    console.log(`\n=== ${slice.heading} (${slice.ref})${slice.truncated ? ' [truncated]' : ''} ===`);
     console.log(slice.content);
+  }
+  if (result.truncated) {
+    const refs = result.slices.map(s => s.ref).join(', ');
+    console.log(`\n[已截断] 输出已启用精简/长度控制；完整规范范围：${refs}`);
   }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runSpecCli();
+  try {
+    runSpecCli();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = 1;
+  }
 }

@@ -428,6 +428,246 @@ function extractSymbols(html) {
   };
 }
 
+const SECTION_ORDER = ['header', 'filters', 'table', 'form', 'drawer', 'modal'];
+const SECTION_ALIASES = new Map([
+  ['header', 'header'],
+  ['head', 'header'],
+  ['page-header', 'header'],
+  ['topbar', 'header'],
+  ['stats', 'header'],
+  ['stat', 'header'],
+  ['kpi', 'header'],
+  ['顶栏', 'header'],
+  ['页头', 'header'],
+  ['标题栏', 'header'],
+  ['头部', 'header'],
+  ['统计', 'header'],
+  ['指标', 'header'],
+  ['filters', 'filters'],
+  ['filter', 'filters'],
+  ['filter-bar', 'filters'],
+  ['tabs', 'filters'],
+  ['筛选', 'filters'],
+  ['筛选栏', 'filters'],
+  ['过滤', 'filters'],
+  ['页签', 'filters'],
+  ['table', 'table'],
+  ['tables', 'table'],
+  ['list', 'table'],
+  ['表格', 'table'],
+  ['数据表', 'table'],
+  ['列表', 'table'],
+  ['form', 'form'],
+  ['forms', 'form'],
+  ['editor', 'form'],
+  ['workbench', 'form'],
+  ['表单', 'form'],
+  ['编辑', 'form'],
+  ['工作台', 'form'],
+  ['drawer', 'drawer'],
+  ['drawers', 'drawer'],
+  ['panel', 'drawer'],
+  ['抽屉', 'drawer'],
+  ['侧滑', 'drawer'],
+  ['modal', 'modal'],
+  ['modals', 'modal'],
+  ['dialog', 'modal'],
+  ['popup', 'modal'],
+  ['弹窗', 'modal'],
+  ['对话框', 'modal'],
+]);
+
+const HTML_VOID_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr',
+]);
+
+function normalizeMaxChars(raw) {
+  if (raw === undefined || raw === null || raw === '' || raw === false || raw === 0 || raw === '0') {
+    return 0;
+  }
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 400) {
+    throw new Error(`Invalid maxChars "${raw}". Expected an integer >= 400 (or 0 to disable).`);
+  }
+  return num;
+}
+
+function normalizeSectionName(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+  const key = String(raw).trim().toLowerCase();
+  const mapped = SECTION_ALIASES.get(key);
+  if (!mapped) {
+    throw new Error(`Unknown section "${raw}". Valid sections: ${SECTION_ORDER.join(', ')}.`);
+  }
+  return mapped;
+}
+
+function parseClassSet(attrText) {
+  const m = attrText.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+  const raw = m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
+  return new Set(raw.split(/\s+/).filter(Boolean));
+}
+
+function parseHtmlElements(html) {
+  const nodes = [];
+  const stack = [];
+  const len = html.length;
+  let i = 0;
+
+  while (i < len) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) break;
+
+    // Skip HTML comments.
+    if (html.startsWith('<!--', lt)) {
+      const endComment = html.indexOf('-->', lt + 4);
+      i = endComment === -1 ? len : endComment + 3;
+      continue;
+    }
+
+    // Skip doctype / processing instructions.
+    if (html[lt + 1] === '!' || html[lt + 1] === '?') {
+      const gt = html.indexOf('>', lt + 2);
+      i = gt === -1 ? len : gt + 1;
+      continue;
+    }
+
+    const isClose = html[lt + 1] === '/';
+    let j = isClose ? lt + 2 : lt + 1;
+    let quote = '';
+    while (j < len) {
+      const ch = html[j];
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        break;
+      }
+      j += 1;
+    }
+    if (j >= len) break;
+
+    const rawTag = html.slice(isClose ? lt + 2 : lt + 1, j);
+    const nameMatch = rawTag.match(/^\s*([a-zA-Z][a-zA-Z0-9:-]*)/);
+    if (!nameMatch) {
+      i = j + 1;
+      continue;
+    }
+    const tag = nameMatch[1].toLowerCase();
+
+    if (isClose) {
+      let matchIdx = -1;
+      for (let k = stack.length - 1; k >= 0; k -= 1) {
+        if (stack[k].tag === tag) {
+          matchIdx = k;
+          break;
+        }
+      }
+      if (matchIdx !== -1) {
+        for (let k = stack.length - 1; k >= matchIdx; k -= 1) {
+          const entry = stack[k];
+          const endPos = k === matchIdx ? j + 1 : lt;
+          nodes.push({
+            tag: entry.tag,
+            start: entry.start,
+            end: endPos,
+            classes: entry.classes,
+          });
+        }
+        stack.length = matchIdx;
+      }
+      i = j + 1;
+      continue;
+    }
+
+    const attrs = rawTag.slice(nameMatch[0].length);
+    const selfClosing = /\/\s*$/.test(rawTag) || HTML_VOID_TAGS.has(tag);
+    const classes = parseClassSet(attrs);
+
+    // Skip raw text content of <script>/<style> if any remain.
+    if (!selfClosing && (tag === 'script' || tag === 'style')) {
+      const closeRe = new RegExp(`</${tag}\\s*>`, 'gi');
+      closeRe.lastIndex = j + 1;
+      const cm = closeRe.exec(html);
+      const endPos = cm ? cm.index + cm[0].length : len;
+      nodes.push({ tag, start: lt, end: endPos, classes });
+      i = endPos;
+      continue;
+    }
+
+    if (selfClosing) {
+      nodes.push({ tag, start: lt, end: j + 1, classes });
+    } else {
+      stack.push({ tag, start: lt, classes });
+    }
+    i = j + 1;
+  }
+
+  // Close any remaining open tags cleanly at EOF.
+  for (let k = stack.length - 1; k >= 0; k -= 1) {
+    nodes.push({ tag: stack[k].tag, start: stack[k].start, end: len, classes: stack[k].classes });
+  }
+
+  nodes.sort((a, b) => a.start - b.start || b.end - a.end);
+  return nodes;
+}
+
+function selectOutermost(nodes) {
+  const out = [];
+  for (const node of nodes) {
+    if (out.some(parent => node.start >= parent.start && node.end <= parent.end)) continue;
+    out.push(node);
+  }
+  return out;
+}
+
+function collectSections(html) {
+  const nodes = parseHtmlElements(html);
+  const matched = new Map();
+
+  for (const name of SECTION_ORDER) {
+    let candidates = [];
+    if (name === 'header') {
+      candidates = nodes.filter(n => n.classes.has('kiln-page-header') || n.classes.has('kiln-editor-bar'));
+    } else if (name === 'filters') {
+      candidates = nodes.filter(n => n.classes.has('kiln-filter-bar') || n.classes.has('kiln-card__tabs'));
+    } else if (name === 'table') {
+      const cardsWithTable = nodes.filter(n => n.classes.has('kiln-card') && /\bdata-kiln-table\b/i.test(html.slice(n.start, n.end)));
+      const wraps = nodes.filter(n => n.classes.has('kiln-table-wrap'));
+      candidates = [...cardsWithTable, ...wraps].sort((a, b) => a.start - b.start || b.end - a.end);
+    } else if (name === 'form') {
+      candidates = nodes.filter(n => n.tag === 'form' || n.classes.has('kiln-workbench'));
+    } else if (name === 'drawer') {
+      candidates = nodes.filter(n => n.classes.has('kiln-drawer'));
+    } else if (name === 'modal') {
+      candidates = nodes.filter(n => n.classes.has('kiln-modal'));
+    }
+    const outer = selectOutermost(candidates);
+    if (outer.length) {
+      matched.set(name, outer.map(n => html.slice(n.start, n.end)));
+    }
+  }
+
+  return matched;
+}
+
+function truncateHtmlLines(html, maxChars, availableSections) {
+  if (html.length <= maxChars) {
+    return { html, truncated: false };
+  }
+  const sectionHint = availableSections.length ? `<${availableSections.join('|')}>` : '<section>';
+  const comment = `\n<!-- ... truncated; Use --section ${sectionHint} to fetch a focused block. -->`;
+  const room = Math.max(0, maxChars - comment.length);
+  let cut = html.slice(0, room);
+  const lastNl = cut.lastIndexOf('\n');
+  if (lastNl > 0) {
+    cut = cut.slice(0, lastNl);
+  }
+  return { html: cut + comment, truncated: true };
+}
+
 export function lookupTemplate(query, options = {}) {
   const q = String(query || '').trim();
   if (!q) {
@@ -439,6 +679,8 @@ export function lookupTemplate(query, options = {}) {
     throw new Error(`Invalid host "${host}". Expected "web" or "wp".`);
   }
   const skeletonOnly = Boolean(options.skeletonOnly);
+  const section = normalizeSectionName(options.section);
+  const maxChars = normalizeMaxChars(options.maxChars);
 
   const meta = TEMPLATE_BY_ID.get(q) || resolveTemplate(q);
   if (!meta) {
@@ -452,7 +694,27 @@ export function lookupTemplate(query, options = {}) {
   }
   const rawHtml = fs.readFileSync(fullPath, 'utf8');
   const cleanedHtml = cleanTemplateHtml(rawHtml, host);
-  const outputHtml = skeletonOnly ? buildSkeleton(cleanedHtml, meta, host) : cleanedHtml;
+  let outputHtml = skeletonOnly ? buildSkeleton(cleanedHtml, meta, host) : cleanedHtml;
+
+  const sectionMap = collectSections(outputHtml);
+  const availableSections = SECTION_ORDER.filter(name => sectionMap.has(name));
+
+  if (section) {
+    const blocks = sectionMap.get(section);
+    if (!blocks || !blocks.length) {
+      const avail = availableSections.length ? availableSections.join(', ') : 'none';
+      throw new Error(`Section "${section}" not found in "${meta.id}". Available sections: ${avail}.`);
+    }
+    outputHtml = blocks.join('\n\n') + '\n';
+  }
+
+  let truncated = false;
+  if (maxChars > 0) {
+    const res = truncateHtmlLines(outputHtml.trimEnd(), maxChars, availableSections);
+    outputHtml = res.html + '\n';
+    truncated = res.truncated;
+  }
+
   const symbols = extractSymbols(cleanedHtml);
   const originalBytes = Buffer.byteLength(rawHtml, 'utf8');
   const cleanedBytes = Buffer.byteLength(cleanedHtml, 'utf8');
@@ -466,6 +728,10 @@ export function lookupTemplate(query, options = {}) {
     host,
     shellWidth: meta.shellWidth,
     skeletonOnly,
+    section,
+    availableSections,
+    maxChars,
+    truncated,
     description: meta.description,
     descriptionZh: meta.descriptionZh,
     aliases: [...meta.aliases],
@@ -484,13 +750,15 @@ export function lookupTemplate(query, options = {}) {
   };
 }
 
-const USAGE = 'kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]';
+const USAGE = 'kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]';
 
 export function runTemplateCli(argv = process.argv.slice(2)) {
   let list = false;
   let json = false;
   let skeletonOnly = false;
   let host = 'web';
+  let section;
+  let maxChars = 0;
   const terms = [];
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -516,6 +784,22 @@ export function runTemplateCli(argv = process.argv.slice(2)) {
         throw new Error('Option --host requires "web" or "wp".');
       }
       host = val;
+    } else if (arg === '--section') {
+      const next = argv[++i];
+      if (!next || next.startsWith('-')) {
+        throw new Error(`Option --section requires one of: ${SECTION_ORDER.join(', ')}.`);
+      }
+      section = next;
+    } else if (arg.startsWith('--section=')) {
+      section = arg.slice('--section='.length);
+    } else if (arg === '--max-chars') {
+      const next = argv[++i];
+      if (next === undefined) {
+        throw new Error('Option --max-chars requires an integer >= 400.');
+      }
+      maxChars = normalizeMaxChars(next);
+    } else if (arg.startsWith('--max-chars=')) {
+      maxChars = normalizeMaxChars(arg.slice('--max-chars='.length));
     } else if (arg.startsWith('-')) {
       throw new Error(`Unknown option: ${arg}\n${USAGE}`);
     } else {
@@ -541,7 +825,7 @@ export function runTemplateCli(argv = process.argv.slice(2)) {
     throw new Error(USAGE);
   }
 
-  const result = lookupTemplate(terms.join(' '), { host, skeletonOnly });
+  const result = lookupTemplate(terms.join(' '), { host, skeletonOnly, section, maxChars });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
     return;

@@ -36,6 +36,8 @@ export const MCP_TOOLS = [
       properties: {
         query: { type: 'string', description: 'Component name, class, method, icon, or scenario keyword (e.g. "drawer", "table", "aiStream", "抽屉").' },
         maxSlices: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum number of SPEC.md slices to return (default 3).' },
+        compact: { type: 'boolean', description: 'Return compact slices with heading, first fenced code block, and up to 3 bullet points (or first 18 lines when no code block exists).' },
+        maxChars: { type: 'integer', minimum: 400, description: 'Maximum total characters across returned SPEC slices; safely closes fenced code blocks when truncating (0 disables).' },
       },
       required: ['query'],
     },
@@ -95,6 +97,8 @@ export const MCP_TOOLS = [
         list: { type: 'boolean', description: 'When true, list all 12 official templates with metadata.' },
         host: { type: 'string', enum: ['web', 'wp'], description: 'Target host shell and asset loading order (default web).' },
         skeletonOnly: { type: 'boolean', description: 'Return a compact DOM skeleton summary with repetitive sample rows collapsed.' },
+        section: { type: 'string', description: 'Optional focused section with balanced HTML tags: header, filters, table, form, drawer, or modal (aliases supported).' },
+        maxChars: { type: 'integer', minimum: 400, description: 'Maximum characters for returned HTML; trims on line boundaries and suggests --section (0 disables).' },
       },
     },
   },
@@ -139,7 +143,12 @@ function callTool(name, args, kilnRoot) {
     if (typeof params.query !== 'string' || !params.query.trim()) {
       return toolError('Parameter "query" must be a non-empty string.');
     }
-    return toolSuccess(lookupSpec(params.query, { kilnRoot, maxSlices: params.maxSlices }));
+    return toolSuccess(lookupSpec(params.query, {
+      kilnRoot,
+      maxSlices: params.maxSlices,
+      compact: Boolean(params.compact),
+      maxChars: params.maxChars,
+    }));
   }
   if (name === 'kiln_list_topics') {
     return toolSuccess(listSpecTopics(kilnRoot));
@@ -206,6 +215,8 @@ function callTool(name, args, kilnRoot) {
       kilnRoot,
       host: params.host || 'web',
       skeletonOnly: Boolean(params.skeletonOnly),
+      section: params.section,
+      maxChars: params.maxChars,
     }));
   }
   if (name === 'kiln_verify') {
