@@ -169,4 +169,5 @@ All 3 vendors' `web-orders/index.html` outputs were served locally over ephemera
 **Scope & external boundaries**:
 
 - This cross-vendor section is a single-run, 3-task benchmark (`9` total runs). It is useful for surfacing concrete agent failure modes and verifying end-to-end toolchains, not as a broad statistical leaderboard.
-- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); publishing to npm is deferred until an available package name (such as `kiln-admin-ui` or `@limsoo/kiln-ui`) is selected.
+- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); the package metadata is now prepared under `kiln-admin-ui` (`package.json`, keeping both `kiln-ui` and `kiln-admin-ui` CLI bin aliases) pending `npm login && npm publish`.
+- Post-benchmark follow-up: findings #1 (TS/class `confirm()`/`alert()`/`prompt()` method signatures triggering `native-dialog`) and #2 (invented `kiln-*--*` BEM modifiers such as `kiln-status--primary` inside JS/TS string literals) have been fixed in `scripts/audit-plugin.mjs` with regression tests in `tests/audit-plugin.test.mjs`.

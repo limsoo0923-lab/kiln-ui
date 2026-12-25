@@ -1020,3 +1020,51 @@ test('nested-self-bordered enforces kiln-serp rule on workbench.html without off
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('auditPlugin skips TS/class confirm signatures and flags invented BEM modifiers in JS strings', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-bench-fixes-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const tsFile = path.join(tmpDir, 'service.ts');
+    fs.writeFileSync(tsFile, [
+      'interface DialogApi {',
+      '  confirm(opts: { title: string }): Promise<boolean>;',
+      '  alert(msg: string): void;',
+      '}',
+      'class Helper {',
+      '  prompt(label: string) {',
+      '    return label;',
+      '  }',
+      '}',
+      'export function run() {',
+      '  const map = {',
+      "    valid: 'kiln-status--info',",
+      "    internal: 'kiln-toast--success',",
+      "    bad: 'kiln-status--primary',",
+      '  };',
+      "  const dyn = `kiln-status--primary-${map.valid}`;",
+      "  const cls = 'kiln-status--' + map.valid;",
+      "  return [map, dyn, cls, new Helper()];",
+      '}',
+      '',
+    ].join('\n'));
+
+    const res = auditPlugin(tsFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(res.errors.filter(e => e.rule === 'native-dialog').length, 0, 'Method signatures must not trigger native-dialog');
+    const modErrors = res.errors.filter(e => e.rule === 'unknown-kiln-class');
+    assert.equal(modErrors.length, 1, 'Should catch kiln-status--primary once without flagging valid/internal/dynamic tokens');
+    assert.equal(modErrors[0].line, 14);
+    assert.ok(modErrors[0].message.includes('.kiln-status--primary'));
+    assert.ok(Array.isArray(modErrors[0].suggestions) && modErrors[0].suggestions.length > 0);
+
+    // Real runtime confirm() call must still be caught
+    const badCallFile = path.join(tmpDir, 'bad.ts');
+    fs.writeFileSync(badCallFile, "confirm('Delete?');\n");
+    const badRes = auditPlugin(badCallFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(badRes.errors.filter(e => e.rule === 'native-dialog').length, 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

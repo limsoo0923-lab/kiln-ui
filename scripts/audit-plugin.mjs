@@ -1863,6 +1863,21 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
       const fnName = m[1];
       const before = cleanJs.slice(Math.max(0, m.index - 16), m.index);
       if (/\bfunction\s+$/.test(before)) continue;
+      const hasGlobalPrefix = /^(?:window|globalThis)\s*\./.test(m[0]);
+      if (!hasGlobalPrefix) {
+        const openIdx = m.index + m[0].length - 1;
+        let depth = 1;
+        let j = openIdx + 1;
+        while (j < cleanJs.length && depth > 0) {
+          if (cleanJs[j] === '(') depth += 1;
+          else if (cleanJs[j] === ')') depth -= 1;
+          j += 1;
+        }
+        if (depth === 0) {
+          while (j < cleanJs.length && /\s/.test(cleanJs[j])) j += 1;
+          if (cleanJs[j] === ':' || cleanJs[j] === '{') continue;
+        }
+      }
       push(
         'error',
         'native-dialog',
@@ -1872,6 +1887,45 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
           `Do not use native ${fnName}(); use KilnUI.confirm() or KilnUI.toast.show().`
         )
       );
+    }
+    // Check explicit BEM modifier classes (kiln-*--*) inside JS/TS string literals
+    const jsNoComments = seg.code.replace(/(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+      match => (match.startsWith('/*') || match.startsWith('//') ? match.replace(/[^\n]/g, ' ') : match));
+    for (const strMatch of jsNoComments.matchAll(/(["'`])((?:\\[\s\S]|(?!\1)[^\\])*)\1/g)) {
+      const rawBody = strMatch[2];
+      if (!rawBody.includes('kiln-') || !rawBody.includes('--')) continue;
+      const bodyStart = strMatch.index + 1;
+      for (const cm of rawBody.matchAll(/(?<![\w-/.:])(kiln-[a-z0-9]+(?:__[a-z0-9-]+)?--[a-z0-9-]+)(?![\w-/.])/g)) {
+        const token = cm[1];
+        const afterTok = rawBody.slice(cm.index + token.length);
+        if (afterTok.startsWith('${') || (token.endsWith('-') && /^\s*$/.test(afterTok))) continue;
+        if (registry.policy.internal.includes(token) || registry.validClasses.has(token)) continue;
+        const line = lineNumberAt(content, seg.offset + bodyStart + cm.index);
+        if (findings.some(f => f.file === relPath && f.line === line && f.rule === 'unknown-kiln-class' && f.message.includes(`.${token}`))) {
+          continue;
+        }
+        const isWpOnly = host === 'web' && registry.policy.wpOnly.includes(token);
+        const suggestions = isWpOnly ? [] : suggestClosest(token, registry.validClasses);
+        const details = isWpOnly
+          ? {
+              hint: tr(
+                `".${token}" 为 WordPress 宿主专用类，Web 宿主请移除或改用 .kiln-admin / .kiln-shell。`,
+                `".${token}" is WordPress-only; remove it on Web hosts or use .kiln-admin / .kiln-shell.`
+              ),
+              spec: 'docs/SPEC.md#L26-L69',
+            }
+          : (suggestions.length ? { suggestions } : {});
+        push(
+          'error',
+          'unknown-kiln-class',
+          line,
+          tr(
+            `类名 ".${token}" 不存在于 Kiln UI 中，请核对 docs/SPEC.md`,
+            `Class ".${token}" does not exist in Kiln UI; check docs/SPEC.md.`
+          ),
+          details
+        );
+      }
     }
   }
 

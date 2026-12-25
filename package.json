@@ -1,7 +1,28 @@
 {
-  "name": "kiln-ui",
+  "name": "kiln-admin-ui",
   "version": "2.2.0",
   "description": "Lightweight admin UI library for modern Web Admin, deeply adapted for WordPress.",
+  "homepage": "https://kilnui.r-66.cn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/limsoo0923-lab/kiln-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/limsoo0923-lab/kiln-ui/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "admin-ui",
+    "ai-agent",
+    "mcp",
+    "wordpress",
+    "zero-dependency",
+    "web-admin",
+    "design-system",
+    "kiln-ui"
+  ],
   "type": "module",
   "types": "./types/kiln-ui.d.ts",
   "exports": {
@@ -17,7 +38,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "kiln-ui": "bin/kiln-ui.mjs"
+    "kiln-ui": "bin/kiln-ui.mjs",
+    "kiln-admin-ui": "bin/kiln-ui.mjs"
   },
   "files": [
     "dist",
