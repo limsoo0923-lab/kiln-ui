@@ -15,13 +15,13 @@
     (function () {
       var docSlugs = {
         overview: 1, choose: 1, tokens: 1, icons: 1,
-        button: 1, dropdown: 1, layout: 1, shell: 1, workbench: 1, tabs: 1, breadcrumb: 1,
+        button: 1, dropdown: 1, layout: 1, shell: 1, 'page-header': 1, workbench: 1, tabs: 1, breadcrumb: 1,
         pagination: 1, stepper: 1, disclosure: 1,
-        input: 1, number: 1, slider: 1, 'date-range': 1, 'secret-copy': 1, otp: 1, listbox: 1,
+        input: 1, number: 1, slider: 1, 'date-range': 1, 'secret-copy': 1, otp: 1, select: 1, listbox: 1,
         'tag-input': 1, combobox: 1, choice: 1, segmented: 1, repeater: 1, color: 1, media: 1,
         image: 1, dropzone: 1, savebar: 1, 'media-color': 1, 'seo-savebar': 1,
         card: 1, stat: 1, table: 1, badge: 1, avatar: 1, timeline: 1, 'diff-log': 1, serp: 1,
-        notice: 1, result: 1, empty: 1, toast: 1, progress: 1, modal: 1, drawer: 1,
+        notice: 1, result: 1, empty: 1, toast: 1, loading: 1, progress: 1, modal: 1, drawer: 1,
         popover: 1, popconfirm: 1, command: 1,
         watermark: 1, 'ai-effects': 1, config: 1, credits: 1, sponsor: 1,
         typography: 1, divider: 1, affix: 1, 'border-beam': 1
@@ -38,7 +38,8 @@
     })();
   </script>
   <link rel="stylesheet" href="./dist/css/kiln-ui.min.css?v=58659c35">
-  <link rel="stylesheet" href="./docs/home.css?v=3d8bba72">
+  <link rel="preload" href="./docs/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./docs/home.css?v=56fa575e">
   <script src="./dist/js/kiln-ui.min.js?v=83e3040e" defer></script>
   <script src="./docs/home.js?v=68d50c8e" defer></script>
 </head>
@@ -76,8 +77,12 @@
     <section class="home-hero" aria-labelledby="home-hero-title">
       <div class="home-wrap">
         <div class="home-hero__head">
+          <div class="home-hero__eyebrow">
+            <span class="home-hero__dot" aria-hidden="true"></span>
+            <span>Kiln UI 2.1 · Zero-dependency Admin UI</span>
+          </div>
           <h1 class="home-h1" id="home-hero-title">Admin dashboard UI<br>built for AI agents</h1>
-          <p class="home-hero__lead">Zero framework dependencies. Comes with an onboarding protocol and static auditor.<br class="home-br-desktop"><span class="home-nowrap">One library</span> for modern web apps and WordPress admin dashboards.</p>
+          <p class="home-hero__lead">Zero framework dependencies, with an onboarding protocol and static auditor.<br class="home-br-desktop"><span class="home-nowrap">One library</span> for modern web apps and WordPress admin dashboards.</p>
           <div class="home-hero__actions">
             <a class="home-btn home-btn--primary" href="./docs.html#overview">Get Started</a>
             <button type="button" class="home-btn home-btn--ghost" id="home-hero-copy">

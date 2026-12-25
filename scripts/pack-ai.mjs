@@ -6,7 +6,7 @@ import { digest } from './audit-policy.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const BINARY_ASSET_RE = /\.(png|jpe?g|webp|gif|ico)$/i;
+const BINARY_ASSET_RE = /\.(png|jpe?g|webp|gif|ico|woff2)$/i;
 
 export function packAI(parent) {
   const { version, buildId, assets } = JSON.parse(read('dist/manifest.json'));
@@ -20,7 +20,7 @@ export function packAI(parent) {
     'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs', 'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
-    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png'].map(name => 'docs/assets/' + name),
+    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png', 'fonts/plus-jakarta-sans-latin.woff2'].map(name => 'docs/assets/' + name),
     ...['registry.md', 'public.json', 'feedback.md', 'audit.md', 'prompts.md'].map(name => 'docs/ai/' + name),
     'docs/templates/suite-store.js', 'docs/templates/list-page.js',
     ...['dashboard', 'products', 'workbench', 'categories', 'list-page', 'detail-drawer', 'refunds', 'compare', 'marketing', 'finance', 'settings-page', 'entry-states'].map(name => 'docs/templates/' + name + '.html'),

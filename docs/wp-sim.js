@@ -47,7 +47,8 @@
       label: tr('页面模式', 'Page Patterns'),
       icon: 'sparkles',
       items: [
-        { slug: 'shell', label: tr('后台框架与页头', 'App Shell & Header'), altLabel: tr('App Shell & Header', '后台框架与页头'), keywords: 'app shell header entry 应用壳 登录 异常页 403 404 侧边栏 编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
+        { slug: 'shell', label: tr('后台框架', 'App Shell'), altLabel: tr('App Shell', '后台框架'), keywords: 'app shell entry 应用壳 登录 异常页 403 404 侧边栏' },
+        { slug: 'page-header', label: tr('页头', 'Page Header'), altLabel: tr('Page Header', '页头'), keywords: 'page header app header editor bar section nav 页头 编辑页 吸顶 页签 未保存 canvas tabs dirty dot' },
         { slug: 'workbench', label: tr('编辑工作台', 'Workbench'), altLabel: tr('Workbench', '编辑工作台'), keywords: 'workbench kiln-workbench phone 手机预览 双栏 并排 实时预览 1120px 1121px' },
         { slug: 'savebar', label: tr('保存栏', 'Save Bar'), altLabel: tr('Save Bar', '保存栏'), keywords: 'save bar 未保存 保存失败 草稿 表单保护' },
         { slug: 'ai-effects', label: tr('AI 交互反馈', 'AI Feedback'), altLabel: tr('AI Feedback', 'AI 交互反馈'), keywords: 'ai effects stage waves aurora shimmer cursor reveal border beam 特效 流光 极光 扫波 揭幕 思考 流式 光标 构建 边框流光 边框光效 装饰 光束' },
@@ -77,13 +78,11 @@
       icon: 'file-text',
       items: [
         { slug: 'input', label: tr('输入框', 'Input'), altLabel: tr('Input', '输入框'), keywords: 'input textarea search field ai field 润色 翻译 sparkles' },
-        { slug: 'number', label: tr('数字输入', 'Number Input'), altLabel: tr('Number Input', '数字输入'), keywords: 'number inputnumber stepper 步进 数字 步进数字 库存 数量' },
-        { slug: 'slider', label: tr('滑块', 'Slider'), altLabel: tr('Slider', '滑块'), keywords: 'slider range 滑块 滑动条 temperature 阈值' },
+        { slug: 'number', label: tr('数字与滑块', 'Number & Slider'), altLabel: tr('Number & Slider', '数字与滑块'), keywords: 'number slider range inputnumber stepper 步进 数字 滑块 滑动条 库存 数量 temperature 阈值' },
         { slug: 'otp', label: tr('验证码', 'OTP Input'), altLabel: tr('OTP Input', '验证码'), keywords: 'otp code 2fa pin 验证码 动态码 激活码' },
         { slug: 'secret-copy', label: tr('密码与复制', 'Secret & Copy'), altLabel: tr('Secret & Copy', '密码与复制'), keywords: 'secret copy password token 密钥 密钥复制 复制' },
         { slug: 'date-range', label: tr('日期范围', 'Date Range'), altLabel: tr('Date Range', '日期范围'), keywords: 'date range calendar 日期区间 区间日历 日历 快捷预设 起止时间' },
-        { slug: 'listbox', label: tr('单选下拉', 'Listbox'), altLabel: tr('Listbox', '单选下拉'), keywords: 'listbox select 选择器 单选 kiln-select' },
-        { slug: 'combobox', label: tr('搜索多选', 'Combobox'), altLabel: tr('Combobox', '搜索多选'), keywords: 'combobox multi select 选择器 搜索多选' },
+        { slug: 'select', label: tr('下拉选择', 'Select & Combobox'), altLabel: tr('Select & Combobox', '下拉选择'), keywords: 'select listbox combobox multi search 选择器 单选下拉 搜索多选 kiln-select' },
         { slug: 'choice', label: tr('开关与选框', 'Choice & Switch'), altLabel: tr('Choice & Switch', '开关与选框'), keywords: 'switch choice checkbox radio 开关 复选 单选' },
         { slug: 'segmented', label: tr('分段切换', 'Segmented'), altLabel: tr('Segmented', '分段切换'), keywords: 'segmented control 分段切换' },
         { slug: 'tag-input', label: tr('标签输入', 'Tag Input'), altLabel: tr('Tag Input', '标签输入'), keywords: 'tag input chips 标签输入 词条' },
@@ -120,7 +119,8 @@
         { slug: 'toast', label: tr('轻提示', 'Toast'), altLabel: tr('Toast', '轻提示'), keywords: 'toast 重试 操作按钮 action retry' },
         { slug: 'result', label: tr('结果状态', 'Result'), altLabel: tr('Result', '结果状态'), keywords: 'result 结果 状态 成功 失败 403 404 503 完成' },
         { slug: 'empty', label: tr('空状态', 'Empty'), altLabel: tr('Empty', '空状态'), keywords: 'empty state 无结果 紧凑 空状态' },
-        { slug: 'progress', label: tr('加载与进度', 'Loading & Progress'), altLabel: tr('Loading & Progress', '加载与进度'), keywords: 'progress loading skeleton spinner' },
+        { slug: 'loading', label: tr('加载与骨架屏', 'Loading & Skeleton'), altLabel: tr('Loading & Skeleton', '加载与骨架屏'), keywords: 'loading skeleton spinner dots overlay screen 加载 骨架屏 启动页 局部刷新 全屏加载' },
+        { slug: 'progress', label: tr('进度与批处理', 'Progress & Batch'), altLabel: tr('Progress & Batch', '进度与批处理'), keywords: 'progress batch 进度条 批处理 批量任务 队列 同步' },
         { slug: 'modal', label: tr('弹窗', 'Modal'), altLabel: tr('Modal', '弹窗'), keywords: 'modal confirm prompt 实时预览 手机 工作台 确认框 KilnUI.confirm' },
         { slug: 'drawer', label: tr('抽屉', 'Drawer'), altLabel: tr('Drawer', '抽屉'), keywords: 'drawer 实时预览 手机 舞台 侧滑 中号抽屉 540px kiln-drawer--md kiln-drawer--sm kiln-drawer--lg' },
         { slug: 'popover', label: tr('气泡与提示', 'Popover & Tooltip'), altLabel: tr('Popover & Tooltip', '气泡与提示'), keywords: 'popover tooltip 气泡 提示' },
@@ -136,6 +136,8 @@
     { target: 'divider', label: tr('分割线 Divider', 'Divider'), groupLabel: tr('指南 · 布局规范', 'Guide · Layout'), keywords: 'divider 虚线 垂直 带文字 分隔' },
     { target: 'affix', label: tr('固钉 Affix', 'Affix'), groupLabel: tr('指南 · 布局规范', 'Guide · Layout'), keywords: 'affix sticky 固钉 吸顶 吸底 wpadminbar host-top' },
     { target: 'border-beam', label: tr('边框流光 BorderBeam', 'Border Beam'), groupLabel: tr('指南 · AI 特效与流光', 'Guide · AI Effects'), keywords: 'border beam 边框流光 装饰 光束 ai 卡片 推荐' },
+    { target: 'slider', label: tr('滑块 Slider', 'Slider'), groupLabel: tr('组件 · 数字与滑块', 'Components · Number & Slider'), keywords: 'slider range 滑块 滑动条 temperature 阈值' },
+    { target: 'combobox', label: tr('搜索多选 Combobox', 'Combobox'), groupLabel: tr('组件 · 下拉选择', 'Components · Select & Combobox'), keywords: 'combobox multi select 搜索多选' },
     { target: 'credits', label: tr('致谢与开源', 'Credits'), groupLabel: tr('关于', 'About'), keywords: 'credits thanks 致谢 感谢 开源 lucide simple icons github' },
     { target: 'sponsor', label: tr('请喝杯咖啡', 'Sponsor'), groupLabel: tr('关于', 'About'), keywords: 'sponsor coffee 咖啡 赞助 打赏 支持' },
   ];
@@ -474,7 +476,7 @@
         </button>
         ${sidebarGithubHtml}
       </li>`
-    : `<li class="wp-sim__sidebar-tools wp-sim__sidebar-tools--docs">${mobileSwatchesHtml}<div class="wp-sim__sidebar-lang-wrap">${langSwitchHtml}</div>${sidebarGithubHtml}</li><li class="docs-sidebar-meta"><a href="#credits" data-doc-link="credits">${tr('致谢', 'Credits')}</a><span aria-hidden="true">·</span><a href="#sponsor" data-doc-link="sponsor">${tr('请喝咖啡', 'Sponsor')}</a></li>`;
+    : `<li class="wp-sim__sidebar-tools wp-sim__sidebar-tools--docs">${mobileSwatchesHtml}<div class="wp-sim__sidebar-lang-wrap">${langSwitchHtml}</div>${sidebarGithubHtml}</li><li class="docs-sidebar-meta"><div class="docs-sidebar-meta__bar" role="group" aria-label="${tr('致谢与支持', 'Credits and support')}"><a class="docs-sidebar-meta__btn" href="#credits" data-doc-link="credits"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#award"></use></svg><span>${tr('致谢', 'Credits')}</span></a><a class="docs-sidebar-meta__btn" href="#sponsor" data-doc-link="sponsor"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#heart"></use></svg><span>${tr('请喝咖啡', 'Sponsor')}</span></a></div></li>`;
 
   sidebar.innerHTML = `
     <ul class="kiln-wp-menu" role="list">

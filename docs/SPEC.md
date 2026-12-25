@@ -852,7 +852,7 @@ async function refreshQueue(updateQueue) {
 }
 ```
 
-Try the [live loading example](../docs.html#progress) to switch between initial fetch, refresh, simulated failure, and retry. All variants fall back to text or static placeholders under reduced motion.
+Try the [live loading example](../docs.html#loading) to switch between initial fetch, refresh, simulated failure, and retry. All variants fall back to text or static placeholders under reduced motion.
 
 #### Full-Screen Loading & Brand Startup Screen
 ```html

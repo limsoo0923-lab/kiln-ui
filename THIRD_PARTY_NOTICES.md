@@ -16,3 +16,10 @@
 - All trademarks and logos remain the property of their respective owners.
 - The vector paths are sourced from [Simple Icons](https://simpleicons.org/) (`simple-icons@16.41.0` for `claude`, `gemini` / `googlegemini`, `perplexity`, `deepseek`, `meta`, and `google`; `simple-icons@11.15.0` for `openai` and `bing` / `microsoftbing`), and adapted as `24×24` monochrome `<symbol>` entries.
 - Simple Icons data is provided under CC0 1.0; replace any mark with the vendor's official brand asset when strict brand-guideline fidelity is required.
+
+## Website Display Font (`docs/assets/fonts/plus-jakarta-sans-latin.woff2`)
+
+The documentation homepage loads a self-hosted Latin variable subset of `Plus Jakarta Sans` (originally designed by Tokotype), packaged via `@fontsource-variable/plus-jakarta-sans`.
+
+- License: [SIL Open Font License 1.1 (OFL-1.1)](https://openfontlicense.org/open-font-license-official-text/)
+- Scope: Used solely for the Kiln UI marketing and documentation homepage (`docs/home.css`). It is **not** bundled into the zero-dependency core UI library (`dist/`).

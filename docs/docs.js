@@ -108,6 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
     divider: { page: 'layout', section: 'sec-divider' },
     affix: { page: 'layout', section: 'sec-affix' },
     'border-beam': { page: 'ai-effects', section: 'sec-border-beam' },
+    slider: { page: 'number', section: 'sec-slider' },
+    listbox: { page: 'select' },
+    combobox: { page: 'select', section: 'sec-combobox' },
   };
 
   function activatePage(slug, { pushHash = false, animate = true } = {}) {
@@ -2354,7 +2357,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const slug = page.dataset.docPage || '';
     if (slug === 'shell') {
       const appFrame = page.querySelector('.docs-app-frame');
-      const out = appFrame ? [{ label: tr('独立后台外壳', 'App Shell'), el: appFrame }] : [];
+      return appFrame ? [{ label: tr('独立后台外壳', 'App Shell'), el: appFrame }] : [];
+    }
+    if (slug === 'page-header') {
+      const out = [];
       page.querySelectorAll('[data-shell-target]').forEach((pane) => {
         const inner = pane.querySelector('.docs-preview-window__canvas') || pane;
         out.push({ label: pane.dataset.shellLabel || tr('页头', 'Header'), el: inner });
@@ -2382,6 +2388,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const prevH2 = prevTitleEl ? prevTitleEl.textContent.trim() : tr(`结构片段 ${idx + 1}`, `Block ${idx + 1}`);
       items.push({ label: prevH2, el });
     });
+    if (slug === 'progress') {
+      page.querySelectorAll('.kiln-batch').forEach((batch, idx) => {
+        const label = batch.querySelector('.kiln-batch__title')?.textContent?.trim()
+          || batch.getAttribute('aria-label')
+          || tr(`批处理 ${idx + 1}`, `Batch ${idx + 1}`);
+        items.push({ label, el: batch });
+      });
+    }
     return items;
   }
 
