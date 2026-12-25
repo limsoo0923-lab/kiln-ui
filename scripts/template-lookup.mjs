@@ -143,6 +143,55 @@ export const TEMPLATE_CATALOG = [
 ];
 
 const TEMPLATE_BY_ID = new Map(TEMPLATE_CATALOG.map(t => [t.id, t]));
+const TEMPLATE_ID_PATTERN = TEMPLATE_CATALOG.map(t => t.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const CROSS_PAGE_LINK_RE = new RegExp(`(\\bhref\\s*=\\s*["'])(?:\\.\\/)?(${TEMPLATE_ID_PATTERN})\\.html(?:#([a-zA-Z0-9_-]+))?(["'])`, 'gi');
+const PROTECTED_PROSE_CLASSES = new Set(['kiln-page-sub', 'kiln-subtitle', 'kiln-card__desc', 'kiln-hint']);
+
+function sanitizeBrandAndLinks(html) {
+  let out = html
+    .replace(/岚物生活商城商家后台/g, 'Acme Store Admin')
+    .replace(/岚物生活商城/g, 'Acme Store')
+    .replace(/岚物商城/g, 'Acme Store')
+    .replace(/岚物/g, 'Acme')
+    .replace(/https:\/\/shop\.looma\.example/gi, 'https://store.example.com')
+    .replace(/shop\.looma\.example/gi, 'store.example.com')
+    .replace(/looma-store\.example/gi, 'store.example.com')
+    .replace(/looma\.example/gi, 'example.com')
+    .replace(/\blooma-/gi, 'acme-');
+
+  out = out.replace(CROSS_PAGE_LINK_RE, (_, open, id, hash, close) => {
+    const anchor = hash ? `${id}-${hash}` : id;
+    return `${open}#${anchor}${close}`;
+  });
+  return out;
+}
+
+function hasProtectedProseClass(openTag) {
+  const m = openTag.match(/\bclass\s*=\s*"([^"]*)"/i);
+  if (!m) return false;
+  return m[1].split(/\s+/).some(c => PROTECTED_PROSE_CLASSES.has(c));
+}
+
+function trimProseAtBoundary(text, maxLen = 120) {
+  if (text.length <= maxLen) return text;
+  const slice = text.slice(0, maxLen);
+
+  // Prefer complete sentence boundary (Chinese or English).
+  const sentenceMatches = [...slice.matchAll(/[。！？；]|[.!?](?=\s|$)/g)];
+  const lastSentence = sentenceMatches.at(-1);
+  if (lastSentence && lastSentence.index >= 40) {
+    return slice.slice(0, lastSentence.index + 1).trim();
+  }
+
+  // Next prefer clause or word boundary.
+  const clauseMatches = [...slice.matchAll(/[，,;]|\s+/g)];
+  const lastClause = clauseMatches.at(-1);
+  if (lastClause && lastClause.index >= 60) {
+    return `${slice.slice(0, lastClause.index).replace(/[,，;；\s]+$/, '')}…`;
+  }
+
+  return `${slice.trimEnd()}…`;
+}
 
 export function listTemplates(kilnRoot = rootDir) {
   return TEMPLATE_CATALOG.map(meta => {
@@ -279,6 +328,9 @@ function cleanTemplateHtml(rawHtml, host) {
     });
   }
 
+  // Replace demo brand names, demo domains, and cross-page demo template .html links.
+  html = sanitizeBrandAndLinks(html);
+
   // Collapse excessive blank lines.
   html = html.replace(/\n{3,}/g, '\n\n').trim() + '\n';
   return html;
@@ -289,7 +341,7 @@ function buildSkeleton(cleanedHtml, meta, host) {
 
   // Keep only the minimal head shell (doctype + title + standard Kiln assets).
   const titleMatch = skel.match(/<title>([^<]+)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].replace(/\s*·\s*岚物生活商城\s*/, ' ') : `${meta.title} — Kiln UI`;
+  const title = titleMatch ? titleMatch[1].replace(/\s*·\s*(?:Acme Store|岚物生活商城)(?:\s+Admin)?\s*/, ' ') : `${meta.title} — Kiln UI`;
   const langMatch = skel.match(/<html\b[^>]*\blang="([^"]+)"/i);
   const lang = langMatch ? langMatch[1] : 'en';
   const bodyMatch = skel.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
@@ -315,12 +367,13 @@ function buildSkeleton(cleanedHtml, meta, host) {
     return `<select${attrs}>\n${kept}\n<!-- … ${opts.length - 2} more option(s) -->\n</select>`;
   });
 
-  // Trim overly long prose paragraphs / descriptions to compact placeholders.
+  // Keep short subtitles/descriptions intact; only trim long regular prose (>120 chars) at a boundary.
   body = body.replace(/(<(?:p|dd)\b[^>]*>)([\s\S]*?)(<\/(?:p|dd)>)/gi, (full, open, text, close) => {
     if (/<(?:input|button|select|textarea|a|svg)\b/i.test(text)) return full;
+    if (hasProtectedProseClass(open)) return full;
     const plain = text.replace(/\s+/g, ' ').trim();
-    if (plain.length <= 40) return full;
-    return `${open}${plain.slice(0, 32)}…${close}`;
+    if (plain.length <= 120) return full;
+    return `${open}${trimProseAtBoundary(plain, 120)}${close}`;
   });
 
   // Normalize indentation to compact 2-space-free lines for token efficiency.

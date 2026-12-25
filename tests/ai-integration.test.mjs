@@ -10,6 +10,7 @@ import { digest } from '../scripts/audit-policy.mjs';
 import { initProject, inspectProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
 import { listSpecTopics, lookupSpec } from '../scripts/spec-lookup.mjs';
+import { TEMPLATE_CATALOG, lookupTemplate } from '../scripts/template-lookup.mjs';
 import { handleRpcMessage } from '../scripts/mcp-server.mjs';
 import { auditZhHtmlCoverage } from '../scripts/build-docs.mjs';
 
@@ -99,6 +100,9 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
   const kit = packAI(parent);
   const catalog = JSON.parse(fs.readFileSync(path.join(kit, 'kit.json')));
   assert.equal(catalog.buildId, manifest.buildId);
+  assert.ok(catalog.files['docs/ai/eval-report.md'], 'kit.json must include docs/ai/eval-report.md');
+  const pkg = JSON.parse(read('package.json'));
+  assert.ok(pkg.files.includes('docs/ai/eval-report.md'), 'package.json files must include docs/ai/eval-report.md');
   for (const [file, hash] of Object.entries(catalog.files)) {
     assert.doesNotMatch(file, /trials|brief|pilot|drills|_archive|phase-[123456]|evidence/);
     const bytes = fs.readFileSync(path.join(kit, file));
@@ -510,4 +514,66 @@ test('zh/docs.html achieves 100% localized UI copy with zero untranslated leaks'
   const { untranslatedTexts, untranslatedAttrs } = auditZhHtmlCoverage(zhDocs);
   assert.deepEqual(untranslatedTexts, [], `Untranslated texts in zh/docs.html: ${untranslatedTexts.slice(0, 10).join(' | ')}`);
   assert.deepEqual(untranslatedAttrs, [], `Untranslated attrs in zh/docs.html: ${untranslatedAttrs.slice(0, 10).join(' | ')}`);
+});
+
+test('all 48 template outputs are sanitized, free of dead .html links, preserve subtitles, and pass strict audit', t => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-tpl-48-'));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  const installed = path.join(tmpDir, 'assets/kiln-ui');
+  fs.cpSync(dist, installed, { recursive: true });
+
+  const templateIdSet = new Set(TEMPLATE_CATALOG.map(item => item.id));
+  let checked = 0;
+
+  for (const meta of TEMPLATE_CATALOG) {
+    for (const host of ['web', 'wp']) {
+      for (const skeletonOnly of [false, true]) {
+        const res = lookupTemplate(meta.id, { kilnRoot: repo, host, skeletonOnly });
+        const label = `${meta.id} (host=${host}, skeletonOnly=${skeletonOnly})`;
+
+        assert.doesNotMatch(res.html, /岚物/, `${label} must not contain demo brand 岚物`);
+        assert.doesNotMatch(res.html, /looma/i, `${label} must not contain demo domain/slug looma`);
+
+        for (const m of res.html.matchAll(/\bhref\s*=\s*["']([^"']*\.html(?:#[^"']*)?)["']/gi)) {
+          const href = m[1];
+          if (/^(?:https?:|\/\/)/i.test(href)) continue;
+          const base = href.replace(/^\.\//, '').split('#')[0].replace(/\.html$/i, '');
+          assert.ok(!templateIdSet.has(base), `${label} has cross-page demo .html dead link: ${href}`);
+        }
+
+        if (skeletonOnly) {
+          assert.doesNotMatch(
+            res.html,
+            /<(?:p|dd)\b[^>]*class="[^"]*\b(?:kiln-page-sub|kiln-subtitle|kiln-card__desc|kiln-hint)\b[^"]*"[^>]*>[^<]*…<\/(?:p|dd)>/i,
+            `${label} truncated a protected subtitle/description`
+          );
+        }
+
+        const outFile = path.join(tmpDir, `${meta.id}-${host}-${skeletonOnly ? 'skel' : 'full'}.html`);
+        fs.writeFileSync(outFile, res.html, 'utf8');
+        const report = auditPlugin(outFile, { host, assets: installed, strict: true });
+        assert.equal(report.lang, 'en', `${label} audit should default to English`);
+        assert.equal(report.status, 'static-pass', `${label} failed strict audit: ${JSON.stringify(report.findings)}`);
+        assert.equal(report.passed, true, `${label} should pass strict audit`);
+        checked += 1;
+      }
+    }
+  }
+
+  assert.equal(checked, 48);
+
+  // Verify buildSkeleton trims >120-char regular prose cleanly while preserving protected classes.
+  const synthDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-tpl-prose-'));
+  t.after(() => fs.rmSync(synthDir, { recursive: true, force: true }));
+  const synthTplDir = path.join(synthDir, 'docs/templates');
+  fs.mkdirSync(synthTplDir, { recursive: true });
+  const longSub = 'A'.repeat(135);
+  const longProse = 'This is a very long regular paragraph describing workflow rules and operational context in complete words. Second sentence extends beyond one hundred and twenty characters easily.';
+  fs.writeFileSync(
+    path.join(synthTplDir, 'dashboard.html'),
+    `<!doctype html><html lang="en"><head><title>Test</title></head><body><main class="kiln-admin"><p class="kiln-page-sub">${longSub}</p><p>${longProse}</p></main></body></html>`
+  );
+  const synthSkel = lookupTemplate('dashboard', { kilnRoot: synthDir, host: 'web', skeletonOnly: true });
+  assert.ok(synthSkel.html.includes(`<p class="kiln-page-sub">${longSub}</p>`), 'Protected .kiln-page-sub must not be truncated');
+  assert.ok(synthSkel.html.includes('<p>This is a very long regular paragraph describing workflow rules and operational context in complete words.</p>'), 'Long regular <p> should trim at complete sentence boundary');
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Static Web and WordPress integration audit.
-import { registryFor, identify, auditStyles, applyReviews } from './audit-policy.mjs';
+import { registryFor, identify, auditStyles, applyReviews, resolveLang } from './audit-policy.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,7 +42,7 @@ const SELF_BORDERED_BLOCKS = new Set(['kiln-notice', 'kiln-stat-grid', 'kiln-cod
 const ACTION_CONTAINERS = new Set(['kiln-page-actions', 'kiln-card__actions', 'kiln-modal__foot', 'kiln-drawer__foot', 'kiln-editor-bar', 'kiln-save-bar']);
 const NON_PURE_CSS_LANGS = new Set(['scss', 'sass', 'less', 'stylus', 'styl', 'postcss', 'pcss']);
 
-export function loadKilnRegistry(kilnRoot = rootDir, host, lang = 'zh') {
+export function loadKilnRegistry(kilnRoot = rootDir, host, lang = resolveLang()) {
   return registryFor(kilnRoot, host, lang);
 }
 
@@ -425,7 +425,7 @@ function findAuditConfigPath(base, installedDir) {
   return null;
 }
 
-function loadAuditConfig(base, configOption, installedDir, gaps, lang = 'zh') {
+function loadAuditConfig(base, configOption, installedDir, gaps, lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   let configPath = null;
@@ -471,7 +471,7 @@ function loadAuditConfig(base, configOption, installedDir, gaps, lang = 'zh') {
   return { configPath, configRoot: inferConfigRoot(configPath), include, exclude };
 }
 
-function collectFiles(targets, base, installed, skipped, gaps, filter, lang = 'zh') {
+function collectFiles(targets, base, installed, skipped, gaps, filter, lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   const results = [];
@@ -1170,7 +1170,7 @@ function findStaticClassTokenSpans(text, baseOffset) {
   return spans;
 }
 
-function collectFileFixes(filePath, relPath, registry, host, lang = 'zh') {
+function collectFileFixes(filePath, relPath, registry, host, lang = resolveLang()) {
   const raw = fs.readFileSync(filePath, 'utf8');
   const content = raw.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
   const ext = path.extname(filePath).toLowerCase();
@@ -1509,7 +1509,7 @@ function collectFileFixes(filePath, relPath, registry, host, lang = 'zh') {
   return { raw, updated, changed: updated !== raw, accepted, skipped };
 }
 
-function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [], lang = 'zh') {
+function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [], lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   const raw = fs.readFileSync(filePath, 'utf8');
@@ -1934,7 +1934,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
 }
 
 export function auditPlugin(targetPath, options = {}) {
-  const lang = options.lang ?? 'zh';
+  const lang = resolveLang(options.lang);
   if (!['en', 'zh'].includes(lang)) {
     throw new Error(`Invalid --lang value "${lang}". Expected "en" or "zh".`);
   }
@@ -2008,7 +2008,7 @@ export function auditPlugin(targetPath, options = {}) {
 }
 
 export function fixAuditFindings(targetPath, options = {}) {
-  const lang = options.lang ?? 'zh';
+  const lang = resolveLang(options.lang);
   if (!['en', 'zh'].includes(lang)) {
     throw new Error(`Invalid --lang value "${lang}". Expected "en" or "zh".`);
   }
@@ -2071,7 +2071,7 @@ export function fixAuditFindings(targetPath, options = {}) {
   };
 }
 
-const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--lang en|zh] [--strict] [--fix] [--dry-run] [--json]';
+const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--lang en|zh (default en, or KILN_LANG)] [--strict] [--fix] [--dry-run] [--json]';
 export function runCli(argv = process.argv.slice(2)) {
   const args = argv;
   const targets = [];

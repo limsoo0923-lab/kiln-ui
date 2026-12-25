@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { auditPlugin, fixAuditFindings, loadKilnRegistry } from '../scripts/audit-plugin.mjs';
+import { digest } from '../scripts/audit-policy.mjs';
 import { initProject } from '../scripts/init-project.mjs';
 import { handleRpcMessage, MCP_TOOLS } from '../scripts/mcp-server.mjs';
 
@@ -655,6 +656,74 @@ test('strict, passed, and bilingual --lang en|zh work consistently across API an
   </div>
 </div>`);
 
+    // 1. Default language is 'en' when neither options.lang nor KILN_LANG is set
+    const prevEnvLang = process.env.KILN_LANG;
+    try {
+      delete process.env.KILN_LANG;
+      const defaultEn = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false });
+      assert.equal(defaultEn.lang, 'en');
+      assert.match(defaultEn.warnings[0].message, /Self-bordered block/);
+      assert.match(defaultEn.manual[0], /Runtime loading/);
+
+      // 2. KILN_LANG=zh switches default to Chinese
+      process.env.KILN_LANG = 'zh';
+      const envZh = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false });
+      assert.equal(envZh.lang, 'zh');
+      assert.match(envZh.warnings[0].message, /自成边框块/);
+      assert.match(envZh.manual[0], /运行时加载/);
+
+      // 3. Explicit options.lang overrides KILN_LANG
+      const overrideEn = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false, lang: 'en' });
+      assert.equal(overrideEn.lang, 'en');
+      assert.match(overrideEn.warnings[0].message, /Self-bordered block/);
+
+      // 4. Invalid KILN_LANG falls back to 'en'
+      process.env.KILN_LANG = 'de';
+      const fallbackEn = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false });
+      assert.equal(fallbackEn.lang, 'en');
+
+      // 5. CLI respects default en and KILN_LANG=zh
+      delete process.env.KILN_LANG;
+      const cliDefaultEn = spawnSync(
+        process.execPath,
+        [path.join(rootDir, 'scripts/audit-plugin.mjs'), warnOnlyFile, '--host', 'web', '--assets', installed, '--strict'],
+        { encoding: 'utf8', env: { ...process.env } }
+      );
+      assert.equal(cliDefaultEn.status, 1, cliDefaultEn.stdout + cliDefaultEn.stderr);
+      assert.match(cliDefaultEn.stdout, /Target /);
+      assert.match(cliDefaultEn.stdout, /Warnings 1/);
+
+      const cliEnvZh = spawnSync(
+        process.execPath,
+        [path.join(rootDir, 'scripts/audit-plugin.mjs'), warnOnlyFile, '--host', 'web', '--assets', installed, '--strict'],
+        { encoding: 'utf8', env: { ...process.env, KILN_LANG: 'zh' } }
+      );
+      assert.equal(cliEnvZh.status, 1, cliEnvZh.stdout + cliEnvZh.stderr);
+      assert.match(cliEnvZh.stdout, /目标 /);
+      assert.match(cliEnvZh.stdout, /待复核 1/);
+
+      // 6. MCP kiln_audit defaults to 'en' and respects KILN_LANG=zh when lang is omitted
+      const mcpDefault = handleRpcMessage({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'kiln_audit', arguments: { targets: [warnOnlyFile], host: 'web', assets: installed } },
+      }, { kilnRoot: rootDir });
+      assert.equal(JSON.parse(mcpDefault.result.content[0].text).lang, 'en');
+
+      process.env.KILN_LANG = 'zh';
+      const mcpEnvZh = handleRpcMessage({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: { name: 'kiln_audit', arguments: { targets: [warnOnlyFile], host: 'web', assets: installed } },
+      }, { kilnRoot: rootDir });
+      assert.equal(JSON.parse(mcpEnvZh.result.content[0].text).lang, 'zh');
+    } finally {
+      if (prevEnvLang === undefined) delete process.env.KILN_LANG;
+      else process.env.KILN_LANG = prevEnvLang;
+    }
+
     const nonStrict = auditPlugin(warnOnlyFile, { host: 'web', assets: installed, strict: false, lang: 'en' });
     assert.equal(nonStrict.status, 'review');
     assert.equal(nonStrict.strict, false);
@@ -698,17 +767,33 @@ test('strict, passed, and bilingual --lang en|zh work consistently across API an
   }
 });
 
-test('audit-policy requires scripts/template-lookup.mjs, scripts/verify-runtime.mjs, and types/kiln-ui.d.ts in kit.json', () => {
+test('audit-policy requires template-lookup, verify-runtime, kiln-ui.d.ts, and eval-report.md in kit.json', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-kit-policy-'));
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
-    fs.mkdirSync(path.join(tmpDir, 'docs/ai'), { recursive: true });
-    fs.copyFileSync(path.join(rootDir, 'docs/ai/public.json'), path.join(tmpDir, 'docs/ai/public.json'));
+    const requiredFiles = [
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'bin/kiln-ui.mjs',
+      'docs/ai/public.json', 'dist/manifest.json', 'docs/ai/registry.md',
+      'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md',
+      'docs/ai/eval-report.md',
+      'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',
+      'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
+      'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'types/kiln-ui.d.ts',
+    ];
     fs.cpSync(path.join(rootDir, 'dist'), path.join(tmpDir, 'dist'), { recursive: true });
+    const filesMap = {};
+    for (const rel of requiredFiles) {
+      if (rel === 'docs/ai/eval-report.md') continue;
+      const src = path.join(rootDir, rel);
+      const dest = path.join(tmpDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+      filesMap[rel] = digest(fs.readFileSync(dest));
+    }
     fs.writeFileSync(path.join(tmpDir, 'kit.json'), JSON.stringify({
       version: manifest.version,
       buildId: manifest.buildId,
-      files: {},
+      files: filesMap,
     }));
     assert.throws(
       () => loadKilnRegistry(tmpDir, 'web', 'en'),

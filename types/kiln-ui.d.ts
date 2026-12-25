@@ -49,7 +49,9 @@ export interface KilnToastUpdateOptions {
 
 export interface KilnToastApi {
   show(opts: KilnToastOptions): Record<string, unknown> | null;
+  show(title: string, opts?: Omit<KilnToastOptions, 'title'>): object | null;
   update(id: string, opts: KilnToastUpdateOptions): Record<string, unknown> | null;
+  update(id: string, title: string, opts?: Omit<KilnToastOptions, 'title'>): object | null;
   dismiss(id?: string): void;
   clear(): void;
 }

@@ -22,11 +22,11 @@ export function packAI(parent) {
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
     ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png', 'fonts/plus-jakarta-sans-latin.woff2'].map(name => 'docs/assets/' + name),
-    ...['registry.md', 'public.json', 'feedback.md', 'audit.md', 'prompts.md'].map(name => 'docs/ai/' + name),
+    ...['registry.md', 'public.json', 'feedback.md', 'audit.md', 'prompts.md', 'eval-report.md'].map(name => 'docs/ai/' + name),
     'docs/templates/suite-store.js', 'docs/templates/list-page.js',
     ...['dashboard', 'products', 'workbench', 'categories', 'list-page', 'detail-drawer', 'refunds', 'compare', 'marketing', 'finance', 'settings-page', 'entry-states'].map(name => 'docs/templates/' + name + '.html'),
     ...['web.php', 'entry.php', 'orders.php', 'orders.js', 'order-service.php', 'log-settings.js',
-      'log-settings.php', 'kiln-example.php'].map(name => 'docs/examples/' + name),
+      'log-settings.php', 'kiln-example.php', 'react-orders.tsx', 'vue-products.vue', 'svelte-settings.svelte'].map(name => 'docs/examples/' + name),
   ];
   const hashes = {};
   const kit = path.join(parent, 'kiln-ui-' + version);

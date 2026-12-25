@@ -5,7 +5,15 @@ import { createHash } from 'node:crypto';
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-export function registryFor(root, host, lang = 'zh') {
+export function resolveLang(explicitLang) {
+  if (explicitLang !== undefined && explicitLang !== null && explicitLang !== '') {
+    return explicitLang;
+  }
+  const envLang = process.env.KILN_LANG;
+  return envLang === 'en' || envLang === 'zh' ? envLang : 'en';
+}
+
+export function registryFor(root, host, lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   const policyFile = 'docs/ai/public.json';
@@ -21,7 +29,7 @@ export function registryFor(root, host, lang = 'zh') {
     const required = [
       'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'bin/kiln-ui.mjs',
       policyFile, 'dist/manifest.json', 'docs/ai/registry.md',
-      'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md',
+      'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md', 'docs/ai/eval-report.md',
       'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',
       'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
       'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'types/kiln-ui.d.ts',
@@ -121,7 +129,7 @@ export function identify(root, base, options, registry, gaps) {
   return result;
 }
 
-export function auditStyles(css, offset, push, lineAt, gap, host, lang = 'zh') {
+export function auditStyles(css, offset, push, lineAt, gap, host, lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
@@ -159,7 +167,7 @@ export function auditStyles(css, offset, push, lineAt, gap, host, lang = 'zh') {
 }
 
 // An exception is a review receipt for one isolated rule, never a file or class waiver.
-export function applyReviews(base, identity, findings, reviewRoot = base, lang = 'zh') {
+export function applyReviews(base, identity, findings, reviewRoot = base, lang = resolveLang()) {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
   let file = path.join(base, '.kiln/private-styles.json');
