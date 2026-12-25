@@ -13,13 +13,13 @@ This manual is the single-source reference for component markup, events, and pub
 | §3 Icon Allowlist (152 UI icons + 8 brand icons) | `103–135` |
 | §4.1 Layout & Navigation (App Shell / Workbench / Entry / Header / Stepper / Tabs / Disclosure) | `136–364` |
 | §4.2 Actions (Button / Dropdown) | `365–399` |
-| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `400–618` |
-| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `619–944` |
-| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `945–1155` |
-| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1156–1298` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1299–1359` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1360–1588` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1589–1603` |
+| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `400–621` |
+| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `622–947` |
+| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `948–1158` |
+| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1159–1301` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1302–1362` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1363–1590` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1591–1605` |
 
 ---
 
@@ -442,11 +442,14 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
 
 #### Secret Input & Copyable Read-Only Box
 ```html
-<div class="kiln-secret">
-  <input class="kiln-input kiln-input--mono" type="password" name="api_key" value="sk_live_xxx">
-  <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="Toggle visibility">
-    <svg class="kiln-icon"><use href=".../kiln-ui.svg#eye"></use></svg>
-  </button>
+<div class="kiln-field">
+  <label class="kiln-label" for="api-key">API Key</label>
+  <div class="kiln-secret">
+    <input id="api-key" class="kiln-input kiln-input--mono" type="password" name="api_key" value="sk_live_xxx">
+    <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="Toggle visibility">
+      <svg class="kiln-icon"><use href=".../kiln-ui.svg#eye"></use></svg>
+    </button>
+  </div>
 </div>
 
 <div class="kiln-copyable">
@@ -1372,6 +1375,16 @@ interface ToastAction {
   onClick?: (item: { id: string }) => void;
 }
 
+interface ToastOptions {
+  id?: string;
+  type?: 'info' | 'success' | 'warning' | 'error' | 'loading';
+  title?: string;
+  message?: string;
+  duration?: number; // loading is always 0 (no auto-dismiss)
+  action?: ToastAction;
+  root?: Element | null;
+}
+
 interface KilnUI {
   readonly __kilnLoaded: true;
   readonly version: string;
@@ -1400,21 +1413,10 @@ interface KilnUI {
   syncTheme(sourceEl?: Element | null): void;
 
   toast: {
-    show(opts: {
-      id?: string;
-      type?: 'info' | 'success' | 'warning' | 'error' | 'loading';
-      title?: string;
-      message?: string;
-      duration?: number; // loading is always 0 (no auto-dismiss)
-      action?: ToastAction;
-    }): object | null;
-    update(id: string, opts: {
-      type?: 'info' | 'success' | 'warning' | 'error' | 'loading';
-      title?: string;
-      message?: string;
-      duration?: number;
-      action?: ToastAction;
-    }): object | null;
+    show(opts: ToastOptions): object | null;
+    show(title: string, opts?: Omit<ToastOptions, 'title'>): object | null;
+    update(id: string, opts: Omit<ToastOptions, 'id' | 'root'>): object | null;
+    update(id: string, title: string, opts?: Omit<ToastOptions, 'title'>): object | null;
     dismiss(id?: string): void;
     clear(): void;
   };

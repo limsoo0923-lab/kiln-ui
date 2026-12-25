@@ -11,8 +11,8 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB J
   - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter]`
   - Slice-read component spec: `kiln-ui spec <query>` (supports English and Chinese keywords) or `kiln-ui spec --list`
   - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]`
-  - Strict pre-delivery static audit (and safe auto-fix): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]`
-  - Runtime contract verification: `kiln-ui verify <admin-dir-or-file...> --host web|wp --strict [--lang en|zh] [--json]`
+  - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]`
+  - Runtime contract verification (markup/SFCs + standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts; defaults to `--lang en` or `KILN_LANG=en|zh`): `kiln-ui verify <admin-dir-or-file...> --host web|wp --strict [--lang en|zh] [--json]`
   - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec`, `kiln_list_topics`, `kiln_template`, `kiln_check`, `kiln_audit` with read-only `fixPreview`, `kiln_verify`)
 - Install Agent Skill: `npx skills add limsoo0923-lab/kiln-ui`
 - One-click prompt: `Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.`
@@ -25,8 +25,8 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~33 KB CSS + 65 KB J
 - [Public Contract JSON](https://kilnui.r-66.cn/docs/ai/public.json): Machine-readable allowlist of classes, attributes, enums, methods, and internal/wpOnly classes
 - [TypeScript Declarations](https://kilnui.r-66.cn/types/kiln-ui.d.ts): Full TypeScript types for `KilnUI`, options, instances, and custom events
 - [Integration Guide](https://kilnui.r-66.cn/docs/INTEGRATION.md): Web Admin and WordPress mounting, TypeScript usage, dynamic DOM lifecycle, SPA, CSP, and troubleshooting
-- [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags (`--fix`/`--dry-run`), deterministic auto-fix, MCP `fixPreview`, Vue/Svelte & JSX rules, exit codes, and `verify` contracts
-- [AI Evaluation Report](https://kilnui.r-66.cn/docs/ai/eval-report.md): Template/framework 100/100 matrix, 3-case blind-write eval, real Chromium verification, and known rough edges
+- [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags (`--fix`/`--dry-run`, default `--lang en` + `KILN_LANG`), deterministic auto-fix, MCP `fixPreview`, Vue/Svelte & JSX rules, exit codes, and `verify` contracts (including standalone `.js`/`.mjs`/`.cjs`/`.ts` checks: `native-dialog-in-script`, `invalid-toast-call`, `cross-origin-sprite`, cross-file `modal.open`/`drawer.open`)
+- [AI Evaluation Report](https://kilnui.r-66.cn/docs/ai/eval-report.md): Template/framework 100/100 matrix, 3-case blind-write eval, real Chromium verification, and post-eval closure (bundled in `npm pack` and offline kit `kit.json`)
 - [Framework Examples](https://kilnui.r-66.cn/docs/examples/react-orders.tsx): Official React (`react-orders.tsx`), Vue 3 (`vue-products.vue`), and Svelte (`svelte-settings.svelte`) reference components (all passing strict `audit` + `verify` at `100/100`)
 - [Prompt Templates](https://kilnui.r-66.cn/docs/ai/prompts.md): One-click onboarding, CLI/Skill/MCP shortcuts, and offline migration/upgrade prompts
 - [Missing Components & Private Styles](https://kilnui.r-66.cn/docs/ai/feedback.md): Rules for `.kiln/feedback.md` and `.kiln/private-styles.json`

@@ -16,7 +16,7 @@ node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR>/admin <PROJECT_DIR>/inclu
 
 Every finding keeps its core fields (`severity`, `rule`, `file`, `line`, `message`, plus optional `selector`/`sha256`) and attaches actionable recovery guidance to cut multi-turn trial-and-error:
 
-- `hint`: one-line fix instruction localized according to `--lang` (`zh` by default or `en`; includes explicit `wpOnly` host guidance when a WordPress-only class is used under `--host web`).
+- `hint`: one-line fix instruction localized according to `--lang` / `KILN_LANG` (defaults to `en`; pass `--lang zh` or `KILN_LANG=zh` for Chinese; includes explicit `wpOnly` host guidance when a WordPress-only class is used under `--host web`).
 - `spec`: exact `docs/SPEC.md#L<start>-L<end>` or doc link for that rule.
 - `suggestions` (optional array): fuzzy-matched valid candidates for `unknown-kiln-class`, `unknown-kiln-attribute`, `unknown-kiln-icon`, `unknown-kiln-method`, and exact allowed enum values for `invalid-kiln-value`.
 
@@ -35,11 +35,11 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--strict` | No | Promotes `review` warnings to exit code `1` and sets `passed: false` in the JSON/MCP report. |
 | `--fix` | No | Applies safe deterministic edits in place (see **Deterministic Auto-Fix** below) and re-runs `auditPlugin()` on the updated files. |
 | `--dry-run` | No | Requires `--fix` (exits `2` alone). Previews deterministic fix patches without modifying any files (`applied: 0`). |
-| `--lang en\|zh` | No | Report language (`zh` default for backwards compatibility; `en` for English messages/hints/manual checks). Invalid/missing value exits `2` (`uncovered`). |
+| `--lang en\|zh` | No | Report language (defaults to `en`, overridable via `KILN_LANG=en\|zh` or explicit `--lang`; `--lang` takes precedence). Invalid/missing CLI value exits `2` (`uncovered`). |
 | `--json` | No | Prints the full JSON report (`status`, `strict`, `lang`, `passed`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`; adds `fixes` when `--fix` is set). |
 | `-h`, `--help` | No | Prints CLI usage. Unknown flags exit `2` (`uncovered`). |
 
-Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. `fixAuditFindings(targetPath, options)` adds `dryRun` and returns `{ fixes: { applied, fixableCount, skipped, edits }, ...afterReport }`. MCP `kiln_audit` forwards `strict`, `lang`, and optional read-only `fixPreview: true` (always executed with `dryRun: true`, attaching `fixPreview: { fixableCount, edits, skipped }` without editing files).
+Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` (`lang` precedence: `options.lang` > `process.env.KILN_LANG` > `'en'`) and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. `fixAuditFindings(targetPath, options)` adds `dryRun` and returns `{ fixes: { applied, fixableCount, skipped, edits }, ...afterReport }`. MCP `kiln_audit` forwards `strict`, `lang` (defaulting via `KILN_LANG` → `'en'`), and optional read-only `fixPreview: true` (always executed with `dryRun: true`, attaching `fixPreview: { fixableCount, edits, skipped }` without editing files).
 
 ## Deterministic Auto-Fix (`--fix` / `--dry-run` / `fixPreview`)
 
@@ -141,7 +141,7 @@ All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 
 - Missing/invalid `--host`, zero scanned files, missing `--expect` file, invalid `--lang`, or unknown CLI flag.
 - Missing, invalid, or ambiguous `assets/kiln-ui/manifest.json`, or `--assets` pointing to the tool's own `dist/`.
-- Version/`buildId` mismatch, missing/tampered asset SHA-256 (verified against `icons/kiln-ui.svg`, `icons/LUCIDE-LICENSE.txt`, optional `icons/kiln-brands.svg`, and present normal / `.min` CSS & JS files; `kiln-ui-wp.*` required for `wp`), or tampered/missing `kit.json` files inside an offline kit (including `scripts/template-lookup.mjs`, `scripts/verify-runtime.mjs`, and `types/kiln-ui.d.ts`).
+- Version/`buildId` mismatch, missing/tampered asset SHA-256 (verified against `icons/kiln-ui.svg`, `icons/LUCIDE-LICENSE.txt`, optional `icons/kiln-brands.svg`, and present normal / `.min` CSS & JS files; `kiln-ui-wp.*` required for `wp`), or tampered/missing `kit.json` files inside an offline kit (including `scripts/template-lookup.mjs`, `scripts/verify-runtime.mjs`, `types/kiln-ui.d.ts`, and `docs/ai/eval-report.md` — also included in `npm pack`).
 - Missing or invalid `--config` / `.kiln/audit.json` (bad JSON, non-object, or non-string-array `include`/`exclude`).
 - Unexcluded **symlinks**.
 - Unexcluded unsupported template/style extensions: `.astro`, `.twig`, `.hbs`, `.liquid`, `.scss`, `.less`, `.sass`, `.phtml`, `.erb`.
@@ -159,19 +159,19 @@ The report always appends a baseline manual check reminder (runtime loading, aut
 
 ## Runtime Contract Verifier (`kiln-ui verify`)
 
-Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, and `.svelte` files:
+Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, `.svelte`, and standalone `.js`/`.mjs`/`.cjs`/`.ts` script files (skipping `assets/kiln-ui/` and `kiln-ui(-wp)?(.min)?.js` library bundles):
 
 ```sh
 node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
 ```
 
-Scoring starts at `100` (`-15` per `error`, `-5` per `warn`, floored at `0`). Status is `fail` (`error > 0`), `warn` (`warn > 0`), or `pass`; `passed = strict ? status === 'pass' : status !== 'fail'`.
+Scoring starts at `100` (`-15` per `error`, `-5` per `warn`, floored at `0`). Language resolution matches `audit`: `--lang` / `options.lang` > `KILN_LANG=en|zh` > `'en'`. Status is `fail` (`error > 0`), `warn` (`warn > 0`), or `pass`; `passed = strict ? status === 'pass' : status !== 'fail'`.
 
 | Category | Rules |
 | --- | --- |
-| `domAndTargets` | `missing-admin-root` (`warn`), `nested-form` (`error`), `missing-modal-target` (`error`), `missing-drawer-target` (`error`), `table-missing-mode` (`warn`), `overlay-primary-in-body` (`warn`) |
+| `domAndTargets` | `missing-admin-root` (`warn`), `nested-form` (`error`), `missing-modal-target` (`error`), `missing-drawer-target` (`error`), `table-missing-mode` (`warn`), `overlay-primary-in-body` (`warn`), `invalid-toast-call` (`warn`) |
 | `idsAndForms` | `duplicate-id` (`error`), `unsaved-form-no-submit` (`warn`), `mixed-save-bars` (`warn`) |
-| `a11yAndKeyboard` | `icon-button-no-label` (`warn`), `form-control-no-label` (`warn`), `dialog-missing-a11y` (`warn`), `inline-native-handler` (`error`) |
+| `a11yAndKeyboard` | `icon-button-no-label` (`warn`), `form-control-no-label` (`warn`), `dialog-missing-a11y` (`warn`), `inline-native-handler` (`error`), `native-dialog-in-script` (`error`) |
 | `assetsAndSprites` | `wp-js-load-order` (`error`), `wp-css-load-order` (`error`), `cross-origin-sprite` (`error`), `missing-kiln-js` (`warn`) |
 
 Additional rule & accuracy notes:
@@ -180,5 +180,9 @@ Additional rule & accuracy notes:
 - `overlay-primary-in-body` (`warn`): flags `.kiln-btn--primary` inside `.kiln-modal__body` or `.kiln-drawer__body` (move primary actions to `__foot`).
 - `inline-native-handler` (`error`): flags native `alert()`/`confirm()`/`prompt()` inside HTML/JSX/Svelte `on*` handlers (does not match `KilnUI.confirm()`).
 - `missing-kiln-js` (`warn`): flags full HTML documents with `<body>` and interactive `data-kiln-*` attributes that omit `kiln-ui(.min).js` (excludes PHP fragments, SFC/JSX, and `KilnAssets::enqueue`).
+- Standalone `.js`/`.mjs`/`.cjs`/`.ts` script checks (comments/strings stripped to prevent false positives; `assets/kiln-ui/` and library bundles skipped):
+  - `native-dialog-in-script` (`error`, `a11yAndKeyboard`): bare or `window.`/`globalThis.` calls to `alert()`/`confirm()`/`prompt()` (excludes `KilnUI.confirm`, method calls like `foo.confirm(`, and `function` declarations).
+  - `invalid-toast-call` (`warn`, `domAndTargets`): `KilnUI.toast.show()` with no arguments or an obviously non-object/non-string first argument (number, boolean, `null`, `undefined`, array); guides callers to `KilnUI.toast.show({ type, title })` or `KilnUI.toast.show('Title', { type })`.
+  - `cross-origin-sprite` (`error`, `assetsAndSprites`): absolute cross-origin `spriteUrl` pointing to `kiln-ui.svg` / `kiln-brands.svg`.
+  - Cross-file `missing-modal-target` / `missing-drawer-target` (`error`, `domAndTargets`): validates static string IDs in `KilnUI.modal.open('id')` / `KilnUI.drawer.open('id')` against IDs collected from scanned markup files when at least one markup file is in scope.
 - False-positive fixes: dynamic PHP/template `for`/`id` expressions are treated as associated when equal after whitespace normalization; `<input ... hidden>` controls skip `form-control-no-label`.
-- Current boundary: `verify-runtime` scans `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, and `.svelte` (standalone `.js` files are skipped; see `docs/ai/eval-report.md`).

@@ -70,3 +70,20 @@ Verified `case-a-web/index.html` using `ego-browser` (v2.3.1, Chromium) via a te
 6. **External & environment boundaries**:
    - The unscoped `kiln-ui` package name on npm is already occupied (`0.4.0`), so future npm publishing requires a scoped name (e.g., `@limsoo/kiln-ui`).
    - `tsc` is not installed in the local test environment; TypeScript declarations (`types/kiln-ui.d.ts`) are currently validated by zero-dependency contract checks in `tests/ts-contract.test.mjs` rather than full compiler checking.
+
+## Post-Eval Resolution (Top 5 Rough Edges Closed)
+
+The historical measurements above are preserved verbatim from the original v2.1.0 blind-write run. Following that evaluation, all 5 internal rough edges were fixed and locked with regression tests (keeping version `2.2.0` unchanged):
+
+1. **Toast string shorthand + static check**: `KilnUI.toast.show(title, opts?)` and `KilnUI.toast.update(id, title, opts?)` now normalize string titles alongside object options (and safely return `null` on invalid inputs), matched in `types/kiln-ui.d.ts` and `docs/SPEC.md` §5. `verify-runtime` also adds `invalid-toast-call` (`warn`) to catch empty or obviously non-object/non-string first arguments. Regression-locked in `tests/kiln-ui.test.mjs`, `tests/verify-runtime.test.mjs`, and `tests/ts-contract.test.mjs`.
+2. **Unified default `--lang en` + `KILN_LANG`**: `audit`, `verify`, and MCP `kiln_audit` / `kiln_verify` now consistently default to `'en'`, resolving precedence as `--lang` / `options.lang` > `KILN_LANG=en|zh` > `'en'`. Regression-locked in `tests/audit-plugin.test.mjs`, `tests/verify-runtime.test.mjs`, and `tests/ai-integration.test.mjs`.
+3. **`spec "secret"` accessible label markup**: `docs/SPEC.md` §4.3 now wraps `.kiln-secret` in `<div class="kiln-field">` with a paired `<label class="kiln-label" for="api-key">` and `id="api-key"`, so copied snippets pass `verify` at `100/100` without triggering `form-control-no-label`.
+4. **Sanitized `template --skeleton-only` outputs**: `scripts/template-lookup.mjs` replaces demo brand/domain/prefix strings (`岚物生活商城`, `岚物商城`, `岚物`, `shop.looma.example`, `looma-store.example`, `looma.example`, `looma-`) with neutral placeholders (`Acme Store` / `Acme` / `store.example.com` / `example.com` / `acme-`), rewrites cross-page template `.html` links to hash anchors, and protects short subtitles/descriptions (`.kiln-page-sub`, `.kiln-subtitle`, `.kiln-card__desc`, `.kiln-hint`) while trimming only plain prose `>120` chars on sentence/word boundaries. Regression-locked across all 48 outputs (12 templates × `web`/`wp` × full/`skeletonOnly`) in `tests/audit-plugin.test.mjs` / `tests/ai-integration.test.mjs`.
+5. **Standalone script scanning in `verify-runtime`**: `scripts/verify-runtime.mjs` now scans `.js`, `.mjs`, `.cjs`, and `.ts` files (skipping `assets/kiln-ui/` and `kiln-ui(-wp)?(.min)?.js` library bundles) for `native-dialog-in-script`, `invalid-toast-call`, `cross-origin-sprite`, and cross-file `modal.open` / `drawer.open` targets. Regression-locked in `tests/verify-runtime.test.mjs`.
+
+Additionally, `docs/ai/eval-report.md` is now included in `npm pack` (`package.json` `files`) and offline kit verification (`scripts/pack-ai.mjs` / `kit.json`).
+
+**Open external boundaries (unchanged)**:
+
+- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`), so npm publishing still requires a scoped package name (e.g., `@limsoo/kiln-ui`).
+- This document remains a deterministic regression matrix plus a single-agent 3-case blind-write evaluation rather than a cross-vendor, multi-model public benchmark.

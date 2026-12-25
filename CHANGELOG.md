@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- **Toast 字符串入参兼容**：`KilnUI.toast.show(title, opts?)` 与 `KilnUI.toast.update(id, title, opts?)` 新增字符串首参重载（保留对象签名与 `null`/非法入参安全返回 `null`），同步更新 `types/kiln-ui.d.ts` 与 `docs/SPEC.md` §5，彻底消除字符串简写静默失效。
+- **CLI 默认语言统一与 `KILN_LANG` 支持**：`audit`、`verify` 与 MCP `kiln_audit` / `kiln_verify` 统一默认英文（`en`），支持 `--lang en|zh` 与环境变量 `KILN_LANG=en|zh`（参数优先于环境变量）。
+- **`spec "secret"` 无障碍示范补齐**：`docs/SPEC.md` §4.3 补齐 `<div class="kiln-field">` 与 `<label class="kiln-label" for="api-key">` 配对，直接拷贝即可通过 `verify` 100/100。
+- **模板输出彻底净化**：`scripts/template-lookup.mjs` 清除演示品牌词与演示域名、改写 12 套模板间 `.html` 跨页死链为中性锚点，并取消短副标题 40 字符硬截断 `…`；补齐 48 份输出（12 模板 × `web`/`wp` × 常规/`skeletonOnly`）净化与严格审计回归测试。
+- **`verify-runtime` 独立脚本扫描**：新增 `.js` / `.mjs` / `.cjs` / `.ts` 扫描（跳过 `assets/kiln-ui/` 库文件），覆盖 `native-dialog-in-script`、`invalid-toast-call`、脚本内 `cross-origin-sprite` 与跨文件 `modal.open` / `drawer.open` 目标核验。
+- **打包清单对齐**：将 `docs/ai/eval-report.md` 纳入 `package.json` `files`、`scripts/pack-ai.mjs` 及离线包 `kit.json` 校验清单。
+
 ## 2.2.0 — 2026-12-25
 
 ### AI 工具链与工程闭环
