@@ -6,7 +6,6 @@
   "nav.docs": "Docs",
   "nav.components": "Components",
   "nav.icons": "Icons",
-  "nav.versionTitle": "View release notes",
   "nav.githubAria": "GitHub repository",
   "hero.title": "Admin dashboard UI<br>built for AI agents",
   "hero.lead": "Zero framework dependencies. Comes with an onboarding protocol and static auditor.<br class=\"home-br-desktop\"><span class=\"home-nowrap\">One library</span> for modern web apps and WordPress admin dashboards.",
