@@ -4,19 +4,21 @@ The single entry point for coding agents is [`AGENTS.md`](../../AGENTS.md) at th
 
 ## CLI / Skill / MCP Shortcuts (Zero Dependencies, Node 18+)
 
-- **Unified CLI (no clone needed)**: `npx github:limsoo0923-lab/kiln-ui <check|init|audit|spec|mcp>`
+- **Unified CLI (no git or clone needed, Node 18+)**: `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|mcp>` ([SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror: `npx github:limsoo0923-lab/kiln-ui`)
   - `kiln-ui check <PROJECT_DIR> --host <web|wp> --json` — read-only install diagnostics
   - `kiln-ui init <PROJECT_DIR> --host <web|wp> [--prefix <slug>] [--starter]` — copy assets & scaffold
   - `kiln-ui spec <keyword>` / `kiln-ui spec --list` — on-demand `SPEC.md` slice lookup (EN or ZH)
-  - `kiln-ui audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` — self-healing static audit
-- **Optional Agent Skill** *(for frequent multi-project users only — not required, version-free thin pointer)*: `npx skills add limsoo0923-lab/kiln-ui` (uses [`skills/kiln-ui/SKILL.md`](../../skills/kiln-ui/SKILL.md); scoped strictly to Kiln UI projects and fetches live tools via `npx -y github:limsoo0923-lab/kiln-ui`, so you never need to reinstall it on new releases).
+  - `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only]` — clean page starter extraction
+  - `kiln-ui audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run]` — self-healing static audit
+  - `kiln-ui verify <admin-dir-or-file...> --host <web|wp> --strict` — runtime contract verifier
+- **Optional Agent Skill** *(for frequent multi-project users only — not required, version-free thin pointer)*: `npx skills add limsoo0923-lab/kiln-ui` (uses [`skills/kiln-ui/SKILL.md`](../../skills/kiln-ui/SKILL.md); scoped strictly to Kiln UI projects and fetches live tools via `npx -y https://kilnui.r-66.cn/cli.tgz` with `github:limsoo0923-lab/kiln-ui` fallback, so you never need to reinstall it on new releases).
 - **Local stdio MCP Server**:
   ```json
   {
     "mcpServers": {
       "kiln-ui": {
         "command": "npx",
-        "args": ["-y", "github:limsoo0923-lab/kiln-ui", "mcp"]
+        "args": ["-y", "https://kilnui.r-66.cn/cli.tgz", "mcp"]
       }
     }
   }

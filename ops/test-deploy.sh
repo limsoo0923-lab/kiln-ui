@@ -62,6 +62,8 @@ curl() {
     */THIRD_PARTY_NOTICES.md) cp "$KILN_SITE_ROOT/THIRD_PARTY_NOTICES.md" "$dest" ;;
     */dist/manifest.json) cp "$KILN_SITE_ROOT/dist/manifest.json" "$dest" ;;
     */dist/js/kiln-ui.min.js) cp "$KILN_SITE_ROOT/dist/js/kiln-ui.min.js" "$dest" ;;
+    */cli.tgz) cp "$KILN_SITE_ROOT/cli.tgz" "$dest" ;;
+    */cli.sha256) cp "$KILN_SITE_ROOT/cli.sha256" "$dest" ;;
     *) echo 404; return 0 ;;
   esac
   echo 200
@@ -106,6 +108,8 @@ for scenario in success https-redirect backup-failure bad-http; do
     [[ "$rc" -eq 0 ]]
     grep -Fq "Kiln UI" "$site_root/index.html"
     grep -Eq "\"buildId\"[[:space:]]*:[[:space:]]*\"$id\"" "$site_root/dist/manifest.json"
+    test -s "$site_root/cli.tgz"
+    test -s "$site_root/cli.sha256"
     [[ ! -e "$site_root/stale.txt" ]]
     [[ ! -e "$site_root/docs/templates" ]]
     grep -qx "old-index" "$backup_root"/web-*/old/index.html

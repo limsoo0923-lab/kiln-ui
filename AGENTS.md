@@ -49,7 +49,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--assets
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 # 2) WordPress plugin (generates namespaced includes/KilnAssets.php; --force overwrites)
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
-# 3) Unified CLI (or npx github:limsoo0923-lab/kiln-ui <cmd>)
+# 3) Unified CLI (preferred no-git URL: npx -y https://kilnui.r-66.cn/cli.tgz <cmd>; mirror: npx github:limsoo0923-lab/kiln-ui <cmd>)
 node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
 node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword>                         # EN/ZH SPEC slice (e.g. drawer, 抽屉)
 node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--json]

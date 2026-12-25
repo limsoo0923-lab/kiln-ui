@@ -12,6 +12,7 @@
 - 线上官网与组件站部署至 `https://kilnui.r-66.cn`（阿里云宝塔 `39.106.28.106`，SSH 别名 `workbench`），唯一发布通道为 `./ops/deploy-web.sh --publish`（预检 `--check`、构建 `--build`、离线演练 `./ops/test-deploy.sh`）。
 - 文档站采用默认英文（`/`）+ 中文（`/zh/`）静态编译双目录（`scripts/build-docs.mjs`），AI 协议文档（`AGENTS.md` / `docs/SPEC.md` / `docs/ai/*`）保持单一英文源。
 - npm 发包包名拍板为 `kiln-admin-ui`（保留 `kiln-ui` 与 `kiln-admin-ui` 双命令别名）。
+- 官网同时托管免 Git 秒装直链 `https://kilnui.r-66.cn/cli.tgz`（附 `cli.sha256` 校验与版本归档 `releases/kiln-admin-ui-<version>.tgz`），随 `./ops/deploy-web.sh --publish` 自动生成并烟测。
 
 ## 遗留尾巴
 

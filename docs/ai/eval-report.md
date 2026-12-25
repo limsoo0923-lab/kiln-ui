@@ -169,5 +169,5 @@ All 3 vendors' `web-orders/index.html` outputs were served locally over ephemera
 **Scope & external boundaries**:
 
 - This cross-vendor section is a single-run, 3-task benchmark (`9` total runs). It is useful for surfacing concrete agent failure modes and verifying end-to-end toolchains, not as a broad statistical leaderboard.
-- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); the package metadata is now prepared under `kiln-admin-ui` (`package.json`, keeping both `kiln-ui` and `kiln-admin-ui` CLI bin aliases) pending `npm login && npm publish`.
+- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); zero-git direct distribution is now live at `https://kilnui.r-66.cn/cli.tgz` (with `cli.sha256` checksum and versioned `releases/kiln-admin-ui-2.2.0.tgz` archive), requiring neither `git` nor an npm account. Package metadata is also prepared under `kiln-admin-ui` (`package.json`, keeping both `kiln-ui` and `kiln-admin-ui` CLI bin aliases) for optional future npm publishing.
 - Post-benchmark follow-up: findings #1 (TS/class `confirm()`/`alert()`/`prompt()` method signatures triggering `native-dialog`) and #2 (invented `kiln-*--*` BEM modifiers such as `kiln-status--primary` inside JS/TS string literals) have been fixed in `scripts/audit-plugin.mjs` with regression tests in `tests/audit-plugin.test.mjs`.

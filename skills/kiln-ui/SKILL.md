@@ -9,7 +9,7 @@ This optional skill is intentionally a **thin, version-free pointer** so it neve
 
 ## Core Guardrails
 
-1. **Always pull live rules & tools**: Prefer `npx -y github:limsoo0923-lab/kiln-ui <check|init|spec|template|audit|verify|mcp>` (or a configured `kiln-ui` MCP server) so every run uses the latest spec, templates, icon whitelist, auditor, and verifier without reinstalling this skill. When offline, fall back to a verified local checkout or offline kit per [`AGENTS.md` §0](../../AGENTS.md).
+1. **Always pull live rules & tools**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|mcp>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`, or a configured `kiln-ui` MCP server) so every run uses the latest spec, templates, icon whitelist, auditor, and verifier without reinstalling this skill. When offline, fall back to a verified local checkout or offline kit per [`AGENTS.md` §0](../../AGENTS.md).
 2. **Never silently upgrade existing projects**: When doing routine page edits in an existing Kiln UI project, keep the installed version intact. Only run an upgrade when the user explicitly asks to check for updates or upgrade — run `check --json` first, report the version/`buildId` diff and WP helper drift, and wait for user confirmation before overwriting assets.
 3. **Never touch unrelated projects or install globals unasked**: Do not introduce Kiln UI into projects that did not ask for it, and do not copy this skill into a user's global agent directory during normal project onboarding.
 
@@ -17,13 +17,13 @@ This optional skill is intentionally a **thin, version-free pointer** so it neve
 
 | Step | CLI Command | MCP Tool |
 | --- | --- | --- |
-| 1. Read-only diagnose | `npx -y github:limsoo0923-lab/kiln-ui check <project-dir> --host <web\|wp> --json` | `kiln_check` |
-| 2. Initialize / upgrade | `npx -y github:limsoo0923-lab/kiln-ui init <project-dir> --host <web\|wp> [--prefix <slug>] [--assets-dir <rel>] [--starter]` | (CLI only — writes files) |
-| 3. List spec topics | `npx -y github:limsoo0923-lab/kiln-ui spec --list` | `kiln_list_topics` |
-| 4. Slice-read component | `npx -y github:limsoo0923-lab/kiln-ui spec <keyword>` (EN or ZH, e.g. `drawer`, `抽屉`, `aiStream`) | `kiln_spec` |
-| 5. Fetch clean template | `npx -y github:limsoo0923-lab/kiln-ui template <query\|--list> [--host <web\|wp>] [--skeleton-only] [--json]` | `kiln_template` |
-| 6. Strict static audit | `npx -y github:limsoo0923-lab/kiln-ui audit <admin-dir> --host <web\|wp> --assets <project-dir>/assets/kiln-ui --strict [--lang en\|zh]` | `kiln_audit` |
-| 7. Runtime contract verify | `npx -y github:limsoo0923-lab/kiln-ui verify <admin-dir-or-file...> --host <web\|wp> --strict [--lang en\|zh] [--json]` | `kiln_verify` |
+| 1. Read-only diagnose | `npx -y https://kilnui.r-66.cn/cli.tgz check <project-dir> --host <web\|wp> --json` | `kiln_check` |
+| 2. Initialize / upgrade | `npx -y https://kilnui.r-66.cn/cli.tgz init <project-dir> --host <web\|wp> [--prefix <slug>] [--assets-dir <rel>] [--starter]` | (CLI only — writes files) |
+| 3. List spec topics | `npx -y https://kilnui.r-66.cn/cli.tgz spec --list` | `kiln_list_topics` |
+| 4. Slice-read component | `npx -y https://kilnui.r-66.cn/cli.tgz spec <keyword>` (EN or ZH, e.g. `drawer`, `抽屉`, `aiStream`) | `kiln_spec` |
+| 5. Fetch clean template | `npx -y https://kilnui.r-66.cn/cli.tgz template <query\|--list> [--host <web\|wp>] [--skeleton-only] [--json]` | `kiln_template` |
+| 6. Strict static audit | `npx -y https://kilnui.r-66.cn/cli.tgz audit <admin-dir> --host <web\|wp> --assets <project-dir>/assets/kiln-ui --strict [--lang en\|zh]` | `kiln_audit` |
+| 7. Runtime contract verify | `npx -y https://kilnui.r-66.cn/cli.tgz verify <admin-dir-or-file...> --host <web\|wp> --strict [--lang en\|zh] [--json]` | `kiln_verify` |
 
 ## Standard Workflow
 

@@ -70,7 +70,7 @@ grep -Eq "\"buildId\"[[:space:]]*:[[:space:]]*\"$id\"" "$stage/dist/manifest.jso
   echo "Stage manifest buildId mismatch" >&2
   exit 1
 }
-for required in index.html docs.html zh/index.html zh/docs.html THIRD_PARTY_NOTICES.md dist/js/kiln-ui.min.js; do
+for required in index.html docs.html zh/index.html zh/docs.html THIRD_PARTY_NOTICES.md dist/js/kiln-ui.min.js cli.tgz cli.sha256; do
   test -s "$stage/$required" || { echo "Missing required staged file: $required" >&2; exit 1; }
 done
 if [[ -n "$(find "$stage" -name '*.php' -print -quit)" ]]; then
@@ -162,6 +162,14 @@ verify_origin() {
   fetch "$origin/dist/js/kiln-ui.min.js" "$backup/js" "$@" || return 1
   [[ "$FETCH_CODE" == 200 ]] || return 1
   cmp -s "$backup/js" "$base/dist/js/kiln-ui.min.js" || return 1
+
+  fetch "$origin/cli.tgz" "$backup/cli.tgz" "$@" || return 1
+  [[ "$FETCH_CODE" == 200 ]] || return 1
+  cmp -s "$backup/cli.tgz" "$base/cli.tgz" || return 1
+
+  fetch "$origin/cli.sha256" "$backup/cli.sha256" "$@" || return 1
+  [[ "$FETCH_CODE" == 200 ]] || return 1
+  cmp -s "$backup/cli.sha256" "$base/cli.sha256" || return 1
 }
 
 https_enabled=0

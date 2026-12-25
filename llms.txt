@@ -6,7 +6,7 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~34 KB CSS + 67 KB J
 
 ## AI Agent Quick Start
 
-- Unified CLI (no clone needed with Node 18+): `npx github:limsoo0923-lab/kiln-ui <check|init|spec|template|audit|verify|mcp>`
+- Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|mcp>`
   - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
   - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter]`
   - Slice-read component spec: `kiln-ui spec <query>` (supports English and Chinese keywords) or `kiln-ui spec --list`

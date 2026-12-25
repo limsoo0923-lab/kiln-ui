@@ -81,6 +81,17 @@ tar --exclude='.DS_Store' --exclude='._*' --exclude='*.php' \
   --exclude='docs/examples' --exclude='docs/_archive' \
   -cf - "${whitelist[@]}" | tar -xf - -C "$stage"
 
+pkg_name=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("package.json","utf8")).name)')
+pkg_ver=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version)')
+mkdir -p "$work/pack" "$stage/releases"
+npm pack --pack-destination "$work/pack" --silent >/dev/null
+cli_tgz_src="$work/pack/${pkg_name}-${pkg_ver}.tgz"
+[[ -s "$cli_tgz_src" ]] || { echo "Missing packed CLI tarball: $cli_tgz_src" >&2; exit 1; }
+cp "$cli_tgz_src" "$stage/cli.tgz"
+cp "$cli_tgz_src" "$stage/releases/${pkg_name}-${pkg_ver}.tgz"
+cli_hash=$(shasum -a 256 "$stage/cli.tgz" | awk '{print $1}')
+printf '%s  cli.tgz\n%s  releases/%s-%s.tgz\n' "$cli_hash" "$cli_hash" "$pkg_name" "$pkg_ver" > "$stage/cli.sha256"
+
 if [[ $mode == --build ]]; then
   archive_dir=${KILN_DEPLOY_ARCHIVE_DIR:-/tmp}
   mkdir -p "$archive_dir"
@@ -100,7 +111,7 @@ if grep -Eq '\.php$|(^|/)(docs/examples|docs/_archive|docs/templates)(\/|$)|(^|/
   exit 1
 fi
 
-for required in index.html docs.html zh/index.html zh/docs.html llms.txt skills/kiln-ui/SKILL.md THIRD_PARTY_NOTICES.md dist/manifest.json dist/js/kiln-ui.min.js; do
+for required in index.html docs.html zh/index.html zh/docs.html llms.txt skills/kiln-ui/SKILL.md THIRD_PARTY_NOTICES.md dist/manifest.json dist/js/kiln-ui.min.js cli.tgz cli.sha256 "releases/${pkg_name}-${pkg_ver}.tgz"; do
   grep -Eq "^(\./)?${required}$" "$archive_list" || { echo "Archive missing required file: $required" >&2; exit 1; }
 done
 

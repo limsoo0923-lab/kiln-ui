@@ -31,9 +31,10 @@ node scripts/init-project.mjs ../my-wp-plugin --host wp --prefix my_shop
 node scripts/audit-plugin.mjs ../my-web-admin --host web --assets ../my-web-admin/assets/kiln-ui --strict
 node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin/assets/kiln-ui --strict
 
-# 4. Or use the zero-dependency unified CLI directly (supports EN/ZH spec lookup & local stdio MCP)
-npx github:limsoo0923-lab/kiln-ui spec drawer
-npx github:limsoo0923-lab/kiln-ui mcp
+# 4. Or use the zero-dependency unified CLI directly (no git or npm account needed; SHA-256: https://kilnui.r-66.cn/cli.sha256)
+npx -y https://kilnui.r-66.cn/cli.tgz spec drawer
+npx -y https://kilnui.r-66.cn/cli.tgz mcp
+# GitHub mirror: npx github:limsoo0923-lab/kiln-ui mcp
 
 # 5. Rebuild dist/ or package a standalone offline integration kit
 npm run build && npm run kit

@@ -481,7 +481,10 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.match(fmMatch[1], /Kiln UI/);
   assert.match(fmMatch[1], /manifest\.json/, 'SKILL.md description should guard trigger scope with manifest.json');
   assert.doesNotMatch(fmMatch[1], /v\d+\.\d+\.\d+/, 'SKILL.md frontmatter should stay version-free to avoid going stale');
-  assert.ok(skill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'SKILL.md should point to live npx CLI');
+  assert.ok(skill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'SKILL.md should prefer official HTTPS cli.tgz');
+  assert.ok(skill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'SKILL.md should keep GitHub npx fallback');
+  assert.ok(llms.includes('https://kilnui.r-66.cn/cli.tgz'), 'llms.txt should document official HTTPS cli.tgz');
+  assert.ok(read('AGENTS.md').includes('https://kilnui.r-66.cn/cli.tgz'), 'AGENTS.md should document official HTTPS cli.tgz');
   assert.match(skill, /Never silently upgrade/i, 'SKILL.md should prohibit silent upgrades');
   for (const expected of ['check', 'init', 'spec', 'audit', 'kiln_spec', 'kiln_audit']) {
     assert.ok(skill.includes(expected), `SKILL.md missing: ${expected}`);

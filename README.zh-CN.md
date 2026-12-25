@@ -31,10 +31,11 @@ node scripts/init-project.mjs ../my-wp-plugin --host wp --prefix my_shop
 node scripts/audit-plugin.mjs ../my-web-admin --host web --assets ../my-web-admin/assets/kiln-ui --strict
 node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin/assets/kiln-ui --strict
 
-# 4. 使用统一零依赖 CLI（查组件切片 / 本地 stdio MCP 服务 / 一键安装 Skill）
-npx github:limsoo0923-lab/kiln-ui spec 抽屉
-npx github:limsoo0923-lab/kiln-ui mcp
+# 4. 免 Git / 免 npm 账号直跑官方高速直链（附校验：https://kilnui.r-66.cn/cli.sha256）
+npx -y https://kilnui.r-66.cn/cli.tgz spec 抽屉
+npx -y https://kilnui.r-66.cn/cli.tgz mcp
 npx skills add limsoo0923-lab/kiln-ui
+# GitHub 备用源：npx github:limsoo0923-lab/kiln-ui mcp
 
 # 5. 重新构建或打包可独立分发的离线接入包
 npm run build && npm run kit
