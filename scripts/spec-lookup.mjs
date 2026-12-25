@@ -90,6 +90,10 @@ const SYNONYMS = new Map([
   ['光束', 'border-beam'],
   ['选项卡', 'tabs'],
   ['页签', 'tabs'],
+  ['滚动', 'scrollable modal'],
+  ['长弹窗', 'scrollable modal'],
+  ['模板', 'template'],
+  ['骨架屏', 'skeleton'],
 ]);
 
 function readText(kilnRoot, rel) {
@@ -357,7 +361,7 @@ export function runSpecCli(argv = process.argv.slice(2)) {
   }
   console.log(`Kiln UI v${result.version} spec lookup: "${result.query}"`);
   if (!result.slices.length && !result.registryRows.length && !result.classes.length && !result.icons.length) {
-    console.log('未找到匹配小节，请运行 kiln-ui spec --list 查看全部主题。');
+    console.log('未找到匹配小节，请运行 kiln-ui spec --list 查看全部主题，或 kiln-ui template --list 查看 12 个页面模板。');
     return;
   }
   if (result.registryRows.length) {

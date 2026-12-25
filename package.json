@@ -3,11 +3,25 @@
   "version": "2.1.0",
   "description": "Lightweight admin UI library for modern Web Admin, deeply adapted for WordPress.",
   "type": "module",
+  "types": "./types/kiln-ui.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/kiln-ui.d.ts",
+      "default": "./dist/js/kiln-ui.min.js"
+    },
+    "./css": "./dist/css/kiln-ui.min.css",
+    "./wp.css": "./dist/css/kiln-ui-wp.min.css",
+    "./wp.js": "./dist/js/kiln-ui-wp.min.js",
+    "./icons/*": "./dist/icons/*",
+    "./public.json": "./docs/ai/public.json",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "kiln-ui": "bin/kiln-ui.mjs"
   },
   "files": [
     "dist",
+    "types",
     "bin/kiln-ui.mjs",
     "AGENTS.md",
     "llms.txt",
@@ -18,6 +32,8 @@
     "scripts/audit-policy.mjs",
     "scripts/init-project.mjs",
     "scripts/spec-lookup.mjs",
+    "scripts/template-lookup.mjs",
+    "scripts/verify-runtime.mjs",
     "scripts/mcp-server.mjs",
     "docs/SPEC.md",
     "docs/INTEGRATION.md",
@@ -38,7 +54,7 @@
     "audit": "node scripts/audit-plugin.mjs",
     "preview": "python3 -m http.server 4182 --bind 127.0.0.1",
     "preview:app": "php -d display_errors=0 -S 127.0.0.1:18917 docs/examples/web.php",
-    "check": "node --check bin/kiln-ui.mjs && node --check scripts/build.mjs && node --check scripts/build-docs.mjs && node --check scripts/init-project.mjs && node --check scripts/audit-plugin.mjs && node --check scripts/audit-policy.mjs && node --check scripts/spec-lookup.mjs && node --check scripts/mcp-server.mjs && node --check scripts/pack-ai.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/home.js && node --check docs/playground.js && node --check docs/templates/suite-store.js && node --check docs/templates/list-page.js && node --check docs/wp-sim.js",
+    "check": "node --check bin/kiln-ui.mjs && node --check scripts/build.mjs && node --check scripts/build-docs.mjs && node --check scripts/init-project.mjs && node --check scripts/audit-plugin.mjs && node --check scripts/audit-policy.mjs && node --check scripts/spec-lookup.mjs && node --check scripts/template-lookup.mjs && node --check scripts/mcp-server.mjs && node --check scripts/pack-ai.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/home.js && node --check docs/playground.js && node --check docs/templates/suite-store.js && node --check docs/templates/list-page.js && node --check docs/wp-sim.js",
     "test": "node --experimental-global-customevent --test --test-concurrency=1 tests/*.test.mjs"
   }
 }

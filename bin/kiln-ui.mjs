@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, mcp).
+// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, template, verify, mcp).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCli as runInitCli } from '../scripts/init-project.mjs';
 import { runCli as runAuditCli } from '../scripts/audit-plugin.mjs';
 import { runSpecCli } from '../scripts/spec-lookup.mjs';
+import { runTemplateCli } from '../scripts/template-lookup.mjs';
 import { startMcpServer } from '../scripts/mcp-server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -20,9 +21,11 @@ const HELP = `Kiln UI CLI — zero-dependency toolkit for Web Admin & WordPress 
 Usage:
   kiln-ui check <target-dir> --host web|wp [--assets-dir <rel>] [--json]
   kiln-ui init <target-dir> --host web|wp [--prefix <slug>] [--assets-dir <rel>] [--starter] [--force] [--json]
-  kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--json]
+  kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--lang en|zh] [--json]
   kiln-ui spec <query> [--max-slices <n>] [--json]
   kiln-ui spec --list [--json]
+  kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]
+  kiln-ui verify <dir-or-file...> [--host web|wp] [--strict] [--lang en|zh] [--json]
   kiln-ui mcp
   kiln-ui --version | -v
   kiln-ui --help | -h`;
@@ -44,6 +47,16 @@ try {
     runAuditCli(rest);
   } else if (cmd === 'spec') {
     runSpecCli(rest);
+  } else if (cmd === 'template') {
+    runTemplateCli(rest);
+  } else if (cmd === 'verify') {
+    let runVerifyCli;
+    try {
+      ({ runVerifyCli } = await import('../scripts/verify-runtime.mjs'));
+    } catch {
+      throw new Error('Runtime verifier (scripts/verify-runtime.mjs) is not available in this checkout.');
+    }
+    runVerifyCli(rest);
   } else if (cmd === 'mcp') {
     startMcpServer();
   } else {

@@ -15,9 +15,10 @@ export function packAI(parent) {
   const files = [
     'README.md', 'README.zh-CN.md', 'AGENTS.md', 'llms.txt', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
     'bin/kiln-ui.mjs',
+    'types/kiln-ui.d.ts',
     'skills/kiln-ui/SKILL.md',
     ...Object.keys(assets).map(name => 'dist/' + name),
-    'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs', 'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
+    'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs', 'scripts/spec-lookup.mjs', 'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'scripts/mcp-server.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
     ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg', 'sponsor-wechat.png', 'sponsor-alipay.png', 'fonts/plus-jakarta-sans-latin.woff2'].map(name => 'docs/assets/' + name),

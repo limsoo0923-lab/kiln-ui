@@ -4,8 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lookupSpec, listSpecTopics } from './spec-lookup.mjs';
+import { lookupTemplate, listTemplates } from './template-lookup.mjs';
 import { inspectProject } from './init-project.mjs';
 import { auditPlugin } from './audit-plugin.mjs';
+
+let verifyRuntimeFn = null;
+try {
+  const mod = await import('./verify-runtime.mjs');
+  if (typeof mod.verifyRuntime === 'function') verifyRuntimeFn = mod.verifyRuntime;
+} catch {
+  verifyRuntimeFn = null;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -70,8 +79,41 @@ export const MCP_TOOLS = [
         config: { type: 'string', description: 'Optional path to .kiln/audit.json.' },
         expect: { type: 'array', items: { type: 'string' }, description: 'Optional relative files that must be scanned.' },
         strict: { type: 'boolean', description: 'Treat warnings as review failures.' },
+        lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default zh).' },
       },
       required: ['targets', 'host'],
+    },
+  },
+  {
+    name: 'kiln_template',
+    description: 'List all 12 official Kiln UI page templates or retrieve a cleaned, demo-free HTML starter (or compact skeleton) for Web Admin or WordPress.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Template id, alias, or scenario keyword (e.g. "dashboard", "orders", "订单", "settings"). Omit when list is true.' },
+        list: { type: 'boolean', description: 'When true, list all 12 official templates with metadata.' },
+        host: { type: 'string', enum: ['web', 'wp'], description: 'Target host shell and asset loading order (default web).' },
+        skeletonOnly: { type: 'boolean', description: 'Return a compact DOM skeleton summary with repetitive sample rows collapsed.' },
+      },
+    },
+  },
+  {
+    name: 'kiln_verify',
+    description: 'Run Kiln UI pre-delivery runtime contract verification (DOM shell, nested forms, modal/drawer dead links, duplicate IDs, a11y labels, WP asset order, same-origin sprites).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        targets: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          description: 'Target admin directories or files to verify.',
+        },
+        host: { type: 'string', enum: ['web', 'wp'], description: 'Target host type (default web).' },
+        strict: { type: 'boolean', description: 'Fail on warnings in addition to errors.' },
+        lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default en).' },
+      },
+      required: ['targets'],
     },
   },
 ];
@@ -117,13 +159,56 @@ function callTool(name, args, kilnRoot) {
     if (!['web', 'wp'].includes(params.host)) {
       return toolError('Parameter "host" must be "web" or "wp".');
     }
-    return toolSuccess(auditPlugin(params.targets, {
+    if (params.lang !== undefined && !['en', 'zh'].includes(params.lang)) {
+      return toolError('Parameter "lang" must be "en" or "zh".');
+    }
+    const strict = Boolean(params.strict);
+    const report = auditPlugin(params.targets, {
       kilnRoot,
       host: params.host,
       assets: params.assets,
       exclude: Array.isArray(params.exclude) ? params.exclude : undefined,
       config: params.config,
       expect: Array.isArray(params.expect) ? params.expect : undefined,
+      strict,
+      ...(params.lang ? { lang: params.lang } : {}),
+    });
+    const passed = !report.gaps?.length && !report.errors?.length && (!strict || !report.warnings?.length);
+    return toolSuccess({ ...report, strict, passed });
+  }
+  if (name === 'kiln_template') {
+    if (params.list) {
+      return toolSuccess(listTemplates(kilnRoot));
+    }
+    if (typeof params.query !== 'string' || !params.query.trim()) {
+      return toolError('Parameter "query" must be a non-empty string unless "list" is true.');
+    }
+    if (params.host !== undefined && !['web', 'wp'].includes(params.host)) {
+      return toolError('Parameter "host" must be "web" or "wp".');
+    }
+    return toolSuccess(lookupTemplate(params.query, {
+      kilnRoot,
+      host: params.host || 'web',
+      skeletonOnly: Boolean(params.skeletonOnly),
+    }));
+  }
+  if (name === 'kiln_verify') {
+    if (!Array.isArray(params.targets) || !params.targets.length || !params.targets.every(t => typeof t === 'string' && t.trim())) {
+      return toolError('Parameter "targets" must be a non-empty array of strings.');
+    }
+    if (params.host !== undefined && !['web', 'wp'].includes(params.host)) {
+      return toolError('Parameter "host" must be "web" or "wp".');
+    }
+    if (params.lang !== undefined && !['en', 'zh'].includes(params.lang)) {
+      return toolError('Parameter "lang" must be "en" or "zh".');
+    }
+    if (!verifyRuntimeFn) {
+      return toolError('Runtime verifier (scripts/verify-runtime.mjs) is not available in this checkout.');
+    }
+    return toolSuccess(verifyRuntimeFn(params.targets, {
+      host: params.host || 'web',
+      strict: Boolean(params.strict),
+      ...(params.lang ? { lang: params.lang } : {}),
     }));
   }
   return toolError(`Unknown tool: ${name}`);
