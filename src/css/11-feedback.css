@@ -81,6 +81,7 @@
 }
 
 .kiln-notice__dismiss {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -288,6 +289,7 @@
 }
 
 .kiln-toast__close {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -299,9 +301,31 @@
   border: 0;
   border-radius: var(--kiln-radius-control);
   background: transparent;
-  color: var(--kiln-ink-text-subtle);
+  color: rgba(255, 255, 255, 0.78);
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-notice__dismiss::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+  .kiln-toast__action {
+    position: relative;
+    min-height: 36px;
+  }
+  .kiln-toast__action::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
+  .kiln-toast__close::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
 }
 
 .kiln-toast__close:hover {

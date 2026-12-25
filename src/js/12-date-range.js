@@ -128,9 +128,16 @@
 
   function renderMonth(inst) {
     const i18n = getI18n(inst.wrap);
-    inst.titleEl.textContent = `${inst.vy} 年 ${inst.vm + 1} 月`;
+    const months = String(i18n.dateRangeMonths || defaultI18n.dateRangeMonths).split(',');
+    const monthNum = inst.vm + 1;
+    inst.titleEl.textContent = formatI18n(i18n.dateRangeMonthTitle || defaultI18n.dateRangeMonthTitle, {
+      year: inst.vy,
+      month: monthNum,
+      month2: String(monthNum).padStart(2, '0'),
+      monthName: (months[inst.vm] || String(monthNum)).trim(),
+    });
     if (!inst.weekdaysEl.children.length) {
-      String(i18n.dateRangeWeekdays || '一,二,三,四,五,六,日').split(',').slice(0, 7).forEach((w) => {
+      String(i18n.dateRangeWeekdays || defaultI18n.dateRangeWeekdays).split(',').slice(0, 7).forEach((w) => {
         inst.weekdaysEl.appendChild(mk('span', '', w.trim()));
       });
     }
@@ -179,15 +186,20 @@
     syncUi(inst);
     if (!inst.panel.hidden) syncGrid(inst);
     if (emit) {
-      [inst.sIn, inst.eIn].forEach((inp) => {
-        if (!inp) return;
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-        inp.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      inst.wrap.dispatchEvent(new CustomEvent('kiln:date-range-change', {
-        bubbles: true,
-        detail: { start: s, end: e, days: s && e ? countDays(s, e) : 0 },
-      }));
+      inst.emitting = true;
+      try {
+        [inst.sIn, inst.eIn].forEach((inp) => {
+          if (!inp) return;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        inst.wrap.dispatchEvent(new CustomEvent('kiln:date-range-change', {
+          bubbles: true,
+          detail: { start: s, end: e, days: s && e ? countDays(s, e) : 0 },
+        }));
+      } finally {
+        inst.emitting = false;
+      }
     }
   }
 
@@ -227,9 +239,19 @@
     document.addEventListener('pointerdown', (e) => {
       if (openInst && !openInst.wrap.contains(e.target) && !openInst.panel.contains(e.target)) close(openInst);
     });
-    const repos = rafThrottle(() => { if (openInst) place(openInst); });
+    const repos = rafThrottle(() => {
+      if (!openInst) return;
+      if (!isAnchorInView(openInst.trigger)) {
+        close(openInst, false, true);
+        return;
+      }
+      place(openInst);
+    });
+    const onRouteChange = () => { if (openInst) close(openInst, false, true); };
     window.addEventListener('resize', repos, { passive: true });
     document.addEventListener('scroll', repos, { capture: true, passive: true });
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
   }
 
   registerModule((scope) => {
@@ -318,7 +340,10 @@
         start: '', end: '', draft: '', hover: '', vy: 2026, vm: 0,
       };
 
-      commit(inst, sIn?.value || '', eIn?.value || '', false);
+      const initialStart = sIn?.value || '';
+      const initialEnd = eIn?.value || '';
+      inst.emitting = false;
+      commit(inst, initialStart, initialEnd, false);
 
       const wrappingLabel = wrap.closest('label');
       if (wrappingLabel) {
@@ -378,11 +403,19 @@
         if (target) { if (inst.draft) { inst.hover = nextIso; syncGrid(inst); } target.focus(); }
       });
 
-      const syncExt = () => commit(inst, sIn?.value || '', eIn?.value || '', false);
-      sIn?.addEventListener('change', (e) => { if (e.isTrusted) syncExt(); }, { signal });
-      eIn?.addEventListener('change', (e) => { if (e.isTrusted) syncExt(); }, { signal });
+      const syncExt = () => {
+        if (inst.emitting) return;
+        commit(inst, sIn?.value || '', eIn?.value || '', false);
+      };
+      sIn?.addEventListener('change', syncExt, { signal });
+      eIn?.addEventListener('change', syncExt, { signal });
       (sIn?.form || eIn?.form || wrap.closest('form'))?.addEventListener('reset', () => {
-        window.setTimeout(() => { if (!signal.aborted) syncExt(); }, 0);
+        queueMicrotask(() => {
+          if (signal.aborted) return;
+          const nextS = sIn && sIn.getAttribute('type') !== 'hidden' ? (sIn.value || '') : initialStart;
+          const nextE = eIn && eIn.getAttribute('type') !== 'hidden' ? (eIn.value || '') : initialEnd;
+          commit(inst, nextS, nextE, false);
+        });
       }, { signal });
 
       instances.add(inst);

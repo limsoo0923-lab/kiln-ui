@@ -2,8 +2,8 @@
 const commandApi = (() => {
   let active = null;
   let lastTrigger = null;
-  let savedModalOpen = false;
   let globalsBound = false;
+  const origins = new Map();
 
   function resolvePanel(target) {
     if (!target) {
@@ -104,16 +104,21 @@ const commandApi = (() => {
     const owner = sourceRoot(origin) || sourceRoot(panel);
     const portal = getPortal(origin || panel);
     if (owner) overlayOwners.set(panel, owner);
-    if (panel.parentNode !== portal) portal.appendChild(panel);
+    if (!portal.contains(panel)) {
+      if (panel.parentNode) {
+        const anchor = document.createComment('kiln-command');
+        panel.before(anchor);
+        origins.set(panel, anchor);
+      }
+      portal.appendChild(panel);
+    }
     syncPortalTheme(owner || panel, portal);
 
     active = panel;
     lastTrigger = origin instanceof HTMLElement ? origin : null;
-    savedModalOpen = document.documentElement.classList.contains('kiln-modal-open');
-    if (!savedModalOpen) {
-      document.documentElement.classList.add('kiln-modal-open');
-      document.body.classList.add('kiln-modal-open');
-    }
+    const bgTargets = [...document.querySelectorAll('.kiln-admin')].filter((n) => !n.contains(portal) && !portal.contains(n));
+    acquireInert('command', bgTargets);
+    acquireScrollLock('command');
 
     panel.hidden = false;
     panel.setAttribute('aria-hidden', 'false');
@@ -137,11 +142,8 @@ const commandApi = (() => {
 
     panel.setAttribute('aria-hidden', 'true');
     panel.hidden = true;
-    if (!savedModalOpen) {
-      document.documentElement.classList.remove('kiln-modal-open');
-      document.body.classList.remove('kiln-modal-open');
-    }
-    savedModalOpen = false;
+    releaseInert('command');
+    releaseScrollLock('command');
 
     if (restoreFocus && trigger && trigger.isConnected && typeof trigger.focus === 'function') {
       trigger.focus({ preventScroll: true });
@@ -161,9 +163,16 @@ const commandApi = (() => {
   });
 
   registerCleanup((scope) => {
-    if (!active) return;
-    if (!active.isConnected || (scope && scope.contains(active))) {
+    const removed = (node) => node && (!node.isConnected || scope?.contains(node));
+    if (active && (removed(active) || removed(overlayOwners.get(active)) || removed(origins.get(active)))) {
       close(false);
+    }
+    for (const [panel, anchor] of origins) {
+      if (!removed(anchor)) continue;
+      if (anchor.parentNode) anchor.replaceWith(panel);
+      else panel.remove();
+      origins.delete(panel);
+      overlayOwners.delete(panel);
     }
   });
 
@@ -173,7 +182,10 @@ const commandApi = (() => {
 
     document.addEventListener('keydown', (event) => {
       if (event.isComposing) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        const tgt = event.target instanceof Element ? event.target : null;
+        if (!active && tgt && (tgt.matches('input, textarea, select') || tgt.isContentEditable)) return;
+        if (!active && overlayEngine.modal.getActive()) return;
         const panel = resolvePanel(null);
         if (!panel) return;
         event.preventDefault();
@@ -197,6 +209,25 @@ const commandApi = (() => {
       } else if (event.key === 'End') {
         event.preventDefault();
         moveActive(active, 0, 'end');
+      } else if (event.key === 'Tab') {
+        const focusables = [...active.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => !el.hidden && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects?.().length > 0);
+        if (!focusables.length) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!active.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       } else if (event.key === 'Enter') {
         const current = getVisibleItems(active).find((item) => item.classList.contains('is-active'));
         if (current) {
@@ -215,7 +246,7 @@ const commandApi = (() => {
     document.addEventListener('pointerover', (event) => {
       if (!active) return;
       const item = event.target instanceof Element ? event.target.closest('.kiln-command__item') : null;
-      if (item && active.contains(item) && !item.hidden) {
+      if (item && active.contains(item) && !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true') {
         setActiveItem(active, item);
       }
     });
@@ -241,6 +272,10 @@ const commandApi = (() => {
 
       const item = target.closest('.kiln-command__item');
       if (item && active.contains(item)) {
+        if (item.disabled || item.getAttribute('aria-disabled') === 'true') {
+          event.preventDefault();
+          return;
+        }
         if (item.tagName !== 'A') event.preventDefault();
         const value = item.dataset.value || (item.textContent || '').trim();
         const ev = new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail: { item, value } });

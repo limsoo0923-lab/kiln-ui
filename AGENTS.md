@@ -1,8 +1,8 @@
-# Kiln UI — AI 编码助手唯一总入口（v2.0.0）
+# Kiln UI — AI 编码助手唯一总入口（v2.1.0）
 
 Kiln UI 是**面向现代 Web Admin 的轻量级、零依赖后台 UI 组件库，深度适配 WordPress**（线上仓库：`https://github.com/limsoo0923-lab/kiln-ui`）。
 
-- **人类直观预览**：`index.html`（组件画廊，点击组件页右上角「HTML」可在侧栏查看高亮标记并一键复制）与 [`docs/templates/dashboard.html`](docs/templates/dashboard.html)（12 页完整商城后台 Demo）。**严禁**将文档外壳 `docs/wp-sim.js`、`docs/docs.*` 或演示数据库 `docs/templates/suite-store.js` 引入真实业务项目。
+- **人类直观预览**：`index.html`（官网首页）、`docs.html`（组件画廊，点击组件页右上角「HTML」可在侧栏查看高亮标记并一键复制）与 [`docs/templates/dashboard.html`](docs/templates/dashboard.html)（12 页完整商城后台 Demo）。**严禁**将文档外壳 `docs/wp-sim.js`、`docs/docs.*`、`docs/home.*` 或演示数据库 `docs/templates/suite-store.js` 引入真实业务项目。
 - **AI 极简阅读链路（无需全仓扫读，忽略 `docs/_archive/`）**：
   1. **读本页（`AGENTS.md`）**：确认自动拉取引导、宿主路径、一键初始化命令、10 条红线与 12 页样板骨架。
   2. **查选型与切片读字典**：按 [`docs/ai/registry.md`](docs/ai/registry.md) 反查组件、43 个易混变体及对应行号；打开 [`docs/SPEC.md`](docs/SPEC.md) 顶部的**行号导航表**，只读取目标组件对应的 30~60 行（勿一次性吞入整份文件）。[`docs/ai/public.json`](docs/ai/public.json) 仅在静态审计报未知类名/属性时按需核对，不必每次前置全量通读；复杂宿主细节查 [`docs/INTEGRATION.md`](docs/INTEGRATION.md)。
@@ -69,16 +69,19 @@ WordPress 已有插件接入三要素：① 在插件入口 `require_once __DIR_
 
 | 选型场景 | 首选方案 | 严禁混用 / 换方案信号 |
 | --- | --- | --- |
-| 短确认 / 列表上下文查改 / 多组关联编辑+预览 | `Modal` / `Drawer` / `.kiln-workbench` | 独立短决策用 Modal；对照列表用 Drawer；复杂多组+预览转 Workbench |
-| 固定少项单选 / 少量互斥切态 / 检索单多选 / 自由词条 | `Listbox` / `Segmented` / `Combobox` / `Tag Input` | 选项多需搜索改 Combobox；自由新增词条改 Tag Input |
+| 短确认 / 行尾轻确认 / 列表上下文查改 / 多组关联编辑+预览 | `Modal` / `Popconfirm` / `Drawer` / `.kiln-workbench` | 破坏性重确认用 Modal；表格行尾删/停用 Popconfirm；对照列表用 Drawer；复杂多组+预览转 Workbench |
+| 数量步进 / 连续参数 / 验证码 / 检索单多选 / 自由词条 | `.kiln-number` / `.kiln-slider` / `.kiln-otp` / `Combobox` / `Tag Input` | 库存排序用步进数字；阈值/质量用滑块；2FA·短信·激活码用 `.kiln-otp`；选项多需检索改 Combobox；自由新增词条改 Tag Input |
+| 固定少项单选 / 少量互斥切态 | `Listbox` / `Segmented` | 选项少且不需搜索用 Listbox；2–4 互斥切态用 Segmented |
+| 操作结果·403·404·503 / 轻量空态 | `.kiln-result` / `.kiln-empty` | 提交完成或异常结果页用 Result；无数据列表占位用 Empty |
 | 逐行管理表 / 横向配额角色矩阵 / 待办状态清单 | `table="adaptive"` / `table="compare"` / `.kiln-card-list` | 勿用 compare 做逐行增删；待办清单直放 `.kiln-card` 下，禁套 `__body` |
 | 持续阻塞异常 / 短暂操作回执 / 字段校验失败 | `.kiln-notice` / `KilnUI.toast` / `.kiln-error` | 严重异常持续用 Notice；字段错贴字段；失败禁先弹成功 Toast |
 | 多分组设置页保存 / 双栏编辑工作台保存 | `.kiln-save-bar` / `.kiln-editor-bar` | 已有其一时严禁在页面底部再放第二个主保存按钮 |
 | 独立布尔开关 / 互斥策略选项 / 带说明方案卡 | `.kiln-switch` / `.kiln-radio` / `.kiln-choice-cards` | 互斥多选一勿用 Switch |
-| 首次空载占位 / 已有数据局部刷新 | `.kiln-skeleton` / `.kiln-loading-overlay` | 局部刷新保留原内容，不整块闪白替换骨架 |
+| 整页冷启动·切工作区 / 已知骨架首屏 / 已有数据局部刷新 | `.kiln-loading-screen`（`KilnUI.loading`） / `.kiln-skeleton` / `.kiln-loading-overlay` | 独立后台冷启动先 `configure({ brand })`；WP·嵌入外壳改用 `--contained`；白底/浅色 Logo 加 `__brand--card`；局部刷新保留原内容不闪白 |
 | 纯文字简短提示 / 含按钮或结构的轻量浮层 | `data-kiln-tooltip` / `.kiln-popover` | 必读关键信息直接露出，不藏进 Tooltip |
 | 单图横条·Logo·头像·封面 / 多图拖拽排序 | `.kiln-media-picker`（4 态）/ `[data-kiln-gallery]` | 透明 Logo 加 `--checker`，头图加 `--cover`，多图排序用 gallery |
 | 区间日期 / AI 辅助输入 / 表格行内安静改值 | `.kiln-date-range` / `.kiln-ai-field` / `.kiln-quiet-group` | 优先用内置组件，勿退回手写原生拼装 |
+| AI 装饰流光 / 思考与流式输出 / 整页构建揭幕 | `.kiln-border-beam` / `.kiln-ai-shimmer` + `.kiln-ai-thought` + `.kiln-ai-flash` + `KilnUI.aiStream()` / `KilnUI.aiStage.mount` | 轻装饰用边框流光或呼吸光标（`.kiln-ai-cursor--dot`）；思考折叠用 `.kiln-ai-thought`，局部改写柔光用 `.kiln-ai-flash`，SSE 流式回复用 `aiStream`（支持行内 `` `code` ``）；重整页生成用 `aiStage`（默认浅瓷 `light`，内置降级） |
 
 **能力边界与兜底策略**：遇到组件库未覆盖的需求，能用现有组件合理组合解决就直接落地；**仅当必须引入第三方纯功能库（如 Chart.js/ECharts 图表、富文本）或写领域私有 CSS 时，先停手征求用户确认**——确认后外框仍套 `.kiln-card`、内部 100% 读 `--kiln-*` Token、私有样式按 [`docs/ai/feedback.md`](docs/ai/feedback.md) 在 `.kiln/private-styles.json` 精确登记，严禁引入外部 CSS 框架或杜撰 `.kiln-*` 类。
 
@@ -88,7 +91,7 @@ WordPress 已有插件接入三要素：① 在插件入口 `require_once __DIR_
 2. **零外部 UI 框架、零自造通用 CSS**：禁止引入 Tailwind / Bootstrap / AntD / FontAwesome；间距一律用 `.kiln-stack`（16px, `--sm` 8px / `--lg` 24px）、`.kiln-cluster`（`--between` / `--end`）、`.kiln-grid`（`--3` / `--4`）、`.kiln-split`；数字金额加 `.kiln-num`，单号代码加 `.kiln-mono`，超长文本加 `.kiln-truncate`。
 3. **禁止内联排版 `style="..."`**：仅允许进度条动态 `width` 或色块变量；确需极少数领域专属图形样式时，必须按 [`docs/ai/feedback.md`](docs/ai/feedback.md) 在 `.kiln/private-styles.json` 登记并 100% 引用 `--kiln-*` Token。
 4. **零幻觉类名、属性与图标**：严禁手写 `public.json` 中标记为 `internal` 的运行时私有类（如 `.kiln-toast--success`）；SVG 图标严格限定在 [`docs/SPEC.md` §3](docs/SPEC.md) 的 **152 个 UI 图标 + 8 个品牌图标**白名单内。
-5. **必填结构与按钮契约**：所有非提交 `<button>` 必须显式写 `type="button"`；`[data-kiln-repeater]` 内部**必须包含** `<template data-kiln-repeater-template>`；`[data-kiln-tag-input]` 必须包含 `input[type="hidden"][data-kiln-tag-value]`。
+5. **必填结构与按钮契约**：所有非提交 `<button>` 必须显式写 `type="button"`；`[data-kiln-repeater]` 内部**必须包含** `<template data-kiln-repeater-template>`；`[data-kiln-tag-input]` 必须包含 `input[type="hidden"][data-kiln-tag-value]`；`[data-kiln-otp]` 必须包含 `input[type="hidden"][data-kiln-otp-value]`。
 6. **禁止原生弹窗与假成功**：严禁用 `alert()` / `confirm()` / `prompt()`，统一用 `await KilnUI.confirm({ title, body, confirmLabel, danger }, trigger)`、`KilnUI.prompt(...)` 与 `KilnUI.toast.show(...)`；请求失败须保留用户输入并提供重试。
 7. **动态 DOM 生命周期**：AJAX/局部重绘替换前调用 `KilnUI.destroy(oldNode)`，挂载后调用 `KilnUI.init(host)`；保存成功后调用 `KilnUI.forms.markClean(form)`。弹窗与抽屉声明在局部刷新区外复用，关闭自动归还焦点。
 8. **品牌主色与亮色基调**：保持清爽现代亮色基调（`#f4f7f7` 画布 + `#ffffff` 卡片），仅在业务复合根类（`.my-app.kiln-admin`）覆写 `--kiln-primary*`（动态切换后调 `KilnUI.syncTheme()`）；严禁写高优先级 `.kiln-admin a { color:... }`。

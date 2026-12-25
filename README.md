@@ -1,10 +1,18 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-mark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-mark.svg">
+    <img src="docs/assets/logo-mark.svg" alt="Kiln UI" width="44" height="44">
+  </picture>
+</p>
+
 # Kiln UI
 
-**面向现代 Web Admin 的轻量级后台 UI 组件库，深度适配 WordPress**（当前版本 `2.0.0`）。
+**为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress**（当前版本 `2.1.0`）。
 
-零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后仅约 **23 KB CSS + 29 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量宿主适配资源（`kiln-ui-wp.min.*`）。
+零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后仅约 **33 KB CSS + 65 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量宿主适配资源（`kiln-ui-wp.min.*`）。
 
-- **看组件与抄代码**：启动预览后打开 `index.html`（每个组件页右上角点击「HTML」即可在侧栏查看并复制干净代码），或体验 [12 页完整商城后台 Demo（岚物生活商城）](docs/templates/dashboard.html)（顶栏一键切换「现代后台 / WordPress 后台」外壳）。
+- **看组件与抄代码**：启动预览后打开 `index.html`（官网首页，含真实可交互后台画布、Agent 协议与 GitHub 入口）或 `docs.html`（组件画廊，每个组件页右上角点击「HTML」即可在侧栏查看并复制干净代码），或体验 [12 页完整商城后台 Demo（岚物生活商城）](docs/templates/dashboard.html)（顶栏一键切换「现代后台 / WordPress 后台」外壳）。
 - **让 AI 极速开发**：直接把 [`AGENTS.md`](AGENTS.md) 交给编码助手（整项目改造 / 新建 / 局部接入 3 套标准派活词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)），一行命令初始化项目资源，交付前由 `node <KILN_DIR>/scripts/audit-plugin.mjs <后台目录> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` 自动拦截越界类名与结构漏写。
 
 ## 快速上手
@@ -82,10 +90,12 @@ npm run build && npm run kit
 ```text
 kiln-ui/
 ├── AGENTS.md                 # AI 编码助手唯一总入口（一键初始化、双端规范、十大铁律与 12 页样板映射）
-├── index.html                # 组件视觉目录站（点击组件页右上角「HTML」在侧栏查看并复制标记）
+├── index.html                # 官网首页（实时主题工坊、双宿主对照、AI 接入与 GitHub 入口）
+├── docs.html                 # 组件视觉目录站（点击组件页右上角「HTML」在侧栏查看并复制标记）
 ├── dist/                     # 静态运行产物（核心 CSS/JS、WP 轻量适配层、SVG 图标集与 manifest.json）
 ├── docs/
 │   ├── ai/                   # AI 选型表 registry.md、机器白名单 public.json、提示词 prompts.md 与审计规则
+│   ├── assets/               # 品牌矢量 Logo 与自适应 Favicon（不进入 dist/ 核心产物）
 │   ├── templates/            # 12 页全模块联动商城后台 Demo（「岚物生活商城」，支持现代 / WP 外壳切换）
 │   ├── SPEC.md               # 全组件 HTML/JS 字典（顶部含行号切片导航目录）
 │   ├── INTEGRATION.md        # 现代 Web Admin 与 WordPress 挂载与动态生命周期指南

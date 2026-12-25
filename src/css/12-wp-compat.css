@@ -130,6 +130,7 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
 .kiln-admin input[type="radio"].kiln-radio:checked::before,
 .kiln-portal input[type="checkbox"].kiln-checkbox::before,
 .kiln-portal input[type="checkbox"].kiln-checkbox:checked::before,
+.kiln-portal input[type="checkbox"].kiln-checkbox:indeterminate::before,
 .kiln-portal input[type="checkbox"].kiln-switch::before,
 .kiln-portal input[type="checkbox"].kiln-switch:checked::before,
 .kiln-portal input[type="radio"].kiln-radio::before,
@@ -141,15 +142,18 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
   height: 0 !important;
 }
 
-/* Keep the native admin mobile checkbox rules out of Kiln tables. */
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-table input[type="checkbox"].kiln-checkbox {
+/* Keep the native admin mobile checkbox/radio rules out of Kiln UI. */
+body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-checkbox,
+body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="radio"].kiln-radio {
   width: 17px;
   min-width: 17px;
   height: 17px;
   margin: 0;
+}
+body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-checkbox {
   border-radius: var(--kiln-radius-xs);
 }
-body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-table input.kiln-checkbox:is(:checked, :indeterminate) {
+body.wp-admin :is(.kiln-admin, .kiln-portal) input.kiln-checkbox:is(:checked, :indeterminate) {
   background: var(--kiln-primary);
   border-color: var(--kiln-primary-hover);
 }
@@ -192,6 +196,30 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   line-height: var(--kiln-leading-snug);
 }
 
+.wp-core-ui .kiln-admin select.kiln-select[aria-invalid="true"],
+.wp-core-ui .kiln-portal select.kiln-select[aria-invalid="true"] {
+  border-color: var(--kiln-danger);
+}
+
+.wp-core-ui .kiln-admin select.kiln-select[aria-invalid="true"]:focus,
+.wp-core-ui .kiln-portal select.kiln-select[aria-invalid="true"]:focus {
+  border-color: var(--kiln-danger);
+  box-shadow: var(--kiln-focus-ring-danger);
+}
+
+.wp-core-ui .kiln-admin select.kiln-select.is-valid,
+.wp-core-ui .kiln-portal select.kiln-select.is-valid {
+  border-color: var(--kiln-success);
+}
+
+.wp-core-ui .kiln-admin select.kiln-select:disabled,
+.wp-core-ui .kiln-portal select.kiln-select:disabled {
+  border-color: var(--kiln-border);
+  background-color: var(--kiln-bg-disabled);
+  color: var(--kiln-text-disabled);
+  box-shadow: none;
+}
+
 /* Neutralize WP forms.css input/textarea overrides inside .wp-core-ui
    while preserving error, readonly, disabled states and .kiln-input-group seamless corners. */
 .wp-core-ui .kiln-admin input.kiln-input,
@@ -230,15 +258,23 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   line-height: 1.45;
 }
 
-.wp-core-ui .kiln-admin input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
-.wp-core-ui .kiln-admin textarea.kiln-textarea:not([aria-invalid="true"]):not(:disabled):not([readonly]),
-.wp-core-ui .kiln-portal input.kiln-input:not([aria-invalid="true"]):not(:disabled):not([readonly]),
-.wp-core-ui .kiln-portal textarea.kiln-textarea:not([aria-invalid="true"]):not(:disabled):not([readonly]) {
+.wp-core-ui .kiln-admin input.kiln-input:not([aria-invalid="true"]):not(.is-valid):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-admin textarea.kiln-textarea:not([aria-invalid="true"]):not(.is-valid):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal input.kiln-input:not([aria-invalid="true"]):not(.is-valid):not(:disabled):not([readonly]),
+.wp-core-ui .kiln-portal textarea.kiln-textarea:not([aria-invalid="true"]):not(.is-valid):not(:disabled):not([readonly]) {
   border-color: var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
   background-color: var(--kiln-bg-surface);
   color: var(--kiln-text);
   box-shadow: var(--kiln-shadow-inset);
+}
+
+.wp-core-ui .kiln-admin input.kiln-input.is-valid,
+.wp-core-ui .kiln-admin textarea.kiln-textarea.is-valid,
+.wp-core-ui .kiln-portal input.kiln-input.is-valid,
+.wp-core-ui .kiln-portal textarea.kiln-textarea.is-valid {
+  border-color: var(--kiln-success);
+  border-radius: var(--kiln-radius-control);
 }
 
 .wp-core-ui .kiln-admin input.kiln-input:hover:not(:disabled):not(:focus):not([aria-invalid="true"]),
@@ -692,4 +728,136 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   color: var(--kiln-text-disabled);
   box-shadow: none;
   cursor: not-allowed;
+}
+
+/* InputNumber & Slider resets against WordPress forms.css */
+.wp-core-ui .kiln-admin input.kiln-number__input,
+.wp-core-ui .kiln-portal input.kiln-number__input {
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--kiln-space-2);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--kiln-text-sm);
+  line-height: 1.4;
+}
+
+.wp-core-ui .kiln-admin input.kiln-number__input:focus,
+.wp-core-ui .kiln-portal input.kiln-number__input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin input[type="range"].kiln-slider__input,
+.wp-core-ui .kiln-portal input[type="range"].kiln-slider__input {
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.wp-core-ui :is(.kiln-admin, .kiln-portal) input:is(.kiln-command__input, .kiln-combobox__search, .kiln-tag-input__entry, .kiln-color__hex),
+.wp-core-ui :is(.kiln-admin, .kiln-portal) input:is(.kiln-command__input, .kiln-combobox__search, .kiln-tag-input__entry, .kiln-color__hex):focus {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1.4;
+}
+
+/* OTP Verification Input resets against WordPress forms.css */
+.wp-core-ui .kiln-admin input.kiln-otp__cell,
+.wp-core-ui .kiln-portal input.kiln-otp__cell {
+  width: 42px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: var(--kiln-leading-none);
+  color: var(--kiln-text);
+  background: var(--kiln-bg-surface);
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-md);
+  box-shadow: var(--kiln-shadow-control);
+}
+
+.wp-core-ui .kiln-admin .kiln-otp--sm input.kiln-otp__cell,
+.wp-core-ui .kiln-portal .kiln-otp--sm input.kiln-otp__cell {
+  width: 34px;
+  height: 38px;
+  min-height: 38px;
+  font-size: 15px;
+  border-radius: var(--kiln-radius-control);
+}
+
+.wp-core-ui .kiln-admin input.kiln-otp__cell:hover:not(:disabled):not(:focus),
+.wp-core-ui .kiln-portal input.kiln-otp__cell:hover:not(:disabled):not(:focus) {
+  border-color: var(--kiln-border-strong);
+}
+
+.wp-core-ui .kiln-admin input.kiln-otp__cell:focus,
+.wp-core-ui .kiln-portal input.kiln-otp__cell:focus {
+  border-color: var(--kiln-primary);
+  box-shadow: var(--kiln-focus-ring);
+  background: var(--kiln-bg-surface);
+}
+
+.wp-core-ui .kiln-admin input.kiln-otp__cell:disabled,
+.wp-core-ui .kiln-portal input.kiln-otp__cell:disabled {
+  background: var(--kiln-bg-disabled);
+  color: var(--kiln-text-disabled);
+  box-shadow: none;
+}
+
+.wp-core-ui .kiln-admin .kiln-otp.is-loading input.kiln-otp__cell,
+.wp-core-ui .kiln-portal .kiln-otp.is-loading input.kiln-otp__cell {
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  border-color: var(--kiln-primary-border);
+}
+
+.wp-core-ui .kiln-admin .kiln-otp.is-valid input.kiln-otp__cell,
+.wp-core-ui .kiln-portal .kiln-otp.is-valid input.kiln-otp__cell {
+  border-color: var(--kiln-success);
+  background: var(--kiln-success-soft);
+  color: var(--kiln-success-strong);
+}
+
+.wp-core-ui .kiln-admin .kiln-otp.is-valid input.kiln-otp__cell:focus,
+.wp-core-ui .kiln-portal .kiln-otp.is-valid input.kiln-otp__cell:focus {
+  box-shadow: var(--kiln-focus-ring-success);
+}
+
+.wp-core-ui .kiln-admin .kiln-otp.is-invalid input.kiln-otp__cell,
+.wp-core-ui .kiln-portal .kiln-otp.is-invalid input.kiln-otp__cell {
+  border-color: var(--kiln-danger);
+  background: var(--kiln-danger-soft);
+  color: var(--kiln-danger-strong);
+}
+
+.wp-core-ui .kiln-admin .kiln-otp.is-invalid input.kiln-otp__cell:focus,
+.wp-core-ui .kiln-portal .kiln-otp.is-invalid input.kiln-otp__cell:focus {
+  box-shadow: var(--kiln-focus-ring-danger);
+}
+
+.wp-core-ui .kiln-admin input.kiln-quiet-input,
+.wp-core-ui .kiln-portal input.kiln-quiet-input {
+  margin: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .wp-core-ui .kiln-admin input.kiln-number__input,
+  .wp-core-ui .kiln-portal input.kiln-number__input,
+  .wp-core-ui .kiln-admin .kiln-otp--sm input.kiln-otp__cell,
+  .wp-core-ui .kiln-portal .kiln-otp--sm input.kiln-otp__cell,
+  .wp-core-ui .kiln-admin input.kiln-input--sm,
+  .wp-core-ui .kiln-portal input.kiln-input--sm,
+  .wp-core-ui .kiln-admin select.kiln-select--sm,
+  .wp-core-ui .kiln-portal select.kiln-select--sm {
+    font-size: 16px;
+  }
 }

@@ -3,4 +3,5 @@ node_modules/
 *.log
 .tmp/
 docs/_archive/
+.finesse/
 Icon?

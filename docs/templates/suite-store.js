@@ -1,6 +1,6 @@
 /* Looma Store Admin — Complete Simulated E-Commerce Database & Transactional Engine */
 (() => {
-  const STORAGE_KEY = 'kiln_looma_store_db_v4';
+  const STORAGE_KEY = 'kiln_looma_store_db_v6';
 
   function artSvg(bg1, bg2, accent, shape, label) {
     let motif = '';
@@ -71,7 +71,11 @@
   }
 
   function downloadCsv(filename, headers, rows) {
-    const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const sanitize = (v) => {
+      const s = String(v ?? '');
+      return /^(?:[\t\r\n]|[\s]*[=+\-@])/.test(s) ? "'" + s : s;
+    };
+    const cell = (v) => '"' + sanitize(v).replace(/"/g, '""') + '"';
     const lines = [headers.map(cell).join(','), ...rows.map((r) => r.map(cell).join(','))];
     const csv = '\uFEFF' + lines.join('\r\n');
     try {
@@ -888,9 +892,11 @@
         { id: 'TRX-5005', time: '今天 08:36', type: 'income', channel: '微信支付', orderId: 'SN2026121807', title: '商品销售入账 · 宋佳宁（有机棉恒温睡袋 ×2）', amount: 746 },
         { id: 'TRX-5004', time: '昨天 19:52', type: 'income', channel: 'Stripe 信用卡', orderId: 'SN2026121806', title: '商品销售入账 · 沈括（ProDock 雷电 5 扩展坞 ×2）', amount: 3330 },
         { id: 'TRX-5003', time: '昨天 16:11', type: 'income', channel: 'Apple Pay', orderId: 'SN2026121805', title: '商品销售入账 · 唐棠（Aura 恒温花洒 ×2）', amount: 2440 },
+        { id: 'TRX-5002B', time: '2 天前 14:21', type: 'income', channel: '微信支付', orderId: 'SN2026121708', title: '商品销售入账 · 陆川（一番茶冷藏抹茶双罐装 ×2）', amount: 690 },
         { id: 'TRX-5002', time: '3 天前 18:00', type: 'withdraw', channel: '招商银行企业户 (8821)', orderId: '', title: '商家账户余额提现结算（批次 #WD-20261216）', amount: -5000 },
         { id: 'TRX-5001', time: '3 天前 11:01', type: 'income', channel: '微信支付', orderId: 'SN2026121609', title: '商品销售入账 · 许知夏（森屿扩香礼盒 ×4）', amount: 1022 },
         { id: 'TRX-5000', time: '4 天前 15:31', type: 'income', channel: '支付宝', orderId: 'SN2026121510', title: '商品销售入账 · 顾言（Kanso 纯钛手冲壶 ×2）', amount: 1720 },
+        { id: 'TRX-4999A', time: '5 天前 10:11', type: 'income', channel: '微信支付', orderId: 'SN2026121412', title: '商品销售入账 · 陆川（森屿扩香礼盒 ×1）', amount: 268 },
         { id: 'TRX-4999', time: '5 天前 10:25', type: 'refund', channel: '微信支付原路退回', orderId: 'SN2026121412', title: '售后退款支出 · 售后单 #RFD-904（陆川）', amount: -268 },
         { id: 'TRX-4998', time: '5 天前 09:42', type: 'income', channel: '支付宝', orderId: 'SN2026121411', title: '商品销售入账 · 周野（Lumen 阅读台灯 ×3）', amount: 1350 },
       ],
@@ -1152,13 +1158,16 @@
     return count;
   }
 
-  function adjustProductStock(productId, delta, typeLabel = '采购补货入库') {
-    if (!requirePerm('catalog') && !typeLabel.includes('退货')) return null;
+  function adjustProductStock(productId, delta, typeLabel = '采购补货入库', specName = '') {
+    if (!typeLabel.includes('退货') && !typeLabel.includes('关闭回补') && !requirePerm('catalog')) return null;
     const prod = db.products.find((p) => p.id === productId);
     if (!prod) return null;
     const num = Number(delta) || 0;
     if (!num) return prod;
-    prod.variants[0].stock = Math.max(0, prod.variants[0].stock + num);
+    const targetVar = (specName && prod.variants.find((v) => v.name === specName || v.sku === specName)) || prod.variants[0];
+    if (targetVar) {
+      targetVar.stock = Math.max(0, targetVar.stock + num);
+    }
     prod.stock = prod.variants.reduce((s, v) => s + v.stock, 0);
     prod.updatedAt = shortTime();
     db.stockLogs.unshift({
@@ -1219,6 +1228,13 @@
     if (!clean) return { valid: false, discount: 0, shippingDiscount: 0, msg: '' };
     const cpn = db.coupons.find((c) => c.code.toUpperCase() === clean);
     if (!cpn || !cpn.active) return { valid: false, discount: 0, shippingDiscount: 0, msg: '优惠码不存在或已停用' };
+    const today = new Date().toISOString().slice(0, 10);
+    if (cpn.expireAt && cpn.expireAt < today) {
+      return { valid: false, discount: 0, shippingDiscount: 0, msg: `优惠码已于 ${cpn.expireAt} 过期` };
+    }
+    if (Number(cpn.used || 0) >= Number(cpn.totalQuota || 0)) {
+      return { valid: false, discount: 0, shippingDiscount: 0, msg: '该优惠码核销名额已抢光' };
+    }
     if (goodsSubtotal < cpn.minSpend) {
       return { valid: false, discount: 0, shippingDiscount: 0, msg: `未满最低消费门槛 ¥${cpn.minSpend}` };
     }
@@ -1459,8 +1475,20 @@
   function closeOrder(orderId, reason = '超时未支付或买家取消') {
     if (!requirePerm('orders')) return false;
     const order = db.orders.find((o) => o.id === orderId);
-    if (!order || order.status === 'closed') return false;
+    if (!order || order.status !== 'unpaid') return false;
     order.status = 'closed';
+    if (Array.isArray(order.items)) {
+      order.items.forEach((it) => {
+        if (it.productId && it.qty > 0) {
+          const prod = adjustProductStock(it.productId, it.qty, `订单关闭回补 (#${order.id})`, it.sku || it.spec || '');
+          if (prod) prod.sales = Math.max(0, Number(prod.sales || 0) - Number(it.qty || 0));
+        }
+      });
+    }
+    if (order.couponCode) {
+      const cpn = db.coupons.find((c) => c.code === order.couponCode);
+      if (cpn && cpn.used > 0) cpn.used -= 1;
+    }
     order.timeline.unshift({
       time: shortTime(),
       level: 'warning',
@@ -1474,15 +1502,26 @@
   function approveRefund(refundId, restock = true) {
     if (!requirePerm('orders')) return null;
     const rfd = db.refunds.find((r) => r.id === refundId);
-    if (!rfd || rfd.status === 'refunded') return null;
+    if (!rfd || (rfd.status !== 'pending' && rfd.status !== 'returning')) return null;
+    const order = db.orders.find((o) => o.id === rfd.orderId);
+    const alreadyRefunded = order
+      ? db.refunds.filter((r) => r.orderId === order.id && r.status === 'refunded').reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0)
+      : 0;
+    if (order && alreadyRefunded + Math.abs(Number(rfd.amount || 0)) > Number(order.paidAmount || 0)) {
+      window.KilnUI?.toast.show({
+        type: 'error',
+        title: '累计退款超过订单实付金额',
+        message: `该订单实付 ¥${order.paidAmount.toLocaleString()}，已退 ¥${alreadyRefunded.toLocaleString()}，不可超额退款。`,
+      });
+      return null;
+    }
     rfd.status = 'refunded';
     rfd.handledAt = shortTime();
 
     if (restock && rfd.productId) {
-      adjustProductStock(rfd.productId, rfd.qty, `售后退货回库 (#${rfd.id})`);
+      adjustProductStock(rfd.productId, rfd.qty, `售后退货回库 (#${rfd.id})`, rfd.spec || '');
     }
 
-    const order = db.orders.find((o) => o.id === rfd.orderId);
     if (order) {
       order.timeline.unshift({
         time: shortTime(),
@@ -1490,7 +1529,7 @@
         title: `售后单 #${rfd.id} 已同意退款（原路退回 ¥${rfd.amount.toLocaleString()}）`,
         desc: `${rfd.productTitle} × ${rfd.qty}${restock ? ' · 库存已自动回补' : ''}`,
       });
-      if (rfd.amount >= order.paidAmount) {
+      if (alreadyRefunded + Math.abs(Number(rfd.amount || 0)) >= Number(order.paidAmount || 0)) {
         order.status = 'closed';
       }
     }
@@ -1511,7 +1550,7 @@
   function rejectRefund(refundId, reason) {
     if (!requirePerm('orders')) return null;
     const rfd = db.refunds.find((r) => r.id === refundId);
-    if (!rfd) return null;
+    if (!rfd || (rfd.status !== 'pending' && rfd.status !== 'returning')) return null;
     rfd.status = 'rejected';
     rfd.rejectReason = (reason || '不符合无理由售后条件').trim();
     rfd.handledAt = shortTime();
@@ -1733,8 +1772,10 @@
   }
 
   function setMaintenance(active) {
+    if (!requirePerm('settings')) return false;
     db.settings.maintenance = Boolean(active);
     save('maintenance');
+    return true;
   }
 
   function resetAll() {

@@ -46,10 +46,7 @@
             </label>
             <div class="kiln-field">
               <span class="kiln-label">多规格库存与起售价实时汇总</span>
-              <div class="kiln-input-group">
-                <input class="kiln-input" id="wb-live-summary" readonly value="最低起售价 ¥1,280 · 总库存 46 件">
-                <a class="kiln-btn kiln-btn--secondary" href="products.html">返回商品列表</a>
-              </div>
+              <strong id="wb-live-summary">最低起售价 ¥1,280 · 总库存 46 件</strong>
             </div>
           </div>
         </div>
@@ -60,7 +57,7 @@
               <header class="kiln-card__head">
                 <div>
                   <h2 class="kiln-card__title">基础图文与分类信息</h2>
-                  <p class="kiln-card__desc">修改商品标题、分类或主图顺序时，右侧消费者手机端详情页将同步刷新。</p>
+                  <p class="kiln-card__desc">修改商品标题、分类或主图顺序时，消费者手机端详情页将同步刷新。</p>
                 </div>
               </header>
               <div class="kiln-card__body kiln-field-group">
@@ -149,7 +146,7 @@
                   </div>
                   <div class="kiln-repeater__list" id="wb-sku-list">
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[0][name]" value="标准款" required>
+                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="标准款" required>
                       <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" required>
                       <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" required>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
@@ -157,7 +154,7 @@
                   </div>
                   <template data-kiln-repeater-template>
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[__INDEX__][name]" value="新配色礼盒款" required>
+                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="新配色礼盒款" required>
                       <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" required>
                       <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" required>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
@@ -297,7 +294,7 @@
           <div class="kiln-gallery-tile" data-gidx="${idx}">
             ${idx === 0 ? '<span class="kiln-gallery-tile__badge">封面主图</span>' : ''}
             <img src='${esc(img.url)}' alt="${esc(img.label)}" data-gview="${idx}">
-            ${idx > 0 ? `<button type="button" class="kiln-gallery-tile__action" data-gprimary="${idx}">设为主图</button>` : ''}
+            ${idx > 0 ? `<button type="button" class="kiln-gallery-tile__action" data-gprimary="${idx}">主图</button>` : ''}
             ${gallery.length > 1 ? `<button type="button" class="kiln-gallery-tile__del" data-gdel="${idx}" aria-label="移除图片"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>` : ''}
           </div>`).join('');
       }
@@ -306,9 +303,10 @@
         const spu = document.getElementById('wb-spu').value.trim() || 'SKU';
         return [...skuList.querySelectorAll('.kiln-repeater__row')].map((row, idx) => {
           const inputs = row.querySelectorAll('input');
+          const preservedSku = (inputs[0]?.dataset?.sku || '').trim();
           return {
             name: (inputs[0]?.value || `规格 ${idx + 1}`).trim(),
-            sku: `${spu}-${idx + 1}`,
+            sku: preservedSku || `${spu}-${idx + 1}`,
             price: Math.max(1, Number(inputs[1]?.value) || 199),
             stock: Math.max(0, Number(inputs[2]?.value) || 0),
           };
@@ -331,7 +329,7 @@
         const minPrice = variants.length ? Math.min(...variants.map((v) => v.price)) : 199;
         const totalStock = variants.reduce((s, v) => s + v.stock, 0);
 
-        document.getElementById('wb-live-summary').value = `最低起售价 ¥${minPrice.toLocaleString()} · ${variants.length} 个规格共 ${totalStock} 件库存`;
+        document.getElementById('wb-live-summary').textContent = `最低起售价 ¥${minPrice.toLocaleString()} · ${variants.length} 个规格共 ${totalStock} 件库存`;
 
         const badge = document.getElementById('wb-status-badge');
         badge.textContent = editingId ? (status === 'active' ? '出售中' : '仓库草稿') : '新建草稿';
@@ -435,7 +433,7 @@
           KilnUI.destroy(skuRepeater);
           skuList.innerHTML = prod.variants.map((v, i) => `
             <div class="kiln-repeater__row">
-              <input class="kiln-input" name="variants[${i}][name]" value="${esc(v.name)}" required>
+              <input class="kiln-input" name="variants[${i}][name]" data-sku="${esc(v.sku || '')}" value="${esc(v.name)}" required>
               <input class="kiln-input kiln-num" type="number" name="variants[${i}][price]" value="${v.price}" min="1" required>
               <input class="kiln-input kiln-num" type="number" name="variants[${i}][stock]" value="${v.stock}" min="0" required>
               <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
@@ -514,6 +512,7 @@
           activePhotoIdx = 0;
           renderGalleryEditor();
           syncLivePreview();
+          form.dispatchEvent(new Event('change', { bubbles: true }));
           return;
         }
         const del = e.target.closest('[data-gdel]');
@@ -521,6 +520,7 @@
           gallery.splice(Number(del.dataset.gdel), 1);
           renderGalleryEditor();
           syncLivePreview();
+          form.dispatchEvent(new Event('change', { bubbles: true }));
           return;
         }
         const view = e.target.closest('[data-gview]');

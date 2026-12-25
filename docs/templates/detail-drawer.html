@@ -24,9 +24,9 @@
 
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <div class="kiln-stack kiln-stack--sm">
-              <div class="kiln-cluster" id="od-badges"></div>
+            <div class="kiln-cluster">
               <h1 class="kiln-title" id="od-title">订单详情</h1>
+              <div class="kiln-cluster" id="od-badges"></div>
             </div>
             <p class="kiln-subtitle" id="od-sub">下单与支付流水摘要</p>
           </div>
@@ -254,6 +254,7 @@
       const copyTrackBtn = document.getElementById('od-copy-track');
 
       const STEPS = ['买家拍下订单', '买家完成付款', '商家打包发货', '确认收货完成'];
+      let hydratedOrderId = '';
 
       function currentOrder() {
         const hid = window.location.hash.replace(/^#/, '').trim();
@@ -360,7 +361,8 @@
         document.getElementById('od-kv-seller-note').textContent = o.sellerNote || '暂无内部备注';
         document.getElementById('od-customer-link').href = `compare.html#${o.customerId}`;
 
-        if (!KilnUI.forms.isDirty(editForm)) {
+        if (hydratedOrderId !== o.id || !KilnUI.forms.isDirty(editForm)) {
+          hydratedOrderId = o.id;
           editForm.elements.buyerName.value = o.buyerName;
           editForm.elements.buyerPhone.value = o.buyerPhone;
           editForm.elements.address.value = o.address;
@@ -409,7 +411,12 @@
           label: '新的整单立减优惠金额 (¥)',
           defaultValue: String(o.discountAmount + 30),
           confirmLabel: '保存改价',
-          validate: (v) => (!Number.isNaN(Number(v)) && Number(v) >= 0 && Number(v) < o.goodsAmount) || '请输入小于商品总价的有效金额',
+          validate: (v) => {
+            const trimmed = String(v ?? '').trim();
+            if (!trimmed) return '请输入小于商品总价的有效金额';
+            const n = Number(trimmed);
+            return (!Number.isNaN(n) && n >= 0 && n < o.goodsAmount) || '请输入小于商品总价的有效金额';
+          },
         }, e.currentTarget);
         if (cut !== null && store.adjustUnpaidOrderPrice(o.id, Number(cut), '详情页客服手工改价促单')) {
           KilnUI.toast.show({ type: 'success', title: `订单应付金额已更新为 ¥${o.paidAmount}` });
@@ -482,7 +489,8 @@
           validate: (v) => v.trim().length >= 3 || '请填写退款原因',
         }, e.currentTarget);
         if (reason) {
-          const rfd = store.createRefundFromOrder(o.id, { amount: o.items[0].price, type: o.status === 'unshipped' ? '仅退款' : '退货退款', reason });
+          const defaultRefund = o.items[0] ? Math.min(o.paidAmount, o.items[0].price * o.items[0].qty) : o.paidAmount;
+          const rfd = store.createRefundFromOrder(o.id, { amount: defaultRefund, type: o.status === 'unshipped' ? '仅退款' : '退货退款', reason });
           if (rfd) {
             KilnUI.toast.show({
               type: 'warning',

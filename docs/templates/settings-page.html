@@ -88,10 +88,10 @@
                   </div>
                   <div class="kiln-setting-row">
                     <div class="kiln-setting-row__copy">
-                      <span class="kiln-setting-row__title">开启商城临时打烊维护模式</span>
-                      <span class="kiln-hint">开启后全站顶部显示红色打烊横幅，消费者前台暂停新订单支付。</span>
+                      <span class="kiln-setting-row__title">商城营业与打烊维护状态</span>
+                      <span class="kiln-hint" id="set-maint-status">当前状态：正常营业中</span>
                     </div>
-                    <input class="kiln-switch" type="checkbox" role="switch" id="set-maint" name="maintenance" aria-label="开启打烊维护模式">
+                    <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="entry-states.html#503">前往维护开关</a>
                   </div>
                 </div>
               </div>
@@ -283,7 +283,8 @@
         document.getElementById('set-slogan').value = s.slogan;
         document.getElementById('set-email').value = s.supportEmail;
         document.getElementById('set-phone').value = s.supportPhone;
-        document.getElementById('set-maint').checked = Boolean(s.maintenance);
+        const maintStatus = document.getElementById('set-maint-status');
+        if (maintStatus) maintStatus.textContent = s.maintenance ? '当前状态：打烊维护中（前台已暂停新单支付）' : '当前状态：正常营业中';
 
         document.getElementById('pay-wechat').checked = Boolean(s.payments.wechat);
         document.getElementById('pay-alipay').checked = Boolean(s.payments.alipay);
@@ -337,7 +338,6 @@
           slogan: document.getElementById('set-slogan').value.trim(),
           supportEmail: document.getElementById('set-email').value.trim(),
           supportPhone: document.getElementById('set-phone').value.trim(),
-          maintenance: document.getElementById('set-maint').checked,
           payments: {
             wechat: document.getElementById('pay-wechat').checked,
             alipay: document.getElementById('pay-alipay').checked,

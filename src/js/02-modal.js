@@ -48,16 +48,14 @@ const overlayEngine = (() => {
     if (backgroundInertState) return;
     const candidates = [hostAdapter.background?.(), ...document.querySelectorAll('.kiln-admin')];
     const targets = [...new Set(candidates.filter((node) => node && !node.contains(portal) && !portal.contains(node)))];
-    backgroundInertState = targets.map((node) => [node, node.hasAttribute('inert')]);
-    targets.forEach((node) => node.setAttribute('inert', ''));
+    backgroundInertState = true;
+    acquireInert('modal', targets);
   }
 
   function restoreBackgroundInert() {
     if (!backgroundInertState) return;
-    backgroundInertState.forEach(([node, hadInert]) => {
-      if (!hadInert) node.removeAttribute('inert');
-    });
     backgroundInertState = null;
+    releaseInert('modal');
   }
 
   function ensureConfirmDialog() {
@@ -71,7 +69,7 @@ const overlayEngine = (() => {
     dialog.setAttribute('inert', '');
     dialog.innerHTML = `
       <div class="kiln-modal__dialog" role="alertdialog" aria-modal="true" aria-labelledby="kiln-confirm-title" aria-describedby="kiln-confirm-body kiln-confirm-description">
-        <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close data-confirm-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>
+        <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close data-confirm-close>${iconMarkup('x')}</button>
         <div class="kiln-modal__body kiln-confirm__content">
           <div class="kiln-confirm__title-row">
             <span class="kiln-confirm__icon" data-confirm-icon hidden>${iconMarkup('triangle-alert')}</span>
@@ -107,7 +105,7 @@ const overlayEngine = (() => {
     dialog.setAttribute('inert', '');
     dialog.innerHTML = `
       <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="kiln-prompt-title" aria-describedby="kiln-prompt-desc">
-        <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>
+        <button type="button" class="kiln-modal__close kiln-confirm__close" data-kiln-modal-close data-prompt-close>${iconMarkup('x')}</button>
         <form class="kiln-prompt__form" data-prompt-form novalidate>
           <div class="kiln-modal__body kiln-confirm__content">
             <div class="kiln-confirm__title-row">
@@ -167,6 +165,10 @@ const overlayEngine = (() => {
   let savedBodyPaddingRight = null;
 
   function lockScroll() {
+    if (typeof acquireScrollLock === 'function') {
+      acquireScrollLock('modal');
+      return;
+    }
     if (document.documentElement.classList.contains('kiln-modal-open')) return;
     const root = document.documentElement;
     const canMeasure = typeof root.getBoundingClientRect === 'function';
@@ -186,6 +188,10 @@ const overlayEngine = (() => {
   }
 
   function unlockScroll() {
+    if (typeof releaseScrollLock === 'function') {
+      releaseScrollLock('modal');
+      return;
+    }
     document.body.classList.remove('kiln-modal-open');
     document.documentElement.classList.remove('kiln-modal-open');
     document.documentElement.style?.removeProperty('--kiln-scrollbar-compensation');
@@ -212,6 +218,8 @@ const overlayEngine = (() => {
       }
       portal.appendChild(modal);
       void modal.offsetWidth;
+    } else if (portal.lastElementChild !== modal) {
+      portal.appendChild(modal);
     }
 
     applyBackgroundInert(portal);
@@ -308,10 +316,11 @@ const overlayEngine = (() => {
 
     const returnFocus = trigger || modalStack.at(-1).lastFocus;
     confirm({
-      title: t('unsavedModalTitle'),
-      body: t('unsavedModalBody'),
-      confirmLabel: t('unsavedModalConfirm'),
-      cancelLabel: t('unsavedModalCancel'),
+      root: modalToClose,
+      title: t('unsavedModalTitle', modalToClose),
+      body: t('unsavedModalBody', modalToClose),
+      confirmLabel: t('unsavedModalConfirm', modalToClose),
+      cancelLabel: t('unsavedModalCancel', modalToClose),
     }, returnFocus, { keepEditing: true }).then((confirmed) => {
       if (!confirmed || activeModal !== modalToClose || isBusy(modalToClose)) return;
       dirtyForms.forEach((form) => form.dispatchEvent(new CustomEvent('kiln:modal-discard')));
@@ -320,7 +329,7 @@ const overlayEngine = (() => {
   }
 
   function confirm(options = {}, trigger = null, { keepEditing = false } = {}) {
-    if (pendingConfirm) return Promise.resolve(false);
+    if (pendingConfirm || pendingPrompt) return Promise.resolve(false);
     options = { ...options, root: options.root || sourceRoot(trigger) || modalStack.at(-1)?.themeSource || feedbackRoot() };
     return new Promise((resolve) => {
       const modal = ensureConfirmDialog();
@@ -393,7 +402,10 @@ const overlayEngine = (() => {
           iconEl.querySelector('use')?.setAttribute('href', `${spriteUrl}#${iconName}`);
         }
       }
-      if (closeBtn) closeBtn.hidden = keepEditing;
+      if (closeBtn) {
+        closeBtn.hidden = keepEditing;
+        closeBtn.setAttribute('aria-label', t('closeDialog', options.root));
+      }
       if (cancelBtn) {
         cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
         cancelBtn.classList.toggle('kiln-btn--primary', keepEditing);
@@ -460,6 +472,8 @@ const overlayEngine = (() => {
           iconEl.querySelector('use')?.setAttribute('href', `${resolveSpriteUrl(options.root)}#${customIcon}`);
         }
       }
+      const promptCloseBtn = modal.querySelector('[data-prompt-close]');
+      if (promptCloseBtn) promptCloseBtn.setAttribute('aria-label', t('closeDialog', options.root));
       if (cancelBtn) cancelBtn.textContent = options.cancelLabel || t('cancelLabel', options.root);
       if (submitBtn) submitBtn.textContent = options.confirmLabel || t('confirmLabel', options.root);
 
@@ -482,7 +496,7 @@ const overlayEngine = (() => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (hostAdapter.ownsOverlay?.(target)) return;
-    if (target.closest('.kiln-listbox__menu, .kiln-dropdown__menu, .kiln-popover__panel')) return;
+    if (target.closest('.kiln-listbox__menu, .kiln-combobox__menu, .kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel, .kiln-command__list')) return;
     if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
     event.preventDefault();
   }
@@ -535,6 +549,7 @@ const overlayEngine = (() => {
 
       if (activeModal && isBackdropElement(target) && !activeModal.hasAttribute('data-kiln-static') &&
           (event.detail === 0 || pressedBackdrop === activeModal)) {
+        if (closeTopFloating(true)) return;
         requestClose(null, 'backdrop');
       }
     });
@@ -557,6 +572,9 @@ const overlayEngine = (() => {
       }
 
       if (event.key !== 'Tab') return;
+      const inOpenFloat = document.activeElement instanceof Element
+        && document.activeElement.closest('.kiln-popconfirm, .kiln-popover__panel, .kiln-dropdown__menu, .kiln-listbox__menu, .kiln-combobox__menu, .kiln-date-range__panel, .kiln-command');
+      if (inOpenFloat) return;
       closeTopFloating(true);
       const focusable = getFocusable(activeModal);
       if (!focusable.length) {

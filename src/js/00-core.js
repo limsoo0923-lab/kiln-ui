@@ -4,6 +4,10 @@ const defaultI18n = {
   previewLabel: '图片预览',
   previousImage: '上一张',
   nextImage: '下一张',
+  zoomIn: '放大',
+  zoomOut: '缩小',
+  rotateLeft: '逆时针旋转 90°',
+  resetZoom: '重置缩放与角度',
   closeNotification: '关闭通知',
   closeDialog: '关闭窗口',
   confirmDefaultTitle: '确认操作？',
@@ -34,9 +38,11 @@ const defaultI18n = {
   mediaReplaceLabel: '更换图片',
   mediaPickLabel: '选择图片',
   mediaLocalPreview: '本地预览',
+  mediaInvalidType: '仅支持图片格式（JPG / PNG / WebP / SVG）',
+  mediaTooLarge: '图片体积超过 {max} MB 上限',
   meterLow: '偏短',
   meterOver: '超出上限，可能被截断',
-  meterWarn: '接近上限',
+  meterWarn: '略超建议长度',
   meterGood: '长度理想',
   meterEmpty: '未填写',
   meterCharsUnit: '字符',
@@ -57,17 +63,214 @@ const defaultI18n = {
   dateRangeEmptyHint: '点击起止日期或左侧快捷项',
   dateRangeDaysUnit: '天',
   dateRangeWeekdays: '一,二,三,四,五,六,日',
+  dateRangeMonthTitle: '{year} 年 {month} 月',
+  dateRangeMonths: '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月',
   wpMediaUnavailable: '媒体库未加载，请检查此页的媒体资源。',
   wpMediaModalTitle: '选择媒体文件',
   wpMediaButtonText: '使用所选图片',
+  loadingDefaultText: '正在加载…',
+  aiStageDefaultTitle: 'AI 正在构建内容…',
+  aiStageDefaultStep: '正在分析结构与样式…',
+  aiStageStopLabel: '停止生成',
+  aiStageElapsed: '已耗时 {seconds}s',
 };
+
+const enI18n = {
+  toastRegionLabel: 'Notifications',
+  previewLabel: 'Image preview',
+  previousImage: 'Previous image',
+  nextImage: 'Next image',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  rotateLeft: 'Rotate left 90°',
+  resetZoom: 'Reset zoom and rotation',
+  closeNotification: 'Dismiss notification',
+  closeDialog: 'Close dialog',
+  confirmDefaultTitle: 'Confirm action?',
+  confirmDefaultDesc: 'Please confirm to continue.',
+  confirmDefaultBody: 'This action will be executed after confirmation.',
+  confirmLabel: 'Confirm',
+  cancelLabel: 'Cancel',
+  unsavedLeaveTitle: 'Leave this page?',
+  unsavedLeaveDesc: 'You have unsaved changes in this form.',
+  unsavedLeaveBody: 'Leaving will discard these changes. Click Cancel to stay and keep editing.',
+  unsavedLeaveConfirm: 'Discard and leave',
+  unsavedModalTitle: 'Discard unsaved changes?',
+  unsavedModalBody: 'Closing will discard your recent changes.',
+  unsavedModalConfirm: 'Discard changes',
+  unsavedModalCancel: 'Keep editing',
+  listboxDefaultLabel: 'Options',
+  showSecret: 'Show value',
+  hideSecret: 'Hide value',
+  copySuccess: 'Copied to clipboard',
+  copyError: 'Copy failed, please copy manually',
+  removeLabel: 'Remove',
+  comboboxPlaceholder: 'Select...',
+  comboboxSearchPlaceholder: 'Search options...',
+  comboboxEmptyText: 'No matching options',
+  mediaEmptyName: 'No image selected',
+  mediaEmptyHint: 'Recommended: JPG / PNG / WebP',
+  mediaSelectedName: 'Selected image',
+  mediaReplaceLabel: 'Replace image',
+  mediaPickLabel: 'Select image',
+  mediaLocalPreview: 'Local preview',
+  mediaInvalidType: 'Only image files are supported (JPG / PNG / WebP / SVG)',
+  mediaTooLarge: 'Image exceeds the {max} MB limit',
+  meterLow: 'Too short',
+  meterOver: 'Over limit, may be truncated',
+  meterWarn: 'Above ideal length',
+  meterGood: 'Ideal length',
+  meterEmpty: 'Empty',
+  meterCharsUnit: 'chars',
+  serpFallbackTitle: 'Untitled SEO title',
+  serpFallbackDesc: 'Enter a Meta Description to preview search snippet...',
+  tagUndoLabel: 'Undo',
+  colorContrastWarn: 'Low contrast on white text',
+  colorContrastFix: 'Darken',
+  dateRangePlaceholder: 'Select date range...',
+  dateRangeClearLabel: 'Clear date range',
+  dateRangePrevMonth: 'Previous month',
+  dateRangeNextMonth: 'Next month',
+  dateRangePresetToday: 'Today',
+  dateRangePreset7d: 'Last 7 days',
+  dateRangePreset30d: 'Last 30 days',
+  dateRangePresetMonth: 'This month',
+  dateRangePickEndHint: 'Select an end date',
+  dateRangeEmptyHint: 'Pick start and end dates or a preset',
+  dateRangeDaysUnit: 'days',
+  dateRangeWeekdays: 'Mo,Tu,We,Th,Fr,Sa,Su',
+  dateRangeMonthTitle: '{monthName} {year}',
+  dateRangeMonths: 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
+  wpMediaUnavailable: 'Media library is unavailable on this screen.',
+  wpMediaModalTitle: 'Select media file',
+  wpMediaButtonText: 'Use selected image',
+  loadingDefaultText: 'Loading…',
+  aiStageDefaultTitle: 'AI is building…',
+  aiStageDefaultStep: 'Analyzing structure and layout…',
+  aiStageStopLabel: 'Stop',
+  aiStageElapsed: 'Elapsed {seconds}s',
+};
+
+const i18nPresets = { zh: defaultI18n, en: enI18n };
+
+function resolveLocalePreset(locale) {
+  if (typeof locale !== 'string' || !locale.trim()) return null;
+  const norm = locale.trim().toLowerCase();
+  if (norm === 'en' || norm.startsWith('en-') || norm.startsWith('en_')) return i18nPresets.en;
+  if (norm === 'zh' || norm.startsWith('zh-') || norm.startsWith('zh_')) return i18nPresets.zh;
+  return null;
+}
+
+function formatI18n(template, vars = {}) {
+  return String(template || '').replace(/\{(\w+)\}/g, (_, key) => (vars[key] != null ? String(vars[key]) : ''));
+}
+
+const scrollLockOwners = new Set();
+let savedBodyPaddingRight = null;
+
+function acquireScrollLock(owner = 'modal') {
+  if (scrollLockOwners.has(owner)) return;
+  const shouldLock = scrollLockOwners.size === 0 && !document.documentElement.classList.contains('kiln-modal-open');
+  scrollLockOwners.add(owner);
+  if (!shouldLock) return;
+  const root = document.documentElement;
+  const canMeasure = typeof root.getBoundingClientRect === 'function';
+  const beforeWidth = canMeasure ? root.getBoundingClientRect().width : 0;
+  root.classList.add('kiln-modal-open');
+  document.body.classList.add('kiln-modal-open');
+  const afterWidth = canMeasure ? root.getBoundingClientRect().width : 0;
+  const delta = canMeasure ? Math.max(0, Math.round(afterWidth - beforeWidth)) : 0;
+  if (delta > 0) {
+    savedBodyPaddingRight = document.body.style.paddingRight;
+    const computedPad = typeof window.getComputedStyle === 'function'
+      ? (parseFloat(window.getComputedStyle(document.body).paddingRight) || 0)
+      : 0;
+    document.body.style.paddingRight = `${computedPad + delta}px`;
+    root.style?.setProperty('--kiln-scrollbar-compensation', `${delta}px`);
+  }
+}
+
+function releaseScrollLock(owner = 'modal') {
+  if (!scrollLockOwners.delete(owner)) return;
+  if (scrollLockOwners.size > 0) return;
+  document.body.classList.remove('kiln-modal-open');
+  document.documentElement.classList.remove('kiln-modal-open');
+  document.documentElement.style?.removeProperty('--kiln-scrollbar-compensation');
+  if (savedBodyPaddingRight !== null) {
+    document.body.style.paddingRight = savedBodyPaddingRight;
+    savedBodyPaddingRight = null;
+  }
+}
+
+const inertNodeOwners = new WeakMap();
+const inertNodeInitial = new WeakMap();
+const inertOwnerNodes = new Map();
+
+function acquireInert(owner, targets = []) {
+  releaseInert(owner);
+  const owned = new Set();
+  targets.forEach((node) => {
+    if (!node || typeof node.setAttribute !== 'function') return;
+    let owners = inertNodeOwners.get(node);
+    if (!owners) {
+      owners = new Set();
+      inertNodeOwners.set(node, owners);
+      inertNodeInitial.set(node, node.hasAttribute?.('inert') || false);
+    }
+    owners.add(owner);
+    owned.add(node);
+    node.setAttribute('inert', '');
+  });
+  if (owned.size > 0) inertOwnerNodes.set(owner, owned);
+}
+
+function releaseInert(owner) {
+  const owned = inertOwnerNodes.get(owner);
+  if (!owned) return;
+  inertOwnerNodes.delete(owner);
+  owned.forEach((node) => {
+    const owners = inertNodeOwners.get(node);
+    if (!owners) return;
+    owners.delete(owner);
+    if (owners.size === 0) {
+      const hadInitial = inertNodeInitial.get(node);
+      inertNodeOwners.delete(node);
+      inertNodeInitial.delete(node);
+      if (!hadInitial) node.removeAttribute?.('inert');
+    }
+  });
+}
+
+function isAnchorInView(trigger) {
+  if (!trigger || !trigger.isConnected || typeof trigger.getBoundingClientRect !== 'function') return false;
+  const rect = trigger.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  if (rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw) return false;
+  let parent = trigger.parentElement;
+  while (parent && parent !== document.body && parent !== document.documentElement) {
+    if (typeof window.getComputedStyle === 'function') {
+      const cs = window.getComputedStyle(parent);
+      const ox = cs.overflowX;
+      const oy = cs.overflowY;
+      if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip' || oy === 'auto' || oy === 'scroll' || oy === 'hidden' || oy === 'clip') {
+        const pr = parent.getBoundingClientRect();
+        if (pr.width > 0 && (rect.right < pr.left || rect.left > pr.right)) return false;
+        if (pr.height > 0 && (rect.bottom < pr.top || rect.top > pr.bottom)) return false;
+      }
+    }
+    parent = parent.parentElement;
+  }
+  return true;
+}
 
 const hostAdapter = window.KilnUIHost || {};
 const rootConfigs = new WeakMap();
 const overlayOwners = new WeakMap();
 
 function sourceRoot(element) {
-  const owner = element?.closest?.('.kiln-admin, .kiln-modal, .kiln-drawer, .kiln-lightbox');
+  const owner = element?.closest?.('.kiln-admin, .kiln-modal, .kiln-drawer, .kiln-lightbox, .kiln-command');
   return overlayOwners.get(owner) || element?.closest?.('.kiln-admin') || null;
 }
 
@@ -82,8 +285,38 @@ function feedbackRoot(root) {
 const config = {
   spriteUrl: '',
   toastPosition: 'top',
+  brand: null,
   i18n: { ...defaultI18n },
 };
+
+function isSafeMediaUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  const colonIdx = trimmed.indexOf(':');
+  if (colonIdx !== -1) {
+    const firstDelim = trimmed.search(/[/?#]/);
+    if (firstDelim === -1 || colonIdx < firstDelim) {
+      return /^(https?:|blob:|data:image\/)/i.test(trimmed);
+    }
+  }
+  return true;
+}
+
+function normalizeBrand(value) {
+  if (value === null || value === false) return null;
+  if (typeof value === 'string') {
+    const logo = value.trim();
+    return logo ? { logo, name: '', card: false } : null;
+  }
+  if (typeof value === 'object') {
+    const logo = typeof value.logo === 'string' ? value.logo.trim() : '';
+    const name = typeof value.name === 'string' ? value.name.trim() : '';
+    const card = Boolean(value.card);
+    return { logo, name, card };
+  }
+  return null;
+}
 
 const THEME_SYNC_VARS = [
   '--kiln-primary',
@@ -257,7 +490,7 @@ function positionFloating(trigger, panel, { align = 'start', gap = 6, edge = 12,
   const panelRect = panel.getBoundingClientRect();
   const below = Math.max(0, window.innerHeight - rect.bottom - edge);
   const above = Math.max(0, rect.top - edge);
-  const openAbove = below < Math.min(260, panelRect.height + gap) && above > below;
+  const openAbove = below < panelRect.height + gap && above > below;
   panel.dataset.placement = openAbove ? 'top' : 'bottom';
 
   let left = align === 'end' ? rect.right - panelRect.width : rect.left;
@@ -281,7 +514,7 @@ function registerFloatingPanel(panel, trigger) {
 }
 
 function getFloatingTrigger(element) {
-  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel, .kiln-date-range__panel');
+  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel');
   return floatingTriggers.get(panel) || element;
 }
 

@@ -6,9 +6,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const navOrder = shell?.navGroups
     ? shell.navGroups.flatMap((g) => g.items.map((i) => i.slug).filter((s) => s && pageBySlug.has(s)))
     : [];
+  const navPages = navOrder
+    .map((s) => pageBySlug.get(s))
+    .filter((p) => p && !p.hasAttribute('data-doc-meta'));
   const pages = [
-    ...navOrder.map((s) => pageBySlug.get(s)),
-    ...rawPages.filter((p) => !navOrder.includes(p.dataset.docPage)),
+    ...navPages,
+    ...rawPages.filter((p) => !navPages.includes(p)),
   ];
   const pagerPrev = document.getElementById('doc-pager-prev');
   const pagerNext = document.getElementById('doc-pager-next');
@@ -16,6 +19,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let currentSlug = '';
   let activePageAnim = null;
+  let cleanupAiEffectsLab = null;
+  let resetConfigLab = null;
+  const lastChannelSlug = {
+    guide: 'overview',
+    components: 'button',
+    icons: 'icons',
+  };
 
   document.querySelectorAll('[data-doc-version]').forEach((node) => {
     node.textContent = window.KilnUI?.version || '资源未加载';
@@ -28,16 +38,38 @@ document.addEventListener('DOMContentLoaded', () => {
     heading.focus({ preventScroll: true });
   }
 
-  function commitPage(targetSlug, { pushHash = false } = {}) {
+  function scrollToSection(sectionId) {
+    if (!sectionId) return;
+    const el = document.getElementById(sectionId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function commitPage(targetSlug, { pushHash = false, sectionId = '' } = {}) {
+    if (targetSlug !== 'ai-effects') {
+      cleanupAiEffectsLab?.();
+    }
+    if (targetSlug !== 'config') {
+      resetConfigLab?.();
+    }
     pages.forEach((p) => {
       p.hidden = p.dataset.docPage !== targetSlug;
     });
 
     shell?.setActiveDoc(targetSlug);
 
-    const idx = pages.findIndex((p) => p.dataset.docPage === targetSlug);
+    const activeChannel = shell?.getChannelForSlug ? shell.getChannelForSlug(targetSlug) : '';
+    const isMeta = pageBySlug.get(targetSlug)?.hasAttribute('data-doc-meta');
+    if (activeChannel && !isMeta) {
+      lastChannelSlug[activeChannel] = targetSlug;
+    }
+
+    const channelPages = activeChannel && !isMeta && shell?.getChannelSlugs
+      ? shell.getChannelSlugs(activeChannel).map((s) => pageBySlug.get(s)).filter(Boolean)
+      : [];
+    const idx = channelPages.length > 1 ? channelPages.findIndex((p) => p.dataset.docPage === targetSlug) : -1;
     if (pagerPrev) {
-      const prev = pages[idx - 1];
+      const prev = idx > 0 ? channelPages[idx - 1] : null;
       pagerPrev.hidden = !prev;
       if (prev) {
         pagerPrev.href = `#${prev.dataset.docPage}`;
@@ -45,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (pagerNext) {
-      const next = pages[idx + 1];
+      const next = idx >= 0 && idx < channelPages.length - 1 ? channelPages[idx + 1] : null;
       pagerNext.hidden = !next;
       if (next) {
         pagerNext.href = `#${next.dataset.docPage}`;
@@ -56,19 +88,44 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pushHash && window.location.hash !== `#${targetSlug}`) {
       window.history.pushState(null, '', `#${targetSlug}`);
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (sectionId) {
+      requestAnimationFrame(() => scrollToSection(sectionId));
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
     window.dispatchEvent(new Event('resize'));
   }
 
+  const LEGACY_SLUG_MAP = {
+    'media-color': { page: 'media' },
+    'seo-savebar': { page: 'savebar' },
+    typography: { page: 'tokens', section: 'sec-typography' },
+    divider: { page: 'layout', section: 'sec-divider' },
+    affix: { page: 'layout', section: 'sec-affix' },
+    'border-beam': { page: 'ai-effects', section: 'sec-border-beam' },
+  };
+
   function activatePage(slug, { pushHash = false, animate = true } = {}) {
-    const targetSlug = pages.some((p) => p.dataset.docPage === slug) ? slug : pages[0]?.dataset.docPage;
+    const mapped = LEGACY_SLUG_MAP[slug];
+    const resolvedSlug = mapped?.page || slug;
+    const sectionId = mapped?.section || '';
+    const valid = pages.some((p) => p.dataset.docPage === resolvedSlug);
+    const targetSlug = valid ? resolvedSlug : navPages[0]?.dataset.docPage || pages[0]?.dataset.docPage;
     if (!targetSlug) return;
-    if (targetSlug === currentSlug) return;
+    if ((!valid || resolvedSlug !== slug) && slug && window.location.hash) {
+      window.history.replaceState(null, '', `#${targetSlug}`);
+    }
+    if (targetSlug === currentSlug) {
+      if (sectionId) {
+        requestAnimationFrame(() => scrollToSection(sectionId));
+      }
+      return;
+    }
 
     const isInitial = currentSlug === '';
     currentSlug = targetSlug;
 
-    commitPage(targetSlug, { pushHash });
+    commitPage(targetSlug, { pushHash, sectionId });
 
     if (document.activeElement instanceof HTMLElement && document.activeElement.closest('#docs-sidebar')) {
       document.activeElement.blur();
@@ -97,15 +154,33 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('click', (event) => {
+    const channelLink = event.target.closest('a[data-doc-channel]');
+    if (channelLink && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      const targetChannel = channelLink.dataset.docChannel;
+      const curChannel = shell?.getChannelForSlug ? shell.getChannelForSlug(currentSlug) : '';
+      if (targetChannel === curChannel) {
+        shell?.setDrawerOpen(false);
+        return;
+      }
+      const nextSlug = lastChannelSlug[targetChannel] || (channelLink.hash || '').slice(1);
+      if (nextSlug) {
+        activatePage(nextSlug, { pushHash: true });
+        shell?.setDrawerOpen(false);
+        focusHeading(nextSlug);
+      }
+      return;
+    }
+
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link === pagerPrev || link === pagerNext) return;
     const slug = link.hash.slice(1);
-    if (!pageBySlug.has(slug)) return;
+    if (!pageBySlug.has(slug) && !LEGACY_SLUG_MAP[slug]) return;
     event.preventDefault();
     activatePage(slug, { pushHash: true });
     shell?.setDrawerOpen(false);
-    focusHeading(slug);
+    focusHeading(LEGACY_SLUG_MAP[slug]?.page || slug);
   });
 
   [pagerPrev, pagerNext].forEach((btn) => {
@@ -113,6 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const slug = (btn.getAttribute('href') || '').slice(1);
       activatePage(slug, { pushHash: true });
+      focusHeading(slug);
     });
   });
 
@@ -123,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const slug = (a.getAttribute('href') || '').slice(1);
         activatePage(slug, { pushHash: true });
+        focusHeading(slug);
       });
     });
   }
@@ -330,6 +407,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('hashchange', () => {
     activatePage(window.location.hash.slice(1));
+  });
+  window.addEventListener('popstate', () => {
+    activatePage(window.location.hash.slice(1) || 'overview', { animate: false });
   });
 
   activatePage(window.location.hash.slice(1) || 'overview', { animate: false });
@@ -790,6 +870,706 @@ document.addEventListener('DOMContentLoaded', () => {
     retry.addEventListener('click', () => previewLoad(lastMode, failure.checked));
   }
 
+  const loadingScreenExample = document.getElementById('loading-screen-example');
+  if (loadingScreenExample) {
+    let demoUpdateTimer = null;
+    let demoHideTimer = null;
+    let escListenerBound = false;
+
+    const clearScreenDemoTimers = () => {
+      if (demoUpdateTimer != null) {
+        window.clearTimeout(demoUpdateTimer);
+        demoUpdateTimer = null;
+      }
+      if (demoHideTimer != null) {
+        window.clearTimeout(demoHideTimer);
+        demoHideTimer = null;
+      }
+    };
+
+    const unbindScreenEsc = () => {
+      if (!escListenerBound) return;
+      document.removeEventListener('keydown', onScreenDemoEsc);
+      escListenerBound = false;
+    };
+
+    const onScreenDemoEsc = (event) => {
+      if (event.key !== 'Escape') return;
+      clearScreenDemoTimers();
+      window.KilnUI?.loading?.hide();
+      unbindScreenEsc();
+    };
+
+    loadingScreenExample.querySelectorAll('[data-screen-demo]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!window.KilnUI?.loading) return;
+        clearScreenDemoTimers();
+        window.KilnUI.configure({
+          brand: { logo: 'docs/assets/logo-app-icon.svg', name: 'Kiln UI' },
+        });
+        const mode = button.dataset.screenDemo;
+        if (mode === 'fallback') {
+          window.KilnUI.loading.show({
+            logo: false,
+            text: '正在打开工作台…',
+            hint: '未配置 Logo 时自动降级为大号旋转环',
+          });
+        } else if (mode === 'backdrop') {
+          window.KilnUI.loading.show({
+            backdrop: true,
+            card: true,
+            text: '正在切换工作区…',
+            hint: '按 Esc 可提前关闭预览',
+          });
+        } else {
+          window.KilnUI.loading.show({
+            text: '正在打开工作台…',
+            hint: '按 Esc 可提前关闭预览',
+          });
+        }
+        if (!escListenerBound) {
+          document.addEventListener('keydown', onScreenDemoEsc);
+          escListenerBound = true;
+        }
+        demoUpdateTimer = window.setTimeout(() => {
+          window.KilnUI.loading.update({ text: '即将进入工作台…' });
+        }, 1200);
+        demoHideTimer = window.setTimeout(() => {
+          window.KilnUI.loading.hide();
+          clearScreenDemoTimers();
+          unbindScreenEsc();
+        }, 2400);
+      });
+    });
+  }
+
+  // AI Effects Interactive Lab (KilnUI.aiStage + shimmer/cursor/reveal)
+  const aiEffectsLab = document.getElementById('ai-effects-lab');
+  if (aiEffectsLab) {
+    const stageHost = document.getElementById('ai-effects-stage');
+    const stageContent = document.getElementById('ai-effects-page-content');
+    const btnAuto = document.getElementById('ai-btn-run-auto');
+    const btnHold = document.getElementById('ai-btn-run-hold');
+    const btnReveal = document.getElementById('ai-btn-trigger-reveal');
+    const statusBadge = document.getElementById('ai-webgl-status');
+    const streamBox = document.getElementById('ai-stream-preview');
+    const streamStatus = document.getElementById('ai-stream-status');
+    const btnStopStream = document.getElementById('ai-btn-stop-stream');
+    const btnReplayStream = document.getElementById('ai-btn-replay-stream');
+    const thoughtDemo = document.getElementById('ai-thought-demo');
+    const thoughtLabel = document.getElementById('ai-thought-label');
+
+    const aiState = {
+      theme: 'light',
+      palette: 'aurora',
+      forceFallback: false,
+      pageVersion: 'A',
+      cursor: 'dot',
+    };
+
+    let activeStage = null;
+    let activeStream = null;
+    let streamRunning = false;
+    let lastAutoReveal = false;
+    let stageTimers = [];
+    let streamTimers = [];
+
+    const clearStageTimers = () => {
+      stageTimers.forEach((id) => window.clearTimeout(id));
+      stageTimers = [];
+    };
+
+    const clearStreamTimers = () => {
+      streamTimers.forEach((id) => window.clearTimeout(id));
+      streamTimers = [];
+    };
+
+    const setStreamBadge = (label, tone) => {
+      if (!streamStatus) return;
+      streamStatus.textContent = label;
+      streamStatus.className = tone
+        ? `kiln-badge kiln-badge--${tone} kiln-badge--sm`
+        : 'kiln-badge kiln-badge--sm';
+    };
+
+    cleanupAiEffectsLab = () => {
+      clearStageTimers();
+      clearStreamTimers();
+      streamRunning = false;
+      if (activeStage) {
+        activeStage.destroy();
+        activeStage = null;
+      }
+      if (activeStream) {
+        activeStream.destroy();
+        activeStream = null;
+      }
+      if (btnReveal) btnReveal.hidden = true;
+      if (btnStopStream) btnStopStream.hidden = true;
+      if (thoughtDemo) thoughtDemo.open = false;
+      if (thoughtLabel) {
+        thoughtLabel.className = '';
+        thoughtLabel.textContent = '已深度思考 1.8s';
+      }
+      setStreamBadge('已定稿', 'success');
+    };
+
+    const createAiPageA = () => {
+      const root = document.createElement('div');
+      root.className = 'docs-ai-page-a';
+      root.dataset.version = 'A';
+
+      const head = document.createElement('div');
+      head.className = 'docs-ai-mock-head';
+      const headCopy = document.createElement('div');
+      const h = document.createElement('h3');
+      h.className = 'docs-ai-mock-title';
+      h.textContent = '版本 A · 营收增长驾驶舱';
+      const sub = document.createElement('p');
+      sub.className = 'docs-ai-mock-sub';
+      sub.textContent = 'AI 自动生成的经营看板布局 · 近 30 日实时数据视图';
+      headCopy.append(h, sub);
+      const badge = document.createElement('span');
+      badge.className = 'kiln-badge kiln-badge--success kiln-badge--sm';
+      badge.textContent = '已生成 · v1';
+      head.append(headCopy, badge);
+
+      const kpis = document.createElement('div');
+      kpis.className = 'docs-ai-mock-kpis';
+      [
+        ['净成交额', '¥ 482,640', '↑ 18.4% 环比增长'],
+        ['支付转化率', '4.82%', '↑ 0.64% 较上月'],
+        ['客单价', '¥ 1,286', '↑ 9.2% 会员复购'],
+      ].forEach(([label, val, trend]) => {
+        const card = document.createElement('div');
+        card.className = 'docs-ai-mock-kpi';
+        const l = document.createElement('div');
+        l.className = 'docs-ai-mock-kpi-label';
+        l.textContent = label;
+        const v = document.createElement('div');
+        v.className = 'docs-ai-mock-kpi-val';
+        v.textContent = val;
+        const t = document.createElement('div');
+        t.className = 'docs-ai-mock-kpi-trend';
+        t.textContent = trend;
+        card.append(l, v, t);
+        kpis.appendChild(card);
+      });
+
+      const split = document.createElement('div');
+      split.className = 'docs-ai-mock-split';
+      const chartPanel = document.createElement('div');
+      chartPanel.className = 'docs-ai-mock-panel';
+      const ct = document.createElement('strong');
+      ct.className = 'docs-ai-mock-panel-title';
+      ct.textContent = '近 10 日成交趋势';
+      const bars = document.createElement('div');
+      bars.className = 'docs-ai-bars';
+      [
+        ['12/15', 34], ['12/16', 48], ['12/17', 42], ['12/18', 66], ['12/19', 58],
+        ['12/20', 74], ['12/21', 88], ['12/22', 79], ['12/23', 92], ['12/24', 86],
+      ].forEach(([day, pct]) => {
+        const col = document.createElement('div');
+        col.className = 'docs-ai-bar-col';
+        col.title = `${day} · 指数 ${pct}`;
+        const bar = document.createElement('span');
+        bar.style.height = `${pct}%`;
+        const lbl = document.createElement('em');
+        lbl.className = 'docs-ai-bar-label';
+        lbl.textContent = day.slice(3);
+        col.append(bar, lbl);
+        bars.appendChild(col);
+      });
+      chartPanel.append(ct, bars);
+
+      const chPanel = document.createElement('div');
+      chPanel.className = 'docs-ai-mock-panel';
+      const cht = document.createElement('strong');
+      cht.className = 'docs-ai-mock-panel-title';
+      cht.textContent = '主要来源渠道';
+      const list = document.createElement('div');
+      list.className = 'docs-ai-channel-list';
+      [
+        ['自然搜索', '41%'],
+        ['AI 推荐流量', '24%'],
+        ['会员邮件召回', '19%'],
+        ['社群与转介绍', '16%'],
+      ].forEach(([name, pct]) => {
+        const row = document.createElement('div');
+        row.className = 'docs-ai-channel-row';
+        const n = document.createElement('span');
+        n.textContent = name;
+        const p = document.createElement('strong');
+        p.className = 'kiln-num';
+        p.textContent = pct;
+        row.append(n, p);
+        list.appendChild(row);
+      });
+      chPanel.append(cht, list);
+      split.append(chartPanel, chPanel);
+      root.append(head, kpis, split);
+      return root;
+    };
+
+    const createAiPageB = () => {
+      const root = document.createElement('div');
+      root.className = 'docs-ai-page-b';
+      root.dataset.version = 'B';
+
+      const hero = document.createElement('div');
+      hero.className = 'docs-ai-hero-b';
+      const copy = document.createElement('div');
+      const eye = document.createElement('span');
+      eye.className = 'docs-ai-hero-eyebrow';
+      eye.textContent = '版本 B · 新品发布专题';
+      const t = document.createElement('h3');
+      t.className = 'docs-ai-hero-title';
+      t.textContent = '秋季新品发布专题页';
+      const d = document.createElement('p');
+      d.className = 'docs-ai-hero-desc';
+      d.textContent = '在极光扫波完成 44% 瞬间无闪烁切换视图，默认沿用当前品牌主色与浅色背景。';
+      copy.append(eye, t, d);
+      const badge = document.createElement('span');
+      badge.className = 'kiln-badge kiln-badge--info kiln-badge--sm';
+      badge.textContent = '已生成 · v2';
+      hero.append(copy, badge);
+
+      const grid = document.createElement('div');
+      grid.className = 'docs-ai-feature-grid';
+      [
+        ['新品核心卖点矩阵', '一屏讲清材质工艺、静音体验与续航参数。'],
+        ['预约与发售时间轴', '预热、早鸟、现货阶段自动切换状态标签。'],
+        ['渠道物料一键分发', '适配桌面官网与移动端分享卡片，保持品牌色一致。'],
+      ].forEach(([title, desc]) => {
+        const card = document.createElement('div');
+        card.className = 'docs-ai-feature-card';
+        const st = document.createElement('strong');
+        st.textContent = title;
+        const p = document.createElement('p');
+        p.textContent = desc;
+        card.append(st, p);
+        grid.appendChild(card);
+      });
+
+      root.append(hero, grid);
+      return root;
+    };
+
+    const renderAiPage = (version) => {
+      aiState.pageVersion = version;
+      stageContent?.replaceChildren(version === 'A' ? createAiPageA() : createAiPageB());
+    };
+
+    const detectWebGL2 = () => {
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2');
+        if (!gl) return false;
+        gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    if (statusBadge) {
+      const ok = detectWebGL2();
+      statusBadge.hidden = ok;
+      if (!ok) {
+        statusBadge.textContent = 'CSS 降级模式';
+        statusBadge.className = 'kiln-badge kiln-badge--warning kiln-badge--sm';
+      }
+    }
+
+    const startAiBuild = (autoReveal) => {
+      if (!stageHost || !window.KilnUI?.aiStage) return;
+      clearStageTimers();
+      lastAutoReveal = Boolean(autoReveal);
+      const nextVersion = aiState.pageVersion === 'A' ? 'B' : 'A';
+      const steps = [
+        '正在解析业务需求与品牌视觉…',
+        '正在规划响应式布局与品牌配色…',
+        '正在执行安全与对比度自动体检…',
+      ];
+      activeStage = window.KilnUI.aiStage.mount(stageHost, {
+        title: nextVersion === 'B' ? 'AI 正在构建新品发布专题页' : 'AI 正在重画营收增长驾驶舱',
+        steps,
+        theme: aiState.theme,
+        palette: aiState.palette,
+        forceFallback: aiState.forceFallback,
+        onStop: () => {
+          clearStageTimers();
+          activeStage = null;
+          if (btnReveal) btnReveal.hidden = true;
+          window.KilnUI?.toast?.show({ type: 'info', title: '已停止本次 AI 构建' });
+        },
+      });
+      if (btnReveal) btnReveal.hidden = false;
+      stageTimers.push(window.setTimeout(() => activeStage?.setStep(steps[1]), 1100));
+      stageTimers.push(window.setTimeout(() => activeStage?.setStep(steps[2]), 2200));
+      if (autoReveal) {
+        stageTimers.push(window.setTimeout(() => {
+          if (!activeStage) return;
+          const ctrl = activeStage;
+          activeStage = null;
+          if (btnReveal) btnReveal.hidden = true;
+          ctrl.reveal(() => renderAiPage(nextVersion));
+          window.KilnUI?.toast?.show({ type: 'success', title: `已揭幕切换至版本 ${nextVersion}` });
+        }, 3200));
+      }
+    };
+
+    aiEffectsLab.querySelectorAll('[data-ai-surface]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        aiState.theme = btn.dataset.aiSurface === 'dark' ? 'dark' : 'light';
+        if (activeStage) startAiBuild(lastAutoReveal);
+      });
+    });
+
+    aiEffectsLab.querySelectorAll('[data-ai-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        aiState.palette = btn.dataset.aiPalette === 'brand' ? 'brand' : 'aurora';
+        if (activeStage) startAiBuild(lastAutoReveal);
+      });
+    });
+
+    document.getElementById('ai-toggle-fallback')?.addEventListener('change', (event) => {
+      aiState.forceFallback = Boolean(event.target.checked);
+      if (activeStage) startAiBuild(lastAutoReveal);
+    });
+
+    btnAuto?.addEventListener('click', () => startAiBuild(true));
+    btnHold?.addEventListener('click', () => startAiBuild(false));
+    btnReveal?.addEventListener('click', () => {
+      if (!activeStage) return;
+      clearStageTimers();
+      const ctrl = activeStage;
+      activeStage = null;
+      btnReveal.hidden = true;
+      const nextVersion = aiState.pageVersion === 'A' ? 'B' : 'A';
+      ctrl.reveal(() => renderAiPage(nextVersion));
+    });
+
+    const STREAM_CHUNKS = [
+      '### 本周核心诊断\n',
+      '近 30 日店铺净成交额稳步增长 **18.4%**，',
+      '但移动端详情页跳出率偏高，',
+      '主要集中在首屏加载与价格对比区。\n\n',
+      '- **首屏卖点收口**：将「低噪音与长续航」前移到标题下方一行，',
+      '降低新访客阅读成本。\n',
+      '- **统一主题强调**：主按钮沿用 `--kiln-primary` 单一高亮色，',
+      '并通过 `KilnUI.aiStream()` 平滑吐出长诊断建议。\n',
+      '- **参数区间透明化**：补充续航与噪音实测数值，',
+      '提升高客单用户信任度。',
+    ];
+
+    const btnFlash = document.getElementById('ai-btn-trigger-flash');
+    const flashTitle = document.getElementById('ai-flash-title');
+    const flashSub = document.getElementById('ai-flash-sub');
+    const aiEffectsPage = aiEffectsLab.closest('[data-doc-page]') || document;
+    const flashItems = [...aiEffectsPage.querySelectorAll('[data-ai-flash-item]')];
+    let flashVariant = 0;
+    const FLASH_COPY = [
+      ['岚物桌面加湿器 Pro', '静音恒湿 · 夜间安心睡眠'],
+      ['岚物静音加湿器 Pro（28dB 低噪版）', '450mL/h 疾速恒湿 · 整夜 14h 长续航'],
+    ];
+
+    btnFlash?.addEventListener('click', () => {
+      flashVariant = (flashVariant + 1) % FLASH_COPY.length;
+      if (flashTitle) flashTitle.textContent = FLASH_COPY[flashVariant][0];
+      if (flashSub) flashSub.textContent = FLASH_COPY[flashVariant][1];
+      flashItems.forEach((item) => {
+        item.classList.remove('kiln-ai-flash');
+        void item.offsetWidth;
+        item.classList.add('kiln-ai-flash');
+        item.addEventListener('animationend', () => item.classList.remove('kiln-ai-flash'), { once: true });
+      });
+    });
+
+    const renderStaticStream = () => {
+      if (!streamBox || !window.KilnUI?.aiStream) return;
+      clearStreamTimers();
+      streamRunning = false;
+      if (btnStopStream) btnStopStream.hidden = true;
+      if (btnReplayStream) btnReplayStream.hidden = false;
+      activeStream?.destroy();
+      streamBox.replaceChildren();
+      activeStream = window.KilnUI.aiStream(streamBox, { cursor: aiState.cursor });
+      activeStream.push(STREAM_CHUNKS.join(''));
+      activeStream.flush();
+      setStreamBadge('已定稿', 'success');
+    };
+
+    const finishStreamNow = () => {
+      if (!activeStream && !streamRunning) return;
+      if (thoughtDemo) thoughtDemo.open = false;
+      if (thoughtLabel) {
+        thoughtLabel.className = '';
+        thoughtLabel.textContent = '已深度思考 0.5s';
+      }
+      renderStaticStream();
+      setStreamBadge('已跳过完成', 'success');
+    };
+
+    const playStreamDemo = () => {
+      if (!streamBox || !window.KilnUI?.aiStream) return;
+      clearStreamTimers();
+      activeStream?.destroy();
+      streamRunning = true;
+      if (btnStopStream) btnStopStream.hidden = false;
+      if (btnReplayStream) btnReplayStream.hidden = true;
+      setStreamBadge('思考中…', 'info');
+      if (thoughtDemo) {
+        thoughtDemo.open = true;
+      }
+      if (thoughtLabel) {
+        thoughtLabel.className = 'kiln-ai-shimmer';
+        thoughtLabel.textContent = '正在深度思考…';
+      }
+      activeStream = window.KilnUI.aiStream(streamBox, {
+        cursor: aiState.cursor,
+        thinking: '正在结合近 30 天转化数据生成诊断结论…',
+        onComplete: () => {
+          streamRunning = false;
+          if (btnStopStream) btnStopStream.hidden = true;
+          if (btnReplayStream) btnReplayStream.hidden = false;
+          setStreamBadge('生成完成', 'success');
+        },
+      });
+
+      let at = 460;
+      STREAM_CHUNKS.forEach((chunk, index) => {
+        streamTimers.push(window.setTimeout(() => {
+          if (index === 0) {
+            setStreamBadge('流式输出中', 'info');
+            if (thoughtDemo) thoughtDemo.open = false;
+            if (thoughtLabel) {
+              thoughtLabel.className = '';
+              thoughtLabel.textContent = '已深度思考 0.5s';
+            }
+          }
+          activeStream?.push(chunk);
+          if (index === STREAM_CHUNKS.length - 1) {
+            activeStream?.end();
+          }
+        }, at));
+        at += index % 3 === 0 ? 250 : 190;
+      });
+    };
+
+    btnStopStream?.addEventListener('click', finishStreamNow);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !streamRunning || currentSlug !== 'ai-effects') return;
+      if (window.KilnUI?.modal?.getActive?.() || window.KilnUI?.drawer?.getActive?.()) return;
+      finishStreamNow();
+    });
+
+    aiEffectsPage.querySelectorAll('[data-ai-cursor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.aiCursor;
+        aiState.cursor = val === 'none' ? false : (val === 'bar' ? 'bar' : 'dot');
+        playStreamDemo();
+      });
+    });
+
+    btnReplayStream?.addEventListener('click', playStreamDemo);
+
+    renderStaticStream();
+    renderAiPage('A');
+  }
+
+  // OTP Interactive Lab
+  const otpLab = document.getElementById('otp-lab');
+  if (otpLab) {
+    const otpEl = document.getElementById('otp-demo-main');
+    const readout = document.getElementById('otp-demo-readout');
+    const errEl = document.getElementById('otp-demo-error');
+    const cells = otpEl ? Array.from(otpEl.querySelectorAll('.kiln-otp__cell')) : [];
+    const setOtpCode = (code) => {
+      if (!cells.length) return;
+      cells.forEach((cell) => { cell.value = ''; });
+      cells[0].value = code;
+      cells[0].dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    otpEl?.addEventListener('kiln:otp-change', (e) => {
+      const value = e.detail?.value || '';
+      if (readout) readout.textContent = JSON.stringify(value);
+      if (value.length < cells.length && errEl) errEl.hidden = true;
+    });
+    otpEl?.addEventListener('kiln:otp-complete', (e) => {
+      const value = e.detail?.value || '';
+      if (value === '123456') {
+        otpEl.classList.remove('is-invalid', 'is-shaking');
+        otpEl.classList.add('is-valid');
+        if (errEl) errEl.hidden = true;
+        window.KilnUI?.toast?.show({ type: 'success', title: '验证码校验通过' });
+      } else {
+        otpEl.classList.remove('is-valid', 'is-shaking');
+        void otpEl.offsetWidth;
+        otpEl.classList.add('is-invalid', 'is-shaking');
+        if (errEl) errEl.hidden = false;
+      }
+    });
+    document.getElementById('otp-fill-valid')?.addEventListener('click', () => setOtpCode('123456'));
+    document.getElementById('otp-fill-invalid')?.addEventListener('click', () => setOtpCode('654321'));
+    document.getElementById('otp-fill-clear')?.addEventListener('click', () => {
+      cells.forEach((cell) => { cell.value = ''; });
+      otpEl?.classList.remove('is-valid', 'is-invalid', 'is-shaking');
+      if (errEl) errEl.hidden = true;
+      const hidden = otpEl?.querySelector('[data-kiln-otp-value]');
+      if (hidden) hidden.value = '';
+      if (readout) readout.textContent = '""';
+      cells[0]?.focus?.();
+    });
+  }
+
+  // BorderBeam Interactive Lab
+  const beamLab = document.getElementById('border-beam-lab');
+  if (beamLab) {
+    const beamEl = document.getElementById('beam-lab-el');
+    const beamBadge = document.getElementById('beam-lab-badge');
+    const presets = {
+      brand: { dual: false, color: '', end: '', duration: '5.5s', label: '5.5s · 品牌主色' },
+      ai: { dual: false, color: 'var(--kiln-primary)', end: '#0ea5e9', duration: '4.5s', label: '4.5s · 品牌双色' },
+      fast: { dual: false, color: '', end: '', duration: '3s', label: '3s · 极速单光束' },
+      slow: { dual: false, color: '', end: '', duration: '8s', label: '8s · 慢速单光束' },
+      dual: { dual: true, color: '#3b5bdb', end: '#0ea5e9', duration: '5s', label: '5s · 双光束对称' },
+    };
+    beamLab.querySelectorAll('[data-beam-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cfg = presets[btn.dataset.beamPreset] || presets.brand;
+        beamEl.classList.toggle('kiln-border-beam--dual', cfg.dual);
+        if (cfg.color) beamEl.style.setProperty('--kiln-beam-color', cfg.color);
+        else beamEl.style.removeProperty('--kiln-beam-color');
+        if (cfg.end) beamEl.style.setProperty('--kiln-beam-color-end', cfg.end);
+        else beamEl.style.removeProperty('--kiln-beam-color-end');
+        beamEl.style.setProperty('--kiln-beam-duration', cfg.duration);
+        beamBadge.textContent = cfg.label;
+      });
+    });
+  }
+
+  // Config & Utils Interactive Lab
+  const configLab = document.getElementById('config-lab');
+  if (configLab) {
+    const state = { locale: 'zh', toastPosition: 'top', card: false };
+    const statusText = document.getElementById('config-status-text');
+    let loadingTimer = null;
+
+    const syncConfig = () => {
+      window.KilnUI?.configure?.({
+        locale: state.locale,
+        toastPosition: state.toastPosition,
+        brand: { logo: 'docs/assets/logo-app-icon.svg', name: 'Kiln UI', card: state.card },
+      });
+      if (statusText) {
+        statusText.textContent = `当前：${state.locale === 'en' ? 'English (en)' : '中文 (zh)'} · ${state.toastPosition} · ${state.card ? '微卡底座' : '默认流光'}`;
+      }
+    };
+
+    resetConfigLab = () => {
+      if (loadingTimer != null) {
+        window.clearTimeout(loadingTimer);
+        loadingTimer = null;
+        window.KilnUI?.loading?.hide?.();
+      }
+      if (state.locale !== 'zh' || state.toastPosition !== 'top' || state.card) {
+        state.locale = 'zh';
+        state.toastPosition = 'top';
+        state.card = false;
+        configLab.querySelectorAll('[data-config-locale]').forEach((btn) => {
+          const active = btn.dataset.configLocale === 'zh';
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        configLab.querySelectorAll('[data-config-toast]').forEach((btn) => {
+          const active = btn.dataset.configToast === 'top';
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        configLab.querySelectorAll('[data-config-card]').forEach((btn) => {
+          const active = btn.dataset.configCard === 'false';
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        configLab.querySelectorAll('[data-kiln-segmented]').forEach((seg) => window.KilnUI?.init?.(seg));
+        syncConfig();
+      }
+    };
+
+    configLab.querySelectorAll('[data-config-locale]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.locale = btn.dataset.configLocale === 'en' ? 'en' : 'zh';
+        syncConfig();
+      });
+    });
+    configLab.querySelectorAll('[data-config-toast]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.toastPosition = btn.dataset.configToast === 'bottom-right' ? 'bottom-right' : 'top';
+        syncConfig();
+      });
+    });
+    configLab.querySelectorAll('[data-config-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.card = btn.dataset.configCard === 'true';
+        syncConfig();
+      });
+    });
+    configLab.querySelector('[data-config-test="toast"]')?.addEventListener('click', () => {
+      syncConfig();
+      window.KilnUI?.toast?.show({
+        type: 'success',
+        title: state.locale === 'en' ? 'Configuration applied' : '全局配置已生效',
+      });
+    });
+    configLab.querySelector('[data-config-test="confirm"]')?.addEventListener('click', (event) => {
+      syncConfig();
+      window.KilnUI?.confirm?.({
+        title: state.locale === 'en' ? 'Apply global preset?' : '确认应用全局配置？',
+        body: state.locale === 'en' ? 'Buttons below reflect the active locale dictionary.' : '下方确认与取消按钮自动跟随当前语言词典。',
+      }, event.currentTarget);
+    });
+    configLab.querySelector('[data-config-test="loading"]')?.addEventListener('click', () => {
+      syncConfig();
+      if (loadingTimer != null) window.clearTimeout(loadingTimer);
+      window.KilnUI?.loading?.show({
+        text: state.locale === 'en' ? 'Opening workspace…' : '正在打开工作台…',
+        hint: state.card
+          ? (state.locale === 'en' ? 'Badge card mode enabled' : '已启用纯白微卡底座')
+          : (state.locale === 'en' ? 'Default sheen mode enabled' : '已启用默认流光扫过'),
+      });
+      loadingTimer = window.setTimeout(() => {
+        window.KilnUI?.loading?.hide();
+        loadingTimer = null;
+      }, 1800);
+    });
+    document.querySelector('[data-config-test="copy"]')?.addEventListener('click', () => {
+      window.KilnUI?.copy?.('ORD-20261224-8841');
+    });
+  }
+
+  // Popconfirm Interactive Demo
+  const popconfirmDemo = document.getElementById('popconfirm-example');
+  if (popconfirmDemo) {
+    popconfirmDemo.addEventListener('kiln:popconfirm-confirm', (event) => {
+      const label = event.detail?.trigger?.dataset?.itemName || '该条记录';
+      window.KilnUI?.toast?.show({ type: 'success', title: `已确认操作：${label}` });
+    });
+    const impBtn = document.getElementById('demo-popconfirm-imperative');
+    impBtn?.addEventListener('click', async () => {
+      const ok = await window.KilnUI?.popconfirm?.(impBtn, {
+        title: '确认重置当前筛选规则？',
+        description: '重置后将恢复为系统默认筛选条件。',
+        confirmLabel: '重置',
+        cancelLabel: '取消',
+        danger: true,
+      });
+      if (ok) {
+        window.KilnUI?.toast?.show({ type: 'success', title: '筛选规则已重置' });
+      }
+    });
+  }
+
   const liveProgWrap = document.getElementById('demo-live-progress');
   const liveProgBar = document.getElementById('demo-live-progress-bar');
   const liveProgText = document.getElementById('demo-live-progress-text');
@@ -1147,7 +1927,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Zero-Clutter Component HTML Drawer Viewer (1 button in page header + hover-only card icon)
-  const nonComponentPages = new Set(['overview', 'choose', 'ai', 'tokens', 'icons']);
+  const nonComponentPages = new Set(['overview', 'choose', 'ai', 'tokens', 'icons', 'credits', 'sponsor']);
   const CLEAN_BOOLEAN_ATTR_RE = /\s(data-kiln-[a-z0-9-]+|hidden|open|inert|disabled|readonly|multiple|required|checked|selected|novalidate)=""/gi;
 
   function cleanHtmlMarkup(html) {
@@ -1443,12 +2223,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const standalone = [
       ...page.querySelectorAll(':scope > .docs-workbench-frame, :scope > .kiln-disclosure-group, :scope > .kiln-stat-grid, :scope > .kiln-serp, :scope > form.kiln-stack'),
-      ...(slug === 'diff-log' || slug === 'notice' ? [...page.querySelectorAll(':scope > .kiln-stack')] : []),
+      ...(slug === 'diff-log' || slug === 'notice' || slug === 'serp' ? [...page.querySelectorAll(':scope > .kiln-stack')] : []),
     ];
     standalone.forEach((el, idx) => {
-      const prevH2 = el.previousElementSibling?.matches?.('.kiln-doc-section-title')
-        ? el.previousElementSibling.textContent.trim()
-        : `结构片段 ${idx + 1}`;
+      const prevEl = el.previousElementSibling;
+      const prevTitleEl = prevEl?.matches?.('.kiln-doc-section-title')
+        ? prevEl
+        : prevEl?.querySelector?.('.kiln-doc-section-title');
+      const prevH2 = prevTitleEl ? prevTitleEl.textContent.trim() : `结构片段 ${idx + 1}`;
       items.push({ label: prevH2, el });
     });
     return items;
@@ -1501,7 +2283,7 @@ document.addEventListener('DOMContentLoaded', () => {
         iconBtn.setAttribute('aria-label', `查看「${b.label}」HTML`);
         iconBtn.innerHTML = '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#code"></use></svg>';
         iconBtn.addEventListener('click', () => {
-          openHtmlDrawer(b.label, `index.html#${slug}`, extractCleanDemoHtml(b.el), iconBtn);
+          openHtmlDrawer(b.label, `docs.html#${slug}`, extractCleanDemoHtml(b.el), iconBtn);
         });
 
         const actions = head.querySelector(':scope > .kiln-card__actions');
@@ -1509,7 +2291,7 @@ document.addEventListener('DOMContentLoaded', () => {
           actions.appendChild(iconBtn);
         } else if (head.children.length >= 2) {
           const wrap = document.createElement('div');
-          wrap.className = 'kiln-card__actions kiln-card__actions--nowrap';
+          wrap.className = 'kiln-card__actions';
           while (head.children.length > 1) {
             wrap.appendChild(head.children[1]);
           }
@@ -1521,4 +2303,87 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+
+  // Pagination interactive demo
+  const pgDemo = document.getElementById('demo-pagination-nav');
+  const pgStatus = document.getElementById('demo-pagination-status');
+  const pgJump = document.getElementById('demo-pagination-jump');
+  if (pgDemo) {
+    let pgCurrent = 2;
+    const pgTotal = 12;
+    const syncPg = (next) => {
+      pgCurrent = Math.max(1, Math.min(pgTotal, Number(next) || 1));
+      pgDemo.querySelectorAll('[data-demo-page]').forEach((btn) => {
+        const val = Number(btn.dataset.demoPage);
+        const active = val === pgCurrent;
+        btn.classList.toggle('is-active', active);
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+      const prevBtn = pgDemo.querySelector('[data-demo-page-step="-1"]');
+      const nextBtn = pgDemo.querySelector('[data-demo-page-step="1"]');
+      if (prevBtn) prevBtn.disabled = pgCurrent <= 1;
+      if (nextBtn) nextBtn.disabled = pgCurrent >= pgTotal;
+      if (pgStatus) pgStatus.textContent = `当前第 ${pgCurrent} / ${pgTotal} 页`;
+      if (pgJump) pgJump.value = String(pgCurrent);
+    };
+    pgDemo.addEventListener('click', (e) => {
+      const pBtn = e.target.closest('[data-demo-page]');
+      if (pBtn) { syncPg(pBtn.dataset.demoPage); return; }
+      const sBtn = e.target.closest('[data-demo-page-step]');
+      if (sBtn && !sBtn.disabled) syncPg(pgCurrent + Number(sBtn.dataset.demoPageStep));
+    });
+    pgJump?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        syncPg(pgJump.value);
+      }
+    });
+  }
+
+  // Watermark interactive lab
+  const wmStage = document.getElementById('demo-watermark-stage');
+  if (wmStage && window.KilnUI?.watermark) {
+    let wmHandle = window.KilnUI.watermark.mount(wmStage, {
+      text: 'Kiln UI 内部资料',
+      sub: '林溪 · 仅限内部核对',
+      opacity: 0.12,
+      gap: 180,
+    });
+    const wmText = document.getElementById('demo-wm-text');
+    const wmSub = document.getElementById('demo-wm-sub');
+    const wmOpacity = document.getElementById('demo-wm-opacity');
+    const updateWm = () => {
+      wmHandle.update({
+        text: wmText?.value || 'Kiln UI',
+        sub: wmSub?.value || '',
+        opacity: Number(wmOpacity?.value || 0.12),
+      });
+    };
+    wmText?.addEventListener('input', updateWm);
+    wmSub?.addEventListener('input', updateWm);
+    wmOpacity?.addEventListener('input', updateWm);
+    document.getElementById('demo-wm-tamper')?.addEventListener('click', () => {
+      wmStage.querySelector('.kiln-watermark-layer')?.remove();
+      window.KilnUI.toast.show({ type: 'info', title: '已尝试移除水印节点，观察自动恢复' });
+    });
+  }
+
+  // First-visit boot splash screen dismissal (once per session, respects reduced-motion)
+  const bootScreen = document.getElementById('docs-boot-screen');
+  if (bootScreen) {
+    if (document.documentElement.hasAttribute('data-doc-booted') || reducedMotion()) {
+      bootScreen.remove();
+    } else {
+      try { sessionStorage.setItem('kiln-docs-booted', '1'); } catch {}
+      const elapsed = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 520;
+      const wait = Math.max(0, 520 - elapsed);
+      window.setTimeout(() => {
+        bootScreen.classList.add('is-leaving');
+        window.setTimeout(() => {
+          bootScreen.remove();
+        }, 210);
+      }, wait);
+    }
+  }
 });

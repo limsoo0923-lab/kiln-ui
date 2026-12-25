@@ -47,7 +47,7 @@
 
         <div class="kiln-tabs__panels">
           <div class="kiln-tabs__panel kiln-stack kiln-stack--lg" role="tabpanel" data-kiln-panel="cat">
-            <section class="kiln-card">
+            <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
                   <h2 class="kiln-card__title">全店商品分类目录</h2>
@@ -74,7 +74,7 @@
           </div>
 
           <div class="kiln-tabs__panel kiln-stack kiln-stack--lg" role="tabpanel" data-kiln-panel="stock" hidden>
-            <section class="kiln-card">
+            <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
                   <h2 class="kiln-card__title">低库存与断货预警商品（库存 ≤ 20 件）</h2>
@@ -97,7 +97,7 @@
               </div>
             </section>
 
-            <section class="kiln-card">
+            <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
                   <h2 class="kiln-card__title">全店库存出入库变动流水账</h2>
@@ -224,7 +224,7 @@
               <td>${level}</td>
               <td class="is-actions">
                 <div class="kiln-table__row-actions">
-                  <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-stock-add30="${esc(p.id)}">采购入库 +30</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-add30="${esc(p.id)}">采购入库 +30</button>
                   <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-custom="${esc(p.id)}">盘点修正…</button>
                 </div>
               </td>
@@ -269,8 +269,12 @@
       document.getElementById('cat-tbody').addEventListener('change', (e) => {
         const sw = e.target.closest('[data-cat-vis]');
         if (!sw) return;
-        store.saveCategory({ id: sw.dataset.catVis, visible: sw.checked });
-        KilnUI.toast.show({ type: 'info', title: sw.checked ? '该分类已在商城导航显示' : '该分类已从前台隐藏' });
+        const saved = store.saveCategory({ id: sw.dataset.catVis, visible: sw.checked });
+        if (saved) {
+          KilnUI.toast.show({ type: 'info', title: sw.checked ? '该分类已在商城导航显示' : '该分类已从前台隐藏' });
+        } else {
+          render();
+        }
       });
 
       document.getElementById('cat-tbody').addEventListener('click', async (e) => {
@@ -340,7 +344,12 @@
             label: '库存增减数量',
             defaultValue: '25',
             confirmLabel: '确认登记盘点',
-            validate: (v) => (!Number.isNaN(Number(v)) && Number(v) !== 0) || '请输入非零整数',
+            validate: (v) => {
+              const trimmed = String(v ?? '').trim();
+              if (!trimmed) return '请输入库存增减整数';
+              const n = Number(trimmed);
+              return (Number.isInteger(n) && n !== 0) || '请输入非零整数';
+            },
           }, customBtn);
           if (val && store.adjustProductStock(p.id, Number(val), '人工盘点修正')) {
             KilnUI.toast.show({ type: 'success', title: '库存盘点记录已入账' });

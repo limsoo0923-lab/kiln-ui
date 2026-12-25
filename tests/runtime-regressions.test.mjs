@@ -61,7 +61,10 @@ class FakeElement extends EventTarget {
   getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   removeAttribute(name) { this.attributes.delete(name); }
-  matches(selector) { return this._matches(selector); }
+  matches(selector) {
+    if (selector === ':focus-visible') return true;
+    return this._matches(selector);
+  }
   closest(selector) { return this._closest(selector); }
   querySelector(selector) { return this._qs(selector); }
   querySelectorAll(selector) { return this._qsa(selector); }
@@ -221,13 +224,13 @@ test('tabs support self-matching initAll(el) and clean up hashchange/click liste
   tabA.dataset = { kilnTab: 'a' };
   tabA.className = 'kiln-tabs__tab is-active';
   tabA.setAttribute('aria-selected', 'true');
-  tabA._closest = (sel) => (sel === '[data-kiln-tabs]' ? group : null);
+  tabA._closest = (sel) => (sel === '[data-kiln-tabs]' ? group : sel === '[role="tab"][data-kiln-tab]' ? tabA : null);
 
   const tabB = new FakeElement('button');
   tabB.dataset = { kilnTab: 'b' };
   tabB.className = 'kiln-tabs__tab';
   tabB.setAttribute('aria-selected', 'false');
-  tabB._closest = (sel) => (sel === '[data-kiln-tabs]' ? group : null);
+  tabB._closest = (sel) => (sel === '[data-kiln-tabs]' ? group : sel === '[role="tab"][data-kiln-tab]' ? tabB : null);
 
   const panelA = new FakeElement('div');
   panelA.dataset = { kilnPanel: 'a' };
@@ -292,7 +295,13 @@ test('tabs support self-matching initAll(el) and clean up hashchange/click liste
   let tabEvents = 0;
   group.addEventListener('kiln:tab-change', () => { tabEvents += 1; });
 
-  tabB.dispatchEvent(new Event('click'));
+  const clickTab = (el) => {
+    const ev = new Event('click');
+    Object.defineProperty(ev, 'target', { value: el });
+    list.dispatchEvent(ev);
+  };
+
+  clickTab(tabB);
   assert.equal(panelB.hidden, false);
   assert.equal(panelA.hidden, true);
   assert.equal(tabEvents, 1);
@@ -309,7 +318,7 @@ test('tabs support self-matching initAll(el) and clean up hashchange/click liste
   assert.equal(list.children.some((el) => el.classList.contains('kiln-tabs__ink')), false, 'Ink bar must be removed on destroy');
   assert.equal(list.classList.contains('has-ink'), false);
 
-  tabB.dispatchEvent(new Event('click'));
+  clickTab(tabB);
   win.location.hash = '#b';
   win.dispatchEvent(new Event('hashchange'));
   assert.equal(panelA.hidden, false, 'Destroyed tabs must not react to click or hashchange');
@@ -392,10 +401,12 @@ test('Batch 2/3 CSS, JS, gallery, and template cleanup invariants hold', () => {
   const docsCss = fs.readFileSync(path.join(rootDir, 'docs/docs.css'), 'utf8');
   assert.equal(docsCss.includes(':not(.wp-sim)'), false, 'docs/docs.css must have 0 :not(.wp-sim) overrides');
 
-  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.doesNotMatch(indexHtml, /kiln-ui-wp(\.min)?\.css/, 'index.html must not load kiln-ui-wp.css');
-  assert.doesNotMatch(indexHtml, /kiln-toast--(?:info|success|warning|danger)/, 'index.html must not use internal .kiln-toast--* classes');
-  assert.doesNotMatch(indexHtml, /kiln-modal__dialog--(?:sm|wide)/, 'index.html must not use removed modal dialog size classes');
+  for (const file of ['index.html', 'docs.html']) {
+    const pageHtml = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    assert.doesNotMatch(pageHtml, /kiln-ui-wp(\.min)?\.css/, `${file} must not load kiln-ui-wp.css`);
+    assert.doesNotMatch(pageHtml, /kiln-toast--(?:info|success|warning|danger)/, `${file} must not use internal .kiln-toast--* classes`);
+    assert.doesNotMatch(pageHtml, /kiln-modal__dialog--(?:sm|wide)/, `${file} must not use removed modal dialog size classes`);
+  }
 
   const distCss = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui.css'), 'utf8');
   assert.doesNotMatch(distCss, /\.kiln-modal__dialog--(?:sm|wide)\b/, 'Removed modal dialog size classes must not be in dist CSS');
@@ -443,6 +454,11 @@ function matchSimplePart(el, part) {
       if (!el.hasAttribute(attrName)) return false;
       if (attrVal !== undefined && el.getAttribute(attrName) !== attrVal) return false;
       rem = rem.slice(attrMatch[0].length);
+    } else if (rem.startsWith(':not(')) {
+      const notMatch = /^:not\(([^)]+)\)/.exec(rem);
+      if (!notMatch) return false;
+      if (matchSimplePart(el, notMatch[1])) return false;
+      rem = rem.slice(notMatch[0].length);
     } else {
       return false;
     }
@@ -474,6 +490,7 @@ function matchSelector(el, selector) {
 class RichElement extends FakeElement {
   constructor(tagName = 'div') {
     super(tagName);
+    this.nodeType = 1;
     this.id = '';
     this.value = '';
     this.type = '';
@@ -500,6 +517,9 @@ class RichElement extends FakeElement {
     });
   }
 
+  get childNodes() {
+    return this.children;
+  }
   get textContent() {
     if (this.children.length === 0) return this._text;
     return this._text + this.children.map((c) => c.textContent || '').join('');
@@ -550,6 +570,7 @@ class RichElement extends FakeElement {
   }
 
   matches(selector) {
+    if (selector === ':focus-visible') return true;
     return matchSelector(this, selector);
   }
 
@@ -1195,4 +1216,1129 @@ test('Command palette opens, filters groups/empty state, selects via Enter, and 
   assert.equal(panel.hidden, true);
   assert.equal(focused, true);
 });
+
+test('i18n locale preset covers all keys in English, formats DateRange title, and translates MediaPicker errors', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const enRoot = mk('div', { class: 'kiln-admin', id: 'en-root' });
+  const zhRoot = mk('div', { class: 'kiln-admin', id: 'zh-root' });
+
+  const dateWrap = mk('div', { class: 'kiln-date-range', 'data-kiln-date-range': '', 'data-start': '2026-12-01', 'data-end': '2026-12-07' });
+  const startIn = mk('input', { type: 'hidden', 'data-kiln-date-start': '' });
+  const endIn = mk('input', { type: 'hidden', 'data-kiln-date-end': '' });
+  dateWrap.append(startIn, endIn);
+
+  const mediaPicker = mk('div', { class: 'kiln-media-picker', 'data-kiln-media-picker': '', 'data-kiln-max-mb': '2' });
+  const thumb = mk('div', { class: 'kiln-media-picker__thumb' });
+  const nameEl = mk('div', { class: 'kiln-media-picker__name' });
+  const hintEl = mk('div', { class: 'kiln-media-picker__hint' });
+  const pickBtn = mk('button', { type: 'button', 'data-kiln-media-pick': '' }, 'Select');
+  const clearBtn = mk('button', { type: 'button', 'data-kiln-media-clear': '' }, 'Clear');
+  mediaPicker.append(thumb, nameEl, hintEl, pickBtn, clearBtn);
+
+  enRoot.append(dateWrap, mediaPicker);
+  doc.body.append(enRoot, zhRoot);
+
+  // RichElement does not parse HTML strings; materialize toast template children so toastApi runs end-to-end.
+  const origCreateElement = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (String(tag).toLowerCase() === 'div') {
+      let rawHtml = '';
+      Object.defineProperty(el, 'innerHTML', {
+        get: () => rawHtml,
+        set: (val) => {
+          rawHtml = String(val || '');
+          if (rawHtml.includes('kiln-toast__title')) {
+            el.replaceChildren(
+              mk('span', { class: 'kiln-toast__icon' }),
+              mk('strong', { class: 'kiln-toast__title' }),
+              mk('span', { class: 'kiln-toast__message' }),
+              mk('button', { type: 'button', class: 'kiln-toast__action' }),
+              mk('button', { type: 'button', class: 'kiln-toast__close' }),
+              mk('span', { class: 'kiln-toast__progress' }),
+            );
+          }
+        },
+        configurable: true,
+      });
+    }
+    return el;
+  };
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+
+  const zhDict = api.getI18n(zhRoot);
+  api.configure({ root: enRoot, locale: 'en', i18n: { confirmLabel: 'Proceed' } });
+  const enDict = api.getI18n(enRoot);
+
+  assert.deepEqual(Object.keys(enDict).sort(), Object.keys(zhDict).sort());
+  for (const [k, v] of Object.entries(enDict)) {
+    assert.equal(/[\u4e00-\u9fff]/.test(v), false, `Expected no Chinese characters in enI18n.${k}: ${v}`);
+  }
+  assert.equal(enDict.confirmLabel, 'Proceed');
+  assert.equal(api.getI18n().confirmLabel, zhDict.confirmLabel, 'Root locale override must not leak globally');
+  assert.equal(api.getI18n(zhRoot).confirmLabel, zhDict.confirmLabel);
+
+  api.init(doc);
+
+  // DateRange renders English month heading and weekdays under enRoot
+  const trigger = dateWrap.querySelector('.kiln-date-range__trigger');
+  trigger.dispatchEvent(new Event('click', { bubbles: true }));
+  const panel = doc.querySelector('.kiln-date-range__panel');
+  assert.equal(panel.querySelector('.kiln-date-range__title').textContent, 'Dec 2026');
+  assert.equal(panel.querySelector('.kiln-date-range__weekdays').children[0].textContent, 'Mo');
+
+  // MediaPicker drop errors use enI18n keys and interpolate {max}
+  const badTypeEv = new Event('drop', { bubbles: true, cancelable: true });
+  badTypeEv.dataTransfer = { files: [{ type: 'application/pdf', size: 1024, name: 'doc.pdf' }] };
+  mediaPicker.dispatchEvent(badTypeEv);
+  const toastsAfterType = doc.querySelectorAll('.kiln-toast');
+  assert.equal(toastsAfterType.some((t) => t.textContent.includes(enDict.mediaInvalidType)), true);
+
+  api.toast.clear();
+  const tooLargeEv = new Event('drop', { bubbles: true, cancelable: true });
+  tooLargeEv.dataTransfer = { files: [{ type: 'image/png', size: 3 * 1024 * 1024, name: 'huge.png' }] };
+  mediaPicker.dispatchEvent(tooLargeEv);
+  const toastsAfterSize = doc.querySelectorAll('.kiln-toast');
+  assert.equal(toastsAfterSize.some((t) => t.textContent.includes('Image exceeds the 2 MB limit')), true);
+});
+
+test('Command palette shares ref-counted scroll lock with Modal and restores cleanly on destroy(root)', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  doc.body.style.paddingRight = '';
+  win.getComputedStyle = () => ({ paddingRight: '0px', getPropertyValue: () => '' });
+  doc.documentElement.getBoundingClientRect = () => ({
+    width: doc.documentElement.classList.contains('kiln-modal-open') ? 1920 : 1905,
+  });
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+  const modal = mk('div', { class: 'kiln-modal', id: 'm-lock', 'data-kiln-modal': '' });
+  const cmd = mk('div', { class: 'kiln-command', id: 'cmd-lock', 'data-kiln-command': 'default', 'aria-hidden': 'true' });
+  cmd.hidden = true;
+  const input = mk('input', { type: 'search', class: 'kiln-command__input', 'data-kiln-command-input': '' });
+  cmd.appendChild(input);
+  root.append(modal, cmd);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Standalone Command locks scroll and compensates scrollbar width
+  api.command.open('cmd-lock');
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true);
+  assert.equal(doc.body.style.paddingRight, '15px');
+  api.command.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(doc.body.style.paddingRight, '');
+
+  // Nested Modal + Command keeps scroll locked until both close
+  api.modal.open('m-lock');
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true);
+  api.command.open('cmd-lock');
+  api.command.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true, 'Closing Command must not unlock scroll while Modal is open');
+  assert.equal(doc.body.style.paddingRight, '15px');
+  api.modal.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(doc.body.style.paddingRight, '');
+
+  // destroy(root) closes open Command in portal, unlocks scroll, and moves panel back into root
+  api.command.open('cmd-lock');
+  assert.equal(cmd.parentNode?.classList.contains('kiln-portal'), true);
+  api.destroy(root);
+  assert.equal(cmd.hidden, true);
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(doc.body.style.paddingRight, '');
+  assert.equal(cmd.parentNode, root);
+});
+
+test('KilnUI.loading supports brand config, safe URL fallback, update, contained mode, shared scroll lock, and destroy cleanup', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  doc.body.style.paddingRight = '';
+  win.getComputedStyle = () => ({ paddingRight: '0px', position: 'static', getPropertyValue: () => '' });
+  doc.documentElement.getBoundingClientRect = () => ({
+    width: doc.documentElement.classList.contains('kiln-modal-open') ? 1920 : 1905,
+  });
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const rootA = mk('div', { class: 'kiln-admin', id: 'root-a' });
+  const rootB = mk('div', { class: 'kiln-admin', id: 'root-b' });
+  const modal = mk('div', { class: 'kiln-modal', id: 'm-loading', 'data-kiln-modal': '' });
+  const panel = mk('div', { id: 'contained-host' });
+  rootA.append(modal, panel);
+  doc.body.append(rootA, rootB);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Global & per-root brand isolation
+  api.configure({ brand: { logo: 'https://example.com/global.svg', name: 'Global' } });
+  api.configure({ root: rootA, brand: { logo: '/assets/root-a.svg', name: 'Root A', card: true } });
+
+  // show() reads per-root brand logo/card/name and locks scroll
+  const screenA = api.loading.show({ root: rootA, text: '打开中…', hint: '同步配置', backdrop: true });
+  assert.equal(api.loading.isVisible(), true);
+  assert.equal(screenA.classList.contains('kiln-loading-screen--backdrop'), true);
+  assert.equal(screenA.querySelector('.kiln-loading-screen__brand').classList.contains('kiln-loading-screen__brand--card'), true);
+  assert.equal(screenA.querySelector('img').getAttribute('src'), '/assets/root-a.svg');
+  assert.equal(screenA.querySelector('img').getAttribute('alt'), 'Root A');
+  assert.ok(screenA.querySelector('.kiln-loading-screen__bar'));
+  assert.equal(screenA.querySelector('.kiln-loading-screen__text').textContent, '打开中…');
+  assert.equal(screenA.querySelector('.kiln-loading-screen__hint').textContent, '同步配置');
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true);
+  assert.equal(doc.body.style.paddingRight, '15px');
+
+  // rootB falls back to global brand
+  const screenB = api.loading.show({ root: rootB, bar: false });
+  assert.equal(screenB.querySelector('img').getAttribute('src'), 'https://example.com/global.svg');
+  assert.equal(screenB.querySelector('.kiln-loading-screen__bar'), null);
+  assert.equal(screenB.querySelector('.kiln-loading-screen__text').textContent, '正在加载…');
+
+  // update() mutates text, hint, and logo in place
+  assert.equal(api.loading.update({ text: '即将完成…', hint: '还剩 1 步', bar: true }), true);
+  assert.equal(screenB.querySelector('.kiln-loading-screen__text').textContent, '即将完成…');
+  assert.equal(screenB.querySelector('.kiln-loading-screen__hint').textContent, '还剩 1 步');
+  assert.ok(screenB.querySelector('.kiln-loading-screen__bar'));
+
+  // Explicit logo: false falls back to .kiln-spinner--lg
+  api.loading.update({ logo: false });
+  assert.equal(screenB.querySelector('img'), null);
+  assert.ok(screenB.querySelector('.kiln-spinner--lg'));
+
+  // Unsafe URL protocol is blocked and falls back to .kiln-spinner--lg
+  api.loading.show({ root: rootA, logo: 'javascript:alert(1)', text: '安全降级' });
+  const safeScreen = doc.querySelector('.kiln-loading-screen');
+  assert.equal(safeScreen.querySelector('img'), null);
+  assert.ok(safeScreen.querySelector('.kiln-spinner--lg'));
+
+  // Shared scroll lock with Modal: hiding loading does not unlock while Modal is open
+  api.modal.open('m-loading');
+  api.loading.hide(true);
+  assert.equal(api.loading.isVisible(), false);
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true);
+  api.modal.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(doc.body.style.paddingRight, '');
+
+  // Contained mode mounts inside container, adds --contained, temporarily sets relative, and does not lock body scroll
+  const contained = api.loading.show({ container: panel, text: '区段加载中…' });
+  assert.equal(contained.parentNode, panel);
+  assert.equal(contained.classList.contains('kiln-loading-screen--contained'), true);
+  assert.equal(panel.style.position, 'relative');
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+
+  // destroy(rootA) tears down active loading belonging to rootA and restores container position
+  api.destroy(rootA);
+  assert.equal(api.loading.isVisible(), false);
+  assert.equal(panel.style.position, '');
+  assert.equal(api.loading.update({ text: 'noop' }), false);
+});
+
+test('InputNumber, Slider, and Popconfirm handle stepping precision, live pct sync, confirm/cancel, Escape inside Modal, and destroy cleanup', async () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+
+  // InputNumber decimal precision & boundary clamping
+  const numWrap = mk('div', { class: 'kiln-number', 'data-kiln-number': '' });
+  const decBtn = mk('button', { type: 'button', class: 'kiln-number__btn', 'data-kiln-number-dec': '' });
+  const numInput = mk('input', { type: 'number', class: 'kiln-number__input', min: '0', max: '0.3', step: '0.1', value: '0.1' });
+  const incBtn = mk('button', { type: 'button', class: 'kiln-number__btn', 'data-kiln-number-inc': '' });
+  numWrap.append(decBtn, numInput, incBtn);
+
+  // Slider live pct & value suffix
+  const sliderWrap = mk('div', { class: 'kiln-slider', 'data-kiln-slider': '', 'data-kiln-slider-suffix': '%' });
+  const sliderOut = mk('span', { class: 'kiln-slider__value', 'data-kiln-slider-value': '' });
+  const sliderInput = mk('input', { type: 'range', class: 'kiln-slider__input', min: '0', max: '100', value: '25' });
+  sliderWrap.append(sliderOut, sliderInput);
+
+  // Popconfirm trigger (standalone + inside modal)
+  const trigger = mk('button', {
+    type: 'button',
+    'data-kiln-popconfirm': '删除记录？',
+    'data-kiln-popconfirm-desc': '不可恢复',
+    'data-kiln-popconfirm-confirm': '确认删除',
+    'data-kiln-popconfirm-danger': '',
+  });
+  const modal = mk('div', { class: 'kiln-modal', id: 'm-pc', 'data-kiln-modal': '' });
+  const modalTrigger = mk('button', { type: 'button' }, 'Modal Pop');
+  modal.appendChild(modalTrigger);
+
+  root.append(numWrap, sliderWrap, trigger, modal);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // InputNumber: 0.1 + 0.1 + 0.1 === 0.3 (no floating drift), then incBtn disables at max
+  incBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(numInput.value, '0.2');
+  incBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(numInput.value, '0.3');
+  assert.equal(incBtn.disabled, true);
+  assert.equal(decBtn.disabled, false);
+  decBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(numInput.value, '0.2');
+  assert.equal(incBtn.disabled, false);
+
+  // Slider: initial + live input update
+  const readPct = () => typeof sliderInput.style.getPropertyValue === 'function'
+    ? sliderInput.style.getPropertyValue('--kiln-slider-pct')
+    : sliderInput.style._props?.get('--kiln-slider-pct');
+  assert.equal(readPct(), '25%');
+  assert.equal(sliderOut.textContent, '25%');
+  sliderInput.value = '80';
+  sliderInput.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(readPct(), '80%');
+  assert.equal(sliderOut.textContent, '80%');
+
+  // Popconfirm imperative: confirm resolves true
+  const pOk = api.popconfirm(trigger, { title: 'Confirm?', danger: true });
+  const pcPanel = doc.querySelector('.kiln-popconfirm');
+  assert.ok(pcPanel && !pcPanel.hidden);
+  const pcButtons = pcPanel.querySelectorAll('button');
+  assert.equal(pcButtons.length, 2);
+  pcButtons[1].dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(await pOk, true);
+
+  // Popconfirm declarative: emits kiln:popconfirm-confirm
+  let confirmedCount = 0;
+  root.addEventListener('kiln:popconfirm-confirm', () => { confirmedCount += 1; });
+  trigger.dispatchEvent(new Event('click', { bubbles: true }));
+  pcPanel.querySelectorAll('button')[1].dispatchEvent(new Event('click', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(confirmedCount, 1);
+
+  // Popconfirm standalone Escape (no Modal open) closes and resolves false
+  const pStandaloneEsc = api.popconfirm(trigger, { title: 'Standalone?' });
+  const escStandalone = new Event('keydown', { bubbles: true, cancelable: true });
+  escStandalone.key = 'Escape';
+  doc.dispatchEvent(escStandalone);
+  assert.equal(await pStandaloneEsc, false);
+  assert.equal(escStandalone.defaultPrevented, true);
+
+  // Nested in Modal: Escape closes only Popconfirm, leaving Modal open
+  api.modal.open('m-pc');
+  const pEsc = api.popconfirm(modalTrigger, { title: 'Nested?' });
+  const escEv = new Event('keydown', { bubbles: true, cancelable: true });
+  escEv.key = 'Escape';
+  doc.dispatchEvent(escEv);
+  assert.equal(await pEsc, false);
+  assert.equal(api.modal.getActive(), modal);
+
+  // destroy(root) settles active popconfirm as false
+  const pDestroy = api.popconfirm(modalTrigger, { title: 'Destroy me?' });
+  api.destroy(root);
+  assert.equal(await pDestroy, false);
+});
+
+test('KilnUI OTP input supports numeric/alphanumeric sanitization, paste, backspace, events, and form reset', async () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  const mk = (tag, attrs = {}) => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+  const form = mk('form');
+  const numOtp = mk('div', { class: 'kiln-otp', 'data-kiln-otp': '', 'data-kiln-otp-mode': 'numeric' });
+  const numHidden = mk('input', { type: 'hidden', name: 'code', 'data-kiln-otp-value': '' });
+  const numCells = Array.from({ length: 6 }, () => mk('input', { type: 'text', class: 'kiln-otp__cell', maxlength: '1' }));
+  numOtp.append(numHidden, ...numCells);
+
+  const alphaOtp = mk('div', { class: 'kiln-otp kiln-otp--sm', 'data-kiln-otp': '', 'data-kiln-otp-mode': 'alphanumeric' });
+  const alphaHidden = mk('input', { type: 'hidden', name: 'invite', 'data-kiln-otp-value': '' });
+  const alphaCells = Array.from({ length: 4 }, () => mk('input', { type: 'text', class: 'kiln-otp__cell', maxlength: '1' }));
+  alphaOtp.append(alphaHidden, ...alphaCells);
+
+  form.append(numOtp, alphaOtp);
+  root.appendChild(form);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  win.KilnUI.init(doc);
+  // Idempotent re-init must not duplicate listeners
+  win.KilnUI.init(doc);
+
+  let changes = 0;
+  let completedVal = null;
+  let hiddenChanges = 0;
+  numOtp.addEventListener('kiln:otp-change', () => { changes += 1; });
+  numOtp.addEventListener('kiln:otp-complete', (e) => { completedVal = e.detail.value; });
+  numHidden.addEventListener('change', () => { hiddenChanges += 1; });
+
+  // Single char input filters non-digits and syncs hidden value
+  numCells[0].value = 'a';
+  numCells[0].dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(numCells[0].value, '');
+  assert.equal(numHidden.value, '');
+
+  numCells[0].value = '9';
+  numCells[0].dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(numHidden.value, '9');
+  assert.equal(hiddenChanges, 2);
+
+  // Paste with separators distributes across all cells and triggers kiln:otp-complete
+  const pasteEv = new Event('paste', { bubbles: true, cancelable: true });
+  pasteEv.clipboardData = { getData: () => '123-456' };
+  numCells[2].dispatchEvent(pasteEv);
+  assert.equal(numHidden.value, '123456');
+  assert.equal(completedVal, '123456');
+  assert.equal(numCells.map((c) => c.value).join(''), '123456');
+
+  // Backspace clears current cell then previous when empty
+  numOtp.classList.add('is-invalid');
+  const bs1 = new Event('keydown', { bubbles: true, cancelable: true });
+  bs1.key = 'Backspace';
+  numCells[5].dispatchEvent(bs1);
+  assert.equal(numCells[5].value, '');
+  assert.equal(numHidden.value, '12345');
+  assert.equal(numOtp.classList.contains('is-invalid'), false);
+
+  const bs2 = new Event('keydown', { bubbles: true, cancelable: true });
+  bs2.key = 'Backspace';
+  numCells[5].dispatchEvent(bs2);
+  assert.equal(numCells[4].value, '');
+  assert.equal(numHidden.value, '1234');
+
+  // Alphanumeric mode uppercases and strips symbols
+  const alphaPaste = new Event('paste', { bubbles: true, cancelable: true });
+  alphaPaste.clipboardData = { getData: () => 'ab-9z!' };
+  alphaCells[0].dispatchEvent(alphaPaste);
+  assert.equal(alphaHidden.value, 'AB9Z');
+
+  // Form reset clears state and syncs hidden value
+  numCells.forEach((c) => { c.value = ''; });
+  numOtp.classList.add('is-valid');
+  form.dispatchEvent(new Event('reset', { bubbles: true }));
+  flushTimers();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(numHidden.value, '');
+  assert.equal(numOtp.classList.contains('is-valid'), false);
+  assert.ok(changes >= 5);
+});
+
+test('KilnUI.aiStage.mount supports light/dark themes, fallback reveal, stop callback, locale, position restore, and destroy cleanup', async () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+  const root = mk('div', { class: 'kiln-admin' });
+  const stageContainer = mk('div', { id: 'ai-stage-box' });
+  root.appendChild(stageContainer);
+  doc.body.appendChild(root);
+
+  win.getComputedStyle = (el) => ({
+    position: el.style.position || 'static',
+    getPropertyValue: (prop) => (prop === '--kiln-primary' ? '#3b5bdb' : ''),
+  });
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Invalid container returns null
+  assert.equal(api.aiStage.mount(null), null);
+
+  // Default light theme + fallback (no WebGL2 in sandbox) + static -> relative
+  let stopCalled = 0;
+  const ctrl1 = api.aiStage.mount(stageContainer, {
+    title: '正在生成首页',
+    steps: ['解析结构中…'],
+    onStop: () => { stopCalled += 1; },
+  });
+  assert.ok(ctrl1 && ctrl1.element);
+  assert.equal(ctrl1.isFallback, true);
+  assert.equal(ctrl1.element.classList.contains('kiln-ai-stage--light'), true);
+  assert.equal(ctrl1.element.classList.contains('kiln-ai-stage--dark'), false);
+  assert.equal(stageContainer.style.position, 'relative');
+  assert.equal(ctrl1.element.querySelector('.kiln-ai-stage__title').textContent, '正在生成首页');
+  assert.equal(ctrl1.element.querySelector('.kiln-ai-stage__pill').textContent, '解析结构中…');
+  assert.ok(ctrl1.element.querySelector('.kiln-ai-stage__meta'));
+  assert.ok(ctrl1.element.querySelector('.kiln-ai-stage__stop'));
+
+  ctrl1.setTitle('已更新标题');
+  ctrl1.setStep('正在校验对比度…');
+  assert.equal(ctrl1.element.querySelector('.kiln-ai-stage__title').textContent, '已更新标题');
+  assert.equal(ctrl1.element.querySelector('.kiln-ai-stage__pill').textContent, '正在校验对比度…');
+
+  // Re-mount replaces previous stage cleanly
+  const ctrl2 = api.aiStage.mount(stageContainer, { theme: 'dark', elapsed: false, palette: 'brand' });
+  assert.equal(ctrl1.element.isConnected, false);
+  assert.equal(ctrl2.element.classList.contains('kiln-ai-stage--dark'), true);
+  assert.equal(ctrl2.element.querySelector('.kiln-ai-stage__meta'), null);
+  assert.equal(ctrl2.element.querySelector('.kiln-ai-stage__stop'), null);
+
+  // reveal(cb) fires callback in fallback mode and removes overlay after fade
+  let revealed = 0;
+  ctrl2.reveal(() => { revealed += 1; });
+  assert.equal(revealed, 1);
+  assert.equal(ctrl2.element.classList.contains('is-leaving'), true);
+  flushTimers(460);
+  assert.equal(ctrl2.element.isConnected, false);
+  assert.equal(stageContainer.style.position, '');
+
+  // onStop button triggers stop + callback
+  const ctrl3 = api.aiStage.mount(stageContainer, {
+    onStop: () => { stopCalled += 1; },
+  });
+  ctrl3.element.querySelector('.kiln-ai-stage__stop').dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(stopCalled, 1);
+  assert.equal(ctrl3.element.classList.contains('is-leaving'), true);
+  ctrl3.destroy();
+  assert.equal(ctrl3.element.isConnected, false);
+
+  // English locale defaults + destroy(root) auto cleanup
+  api.configure({ root, locale: 'en' });
+  const ctrlEn = api.aiStage.mount(stageContainer, { root, onStop: () => {} });
+  assert.equal(ctrlEn.element.querySelector('.kiln-ai-stage__title').textContent, 'AI is building…');
+  assert.equal(ctrlEn.element.querySelector('.kiln-ai-stage__pill').textContent, 'Analyzing structure and layout…');
+  assert.equal(ctrlEn.element.querySelector('.kiln-ai-stage__stop').textContent, 'Stop');
+  api.destroy(root);
+  assert.equal(ctrlEn.element.isConnected, false);
+  assert.equal(stageContainer.style.position, '');
+});
+
+test('KilnUI.aiStream handles thinking shimmer, cross-chunk bold/heading/list parsing, completion, flush, and destroy cleanup', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  // Force synchronous drain path in headless sandbox by omitting rAF
+  delete win.requestAnimationFrame;
+  if (typeof doc.createTextNode !== 'function') {
+    doc.createTextNode = (text) => ({
+      nodeType: 3,
+      tagName: '',
+      textContent: String(text),
+      children: [],
+      childNodes: [],
+      classList: { contains: () => false },
+      getAttribute: () => null,
+      remove() { this.parentNode?.removeChild?.(this); },
+    });
+  }
+
+  const mk = (tag, attrs = {}) => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    return el;
+  };
+  const root = mk('div', { class: 'kiln-admin' });
+  const box = mk('div', { id: 'stream-box' });
+  root.appendChild(box);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  assert.equal(api.aiStream(null), null);
+
+  let completedCount = 0;
+  const stream = api.aiStream(box, {
+    cursor: 'dot',
+    thinking: '思考中…',
+    onComplete: () => { completedCount += 1; },
+  });
+  assert.ok(box.classList.contains('kiln-ai-stream'));
+  assert.equal(stream.isStreaming(), true);
+  assert.equal(box.querySelector('.kiln-ai-shimmer').textContent, '思考中…');
+
+  // Cross-chunk heading, bold, inline code, and list items (never leak raw ###, **, or backticks)
+  stream.push('#');
+  stream.push('## 核心结论\n');
+  stream.push('增长 *');
+  stream.push('*18.4%*');
+  stream.push('*，变量 `');
+  stream.push('--kiln*primary`。\n- **要点一**：内容\n- 要点二');
+  stream.end();
+  flushTimers(300);
+
+  assert.equal(completedCount, 1);
+  assert.equal(stream.isStreaming(), false);
+  assert.equal(box.querySelector('.kiln-ai-shimmer'), null);
+  assert.equal(box.querySelector('.kiln-ai-cursor'), null);
+  assert.equal(box.querySelector('h4').textContent, '核心结论');
+  const strongs = box.querySelectorAll('strong').map((el) => el.textContent);
+  assert.deepEqual(strongs, ['18.4%', '要点一']);
+  const codes = box.querySelectorAll('code').map((el) => el.textContent);
+  assert.deepEqual(codes, ['--kiln*primary']);
+  const lis = box.querySelectorAll('li').map((el) => el.textContent);
+  assert.deepEqual(lis, ['要点一：内容', '要点二']);
+  assert.equal(box.textContent.includes('**'), false);
+  assert.equal(box.textContent.includes('###'), false);
+  assert.equal(box.textContent.includes('`'), false);
+
+  // flush() completes synchronously and destroy(root) detaches cleanly
+  const stream2 = api.aiStream(box, { cursor: 'bar' });
+  stream2.clear();
+  stream2.push('直接完成');
+  stream2.flush();
+  assert.equal(box.textContent, '直接完成');
+  assert.equal(box.querySelector('.kiln-ai-cursor'), null);
+  api.destroy(root);
+  assert.equal(stream2.isStreaming(), false);
+});
+
+test('aiStream handles literal single asterisk, triple-backtick fences, end()+repush recovery, and destroy cleanup', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  delete win.requestAnimationFrame;
+  if (typeof doc.createTextNode !== 'function') {
+    doc.createTextNode = (text) => ({
+      nodeType: 3,
+      tagName: '',
+      textContent: String(text),
+      children: [],
+      childNodes: [],
+      classList: { contains: () => false },
+      getAttribute: () => null,
+      remove() { this.parentNode?.removeChild?.(this); },
+    });
+  }
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const box = doc.createElement('div');
+  root.appendChild(box);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  let doneCount = 0;
+  const s = api.aiStream(box, {
+    cursor: 'dot',
+    onComplete: () => { doneCount += 1; },
+  });
+  s.push('价格 * 2 = 10\n```\nconst a = 1;\n```\n结束');
+  s.end();
+  // Push again during the 220ms trailing doneTimer window
+  flushTimers(80);
+  s.push(' · 续写内容');
+  s.end();
+  flushTimers(320);
+
+  assert.equal(box.textContent.includes('价格 * 2 = 10'), true);
+  assert.equal(box.textContent.includes('续写内容'), true);
+  assert.equal(box.querySelectorAll('code').filter((c) => c.textContent === '').length, 0, 'Must never emit empty <code> for triple backticks');
+  assert.equal(doneCount, 1);
+
+  const s2 = api.aiStream(box, { cursor: 'bar' });
+  s2.push('测试清理');
+  s2.destroy();
+  assert.equal(box.querySelector('.kiln-ai-cursor'), null);
+  assert.equal(box.querySelectorAll('.kiln-ai-reveal').length, 0);
+});
+
+test('aiStage reveal+stop race prevents double callback, brand fallback sets is-brand, and siblings receive inert', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const container = doc.createElement('div');
+  const sibling = doc.createElement('button');
+  sibling.textContent = '背景按钮';
+  container.appendChild(sibling);
+  root.appendChild(container);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  let stopCount = 0;
+  let revealed = 0;
+  const ctrl = api.aiStage.mount(container, {
+    theme: 'light',
+    palette: 'brand',
+    forceFallback: true,
+    onStop: () => { stopCount += 1; },
+  });
+  assert.equal(ctrl.element.classList.contains('is-brand'), true);
+  assert.equal(sibling.hasAttribute('inert'), true, 'Siblings must be inert while aiStage is active');
+
+  ctrl.reveal(() => { revealed += 1; });
+  ctrl.stop();
+  ctrl.stop();
+  flushTimers(500);
+  assert.equal(revealed, 1);
+  assert.equal(stopCount, 0, 'Stopping after reveal must not fire onStop');
+  assert.equal(sibling.hasAttribute('inert'), false, 'inert must be restored after destroy');
+});
+
+test('modal lifts stacked confirm to portal top, toast ignores late update after dismiss, and both avoid innerHTML aria-label XSS', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  const mk = (tag, attrs = {}) => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    return el;
+  };
+  const origCreateElement = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (String(tag).toLowerCase() === 'div') {
+      let rawHtml = '';
+      Object.defineProperty(el, 'innerHTML', {
+        get: () => rawHtml,
+        set: (val) => {
+          rawHtml = String(val || '');
+          if (rawHtml.includes('kiln-toast__title')) {
+            el.replaceChildren(
+              mk('span', { class: 'kiln-toast__icon' }),
+              mk('strong', { class: 'kiln-toast__title' }),
+              mk('span', { class: 'kiln-toast__message' }),
+              mk('button', { type: 'button', class: 'kiln-toast__action' }),
+              mk('button', { type: 'button', class: 'kiln-toast__close' }),
+              mk('span', { class: 'kiln-toast__progress' }),
+            );
+          } else if (rawHtml.includes('kiln-modal__dialog')) {
+            const closeBtn = mk('button', { type: 'button', class: 'kiln-modal__close', 'data-kiln-modal-close': '', 'data-confirm-close': '' });
+            const title = mk('h2', { class: 'kiln-modal__title', id: 'kiln-confirm-title', 'data-confirm-title': '' });
+            const icon = mk('span', { class: 'kiln-confirm__icon', 'data-confirm-icon': '' });
+            const body = mk('div', { class: 'kiln-confirm__body', id: 'kiln-confirm-body', 'data-confirm-body': '' });
+            const desc = mk('p', { class: 'kiln-confirm__description', id: 'kiln-confirm-description', 'data-confirm-description': '' });
+            const details = mk('ul', { class: 'kiln-confirm__details', 'data-confirm-details': '' });
+            const verif = mk('label', { class: 'kiln-field kiln-confirm__verification', 'data-confirm-verification': '' });
+            verif.appendChild(mk('span', { class: 'kiln-label', 'data-confirm-verification-label': '' }));
+            verif.appendChild(mk('input', { class: 'kiln-input', type: 'text' }));
+            const cancelBtn = mk('button', { type: 'button', class: 'kiln-btn kiln-btn--secondary', 'data-confirm-cancel': '' });
+            const okBtn = mk('button', { type: 'button', class: 'kiln-btn kiln-btn--primary', 'data-confirm-submit': '' });
+            const dialog = mk('div', { class: 'kiln-modal__dialog' });
+            dialog.appendChild(icon);
+            dialog.appendChild(title);
+            dialog.appendChild(closeBtn);
+            dialog.appendChild(body);
+            dialog.appendChild(desc);
+            dialog.appendChild(details);
+            dialog.appendChild(verif);
+            dialog.appendChild(cancelBtn);
+            dialog.appendChild(okBtn);
+            el.replaceChildren(dialog);
+          }
+        },
+        configurable: true,
+      });
+    }
+    return el;
+  };
+
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const modalA = doc.createElement('div');
+  modalA.setAttribute('id', 'm-a');
+  modalA.setAttribute('data-kiln-modal', '');
+  modalA.hidden = true;
+  const dialogA = doc.createElement('div');
+  dialogA.className = 'kiln-modal__dialog';
+  modalA.appendChild(dialogA);
+  root.appendChild(modalA);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Toast close aria-label XSS safety & dismissedIds guard
+  api.configure({
+    locale: 'en',
+    i18n: { closeNotification: 'Close" onclick="alert(1)', closeDialog: 'Close" onclick="alert(1)' },
+  });
+  api.toast.show({ id: 'job-1', type: 'info', title: 'Processing', duration: 0 });
+  const portal = doc.body.querySelector('.kiln-portal');
+  const closeBtn = portal.querySelector('.kiln-toast__close');
+  assert.equal(closeBtn.getAttribute('onclick'), null, 'Toast close aria-label must not inject HTML attributes');
+  assert.equal(closeBtn.getAttribute('aria-label'), 'Close" onclick="alert(1)');
+  closeBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  flushTimers(260);
+  api.toast.update('job-1', { type: 'success', title: 'Finished' });
+  assert.equal(portal.querySelectorAll('.kiln-toast').length, 0, 'Late update after manual close must not resurrect toast');
+
+  // Stacked confirm lifts above open modal and escapes close aria-label
+  api.modal.open(modalA);
+  const confirmPromise = api.confirm({ title: '确认操作？', body: '测试堆叠' });
+  const modalPortal = doc.body.querySelector('[data-kiln-portal]');
+  const portalChildren = modalPortal.children.filter((el) => el.hasAttribute('data-kiln-modal'));
+  assert.ok(portalChildren.length >= 2, `Both modal and confirm must be inside portal (got: ${portalChildren.map((el) => el.id).join(',')})`);
+  assert.equal(portalChildren[portalChildren.length - 1].id, 'kiln-confirm-dialog', 'Confirm must be lifted to end of portal');
+  const confirmClose = portalChildren[portalChildren.length - 1].querySelector('[data-kiln-modal-close]');
+  assert.equal(confirmClose.getAttribute('onclick'), null, 'Modal close aria-label must not inject HTML attributes');
+  assert.equal(confirmClose.getAttribute('aria-label'), 'Close" onclick="alert(1)');
+  confirmClose.dispatchEvent(new Event('click', { bubbles: true }));
+  return confirmPromise.then((res) => {
+    assert.equal(res, false);
+  });
+});
+
+test('Secret empty value hides toggle, OTP guards IME and fires complete from any cell, and Repeater guards fast double-delete', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+
+  // Secret with empty value + dataset.secretConfigured="true"
+  const secretWrap = doc.createElement('div');
+  secretWrap.className = 'kiln-secret';
+  const secretInput = doc.createElement('input');
+  secretInput.type = 'password';
+  secretInput.value = '';
+  secretInput.setAttribute('data-secret-configured', 'true');
+  const secretToggle = doc.createElement('button');
+  secretToggle.setAttribute('data-kiln-secret-toggle', '');
+  secretWrap.appendChild(secretInput);
+  secretWrap.appendChild(secretToggle);
+  root.appendChild(secretWrap);
+
+  // OTP 4 cells
+  const otp = doc.createElement('div');
+  otp.className = 'kiln-otp';
+  otp.setAttribute('data-kiln-otp', '');
+  const otpHidden = doc.createElement('input');
+  otpHidden.type = 'hidden';
+  otpHidden.setAttribute('data-kiln-otp-value', '');
+  otp.appendChild(otpHidden);
+  const cells = [];
+  for (let i = 0; i < 4; i += 1) {
+    const c = doc.createElement('input');
+    c.className = 'kiln-otp__cell';
+    c.value = '';
+    otp.appendChild(c);
+    cells.push(c);
+  }
+  root.appendChild(otp);
+
+  // Repeater with min-rows=1 and 2 rows
+  const rep = doc.createElement('div');
+  rep.setAttribute('data-kiln-repeater', '');
+  rep.setAttribute('data-min-rows', '1');
+  const repList = doc.createElement('div');
+  repList.className = 'kiln-repeater__list';
+  const makeRow = () => {
+    const row = doc.createElement('div');
+    row.className = 'kiln-repeater__row';
+    const del = doc.createElement('button');
+    del.setAttribute('data-kiln-repeater-remove', '');
+    row.appendChild(del);
+    return { row, del };
+  };
+  const r1 = makeRow();
+  const r2 = makeRow();
+  repList.appendChild(r1.row);
+  repList.appendChild(r2.row);
+  const tpl = doc.createElement('template');
+  tpl.setAttribute('data-kiln-repeater-template', '');
+  rep.appendChild(repList);
+  rep.appendChild(tpl);
+  root.appendChild(rep);
+
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // 1. Secret toggle stays hidden when value is empty even if secretConfigured is true
+  assert.equal(secretToggle.hidden, true);
+
+  // 2. OTP firing complete when middle cell fills the last empty slot + IME ignored
+  let completes = 0;
+  otp.addEventListener('kiln:otp-complete', () => { completes += 1; });
+  cells[0].value = '1';
+  cells[2].value = '3';
+  cells[3].value = '4';
+  const imeEv = new Event('input', { bubbles: true });
+  imeEv.isComposing = true;
+  cells[1].value = '2';
+  cells[1].dispatchEvent(imeEv);
+  assert.equal(completes, 0, 'IME composing input must not trigger otp-complete');
+  const realEv = new Event('input', { bubbles: true });
+  cells[1].dispatchEvent(realEv);
+  assert.equal(otpHidden.value, '1234');
+  assert.equal(completes, 1, 'Filling last missing slot in middle cell must fire otp-complete');
+
+  // 3. Repeater fast double-delete respects data-min-rows="1"
+  r1.del.dispatchEvent(new Event('click', { bubbles: true }));
+  r2.del.dispatchEvent(new Event('click', { bubbles: true }));
+  flushTimers(300);
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 1, 'Must never delete below data-min-rows');
+});
+
+test('Watermark mounts with SVG fallback, updates, cleans up on destroy, and Avatar/Image handle broken images', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, win, doc } = createRichSandbox();
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+
+  // Watermark host (declarative)
+  const wmHost = doc.createElement('div');
+  wmHost.setAttribute('data-kiln-watermark', '内部资料');
+  wmHost.setAttribute('data-kiln-watermark-sub', '林溪');
+  root.appendChild(wmHost);
+
+  // Avatar broken-image fallback
+  const avatar = doc.createElement('span');
+  avatar.className = 'kiln-avatar';
+  avatar.setAttribute('data-kiln-fallback', '林');
+  const avatarImg = doc.createElement('img');
+  avatarImg.src = 'broken.png';
+  avatarImg.complete = true;
+  avatarImg.naturalWidth = 0;
+  avatar.appendChild(avatarImg);
+  root.appendChild(avatar);
+
+  // Image frame broken-image fallback + lightbox skip
+  const imgFrame = doc.createElement('div');
+  imgFrame.className = 'kiln-image';
+  imgFrame.setAttribute('data-kiln-lightbox', '');
+  const frameImg = doc.createElement('img');
+  frameImg.src = 'broken.jpg';
+  frameImg.complete = true;
+  frameImg.naturalWidth = 0;
+  imgFrame.appendChild(frameImg);
+  root.appendChild(imgFrame);
+
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // 1. Declarative watermark mounts layer with SVG fallback background
+  const layer = wmHost.querySelector('.kiln-watermark-layer');
+  assert.ok(layer, 'Watermark layer should be mounted');
+  assert.match(layer.style.backgroundImage, /data:image\/svg\+xml/);
+  assert.equal(wmHost.classList.contains('kiln-watermark-host'), true);
+
+  // 2. destroy() cleans up watermark layer & host class
+  api.destroy(root);
+  assert.equal(wmHost.querySelector('.kiln-watermark-layer'), null);
+  assert.equal(wmHost.classList.contains('kiln-watermark-host'), false);
+
+  // 3. Imperative watermark mount/update/destroy
+  const handle = api.watermark.mount(wmHost, { text: '机密A', sub: 's1' });
+  const l1 = wmHost.querySelector('.kiln-watermark-layer');
+  assert.ok(l1);
+  assert.match(decodeURIComponent(l1.style.backgroundImage), /机密A/);
+  handle.update({ text: '机密B' });
+  const l2 = wmHost.querySelector('.kiln-watermark-layer');
+  assert.ok(l2);
+  assert.match(decodeURIComponent(l2.style.backgroundImage), /机密B/);
+  handle.destroy();
+  assert.equal(wmHost.querySelector('.kiln-watermark-layer'), null);
+
+  // 4. Avatar & Image broken-image fallbacks applied
+  assert.equal(avatarImg.hidden, true);
+  const fbText = avatar.querySelector('[data-kiln-avatar-text]');
+  assert.ok(fbText);
+  assert.equal(fbText.textContent, '林');
+  assert.equal(imgFrame.classList.contains('is-error'), true);
+});
+
+test('Lightbox zoom and rotate controls update transform and reset on close', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, win, doc } = createRichSandbox();
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  doc.body.appendChild(root);
+
+  // Build real DOM nodes for .kiln-lightbox because createRichSandbox does not parse innerHTML strings
+  const origCreate = doc.createElement.bind(doc);
+  let lbEl = null;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    Object.defineProperty(el, 'innerHTML', {
+      configurable: true,
+      get() { return this._html || ''; },
+      set(val) {
+        this._html = String(val);
+        if (this.className === 'kiln-lightbox') {
+          lbEl = this;
+          this.children = [];
+          const mk = (t, attrs = {}) => {
+            const c = origCreate(t);
+            for (const [k, v] of Object.entries(attrs)) c.setAttribute(k, v);
+            return c;
+          };
+          const closeBtn = mk('button', { 'data-lb-close': '', class: 'kiln-lightbox__close' });
+          const prevBtn = mk('button', { 'data-lb-prev': '', class: 'kiln-lightbox__nav kiln-lightbox__nav--prev' });
+          const nextBtn = mk('button', { 'data-lb-next': '', class: 'kiln-lightbox__nav kiln-lightbox__nav--next' });
+          const stage = mk('div', { class: 'kiln-lightbox__stage' });
+          const img = mk('img', { 'data-lb-img': '', class: 'kiln-lightbox__img' });
+          stage.appendChild(img);
+          const bar = mk('div', { class: 'kiln-lightbox__bar' });
+          bar.appendChild(mk('span', { 'data-lb-caption': '' }));
+          bar.appendChild(mk('span', { 'data-lb-counter': '' }));
+          const tools = mk('div', { class: 'kiln-lightbox__tools' });
+          tools.appendChild(mk('button', { 'data-lb-zoom-out': '' }));
+          tools.appendChild(mk('span', { 'data-lb-scale': '' }));
+          tools.appendChild(mk('button', { 'data-lb-zoom-in': '' }));
+          tools.appendChild(mk('button', { 'data-lb-rotate': '' }));
+          tools.appendChild(mk('button', { 'data-lb-reset': '' }));
+          bar.appendChild(tools);
+          this.appendChild(closeBtn);
+          this.appendChild(prevBtn);
+          this.appendChild(stage);
+          this.appendChild(nextBtn);
+          this.appendChild(bar);
+        }
+      },
+    });
+    return el;
+  };
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  api.lightbox.open([{ src: 'a.jpg', caption: '图 A' }, { src: 'b.jpg', caption: '图 B' }], 0, root);
+  assert.ok(lbEl);
+  const img = lbEl.querySelector('[data-lb-img]');
+  const scaleLabel = lbEl.querySelector('[data-lb-scale]');
+  const zoomIn = lbEl.querySelector('[data-lb-zoom-in]');
+  const rotateBtn = lbEl.querySelector('[data-lb-rotate]');
+  const resetBtn = lbEl.querySelector('[data-lb-reset]');
+
+  zoomIn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '125%');
+  assert.match(img.style.transform, /scale\(1\.25\)/);
+
+  rotateBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.match(img.style.transform, /rotate\(-90deg\)/);
+
+  resetBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '100%');
+  assert.match(img.style.transform, /scale\(1\) rotate\(0deg\)/);
+
+  zoomIn.dispatchEvent(new Event('click', { bubbles: true }));
+  api.lightbox.close();
+  assert.equal(scaleLabel.textContent, '100%');
+  assert.match(img.style.transform, /scale\(1\) rotate\(0deg\)/);
+});
+
+test('Round 2 runtime: ref-counted inert, independent fullscreen vs contained loading, and aiStream fenced code literal', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, win, doc } = createRichSandbox();
+  if (typeof doc.createTextNode !== 'function') {
+    doc.createTextNode = (text) => ({
+      nodeType: 3,
+      tagName: '',
+      textContent: String(text),
+      children: [],
+      childNodes: [],
+      classList: { contains: () => false },
+      getAttribute: () => null,
+      remove() { this.parentNode?.removeChild?.(this); },
+    });
+  }
+
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const modal = doc.createElement('div');
+  modal.className = 'kiln-modal';
+  modal.id = 'r2-modal';
+  modal.setAttribute('data-kiln-modal', '');
+  const panel = doc.createElement('div');
+  panel.id = 'r2-contained';
+  const streamBox = doc.createElement('div');
+  streamBox.id = 'r2-stream';
+  root.append(modal, panel, streamBox);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // 1. Ref-counted inert across Modal + fullscreen Loading
+  api.modal.open('r2-modal');
+  assert.equal(root.hasAttribute('inert'), true);
+  api.loading.show({ root, text: '同步中…' });
+  api.loading.show({ container: panel, text: '局部加载' });
+  api.loading.hide(panel);
+  assert.equal(api.loading.isVisible(), true, 'Hiding contained loading must not close fullscreen loading');
+  api.loading.hide(true);
+  assert.equal(api.loading.isVisible(), false);
+  assert.equal(root.hasAttribute('inert'), true, 'Inert must stay while modal is still open');
+  api.modal.close();
+  assert.equal(root.hasAttribute('inert'), false, 'Inert must clear once all owners release');
+
+  // 2. aiStream fenced code block keeps raw text literal without <strong> parsing
+  const origRaf = win.requestAnimationFrame;
+  delete win.requestAnimationFrame;
+  const stream = api.aiStream(streamBox, { cursor: false });
+  stream.push('```js\nconst s = "**not bold**";\n```\n');
+  stream.flush();
+  win.requestAnimationFrame = origRaf;
+  const codeEl = streamBox.querySelector('code');
+  assert.ok(codeEl, 'Fenced code block must render a <code> element');
+  assert.ok(codeEl.textContent.includes('**not bold**'), 'Markdown must not be parsed inside code fence');
+  assert.equal(codeEl.querySelector('strong'), null, 'No <strong> element allowed inside fenced code block');
+  stream.destroy();
+});
+
+
 

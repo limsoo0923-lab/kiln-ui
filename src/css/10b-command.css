@@ -105,11 +105,18 @@
   transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
 }
 
-.kiln-command__item:hover,
-.kiln-command__item.is-active {
+.kiln-command__item:hover:not(:disabled):not([aria-disabled="true"]),
+.kiln-command__item.is-active:not(:disabled):not([aria-disabled="true"]) {
   background: var(--kiln-primary-soft);
   color: var(--kiln-primary-hover);
   text-decoration: none;
+}
+
+.kiln-command__item:disabled,
+.kiln-command__item[aria-disabled="true"] {
+  color: var(--kiln-text-disabled);
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .kiln-command__item-meta {
@@ -141,13 +148,22 @@
 }
 
 @media (hover: none), (pointer: coarse) {
+  .kiln-command__input {
+    min-height: 44px;
+  }
   .kiln-command__item {
     min-height: 44px;
+  }
+  .kiln-command__foot {
+    display: none;
   }
 }
 
 @media (max-width: 600px) {
   .kiln-command {
     padding-top: var(--kiln-space-4);
+  }
+  .kiln-command__foot {
+    display: none;
   }
 }

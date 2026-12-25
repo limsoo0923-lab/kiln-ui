@@ -14,7 +14,7 @@
   <script src="../wp-sim.js" defer></script>
 
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-stack kiln-stack--lg">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
           <li><a href="dashboard.html">岚物生活商城</a></li>
@@ -240,7 +240,9 @@
           const actionable = r.status === 'pending' || r.status === 'returning';
           const actions = actionable
             ? `<div class="kiln-table__row-actions">
-                <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" data-rfd-ok="${esc(r.id)}">${r.status === 'returning' ? '验货退款' : '同意退款'}</button>
+                ${r.status === 'returning'
+                  ? `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-rfd-view="${esc(r.id)}">验货处理</button>`
+                  : `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-rfd-ok="${esc(r.id)}">同意退款</button>`}
                 <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-no="${esc(r.id)}">驳回</button>
               </div>`
             : `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-view="${esc(r.id)}">${esc(r.handledAt || '查看归档')}</button>`;
@@ -248,12 +250,12 @@
           return `
             <tr>
               <th scope="row">
-                <div><button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm kiln-mono" data-rfd-view="${esc(r.id)}">#${esc(r.id)}</button></div>
-                <div class="kiln-hint">原订单 <a class="kiln-mono" href="detail-drawer.html#${esc(r.orderId)}">#${esc(r.orderId)}</a> · ${esc(r.buyerName)}</div>
+                <div><button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm kiln-mono tpl-nowrap" data-rfd-view="${esc(r.id)}">#${esc(r.id)}</button></div>
+                <div class="kiln-hint tpl-nowrap">原订单 <a class="kiln-mono" href="detail-drawer.html#${esc(r.orderId)}">#${esc(r.orderId)}</a> · ${esc(r.buyerName)}</div>
               </th>
               <td>
                 <div><strong>${esc(r.productTitle)}</strong>（${esc(r.spec)} ×${r.qty}）</div>
-                <div class="kiln-hint">诉求：${esc(r.reason)}${r.rejectReason ? ` ｜ 驳回说明：${esc(r.rejectReason)}` : ''}</div>
+                <div class="kiln-hint tpl-clamp-2">诉求：${esc(r.reason)}${r.rejectReason ? ` ｜ 驳回说明：${esc(r.rejectReason)}` : ''}</div>
               </td>
               <td><span class="kiln-badge">${esc(r.type)}</span></td>
               <td class="is-numeric kiln-num"><strong>¥${r.amount.toLocaleString()}</strong></td>
@@ -306,7 +308,6 @@
             store.REFUND_STATUS[r.status]?.label || r.status, r.reason, r.rejectReason || '',
           ])
         );
-        KilnUI.toast.show({ type: 'success', title: `已导出 ${currentMatches.length} 条售后记录 CSV` });
       });
 
       tbody.addEventListener('click', async (e) => {

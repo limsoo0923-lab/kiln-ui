@@ -52,6 +52,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--kiln-space-2);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .kiln-card__actions--nowrap {
@@ -155,7 +157,7 @@
 .kiln-card__tab[aria-pressed="true"] {
   background: var(--kiln-bg-muted);
   color: var(--kiln-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .kiln-card__tabs-list.has-thumb .kiln-card__tab.is-active,
@@ -543,22 +545,39 @@
 
   .kiln-card__body:not(.kiln-card__body--flush) { padding: var(--kiln-space-4); }
   .kiln-card__foot { padding: var(--kiln-space-3) var(--kiln-space-4); }
-  .kiln-card__tabs { padding: var(--kiln-space-2_5) var(--kiln-space-4); }
+  .kiln-card__tabs {
+    flex-wrap: wrap;
+    padding: var(--kiln-space-2_5) var(--kiln-space-4);
+  }
+  .kiln-card__tabs .kiln-card__tabs-list {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .kiln-card__tabs .kiln-card__tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+  .kiln-card__actions {
+    flex-wrap: wrap;
+  }
 
   .kiln-stat-grid:not(.kiln-stat-grid--grouped) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kiln-stat-grid--grouped { grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); }
+  .kiln-stat-grid--grouped { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+  .kiln-stat-grid--grouped > .kiln-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .kiln-stat { padding: var(--kiln-space-4); }
   .kiln-stat__value { font-size: var(--kiln-text-2xl); }
   .kiln-stat-grid--grouped .kiln-stat { padding: var(--kiln-space-3); }
   .kiln-stat-grid--grouped .kiln-stat__value { font-size: var(--kiln-text-xl); }
-  .kiln-stat__mark { width: 52px; height: 52px; }
+  .kiln-stat__mark { display: none; }
   .kiln-stat__foot { flex-wrap: wrap; gap: var(--kiln-space-1); }
   .kiln-card-list__row { padding-inline: var(--kiln-space-4); }
   .kiln-card-list__body { flex-basis: 9rem; }
 
-  .kiln-kv__row {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .kiln-kv__row { flex-wrap: wrap; gap: var(--kiln-space-1); }
+}
 
-  .kiln-kv__row { gap: var(--kiln-space-1); }
+@media (hover: none), (pointer: coarse) {
+  .kiln-card__tab {
+    min-height: 40px;
+  }
 }

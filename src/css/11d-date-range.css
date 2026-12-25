@@ -364,6 +364,22 @@
   border-bottom-left-radius: 0;
 }
 
+.kiln-date-range__day.is-range-end.has-span:nth-child(7n+1) {
+  border-top-left-radius: var(--kiln-radius-control);
+  border-bottom-left-radius: var(--kiln-radius-control);
+}
+
+.kiln-date-range__day.is-range-start.has-span:nth-child(7n) {
+  border-top-right-radius: var(--kiln-radius-control);
+  border-bottom-right-radius: var(--kiln-radius-control);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-date-range__day {
+    height: 38px;
+  }
+}
+
 .kiln-date-range__day:disabled {
   color: var(--kiln-text-disabled);
   cursor: not-allowed;
@@ -404,5 +420,22 @@
     width: auto;
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-date-range__trigger {
+    min-height: 44px;
+  }
+  .kiln-date-range__clear {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    right: 2px;
+  }
+  .kiln-date-range__clear::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 }

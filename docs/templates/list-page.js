@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function primaryActionFor(order) {
-    if (order.status === 'unshipped') return ['立即发货', 'ship', 'kiln-btn--primary'];
+    if (order.status === 'unshipped') return ['立即发货', 'ship', 'kiln-btn--secondary'];
     if (order.status === 'unpaid') return ['改价优惠', 'reprice', 'kiln-btn--secondary'];
     if (order.status === 'shipped') return ['确认签收', 'complete', 'kiln-btn--secondary'];
     return ['订单详情', 'detail', 'kiln-btn--ghost'];
@@ -73,9 +73,9 @@ document.addEventListener('DOMContentLoaded', () => {
     tr.innerHTML = `
       <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check></td>
       <th scope="row" class="kiln-table__primary">
-        <div class="kiln-cluster">
+        <div class="tpl-media-cell">
           <span class="kiln-avatar kiln-avatar--square"><img src='${esc(first.thumb)}' alt='${esc(first.title)}'></span>
-          <div>
+          <div class="tpl-media-cell__copy">
             <div class="kiln-table__cell-main">
               <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" data-ord-drawer></button>${memoBadge}
             </div>
@@ -262,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const activeCoupons = db.coupons.filter((c) => c.active);
     couponPills.innerHTML = activeCoupons.map((c) =>
-      `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-mono" data-pick-cpn="${esc(c.code)}">${esc(c.code)}</button>`
+      `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-mono" data-pick-cpn="${esc(c.code)}">${esc(c.code)}</button>`
     ).join('') + (activeCoupons.length ? '<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pick-cpn="">不使用优惠码</button>' : '');
 
     createForm.elements.qty.value = '1';
@@ -362,7 +362,6 @@ document.addEventListener('DOMContentLoaded', () => {
         o.trackingNo || '',
       ])
     );
-    window.KilnUI.toast.show({ type: 'success', title: `已导出 ${currentMatches.length} 笔订单 CSV` });
   });
 
   drawerQuickShip.addEventListener('click', (e) => {
@@ -434,7 +433,12 @@ document.addEventListener('DOMContentLoaded', () => {
         label: '新的整单立减优惠金额 (¥)',
         defaultValue: String(order.discountAmount + 30),
         confirmLabel: '确认改价',
-        validate: (v) => (!Number.isNaN(Number(v)) && Number(v) >= 0 && Number(v) < order.goodsAmount) || '请输入小于商品总价的有效金额',
+        validate: (v) => {
+          const trimmed = String(v ?? '').trim();
+          if (!trimmed) return '请输入有效的立减优惠金额';
+          const n = Number(trimmed);
+          return (!Number.isNaN(n) && n >= 0 && n < order.goodsAmount) || '请输入小于商品总价的有效金额';
+        },
       }, actBtn);
       if (cut !== null && store.adjustUnpaidOrderPrice(order.id, Number(cut), '客服手工改价促单')) {
         window.KilnUI.toast.show({ type: 'success', title: `订单 #${order.id} 已改价为 ¥${order.paidAmount}` });
@@ -468,18 +472,21 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('ord-bulk-close').addEventListener('click', async (e) => {
-    const ids = selectedIds();
-    if (!ids.length) return;
+    const unpaidIds = selectedIds().filter((id) => store.findOrder(id)?.status === 'unpaid');
+    if (!unpaidIds.length) {
+      window.KilnUI.toast.show({ type: 'info', title: '仅待付款订单支持批量关闭，请先筛选待付款订单' });
+      return;
+    }
     const ok = await window.KilnUI.confirm({
-      title: '关闭所选交易订单？',
-      body: `即将关闭所选 ${ids.length} 笔订单记录。`,
+      title: '关闭所选待付款订单？',
+      body: `即将关闭所选 ${unpaidIds.length} 笔待付款订单并自动回补库存。`,
       confirmLabel: '确认关闭订单',
       danger: true,
     }, e.currentTarget);
     if (ok) {
       let closed = 0;
-      ids.forEach((id) => { if (store.closeOrder(id, '商家批量关闭订单')) closed += 1; });
-      if (closed) window.KilnUI.toast.show({ type: 'warning', title: `已关闭 ${closed} 笔订单` });
+      unpaidIds.forEach((id) => { if (store.closeOrder(id, '商家批量关闭待付款订单')) closed += 1; });
+      if (closed) window.KilnUI.toast.show({ type: 'warning', title: `已关闭 ${closed} 笔待付款订单` });
     }
   });
 

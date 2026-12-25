@@ -178,9 +178,16 @@
         close(openInstance);
       }
     });
-    const reposition = rafThrottle(() => { if (openInstance) place(openInstance); });
+    const reposition = rafThrottle(() => {
+      if (!openInstance) return;
+      if (!isAnchorInView(openInstance.trigger)) close(openInstance);
+      else place(openInstance);
+    });
     window.addEventListener('resize', reposition, { passive: true });
     document.addEventListener('scroll', reposition, { capture: true, passive: true });
+    const closeOnNav = () => { if (openInstance) close(openInstance, false, true); };
+    window.addEventListener('hashchange', closeOnNav, { passive: true });
+    window.addEventListener('popstate', closeOnNav, { passive: true });
   }
 
   registerModule((scope) => {
@@ -325,22 +332,45 @@
     const { select, listEl, emptyEl } = inst;
     listEl.replaceChildren();
     let visibleCount = 0;
+    let currentGroup = null;
+    let currentGroupLabel = '';
 
     [...select.options].forEach((option) => {
       const label = option.textContent.trim();
       if (q && !label.toLowerCase().includes(q) && !option.value.toLowerCase().includes(q)) return;
       visibleCount += 1;
+
+      const optgroup = option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement : null;
+      const groupLabel = optgroup?.label?.trim() || '';
+      if (groupLabel !== currentGroupLabel) {
+        currentGroupLabel = groupLabel;
+        currentGroup = null;
+        if (groupLabel) {
+          currentGroup = document.createElement('div');
+          currentGroup.className = 'kiln-listbox__group';
+          currentGroup.setAttribute('role', 'group');
+          const heading = document.createElement('div');
+          heading.className = 'kiln-listbox__group-label';
+          heading.id = `${listEl.id}-g-${++comboSerial}`;
+          heading.textContent = groupLabel;
+          currentGroup.setAttribute('aria-labelledby', heading.id);
+          currentGroup.appendChild(heading);
+          listEl.appendChild(currentGroup);
+        }
+      }
+
       const row = document.createElement('div');
       row.className = 'kiln-listbox__option';
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(option.selected));
       row.setAttribute('tabindex', '-1');
-      if (option.disabled) row.setAttribute('aria-disabled', 'true');
+      const isDisabled = Boolean(option.disabled || optgroup?.disabled);
+      if (isDisabled) row.setAttribute('aria-disabled', 'true');
       row.dataset.value = option.value;
       const textSpan = document.createElement('span');
       textSpan.textContent = label;
       row.append(textSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
-      listEl.appendChild(row);
+      (currentGroup || listEl).appendChild(row);
     });
 
     emptyEl.hidden = visibleCount > 0;
@@ -355,6 +385,14 @@
     const placeholder = select.dataset.placeholder || i18n.comboboxPlaceholder;
     trigger.setAttribute('aria-disabled', String(select.disabled));
     trigger.tabIndex = select.disabled ? -1 : 0;
+    const inv = select.getAttribute('aria-invalid');
+    if (inv === 'true') trigger.setAttribute('aria-invalid', 'true');
+    else trigger.removeAttribute('aria-invalid');
+    const descBy = select.getAttribute('aria-describedby');
+    if (descBy) trigger.setAttribute('aria-describedby', descBy);
+    else trigger.removeAttribute('aria-describedby');
+    const ariaLbl = select.getAttribute('aria-label');
+    if (ariaLbl) trigger.setAttribute('aria-label', ariaLbl);
 
     valuesEl.replaceChildren();
     if (!selected.length) {
@@ -373,19 +411,27 @@
         chip.className = 'kiln-combobox__chip';
         const txt = document.createElement('span');
         txt.textContent = opt.textContent.trim();
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'kiln-combobox__chip-remove';
-        btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
-        btn.appendChild(createIconSvg('x', 'kiln-icon', select));
-        btn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          if (select.disabled) return;
-          opt.selected = false;
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-          syncCombo(inst);
-        });
-        chip.append(txt, btn);
+        chip.appendChild(txt);
+        const isOptDisabled = Boolean(select.disabled || opt.disabled || opt.parentElement?.disabled);
+        if (!isOptDisabled) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'kiln-combobox__chip-remove';
+          btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
+          btn.appendChild(createIconSvg('x', 'kiln-icon', select));
+          btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (select.disabled || opt.disabled || opt.parentElement?.disabled) return;
+            const prevIdx = [...valuesEl.querySelectorAll('.kiln-combobox__chip-remove')].indexOf(btn);
+            opt.selected = false;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            syncCombo(inst);
+            const remainingBtns = valuesEl.querySelectorAll('.kiln-combobox__chip-remove');
+            const nextFocus = remainingBtns[Math.min(prevIdx, remainingBtns.length - 1)] || trigger;
+            if (nextFocus.isConnected) nextFocus.focus();
+          });
+          chip.appendChild(btn);
+        }
         valuesEl.appendChild(chip);
       });
     }
@@ -426,9 +472,16 @@
       if (openCombo.wrapper.contains(event.target) || openCombo.menu.contains(event.target)) return;
       closeCombo(openCombo);
     });
-    const reposition = rafThrottle(() => { if (openCombo) placeCombo(openCombo); });
+    const reposition = rafThrottle(() => {
+      if (!openCombo) return;
+      if (!isAnchorInView(openCombo.trigger)) closeCombo(openCombo);
+      else placeCombo(openCombo);
+    });
     window.addEventListener('resize', reposition, { passive: true });
-    window.addEventListener('scroll', reposition, { capture: true, passive: true });
+    document.addEventListener('scroll', reposition, { capture: true, passive: true });
+    const closeOnNav = () => { if (openCombo) closeCombo(openCombo, false, true); };
+    window.addEventListener('hashchange', closeOnNav, { passive: true });
+    window.addEventListener('popstate', closeOnNav, { passive: true });
   }
 
   registerModule((scope) => {
@@ -448,12 +501,13 @@
       select.setAttribute('aria-hidden', 'true');
 
       const menuId = `kiln-combobox-menu-${++comboSerial}`;
+      const listId = `${menuId}-list`;
       const trigger = document.createElement('div');
       trigger.className = 'kiln-combobox__trigger';
       trigger.setAttribute('role', 'combobox');
       trigger.setAttribute('aria-haspopup', 'listbox');
       trigger.setAttribute('aria-expanded', 'false');
-      trigger.setAttribute('aria-controls', menuId);
+      trigger.setAttribute('aria-controls', listId);
       trigger.tabIndex = 0;
 
       const valuesEl = document.createElement('div');
@@ -473,11 +527,15 @@
       const searchInput = document.createElement('input');
       searchInput.type = 'search';
       searchInput.className = 'kiln-combobox__search';
-      searchInput.placeholder = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
+      const searchLabel = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
+      searchInput.placeholder = searchLabel;
+      searchInput.setAttribute('aria-label', searchLabel);
+      searchInput.setAttribute('aria-controls', listId);
       searchInput.autocomplete = 'off';
       searchWrap.append(createIconSvg('search', 'kiln-icon', select), searchInput);
 
       const listEl = document.createElement('div');
+      listEl.id = listId;
       listEl.className = 'kiln-combobox__list';
       listEl.setAttribute('role', 'listbox');
       if (select.multiple) listEl.setAttribute('aria-multiselectable', 'true');
@@ -515,9 +573,14 @@
       });
 
       trigger.addEventListener('keydown', (event) => {
-        if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
+        if (event.target !== trigger) return;
+        if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
           event.preventDefault();
           openComboMenu(inst);
+        } else if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeCombo(inst);
         }
       });
 
@@ -527,15 +590,21 @@
           event.preventDefault();
           event.stopPropagation();
           closeCombo(inst, true);
+        } else if (event.key === 'Tab') {
+          closeCombo(inst, false);
         } else if (event.key === 'ArrowDown') {
           event.preventDefault();
           listEl.querySelector('[role="option"]:not([aria-disabled="true"])')?.focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          const rows = listEl.querySelectorAll('[role="option"]:not([aria-disabled="true"])');
+          rows[rows.length - 1]?.focus();
         }
       });
 
       function toggleValue(val) {
         const opt = [...select.options].find((o) => o.value === val);
-        if (!opt || opt.disabled) return;
+        if (!opt || opt.disabled || opt.parentElement?.disabled) return;
         if (select.multiple) {
           opt.selected = !opt.selected;
         } else {
@@ -558,6 +627,14 @@
           event.preventDefault();
           event.stopPropagation();
           closeCombo(inst, true);
+        } else if (event.key === 'Tab') {
+          closeCombo(inst, true);
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          rows[0]?.focus();
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          rows[rows.length - 1]?.focus();
         } else if (event.key === 'ArrowDown') {
           event.preventDefault();
           rows[Math.min(rows.length - 1, idx + 1)]?.focus();
@@ -576,7 +653,12 @@
       select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncCombo(inst); }), { signal });
 
       inst.observer = new MutationObserver(() => syncCombo(inst));
-      inst.observer.observe(select, { attributes: true, attributeFilter: ['disabled'], childList: true, subtree: true });
+      inst.observer.observe(select, {
+        attributes: true,
+        attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
+        childList: true,
+        subtree: true,
+      });
 
       comboInstances.add(inst);
       syncCombo(inst);

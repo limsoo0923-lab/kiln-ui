@@ -55,9 +55,9 @@
           <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">含线上全渠道</span></div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">累计退款 / 已提现</span></div>
-          <div class="kiln-stat__value kiln-num" id="fin-out">¥0 / ¥0</div>
-          <div class="kiln-stat__foot"><a href="refunds.html">查看退款明细 →</a></div>
+          <div class="kiln-stat__head"><span class="kiln-stat__label">已提现总额</span></div>
+          <div class="kiln-stat__value kiln-num" id="fin-withdrawn">¥0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint" id="fin-refunded-note">累计退款 ¥0</span><a class="tpl-nowrap" href="refunds.html">退款明细 →</a></div>
         </div>
       </section>
 
@@ -116,7 +116,7 @@
         </div>
 
         <div class="kiln-table-foot" id="fin-foot">
-          <span id="fin-summary-note">核算口径：可提现余额 = 期初结转 + 已收款总额 - 待确认收货担保金 - 售后退款 - 已提现</span>
+          <span id="fin-summary-note">核算口径：可提现余额 = 已收款总额 - 售后退款 - 已提现 - 待确认担保金（待收货总额 × 35%）</span>
           <strong class="kiln-num" id="fin-filtered-net">当前列表净额：¥0</strong>
         </div>
       </section>
@@ -185,7 +185,8 @@
         document.getElementById('fin-avail').textContent = '¥' + m.availableBalance.toLocaleString();
         document.getElementById('fin-pending').textContent = '¥' + m.pendingSettlement.toLocaleString();
         document.getElementById('fin-income').textContent = '¥' + m.grossIncome.toLocaleString();
-        document.getElementById('fin-out').textContent = `¥${m.totalRefunded.toLocaleString()} / ¥${m.totalWithdrawn.toLocaleString()}`;
+        document.getElementById('fin-withdrawn').textContent = '¥' + m.totalWithdrawn.toLocaleString();
+        document.getElementById('fin-refunded-note').textContent = `累计退款 ¥${m.totalRefunded.toLocaleString()}`;
 
         const channelNames = ['微信支付', '支付宝', 'Stripe 信用卡', 'Apple Pay'];
         const incomeTxs = txs.filter((t) => t.type === 'income');
@@ -235,7 +236,7 @@
               </th>
               <td>${esc(t.title)}</td>
               <td>${esc(t.channel)}</td>
-              <td>${t.orderId ? `<a class="kiln-mono" href="detail-drawer.html#${esc(t.orderId)}">#${esc(t.orderId)}</a>` : '<span class="kiln-hint">企业银行结算</span>'}</td>
+              <td>${t.orderId ? `<a class="kiln-mono tpl-nowrap" href="detail-drawer.html#${esc(t.orderId)}">#${esc(t.orderId)}</a>` : '<span class="kiln-hint">企业银行结算</span>'}</td>
               <td><span class="kiln-status kiln-status--${esc(tone)}">${esc(lb)}</span></td>
               <td class="is-numeric kiln-num"><strong>${amtStr}</strong></td>
             </tr>`;
@@ -260,7 +261,6 @@
             t.id, t.time, (TYPE_META[t.type] || TYPE_META.income)[0], t.channel, t.orderId || '', t.title, t.amount,
           ])
         );
-        KilnUI.toast.show({ type: 'success', title: `已导出 ${currentMatches.length} 笔财务对账流水 CSV` });
       });
 
       document.getElementById('fin-open-withdraw').addEventListener('click', (e) => {

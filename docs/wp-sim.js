@@ -1,86 +1,142 @@
-/* Kiln UI Unified Shell: Modern Light Docs Shell (index.html) + Complete 12-Page E-Commerce Store Admin Shell (docs/templates/*.html) */
+/* Kiln UI Unified Shell: Modern Light Docs Shell (docs.html) + Complete 12-Page E-Commerce Store Admin Shell (docs/templates/*.html) */
 (() => {
   const isTemplate = Boolean(document.body.dataset.wpTemplate);
   const currentTemplate = document.body.dataset.wpTemplate || '';
   const rootPrefix = isTemplate ? '../../' : './';
   const iconBase = `${rootPrefix}dist/icons/kiln-ui.svg`;
-  const docsIndex = `${rootPrefix}index.html`;
+  const homeIndex = `${rootPrefix}index.html`;
+  const docsIndex = `${rootPrefix}docs.html`;
   const tplBase = isTemplate ? './' : './docs/templates/';
+  const GITHUB_URL = 'https://github.com/limsoo0923-lab/kiln-ui';
+  const GITHUB_SVG = '<svg class="wp-sim__github-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>';
 
   const DOCS_NAV_GROUPS = [
     {
-      id: 'start',
-      label: '起步',
+      id: 'guide-start',
+      channel: 'guide',
+      label: '起步与基础',
       icon: 'book-open',
       items: [
         { slug: 'overview', label: '概览', keywords: 'overview home ai AGENTS prompt 一键接入' },
         { slug: 'choose', label: '场景选型', keywords: 'choose 日期范围 date range 未保存 保存失败 选型' },
-        { slug: 'tokens', label: '设计变量', keywords: 'design tokens 主色 字号 圆角' },
-        { slug: 'icons', label: '图标库', keywords: 'icons lucide svg 图标 搜索 复制' },
+        { slug: 'tokens', label: '设计变量', keywords: 'design tokens typography 主色 字号 圆角 排版 文本 truncate clamp 省略 等宽 数字 链接' },
+        { slug: 'layout', label: '布局规范', keywords: 'layout flex grid stack cluster split shell divider affix sticky 画幅 栅格 弹性布局 分割线 虚线 固钉 吸顶' },
+        { slug: 'config', label: '全局配置', keywords: 'config configure locale i18n brand theme utils syncTheme init destroy copy 全局配置 工具' },
       ],
     },
     {
-      id: 'general',
-      label: '通用与导航',
-      icon: 'sliders-horizontal',
-      sepBefore: true,
+      id: 'guide-patterns',
+      channel: 'guide',
+      label: '页面骨架与特效',
+      icon: 'sparkles',
       items: [
-        { slug: 'button', label: '按钮', en: 'Button', keywords: 'button kiln-btn kiln-btn--danger-ghost 危险幽灵 危险轻按钮 danger ghost' },
-        { slug: 'dropdown', label: '下拉菜单', en: 'Dropdown', keywords: 'dropdown menu' },
-        { slug: 'shell', label: '应用壳与页头', en: 'App Shell', keywords: 'app shell header entry 登录 异常页 403 404 侧边栏 编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
-        { slug: 'workbench', label: '编辑工作台', en: 'Workbench', keywords: 'workbench kiln-workbench phone 手机预览 双栏 并排 实时预览 1120px 1121px' },
-        { slug: 'tabs', label: '标签页', en: 'Tabs', keywords: 'tabs vertical pills' },
-        { slug: 'stepper', label: '步骤条', en: 'Stepper', keywords: 'stepper wizard' },
-        { slug: 'disclosure', label: '折叠面板', en: 'Disclosure', keywords: 'disclosure accordion details' },
+        { slug: 'shell', label: '应用壳与页头', keywords: 'app shell header entry 登录 异常页 403 404 侧边栏 编辑页 吸顶 页签 未保存 editor bar canvas tabs dirty dot' },
+        { slug: 'workbench', label: '编辑工作台', keywords: 'workbench kiln-workbench phone 手机预览 双栏 并排 实时预览 1120px 1121px' },
+        { slug: 'savebar', label: '保存栏', keywords: 'save bar 未保存 保存失败 草稿 表单保护' },
+        { slug: 'ai-effects', label: 'AI 特效与流光', keywords: 'ai stage waves aurora shimmer cursor reveal border beam 极光 扫波 揭幕 思考 流式 光标 构建 边框流光 装饰 光束' },
+        { slug: 'watermark', label: '水印', keywords: 'watermark 水印 防截屏 防删 隐私' },
+        { slug: 'serp', label: '搜索预览', keywords: 'serp seo 计量条 字符长度 摘要 搜索预览' },
       ],
     },
     {
-      id: 'forms',
+      id: 'comp-nav',
+      channel: 'components',
+      label: '通用与导航',
+      icon: 'compass',
+      items: [
+        { slug: 'button', label: '按钮', keywords: 'button kiln-btn kiln-btn--danger-ghost 危险幽灵 危险轻按钮 danger ghost' },
+        { slug: 'tabs', label: '标签页', keywords: 'tabs vertical pills' },
+        { slug: 'dropdown', label: '下拉菜单', keywords: 'dropdown menu' },
+        { slug: 'breadcrumb', label: '面包屑', keywords: 'breadcrumb 返回 路径 层级 导航' },
+        { slug: 'pagination', label: '分页', keywords: 'pagination 分页栏 页码 跳页 省略号 总数' },
+        { slug: 'stepper', label: '步骤条', keywords: 'stepper steps wizard 向导 进度' },
+        { slug: 'command', label: '命令面板', keywords: 'command palette ⌘k ctrl+k 快捷搜索 全局跳转' },
+      ],
+    },
+    {
+      id: 'comp-forms',
+      channel: 'components',
       label: '表单录入',
       icon: 'file-text',
       items: [
-        { slug: 'input', label: '输入框', en: 'Input', keywords: 'input textarea search field ai field 润色 翻译 sparkles' },
-        { slug: 'date-range', label: '区间日历', en: 'Date Range', keywords: 'date range calendar 日期区间 日历 快捷预设 起止时间' },
-        { slug: 'secret-copy', label: '密钥与复制', en: 'Secret', keywords: 'secret copy password token' },
-        { slug: 'listbox', label: '单选下拉', en: 'Listbox', keywords: 'listbox select 选择器 单选 kiln-select' },
-        { slug: 'combobox', label: '搜索多选', en: 'Combobox', keywords: 'combobox multi select 选择器 搜索多选' },
-        { slug: 'choice', label: '开关与选框', en: 'Choice', keywords: 'switch choice checkbox radio' },
-        { slug: 'segmented', label: '分段切换', en: 'Segmented', keywords: 'segmented control' },
-        { slug: 'tag-input', label: '标签输入', en: 'Tag Input', keywords: 'tag input chips' },
-        { slug: 'repeater', label: '动态规则行', en: 'Repeater', keywords: 'repeater rows' },
-        { slug: 'media-color', label: '媒体与取色', en: 'Media & Color', keywords: 'media color picker 图片 相册 主图 灯箱 gallery lightbox' },
-        { slug: 'dropzone', label: '文件上传', en: 'Dropzone', keywords: 'dropzone upload file' },
-        { slug: 'seo-savebar', label: '保存栏与搜索预览', en: 'SaveBar', keywords: 'save bar serp 未保存 保存失败 草稿 表单保护 seo' },
+        { slug: 'input', label: '输入框', keywords: 'input textarea search field ai field 润色 翻译 sparkles' },
+        { slug: 'number', label: '步进数字', keywords: 'number inputnumber stepper 步进 数字 库存 数量' },
+        { slug: 'slider', label: '滑块', keywords: 'slider range 滑块 滑动条 temperature 阈值' },
+        { slug: 'otp', label: '验证码', keywords: 'otp code 2fa pin 验证码 动态码 激活码' },
+        { slug: 'secret-copy', label: '密钥复制', keywords: 'secret copy password token 密钥 复制' },
+        { slug: 'date-range', label: '区间日历', keywords: 'date range calendar 日期区间 日历 快捷预设 起止时间' },
+        { slug: 'listbox', label: '单选下拉', keywords: 'listbox select 选择器 单选 kiln-select' },
+        { slug: 'combobox', label: '搜索多选', keywords: 'combobox multi select 选择器 搜索多选' },
+        { slug: 'choice', label: '开关与选框', keywords: 'switch choice checkbox radio 开关 复选 单选' },
+        { slug: 'segmented', label: '分段切换', keywords: 'segmented control 分段切换' },
+        { slug: 'tag-input', label: '标签输入', keywords: 'tag input chips 标签输入 词条' },
+        { slug: 'color', label: '颜色选择', keywords: 'color picker 取色 对比度 hex swatch' },
+        { slug: 'dropzone', label: '文件上传', keywords: 'dropzone upload file 文件上传 拖拽' },
+        { slug: 'media', label: '媒体选图', keywords: 'media picker 相册 gallery 拖拽 裁切' },
+        { slug: 'repeater', label: '动态规则行', keywords: 'repeater rows' },
       ],
     },
     {
-      id: 'data',
+      id: 'comp-data',
+      channel: 'components',
       label: '数据展示',
       icon: 'database',
       items: [
-        { slug: 'card', label: '卡片与键值表', en: 'Card & KV', keywords: 'card kv summary grid card-list meta-list 待办 卡片列表' },
-        { slug: 'stat', label: '指标卡', en: 'Stat', keywords: 'stat metric kpi' },
-        { slug: 'table', label: '数据表格', en: 'Table', keywords: 'table kiln-table kiln-table--fixed 固定列宽 自适应 adaptive compare' },
-        { slug: 'badge', label: '徽章与状态', en: 'Badge', keywords: 'badge status avatar chip' },
-        { slug: 'timeline', label: '时间线与空态', en: 'Timeline', keywords: 'timeline empty state' },
-        { slug: 'diff-log', label: '对比与日志', en: 'Diff & Log', keywords: 'diff log viewer code block 代码块' },
+        { slug: 'card', label: '卡片与键值', keywords: 'card kv summary grid card-list meta-list 待办 卡片列表' },
+        { slug: 'stat', label: '指标卡', keywords: 'stat metric kpi' },
+        { slug: 'table', label: '数据表格', keywords: 'table kiln-table kiln-table--fixed 固定列宽 自适应 adaptive compare' },
+        { slug: 'image', label: '图片与灯箱', keywords: 'image lightbox 缩放 旋转 预览 破图 兜底 图片 灯箱' },
+        { slug: 'avatar', label: '头像', keywords: 'avatar group 头像组 叠放 回退 首字母' },
+        { slug: 'badge', label: '徽标与标签', keywords: 'badge indicator dot status tag chip 角标 红点 99+' },
+        { slug: 'disclosure', label: '折叠面板', keywords: 'disclosure accordion details' },
+        { slug: 'timeline', label: '时间线', keywords: 'timeline activity log 图标 虚线 进行中 split' },
+        { slug: 'diff-log', label: '对比与日志', keywords: 'diff log viewer code block 代码块' },
       ],
     },
     {
-      id: 'feedback',
+      id: 'comp-feedback',
+      channel: 'components',
       label: '反馈与浮层',
       icon: 'bell',
       items: [
-        { slug: 'notice', label: '内联横幅', en: 'Notice', keywords: 'notice alert banner' },
-        { slug: 'toast', label: '轻提示', en: 'Toast', keywords: 'toast 重试 操作按钮 action retry' },
-        { slug: 'progress', label: '加载与进度', en: 'Progress', keywords: 'progress loading skeleton spinner' },
-        { slug: 'modal', label: '弹窗与确认', en: 'Modal', keywords: 'modal confirm prompt 实时预览 手机 工作台 确认框 KilnUI.confirm' },
-        { slug: 'drawer', label: '侧滑抽屉', en: 'Drawer', keywords: 'drawer 实时预览 手机 舞台 侧滑 中号抽屉 540px kiln-drawer--md kiln-drawer--sm kiln-drawer--lg' },
-        { slug: 'popover', label: '气泡与提示', en: 'Popover', keywords: 'popover tooltip' },
-        { slug: 'command', label: '命令面板', en: 'Command', keywords: 'command palette ⌘k ctrl+k 快捷搜索 全局跳转' },
+        { slug: 'notice', label: '内联横幅', keywords: 'notice alert banner' },
+        { slug: 'toast', label: '轻提示', keywords: 'toast 重试 操作按钮 action retry' },
+        { slug: 'result', label: '结果状态', keywords: 'result 结果 状态 成功 失败 403 404 503 完成' },
+        { slug: 'empty', label: '空状态', keywords: 'empty state 无结果 紧凑 空状态' },
+        { slug: 'progress', label: '加载与进度', keywords: 'progress loading skeleton spinner' },
+        { slug: 'modal', label: '弹窗', keywords: 'modal confirm prompt 实时预览 手机 工作台 确认框 KilnUI.confirm' },
+        { slug: 'drawer', label: '抽屉', keywords: 'drawer 实时预览 手机 舞台 侧滑 中号抽屉 540px kiln-drawer--md kiln-drawer--sm kiln-drawer--lg' },
+        { slug: 'popover', label: '气泡与提示', keywords: 'popover tooltip 气泡 提示' },
+        { slug: 'popconfirm', label: '气泡确认', keywords: 'popconfirm 气泡确认 删除 二次确认 行尾确认' },
       ],
     },
   ];
+
+  // 独立频道页、同源子小节与元信息页的细粒度搜索入口（刻意使用 target 而非 slug）
+  const EXTRA_DOC_SEARCH_ITEMS = [
+    { target: 'icons', label: '图标库 Icons', groupLabel: '图标', keywords: 'icons lucide svg 图标 搜索 复制 brand' },
+    { target: 'typography', label: '排版与文本 Typography', groupLabel: '指南 · 设计变量', keywords: 'typography 字号 truncate clamp 省略 等宽 数字 链接' },
+    { target: 'divider', label: '分割线 Divider', groupLabel: '指南 · 布局规范', keywords: 'divider 虚线 垂直 带文字 分隔' },
+    { target: 'affix', label: '固钉 Affix', groupLabel: '指南 · 布局规范', keywords: 'affix sticky 固钉 吸顶 吸底 wpadminbar host-top' },
+    { target: 'border-beam', label: '边框流光 BorderBeam', groupLabel: '指南 · AI 特效与流光', keywords: 'border beam 边框流光 装饰 光束 ai 卡片 推荐' },
+    { target: 'credits', label: '致谢与开源', groupLabel: '关于', keywords: 'credits thanks 致谢 感谢 开源 lucide simple icons github' },
+    { target: 'sponsor', label: '请喝杯咖啡', groupLabel: '关于', keywords: 'sponsor coffee 咖啡 赞助 打赏 支持' },
+  ];
+
+  const getChannelForSlug = (slug) => {
+    if (slug === 'icons') return 'icons';
+    for (const g of DOCS_NAV_GROUPS) {
+      if (g.items.some((i) => i.slug === slug)) return g.channel;
+    }
+    return 'guide';
+  };
+
+  const getChannelSlugs = (channel) => {
+    if (channel === 'icons') return ['icons'];
+    return DOCS_NAV_GROUPS
+      .filter((g) => g.channel === channel)
+      .flatMap((g) => g.items.map((i) => i.slug));
+  };
 
   const ADMIN_SUITE_GROUPS = [
     {
@@ -215,7 +271,18 @@
       }))
     );
 
-  const docSearchItems = mapSearchItems(DOCS_NAV_GROUPS, 'doc');
+  const docSearchItems = [
+    ...mapSearchItems(DOCS_NAV_GROUPS, 'doc'),
+    ...EXTRA_DOC_SEARCH_ITEMS.map((item) => ({
+      kind: 'doc',
+      groupLabel: item.groupLabel,
+      label: item.label,
+      target: item.target,
+      template: '',
+      href: isTemplate ? `${docsIndex}#${item.target}` : `#${item.target}`,
+      hay: `${item.groupLabel} ${item.label} ${item.target} ${item.keywords || ''}`.toLowerCase(),
+    })),
+  ];
   const suiteSearchItems = mapSearchItems(ADMIN_SUITE_GROUPS, 'suite');
 
   const topbar = document.createElement('header');
@@ -226,14 +293,19 @@
         <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#menu"></use></svg>
         <span>菜单</span>
       </button>
-      <a class="wp-sim__brand" href="${isTemplate ? `${tplBase}dashboard.html` : '#overview'}" ${isTemplate ? '' : 'data-doc-link="overview"'} title="${isTemplate ? '返回商城经营概览' : '返回 Kiln UI 概览'}">
+      <a class="wp-sim__brand" href="${isTemplate ? `${tplBase}dashboard.html` : homeIndex}" title="${isTemplate ? '返回商城经营概览' : '返回 Kiln UI 官网首页'}">
         <span class="wp-sim__wp-logo">岚</span>
         <strong id="wp-sim-brand-name">${isTemplate ? '岚物生活商城' : 'Kiln UI'}</strong>
         <span class="wp-sim__ver" id="wp-sim-live-ver"></span>
       </a>
       ${isTemplate
         ? `<a class="wp-sim__back-link" href="${docsIndex}#overview" title="返回组件文档"><span aria-hidden="true">←</span><span class="wp-sim__back-full">组件文档</span><span class="wp-sim__back-short">文档</span></a>`
-        : `<a class="wp-sim__suite-link" href="${tplBase}dashboard.html">商城后台 Demo →</a>`}
+        : `<nav class="docs-top-nav" aria-label="文档频道">
+        <a class="docs-top-nav__link" href="#overview" data-doc-channel="guide">指南</a>
+        <a class="docs-top-nav__link" href="#button" data-doc-channel="components">组件</a>
+        <a class="docs-top-nav__link" href="#icons" data-doc-channel="icons">图标</a>
+        <a class="docs-top-nav__link docs-top-nav__link--ext" href="${tplBase}dashboard.html">商城 Demo<span aria-hidden="true"> ↗</span></a>
+      </nav>`}
     </div>
     <div class="wp-sim__bar-right">
       ${isTemplate ? `
@@ -266,10 +338,17 @@
         <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="经典蓝" aria-pressed="false" style="--sw:#2271b1"></button>
         <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="石墨" aria-pressed="false" style="--sw:#1e293b"></button>
       </div>
+      <a class="wp-sim__github-link" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 Kiln UI" title="GitHub 仓库">${GITHUB_SVG}</a>
     </div>`;
 
   if (!isTemplate) {
-    topbar.querySelector('.wp-sim__wp-logo').textContent = 'K';
+    topbar.querySelector('.wp-sim__wp-logo').innerHTML =
+      '<svg class="wp-sim__kiln-mark" viewBox="0 0 32 32" aria-hidden="true">' +
+      '<path fill="currentColor" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>' +
+      '<path fill="currentColor" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>' +
+      '<path fill="currentColor" d="M 26.10 6.82 A 13 13 0 0 1 29 15 V 26.28 L 17.82 15.10 Z"/>' +
+      '<path fill="currentColor" d="M 15.70 17.22 L 27.70 29.22 A 3.5 3.5 0 0 1 25.5 30 H 13.5 V 19.42 Z"/>' +
+      '</svg>';
     topbar.querySelector('#wp-sim-live-ver').textContent = window.KilnUI?.version || '2.0';
   } else {
     topbar.querySelector('#wp-sim-live-ver').textContent = '营业中';
@@ -304,18 +383,21 @@
         return `<li><a class="kiln-docs__nav-link${active ? ' is-active' : ''}" href="${item.href}" data-template-link="${item.template}"${active ? ' aria-current="page"' : ''}><span>${item.label}</span>${badgeSlot}</a></li>`;
       }
       const href = isTemplate ? `${docsIndex}#${item.slug}` : `#${item.slug}`;
-      const enSlot = item.en ? `<span class="kiln-docs__nav-en">${item.en}</span>` : '';
-      return `<li><a class="kiln-docs__nav-link" href="${href}" data-doc-link="${item.slug}"><span class="kiln-docs__nav-zh">${item.label}</span>${enSlot}</a></li>`;
+      return `<li><a class="kiln-docs__nav-link" href="${href}" data-doc-link="${item.slug}"><span class="kiln-docs__nav-zh">${item.label}</span></a></li>`;
     }).join('');
 
+    const channelAttr = !isTemplate && group.channel ? ` data-doc-channel="${group.channel}"` : '';
+
     return `${sep}
-      <li class="kiln-wp-group${isGroupActive ? ' is-active' : ''}" data-wp-group="${group.id}">
-        <a class="kiln-wp-parent" href="${parentHref}" ${parentDataAttr}>
+      <li class="kiln-wp-group${isGroupActive ? ' is-active' : ''}" data-wp-group="${group.id}"${channelAttr}>
+        ${isTemplate
+          ? `<a class="kiln-wp-parent" href="${parentHref}" ${parentDataAttr}>
           <span class="kiln-wp-parent__icon" aria-hidden="true">
             <svg class="kiln-icon"><use href="${iconBase}#${group.icon}"></use></svg>
           </span>
           <span class="kiln-wp-parent__name">${group.label}</span>
-        </a>
+        </a>`
+          : `<div class="kiln-wp-parent"><span class="kiln-wp-parent__name">${group.label}</span></div>`}
         <ul class="kiln-wp-sub">
           <li class="kiln-wp-sub__head" aria-hidden="true">${group.label}</li>
           ${linksHtml}
@@ -325,10 +407,33 @@
 
   const sidebarBackHtml = isTemplate
     ? `<li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← 返回组件文档</span></a></li>`
-    : `<li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${tplBase}dashboard.html"><span>商城后台 Demo →</span></a></li>`;
+    : `<li class="wp-sim__sidebar-back">
+        <div class="docs-mobile-channels" role="tablist" aria-label="切换文档频道">
+          <a class="docs-mobile-channels__item" href="#overview" data-doc-channel="guide" data-doc-channel-switch>指南</a>
+          <a class="docs-mobile-channels__item" href="#button" data-doc-channel="components" data-doc-channel-switch>组件</a>
+          <a class="docs-mobile-channels__item" href="#icons" data-doc-channel="icons" data-doc-channel-switch>图标</a>
+        </div>
+        <div class="docs-mobile-back-links">
+          <a class="kiln-docs__nav-link" href="${homeIndex}"><span>← 官网首页</span></a>
+          <a class="kiln-docs__nav-link" href="${tplBase}dashboard.html"><span>商城 Demo →</span></a>
+        </div>
+      </li>`;
+
+  const mobileSwatchesHtml = `
+    <div class="wp-sim__sidebar-swatches" aria-label="切换主题主色">
+      <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="靛蓝" aria-pressed="true" style="--sw:#3b5bdb"></button>
+      <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="墨青" aria-pressed="false" style="--sw:#087b78"></button>
+      <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="琥珀铜" aria-pressed="false" style="--sw:#b45309"></button>
+      <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="绯红" aria-pressed="false" style="--sw:#be123c"></button>
+      <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="经典蓝" aria-pressed="false" style="--sw:#2271b1"></button>
+      <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="石墨" aria-pressed="false" style="--sw:#1e293b"></button>
+    </div>`;
+
+  const sidebarGithubHtml = `<a class="wp-sim__sidebar-github" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">${GITHUB_SVG}<span>GitHub 仓库</span></a>`;
 
   const sidebarToolsHtml = isTemplate
     ? `<li class="wp-sim__sidebar-tools">
+        ${mobileSwatchesHtml}
         <div class="wp-sim__host-switch" role="group" aria-label="切换宿主外壳">
           <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
           <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WP 后台</button>
@@ -337,8 +442,9 @@
           <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#rotate-ccw"></use></svg>
           <span>重置演示数据</span>
         </button>
+        ${sidebarGithubHtml}
       </li>`
-    : '';
+    : `<li class="wp-sim__sidebar-tools wp-sim__sidebar-tools--docs">${mobileSwatchesHtml}${sidebarGithubHtml}</li><li class="docs-sidebar-meta"><a href="#credits" data-doc-link="credits">致谢</a><span aria-hidden="true">·</span><a href="#sponsor" data-doc-link="sponsor">请喝咖啡</a></li>`;
 
   sidebar.innerHTML = `
     <ul class="kiln-wp-menu" role="list">
@@ -484,6 +590,7 @@
 
   function setDrawerOpen(open) {
     sidebar.classList.toggle('is-open', open);
+    if (open) sidebar.scrollTop = 0;
     backdrop.hidden = !open;
     backdrop.classList.toggle('is-open', open);
     menuBtn?.setAttribute('aria-expanded', String(open));
@@ -575,10 +682,13 @@
         .slice(0, limit);
 
     const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const renderItem = (item) => `
-      <a class="wp-sim__search-item" href="${escHtml(item.href)}" ${item.slug && !isTemplate ? `data-search-doc="${escHtml(item.slug)}"` : ''}>
+    const renderItem = (item) => {
+      const docTarget = item.slug || item.target || '';
+      return `
+      <a class="wp-sim__search-item" href="${escHtml(item.href)}" ${docTarget && !isTemplate ? `data-search-doc="${escHtml(docTarget)}"` : ''}>
         <span>${escHtml(item.label)}</span><span class="wp-sim__search-cat">${escHtml(item.groupLabel)}</span>
       </a>`;
+    };
 
     const sections = [];
     if (isTemplate) {
@@ -604,18 +714,26 @@
       }
     }
 
-    const emptyText = isTemplate
-      ? '未找到结果。试试搜「花洒」「许知夏」或「优惠券」。'
-      : '未找到匹配组件。试试搜「按钮」「表格」或「抽屉」。';
+    const emptyTitle = isTemplate ? '未找到匹配结果' : '未找到匹配组件';
+    const emptyHints = isTemplate ? ['花洒', '许知夏', '优惠券'] : ['按钮', '表格', '抽屉'];
 
     searchResults.innerHTML = sections.length
       ? sections.map((sec) => `${sec.title ? `<div class="wp-sim__search-group">${escHtml(sec.title)}</div>` : ''}${sec.items.map(renderItem).join('')}`).join('')
-      : `<div class="wp-sim__search-empty">${emptyText}</div>`;
+      : `<div class="wp-sim__search-empty"><div class="wp-sim__search-empty-title">${emptyTitle}</div><div class="wp-sim__search-empty-hints"><span class="wp-sim__search-empty-label">试试搜</span>${emptyHints.map((hint) => `<button type="button" class="wp-sim__search-chip" data-search-hint="${escHtml(hint)}">${escHtml(hint)}</button>`).join('')}</div></div>`;
     searchResults.hidden = false;
     navSearch.setAttribute('aria-expanded', 'true');
   }
 
   searchResults.addEventListener('click', (event) => {
+    const hintBtn = event.target.closest('button[data-search-hint]');
+    if (hintBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      navSearch.value = hintBtn.dataset.searchHint || '';
+      renderSearchResults();
+      navSearch.focus();
+      return;
+    }
     const anyItem = event.target.closest('a.wp-sim__search-item');
     if (anyItem) {
       closeSearchResults();
@@ -694,23 +812,55 @@
     setDocNavigator(fn) {
       onNavigateDoc = fn;
     },
+    getChannelForSlug,
+    getChannelSlugs,
     setActiveDoc(slug) {
+      const channel = !isTemplate ? getChannelForSlug(slug) : '';
+      if (!isTemplate) {
+        document.body.dataset.docChannel = channel;
+        document.querySelectorAll('[data-doc-channel]').forEach((el) => {
+          if (el.classList.contains('kiln-wp-group')) return;
+          const active = el.dataset.docChannel === channel;
+          el.classList.toggle('is-active', active);
+          if (active) el.setAttribute('aria-current', 'true');
+          else el.removeAttribute('aria-current');
+        });
+      }
+
       const navLinks = [...sidebar.querySelectorAll('.kiln-docs__nav-link[data-doc-link]')];
       let activeGroup = null;
+      let activeLink = null;
       navLinks.forEach((link) => {
         const active = link.dataset.docLink === slug;
         link.classList.toggle('is-active', active);
         if (active) {
           link.setAttribute('aria-current', 'page');
           activeGroup = link.closest('.kiln-wp-group');
+          activeLink = link;
         } else {
           link.removeAttribute('aria-current');
         }
       });
 
       groups.forEach((group) => {
-        group.classList.toggle('is-active', group === activeGroup);
+        const isCurrent = group === activeGroup;
+        group.classList.toggle('is-active', isCurrent);
+        if (!isTemplate) {
+          group.hidden = group.dataset.docChannel !== channel;
+        }
       });
+
+      const metaLinks = [...sidebar.querySelectorAll('.docs-sidebar-meta a[data-doc-link]')];
+      metaLinks.forEach((link) => {
+        const active = link.dataset.docLink === slug;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+
+      if (activeLink && activeLink.getClientRects().length > 0) {
+        activeLink.scrollIntoView?.({ block: 'nearest' });
+      }
     },
   };
 })();

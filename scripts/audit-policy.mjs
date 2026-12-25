@@ -178,7 +178,8 @@ export function applyReviews(base, identity, findings, reviewRoot = base) {
       continue;
     }
     seen.add(item.id);
-    const index = findings.findIndex(f => f.rule === 'private-style' && f.file === item.file
+    const index = findings.findIndex(f => f.rule === 'private-style'
+      && path.resolve(base, f.file) === path.resolve(reviewRoot, item.file)
       && f.line === item.line && f.selector === item.selector && f.sha256 === item.sha256);
     if (index === -1) {
       findings.push({ severity: 'error', rule: 'stale-exception', file: '.kiln/private-styles.json', line: 1,

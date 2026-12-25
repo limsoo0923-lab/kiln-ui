@@ -108,15 +108,18 @@ const toastApi = (() => {
     if (active === item) {
       active = null;
       exiting = !immediate;
+      exitingItem = immediate ? null : item;
     }
     if (immediate || reducedMotion()) {
       item.element.remove();
+      if (exitingItem === item) exitingItem = null;
       exiting = false;
       showNext();
       return;
     }
     item.exitTimer = window.setTimeout(() => {
       item.element.remove();
+      if (exitingItem === item) exitingItem = null;
       exiting = false;
       showNext();
     }, 180);
@@ -166,9 +169,22 @@ const toastApi = (() => {
     }
   }
 
+  let exitingItem = null;
+  const dismissedIds = new Set();
+  const markDismissed = (id) => {
+    if (!id) return;
+    dismissedIds.delete(id);
+    dismissedIds.add(id);
+    if (dismissedIds.size > 200) {
+      const oldest = dismissedIds.values().next().value;
+      dismissedIds.delete(oldest);
+    }
+  };
   function createItem(options) {
     const el = document.createElement('div');
-    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close" aria-label="${t('closeNotification', options.root)}">${iconMarkup('x', 'kiln-icon kiln-icon--sm', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
+    el.innerHTML = `<span class="kiln-toast__icon"></span><div class="kiln-toast__content"><strong class="kiln-toast__title"></strong><span class="kiln-toast__message"></span></div><button type="button" class="kiln-toast__action" hidden></button><button type="button" class="kiln-toast__close">${iconMarkup('x', 'kiln-icon kiln-icon--sm', options.root)}</button><span class="kiln-toast__progress" aria-hidden="true"></span>`;
+    const closeBtn = el.querySelector('.kiln-toast__close');
+    closeBtn.setAttribute('aria-label', t('closeNotification', options.root));
     const item = {
       root: options.root,
       id: options.id || `kiln-toast-${++serial}`,
@@ -193,7 +209,10 @@ const toastApi = (() => {
       if (typeof act.onClick === 'function') act.onClick(item);
       if (act.dismiss !== false) remove(item);
     });
-    el.querySelector('.kiln-toast__close').addEventListener('click', () => remove(item));
+    closeBtn.addEventListener('click', () => {
+      if (item.id) markDismissed(item.id);
+      remove(item);
+    });
     el.addEventListener('pointerenter', () => { item.hovered = true; pauseTimer(item); });
     el.addEventListener('pointerleave', () => { item.hovered = false; resumeTimer(item); });
     el.addEventListener('focusin', () => { item.focused = true; pauseTimer(item); });
@@ -208,6 +227,7 @@ const toastApi = (() => {
   function show(options = {}) {
     if (!options.title && !options.message) return null;
     options = { ...options, root: feedbackRoot(options.root) };
+    if (options.id) dismissedIds.delete(options.id);
     if (options.id && active?.id === options.id) {
       return update(options.id, options);
     }
@@ -235,8 +255,10 @@ const toastApi = (() => {
   }
 
   function update(id, options = {}) {
+    if (id && dismissedIds.has(id)) return null;
     const item = active?.id === id ? active : queue.find((q) => q.id === id);
     if (!item) return show({ ...options, id });
+    clearTimer(item);
     const commit = () => {
       applyState(item, options, active === item);
       scheduleDismiss(item);
@@ -246,6 +268,9 @@ const toastApi = (() => {
       return item;
     }
     window.clearTimeout(item.transitionTimer);
+    const nextType = normalizeType(options.type);
+    item.type = nextType;
+    item.duration = normalizeDuration(nextType, options.duration);
     item.element.classList.add('is-updating');
     item.transitionTimer = window.setTimeout(() => {
       commit();
@@ -266,6 +291,12 @@ const toastApi = (() => {
 
   function clear() {
     queue.length = 0;
+    if (exitingItem) {
+      window.clearTimeout(exitingItem.exitTimer);
+      exitingItem.element?.remove();
+      exitingItem = null;
+      exiting = false;
+    }
     if (active) remove(active, true);
   }
 

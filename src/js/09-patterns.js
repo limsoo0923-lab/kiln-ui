@@ -172,10 +172,15 @@ registerCleanup((scope) => {
       bar.dataset.kilnSaveBarReady = 'true';
       const form = bar.closest('form[data-kiln-unsaved-guard]');
       if (!form) return;
+      const barCtrl = new AbortController();
+      patternCleanups.set(bar, () => {
+        barCtrl.abort();
+        delete bar.dataset.kilnSaveBarReady;
+      });
       bar.hidden = form.dataset.dirty !== 'true';
       form.addEventListener('kiln:dirty-change', (e) => {
         setSaveBarVisible(bar, Boolean(e.detail?.dirty));
-      });
+      }, { signal: barCtrl.signal });
     });
 
     // 2. Tag Input / Token Field (with in-place 3.2s undo slot on click removal)
@@ -223,6 +228,7 @@ registerCleanup((scope) => {
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'kiln-tag__remove';
+        removeBtn.disabled = Boolean(entry.disabled);
         removeBtn.setAttribute('aria-label', getI18n(wrap).removeLabel);
         removeBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
         removeBtn.addEventListener('click', (ev) => {
@@ -269,6 +275,7 @@ registerCleanup((scope) => {
       };
 
       const removeTag = (tagEl, withUndo = false) => {
+        if (entry.disabled || entry.readOnly) return;
         const val = tagEl.dataset.tagVal;
         const idx = values.indexOf(val);
         const restoreIdx = idx >= 0 ? idx : values.length;
@@ -331,16 +338,35 @@ registerCleanup((scope) => {
         const clean = (tagEl.dataset.tagVal || tagEl.textContent || '').trim();
         if (!clean || values.includes(clean)) return;
         values.push(clean);
-        tagEl.querySelector('.kiln-tag__remove')?.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          removeTag(tagEl, undoEnabled());
-        }, tagSig);
+        const rmBtn = tagEl.querySelector('.kiln-tag__remove');
+        if (rmBtn) {
+          rmBtn.disabled = Boolean(entry.disabled || entry.readOnly);
+          rmBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeTag(tagEl, undoEnabled());
+          }, tagSig);
+        }
       });
       const initial = (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
       initial.forEach((v) => mountTag(v, false));
+      const initialValues = [...values];
       syncHidden(false);
 
+      wrap.closest?.('form')?.addEventListener('reset', () => {
+        queueMicrotask(() => {
+          if (tagCtrl.signal.aborted) return;
+          undoTimers.forEach((id) => window.clearTimeout(id));
+          undoTimers.clear();
+          list.querySelectorAll('.kiln-tag[data-tag-val], .kiln-tag-undo').forEach((el) => el.remove());
+          values.length = 0;
+          initialValues.forEach((v) => mountTag(v, false));
+          entry.value = '';
+          syncHidden(false);
+        });
+      }, tagSig);
+
       const commitEntry = () => {
+        if (entry.disabled || entry.readOnly) return;
         const raw = entry.value.trim();
         if (!raw) return;
         let added = false;
@@ -355,6 +381,7 @@ registerCleanup((scope) => {
         if (e.target === wrap) entry.focus();
       }, tagSig);
       entry.addEventListener('keydown', (e) => {
+        if (entry.disabled || entry.readOnly || e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
           e.preventDefault();
           commitEntry();
@@ -388,7 +415,7 @@ registerCleanup((scope) => {
       let seq = list.querySelectorAll('.kiln-repeater__row').length;
 
       const syncRows = (emit = false) => {
-        const rows = [...list.querySelectorAll('.kiln-repeater__row')];
+        const rows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
         if (countEl) countEl.textContent = String(rows.length);
         rows.forEach((row) => {
           const rm = row.querySelector('[data-kiln-repeater-remove]');
@@ -405,12 +432,24 @@ registerCleanup((scope) => {
         if (!btn || btn.dataset.kilnRmBound === 'true') return;
         btn.dataset.kilnRmBound = 'true';
         btn.addEventListener('click', () => {
-          const rows = list.querySelectorAll('.kiln-repeater__row');
-          if (rows.length <= minRows) return;
-          if (reducedMotion() || typeof row.animate !== 'function') {
+          if (row.dataset.removing === 'true') return;
+          const activeRows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
+          if (activeRows.length <= minRows) return;
+          const idx = activeRows.indexOf(row);
+          row.dataset.removing = 'true';
+          btn.disabled = true;
+          syncRows(false);
+          const finishRemove = () => {
             destroyScope(row);
             row.remove();
             syncRows(true);
+            const remaining = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
+            const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
+            const focusTarget = nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn;
+            focusTarget?.focus?.();
+          };
+          if (reducedMotion() || typeof row.animate !== 'function') {
+            finishRemove();
             return;
           }
           const rect = row.getBoundingClientRect();
@@ -422,11 +461,7 @@ registerCleanup((scope) => {
             ],
             { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
           );
-          anim.onfinish = () => {
-            destroyScope(row);
-            row.remove();
-            syncRows(true);
-          };
+          anim.onfinish = finishRemove;
         }, repSig);
       };
 
@@ -480,13 +515,21 @@ registerCleanup((scope) => {
       const maxMb = Number(picker.dataset.kilnMaxMb || 0);
 
       let objectUrl = null;
+      const mediaCtrl = new AbortController();
+      const mediaSig = { signal: mediaCtrl.signal };
       const cleanup = () => {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = null;
         localPreviews.delete(picker);
       };
+      patternCleanups.set(picker, () => {
+        mediaCtrl.abort();
+        cleanup();
+        delete picker.dataset.kilnMediaReady;
+      });
 
       const applyMedia = ({ id = '', url = '', filename = '', meta = '' } = {}, emit = true) => {
+        if (objectUrl && url !== objectUrl) cleanup();
         if (idInput) idInput.value = String(id || '');
         if (urlInput) urlInput.value = String(url || '');
         const hasMedia = Boolean(url);
@@ -519,12 +562,12 @@ registerCleanup((scope) => {
         if (!file) return;
         if (!file.type || !file.type.startsWith('image/')) {
           picker.classList.add('is-error');
-          toastEngine.show({ type: 'error', title: '仅支持图片格式（JPG / PNG / WebP / SVG）' }, picker);
+          toastApi.show({ type: 'error', title: getI18n(picker).mediaInvalidType, root: picker });
           return;
         }
         if (maxMb > 0 && file.size > maxMb * 1024 * 1024) {
           picker.classList.add('is-error');
-          toastEngine.show({ type: 'error', title: `图片体积超过 ${maxMb} MB 上限` }, picker);
+          toastApi.show({ type: 'error', title: formatI18n(getI18n(picker).mediaTooLarge, { max: maxMb }), root: picker });
           return;
         }
         if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -537,7 +580,8 @@ registerCleanup((scope) => {
         if (typeof Image === 'function') {
           const probe = new Image();
           probe.onload = () => {
-            if (urlInput?.value === objectUrl && hintEl) {
+            const currentUrl = urlInput ? urlInput.value : (thumb?.querySelector('img')?.getAttribute('src') || '');
+            if (currentUrl === objectUrl && hintEl) {
               hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
             }
           };
@@ -562,7 +606,7 @@ registerCleanup((scope) => {
         fileInput.click();
       };
 
-      pickBtn?.addEventListener('click', triggerPick);
+      pickBtn?.addEventListener('click', triggerPick, mediaSig);
 
       thumb?.addEventListener('click', () => {
         const img = thumb.querySelector('img');
@@ -572,31 +616,45 @@ registerCleanup((scope) => {
         } else {
           triggerPick();
         }
-      });
+      }, mediaSig);
+
+      const initialMedia = {
+        id: idInput?.value || '',
+        url: urlInput?.value || '',
+        filename: nameEl?.textContent?.trim() || '',
+        meta: hintEl?.textContent?.trim() || '',
+      };
+      picker.closest?.('form')?.addEventListener('reset', () => {
+        queueMicrotask(() => {
+          if (mediaCtrl.signal.aborted) return;
+          cleanup();
+          applyMedia(initialMedia, false);
+        });
+      }, mediaSig);
 
       clearBtn?.addEventListener('click', () => {
         cleanup();
         applyMedia({ id: '', url: '' });
-      });
+      }, mediaSig);
 
       picker.addEventListener('dragover', (event) => {
         if (!event.dataTransfer) return;
         event.preventDefault();
         picker.classList.add('is-dragover');
-      });
-      picker.addEventListener('dragleave', () => picker.classList.remove('is-dragover'));
+      }, mediaSig);
+      picker.addEventListener('dragleave', () => picker.classList.remove('is-dragover'), mediaSig);
       picker.addEventListener('drop', (event) => {
         event.preventDefault();
         picker.classList.remove('is-dragover');
         const file = event.dataTransfer?.files?.[0];
         if (file) handleLocalFile(file);
-      });
+      }, mediaSig);
       picker.addEventListener('paste', (event) => {
         const item = [...(event.clipboardData?.items || [])].find((it) => it.type && it.type.startsWith('image/'));
         if (!item) return;
         event.preventDefault();
         handleLocalFile(item.getAsFile());
-      });
+      }, mediaSig);
     });
 
     // 4b. Sortable Gallery Grid ([data-kiln-gallery])
@@ -696,6 +754,14 @@ registerCleanup((scope) => {
         delete wrap.dataset.kilnColorReady;
       });
 
+      const isColorDisabled = () => Boolean(hexInput?.disabled || native?.disabled);
+      const syncDisabled = () => {
+        const dis = isColorDisabled();
+        presets.forEach((btn) => { btn.disabled = dis; });
+        const fixBtn = guardEl?.querySelector('.kiln-color__fix');
+        if (fixBtn) fixBtn.disabled = dis;
+      };
+
       const ensureGuardEl = () => {
         if (guardEl) return guardEl;
         const i18n = getI18n(wrap);
@@ -709,7 +775,9 @@ registerCleanup((scope) => {
         fixBtn.type = 'button';
         fixBtn.className = 'kiln-color__fix';
         fixBtn.textContent = i18n.colorContrastFix;
+        fixBtn.disabled = isColorDisabled();
         fixBtn.addEventListener('click', () => {
+          if (isColorDisabled()) return;
           setColor(darkenToWhiteAA(currentHex), true);
         }, colorSig);
         guardEl.appendChild(fixBtn);
@@ -749,20 +817,37 @@ registerCleanup((scope) => {
         }
       };
 
-      setColor(hexInput?.value || native?.value || '#3b5bdb', false);
+      const initialColor = normalizeHex(hexInput?.value || native?.value || '#3b5bdb') || '#3b5bdb';
+      setColor(initialColor, false);
+      syncDisabled();
 
-      native?.addEventListener('input', () => setColor(native.value, true), colorSig);
-      hexInput?.addEventListener('input', () => {
-        const hex = normalizeHex(hexInput.value);
-        if (hex) setColor(hex, true);
+      wrap.closest?.('form')?.addEventListener('reset', () => {
+        queueMicrotask(() => {
+          if (colorCtrl.signal.aborted) return;
+          setColor(hexInput?.value || native?.value || initialColor, false);
+        });
       }, colorSig);
-      hexInput?.addEventListener('blur', () => {
-        if (!normalizeHex(hexInput.value)) {
-          hexInput.value = native?.value || '#3b5bdb';
+
+      native?.addEventListener('input', () => { if (!isColorDisabled()) setColor(native.value, true); }, colorSig);
+      hexInput?.addEventListener('input', () => {
+        if (isColorDisabled()) return;
+        const raw = hexInput.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
+          const hex = normalizeHex(raw);
+          if (hex) setColor(hex, true);
         }
       }, colorSig);
+      hexInput?.addEventListener('blur', () => {
+        if (isColorDisabled()) return;
+        const hex = normalizeHex(hexInput.value);
+        if (hex) setColor(hex, true);
+        else hexInput.value = native?.value || '#3b5bdb';
+      }, colorSig);
       presets.forEach((btn) => {
-        btn.addEventListener('click', () => setColor(btn.dataset.kilnColorPreset, true), colorSig);
+        btn.addEventListener('click', () => {
+          if (isColorDisabled()) return;
+          setColor(btn.dataset.kilnColorPreset, true);
+        }, colorSig);
       });
     });
 
@@ -805,7 +890,13 @@ registerCleanup((scope) => {
         if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${pct}%`);
       };
 
-      target.addEventListener('input', update);
+      const meterCtrl = new AbortController();
+      patternCleanups.set(meter, () => {
+        meterCtrl.abort();
+        delete meter.dataset.kilnMeterReady;
+      });
+      target.addEventListener('input', update, { signal: meterCtrl.signal });
+      target.form?.addEventListener('reset', () => window.setTimeout(() => { if (!meterCtrl.signal.aborted) update(); }, 0), { signal: meterCtrl.signal });
       update();
     });
 
@@ -836,7 +927,13 @@ registerCleanup((scope) => {
         }
       };
 
-      [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync));
+      const serpCtrl = new AbortController();
+      patternCleanups.set(serp, () => {
+        serpCtrl.abort();
+        delete serp.dataset.kilnSerpReady;
+      });
+      [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync, { signal: serpCtrl.signal }));
+      (titleSrc?.form || slugSrc?.form || descSrc?.form)?.addEventListener('reset', () => window.setTimeout(() => { if (!serpCtrl.signal.aborted) sync(); }, 0), { signal: serpCtrl.signal });
       sync();
     });
 
@@ -940,6 +1037,7 @@ registerCleanup((scope) => {
         });
       }
       el.addEventListener('click', (event) => {
+        if (el.classList.contains('is-error')) return;
         const control = event.target.closest('button, a, input, [data-kiln-lightbox-ignore]');
         if (control && control !== el) return;
         event.preventDefault();
@@ -947,7 +1045,7 @@ registerCleanup((scope) => {
         if (!src) return;
         const group = el.getAttribute('data-kiln-lightbox-group');
         if (group) {
-          const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)];
+          const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)].filter((n) => !n.classList.contains('is-error'));
           const items = nodes.map((n) => ({
             src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
             caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
@@ -959,14 +1057,79 @@ registerCleanup((scope) => {
         }
       });
     });
+
+    // 11. Avatar broken-image fallback (.kiln-avatar[data-kiln-fallback] img)
+    queryAllWithSelf(scope, '.kiln-avatar[data-kiln-fallback]').forEach((avatar) => {
+      if (avatar.dataset.kilnFallbackReady === 'true') return;
+      const img = avatar.querySelector('img');
+      if (!img) return;
+      avatar.dataset.kilnFallbackReady = 'true';
+      const applyFallback = () => {
+        const text = (avatar.getAttribute('data-kiln-fallback') || '').trim();
+        if (!text) return;
+        img.hidden = true;
+        if (!avatar.querySelector('[data-kiln-avatar-text]')) {
+          const span = document.createElement('span');
+          span.setAttribute('data-kiln-avatar-text', 'true');
+          span.textContent = text;
+          avatar.appendChild(span);
+        }
+      };
+      if (img.complete && img.naturalWidth === 0) applyFallback();
+      img.addEventListener('error', applyFallback, { once: true });
+    });
+
+    // 12. Image broken-image fallback (.kiln-image img)
+    queryAllWithSelf(scope, '.kiln-image').forEach((frame) => {
+      if (frame.dataset.kilnImageReady === 'true') return;
+      const img = frame.querySelector('img');
+      if (!img) return;
+      frame.dataset.kilnImageReady = 'true';
+      const markError = () => frame.classList.add('is-error');
+      const clearError = () => frame.classList.remove('is-error');
+      if (img.complete && img.naturalWidth === 0) markError();
+      img.addEventListener('error', markError);
+      img.addEventListener('load', clearError);
+    });
   });
 })();
 
-/* Full-screen Image Lightbox (zero-dependency, keyboard prev/next/esc) */
+/* Full-screen Image Lightbox (zero-dependency, prev/next/zoom/rotate/esc) */
 const lightboxApi = (() => {
   let root = null;
   let items = [];
   let index = 0;
+  let scale = 1;
+  let rotate = 0;
+  const MIN_SCALE = 0.5;
+  const MAX_SCALE = 4;
+
+  function applyTransform() {
+    if (!root) return;
+    const img = root.querySelector('[data-lb-img]');
+    const label = root.querySelector('[data-lb-scale]');
+    if (img) {
+      img.style.transform = `scale(${scale}) rotate(${rotate}deg)`;
+      img.classList.toggle('is-zoomed', scale > 1);
+    }
+    if (label) label.textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  function resetTransform() {
+    scale = 1;
+    rotate = 0;
+    applyTransform();
+  }
+
+  function zoomBy(delta) {
+    scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round((scale + delta) * 100) / 100));
+    applyTransform();
+  }
+
+  function rotateStep() {
+    rotate = (rotate - 90) % 360;
+    applyTransform();
+  }
 
   function ensureRoot() {
     if (root && root.isConnected) return root;
@@ -982,7 +1145,17 @@ const lightboxApi = (() => {
       `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="${t('previousImage')}" hidden>${iconMarkup('chevron-left')}</button>` +
       `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
       `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="${t('nextImage')}" hidden>${iconMarkup('chevron-right')}</button>` +
-      `<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span></div>`;
+      `<div class="kiln-lightbox__bar">` +
+        `<span class="kiln-lightbox__caption" data-lb-caption></span>` +
+        `<span class="kiln-lightbox__counter" data-lb-counter></span>` +
+        `<div class="kiln-lightbox__tools">` +
+          `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-out aria-label="${t('zoomOut')}">${iconMarkup('minus')}</button>` +
+          `<span class="kiln-lightbox__scale" data-lb-scale>100%</span>` +
+          `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-in aria-label="${t('zoomIn')}">${iconMarkup('plus')}</button>` +
+          `<button type="button" class="kiln-lightbox__tool" data-lb-rotate aria-label="${t('rotateLeft')}">${iconMarkup('rotate-ccw')}</button>` +
+          `<button type="button" class="kiln-lightbox__tool" data-lb-reset aria-label="${t('resetZoom')}">${iconMarkup('refresh-cw')}</button>` +
+        `</div>` +
+      `</div>`;
 
     root.addEventListener('click', (event) => {
       if (event.target === root || event.target.closest('[data-lb-close]')) {
@@ -991,8 +1164,27 @@ const lightboxApi = (() => {
         step(-1);
       } else if (event.target.closest('[data-lb-next]')) {
         step(1);
+      } else if (event.target.closest('[data-lb-zoom-in]')) {
+        zoomBy(0.25);
+      } else if (event.target.closest('[data-lb-zoom-out]')) {
+        zoomBy(-0.25);
+      } else if (event.target.closest('[data-lb-rotate]')) {
+        rotateStep();
+      } else if (event.target.closest('[data-lb-reset]')) {
+        resetTransform();
       }
     });
+
+    root.querySelector('[data-lb-img]')?.addEventListener('dblclick', () => {
+      scale = scale > 1 ? 1 : 2;
+      applyTransform();
+    });
+
+    root.addEventListener('wheel', (event) => {
+      if (root.getAttribute('aria-hidden') !== 'false') return;
+      event.preventDefault();
+      zoomBy(event.deltaY < 0 ? 0.25 : -0.25);
+    }, { passive: false });
 
     root.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowLeft') {
@@ -1001,11 +1193,24 @@ const lightboxApi = (() => {
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         step(1);
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomBy(0.25);
+      } else if (event.key === '-') {
+        event.preventDefault();
+        zoomBy(-0.25);
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        rotateStep();
+      } else if (event.key === '0') {
+        event.preventDefault();
+        resetTransform();
       }
     });
 
     root.addEventListener('kiln:modal-close', () => {
       items = [];
+      resetTransform();
       root.querySelector('[data-lb-img]').removeAttribute('src');
     });
     getPortal().appendChild(root);
@@ -1028,6 +1233,7 @@ const lightboxApi = (() => {
     if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
     if (prev) prev.hidden = items.length <= 1;
     if (next) next.hidden = items.length <= 1;
+    resetTransform();
   }
 
   function step(delta) {
@@ -1047,7 +1253,15 @@ const lightboxApi = (() => {
     render();
     const owner = feedbackRoot(sourceRoot(trigger));
     el.setAttribute('aria-label', t('previewLabel', owner));
-    for (const [control, key] of [['close', 'closeDialog'], ['prev', 'previousImage'], ['next', 'nextImage']]) {
+    for (const [control, key] of [
+      ['close', 'closeDialog'],
+      ['prev', 'previousImage'],
+      ['next', 'nextImage'],
+      ['zoom-in', 'zoomIn'],
+      ['zoom-out', 'zoomOut'],
+      ['rotate', 'rotateLeft'],
+      ['reset', 'resetZoom'],
+    ]) {
       el.querySelector('[data-lb-' + control + ']').setAttribute('aria-label', t(key, owner));
     }
     overlayEngine.modal.open(el, trigger, owner);

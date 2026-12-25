@@ -395,3 +395,18 @@
   font-size: var(--kiln-text-xs);
   text-align: center;
 }
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-listbox__trigger,
+  .kiln-combobox__trigger {
+    min-height: 44px;
+  }
+  .kiln-combobox__chip-remove {
+    position: relative;
+  }
+  .kiln-combobox__chip-remove::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}

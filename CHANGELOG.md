@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.1.0 — 2026-12-24
+
+### 新增组件与交互
+- 新增 AI 构建特效家族（「其他 → AI 构建特效」）：内置 OKLab WebGL2 扫波揭幕引擎 `KilnUI.aiStage.mount()`（默认浅瓷磨砂 `theme: 'light'`、可选 `dark` 暮光暗夜、支持 `'aurora'` 七彩极光与 `'brand'` 动态跟随 `--kiln-primary`、无 WebGL2 或减少动态效果自动降级纯 CSS 柔光层）、轻量流式输出渲染器 `KilnUI.aiStream()`（支持 SSE 平滑缓冲、思考态自动切换、标题/列表/粗体/行内代码增量安全解析与完成后光标自动淡出收起），以及思考过程折叠块 `.kiln-ai-thought`、局部改写柔光 `.kiln-ai-flash`、`.kiln-ai-shimmer`、`.kiln-ai-cursor`（`--dot`）、`.kiln-ai-reveal`、`.kiln-ai-stream` 公开类。
+- 新增气泡确认（`KilnUI.popconfirm` / `[data-kiln-popconfirm]`）、步进数字（`.kiln-number` / `[data-kiln-number]`）、滑块（`.kiln-slider` / `[data-kiln-slider]`）与结果状态（`.kiln-result` / `--success` / `--warning` / `--danger` / `--info` / `--sm`），覆盖表格行尾轻量确认、数量/参数录入与操作结果反馈。
+- 新增验证码输入（`.kiln-otp` / `.kiln-otp--sm` / `[data-kiln-otp]`），支持数字与字母数字模式、自动跳格、短信填充与粘贴清洗、隐藏表单域同步及校验状态反馈。
+- 新增「其他」类目：边框流光（`.kiln-border-beam` / `--dual` / `--subtle`，纯 CSS 零 JS）、固钉（`.kiln-affix` / `--bottom`，自动联动 `--kiln-host-top` 避让独立顶栏与 WP `#wpadminbar`），以及「全局配置与工具」交互演练页（`KilnUI.configure()` / 常用工具类 / 生命周期速查）。
+- 新增全屏加载与品牌启动组件（`.kiln-loading-screen` / `--backdrop` / `--contained` / `__brand--card` 及 `KilnUI.configure({ brand })` / `KilnUI.loading.show()/update()/hide()/isVisible()`），默认自带 GPU 合成斜向流光扫过与双光束无缝流体进度条，无 Logo 时自动降级为 `.kiln-spinner--lg`，同时优化 `.kiln-progress--indeterminate` 消除中点顿挫。
+- 新增命令面板组件（`.kiln-command` / `data-kiln-command` / `KilnUI.command`），支持 `⌘K` / `Ctrl+K` 全局唤起、分组检索、键盘方向键导航与 `Esc` 关闭归还焦点。
+- 新增区间日期选择器（`.kiln-date-range` / `data-kiln-date-range`），支持快捷预设、反向点击自动交换与跨度角标。
+- 新增 AI 辅助输入（`.kiln-ai-field` / `data-kiln-ai-field`）、纵向步骤条（`.kiln-stepper--vertical`）、选图器一壳四态与多图拖拽相册（`[data-kiln-gallery]`），以及行业色板、对比度与触控热区优化。
+
+### AI 接入与工程质量
+- 补齐 `init-project.mjs --check` 四态诊断（`fresh` / `legacy-1x` / `outdated` / `up-to-date`）、WP `KilnAssets.php` 版本漂移检测与 `.kiln/private-styles.json` 旧 `buildId` 提醒。
+- 新增 GitHub Actions CI 工作流（`.github/workflows/ci.yml`），自动执行构建、产物一致性校验、语法检查与全量单测。
+
+### 国际化与边界修复
+- 在 `KilnUI.configure({ locale: 'en' | 'zh' })` 中内置完整英文语言预设（与默认中文词典 64 键一一对应），支持按 `.kiln-admin` 根容器独立配置并叠加局部 `i18n` 覆写。
+- 清理 `09-patterns.js` 媒体选图格式/体积报错与 `12-date-range.js` 日历年月标题的硬编码中文，统一通过 `i18n` 与 `formatI18n` 渲染；同时修复 `09-patterns.js` 报错分支误调未定义 `toastEngine` 导致抛出 `ReferenceError` 的隐患（改为 `toastApi.show({ ..., root: picker })`）。
+- 抽离引用计数式共享滚动锁（`acquireScrollLock` / `releaseScrollLock`）供 Modal 与 Command 共用，避免嵌套开合提前解除锁滚动；修复 Command 面板移入 Portal 后 `KilnUI.destroy(scope)` 无法回收及锚点归位的问题。
+
 ## 2.0.0 — 2026-12-18
 
 - **统一产品定位与组件站瘦身**：确立「面向现代 Web Admin 的轻量级后台 UI，深度适配 WordPress」定位；组件展示站（`index.html`）采用清爽现代浅色外壳，移除冗余代码框、属性调参台与安装长文，改版为「核心规格条 + 分组组件目录」的极简概览（独立拆分「场景选型」与「AI 接入」专页），补齐应用壳（`.kiln-app`）、双栏工作台（`.kiln-workbench`）及自适应/对比表格演示。

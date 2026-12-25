@@ -164,7 +164,14 @@
     if (bound) return;
     bound = true;
 
-    const reposition = rafThrottle(positionNow);
+    const reposition = rafThrottle(() => {
+      if (!activeTrigger || !layer || layer.hidden) return;
+      if (!isAnchorInView(activeTrigger)) {
+        hide(true);
+        return;
+      }
+      positionNow();
+    });
     window.addEventListener('resize', reposition, { passive: true });
     document.addEventListener('scroll', reposition, { capture: true, passive: true });
 
@@ -185,7 +192,14 @@
 
     document.addEventListener('focusin', (event) => {
       const trigger = resolveTrigger(event.target);
-      if (trigger) show(trigger, { glide: isWarm() });
+      if (!trigger) return;
+      let visible = true;
+      try {
+        visible = typeof trigger.matches === 'function' ? trigger.matches(':focus-visible') : true;
+      } catch {
+        visible = true;
+      }
+      if (visible) show(trigger, { glide: isWarm() });
     });
 
     document.addEventListener('focusout', () => {

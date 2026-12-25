@@ -9,16 +9,18 @@
     const drawer = app.querySelector('.kiln-app-drawer');
     const body = drawer?.querySelector('.kiln-drawer__body');
     const collapse = sidebar?.querySelector('.kiln-app__collapse');
-    if (!sidebar || !menu || !body || !collapse) return;
+    if (!sidebar || !menu || !body) return;
 
     const events = new AbortController();
     const options = { signal: events.signal };
     const storageKey = app.dataset.kilnApp;
     function setCompact(compact) {
       app.toggleAttribute('data-compact', compact);
-      collapse.setAttribute('aria-expanded', String(!compact));
-      collapse.querySelectorAll('[data-kiln-expand]').forEach(label => { label.hidden = !compact; });
-      collapse.querySelectorAll('[data-kiln-collapse]').forEach(label => { label.hidden = compact; });
+      if (collapse) {
+        collapse.setAttribute('aria-expanded', String(!compact));
+        collapse.querySelectorAll('[data-kiln-expand]').forEach(label => { label.hidden = !compact; });
+        collapse.querySelectorAll('[data-kiln-collapse]').forEach(label => { label.hidden = compact; });
+      }
     }
     let initial = app.hasAttribute('data-compact');
     if (storageKey) {
@@ -27,14 +29,16 @@
         if (saved !== null) initial = saved === 'compact';
       } catch { /* Storage is optional. */ }
     }
-    setCompact(initial);
-    collapse.addEventListener('click', () => {
-      const compact = !app.hasAttribute('data-compact');
-      setCompact(compact);
-      if (storageKey) {
-        try { localStorage.setItem(storageKey, compact ? 'compact' : 'full'); } catch { /* Session only. */ }
-      }
-    }, options);
+    if (collapse) {
+      setCompact(initial);
+      collapse.addEventListener('click', () => {
+        const compact = !app.hasAttribute('data-compact');
+        setCompact(compact);
+        if (storageKey) {
+          try { localStorage.setItem(storageKey, compact ? 'compact' : 'full'); } catch { /* Session only. */ }
+        }
+      }, options);
+    }
 
     const { open, close, getActive } = overlayEngine.drawer;
     menu.addEventListener('click', () => open(drawer, menu), options);
@@ -58,7 +62,7 @@
       if (focused) {
         const target = mobile ? menu : sidebar.querySelector('[aria-current="page"]');
         target?.focus();
-        if (!mobile && !sidebar.contains(document.activeElement)) collapse.focus();
+        if (!mobile && !sidebar.contains(document.activeElement)) collapse?.focus();
       }
     }
 

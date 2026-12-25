@@ -110,15 +110,15 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
       }
     }
   }
-  for (const file of ['index.html', 'docs/templates/dashboard.html', 'docs/templates/products.html', 'docs/templates/workbench.html', 'docs/templates/categories.html', 'docs/templates/list-page.html', 'docs/templates/detail-drawer.html', 'docs/templates/refunds.html', 'docs/templates/compare.html', 'docs/templates/marketing.html', 'docs/templates/finance.html', 'docs/templates/settings-page.html', 'docs/templates/entry-states.html']) {
-    const html = fs.readFileSync(path.join(kit, file), 'utf8');
+  for (const file of ['index.html', 'docs.html', 'docs/templates/dashboard.html', 'docs/templates/products.html', 'docs/templates/workbench.html', 'docs/templates/categories.html', 'docs/templates/list-page.html', 'docs/templates/detail-drawer.html', 'docs/templates/refunds.html', 'docs/templates/compare.html', 'docs/templates/marketing.html', 'docs/templates/finance.html', 'docs/templates/settings-page.html', 'docs/templates/entry-states.html']) {
+    const html = fs.readFileSync(path.join(kit, file), 'utf8').replace(/<pre\b[\s\S]*?<\/pre>/gi, '');
     for (const [, href] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       if (!href || /^[a-z]+:/i.test(href) || href.includes('${')) continue;
       const resolved = path.posix.join(path.posix.dirname(file), href.split('?')[0]);
       assert.ok(catalog.files[resolved], file + ' ' + href);
     }
   }
-  for (const file of ['AGENTS.md', 'README.md', 'index.html', 'docs/docs.js']) {
+  for (const file of ['AGENTS.md', 'README.md', 'index.html', 'docs.html', 'docs/docs.js']) {
     assert.ok(fs.readFileSync(path.join(kit, file), 'utf8').includes(catalog.entry));
   }
   function run(...extra) {

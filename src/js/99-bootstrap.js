@@ -5,16 +5,20 @@ const KilnUI = {
   buildId: KILN_BUILD,
   configure(options = {}) {
     if (options.root) {
-      const { root, spriteUrl, toastPosition, i18n } = options;
-      const previous = rootConfigs.get(root) || config;
+      const { root, spriteUrl, toastPosition, locale, i18n } = options;
+      const targetRoot = sourceRoot(root) || root;
+      const previous = rootConfigs.get(targetRoot) || config;
       const validPosition = toastPosition === 'top' || toastPosition === 'bottom-right';
-      rootConfigs.set(root, {
+      const preset = resolveLocalePreset(locale);
+      const baseI18n = preset ? { ...preset } : { ...previous.i18n };
+      rootConfigs.set(targetRoot, {
         spriteUrl: typeof spriteUrl === 'string' && spriteUrl ? spriteUrl : previous.spriteUrl,
         toastPosition: validPosition ? toastPosition : previous.toastPosition,
-        i18n: i18n && typeof i18n === 'object' ? { ...previous.i18n, ...i18n } : { ...previous.i18n },
+        brand: 'brand' in options ? normalizeBrand(options.brand) : (previous.brand ?? null),
+        i18n: i18n && typeof i18n === 'object' ? { ...baseI18n, ...i18n } : baseI18n,
       });
-      if (validPosition) toastApi.syncPosition(root);
-      syncPortalTheme(root);
+      if (validPosition) toastApi.syncPosition(targetRoot);
+      syncPortalTheme(targetRoot);
       return KilnUI;
     }
     if (typeof options.spriteUrl === 'string' && options.spriteUrl) {
@@ -23,6 +27,13 @@ const KilnUI = {
     if (options.toastPosition === 'top' || options.toastPosition === 'bottom-right') {
       config.toastPosition = options.toastPosition;
       toastApi.syncPosition();
+    }
+    if ('brand' in options) {
+      config.brand = normalizeBrand(options.brand);
+    }
+    const preset = resolveLocalePreset(options.locale);
+    if (preset) {
+      config.i18n = { ...preset };
     }
     if (options.i18n && typeof options.i18n === 'object') {
       Object.assign(config.i18n, options.i18n);
@@ -35,7 +46,10 @@ const KilnUI = {
   },
   init: initAll,
   destroy: destroyScope,
-  syncTheme: syncPortalTheme,
+  syncTheme(source) {
+    syncPortalTheme(source);
+    aiStageApi?.syncTheme?.();
+  },
   toast: {
     show: toastApi.show,
     update: toastApi.update,
@@ -45,6 +59,11 @@ const KilnUI = {
   modal: overlayEngine.modal,
   drawer: overlayEngine.drawer,
   command: commandApi,
+  loading: loadingApi,
+  aiStage: aiStageApi,
+  aiStream: aiStreamApi,
+  watermark: watermarkApi,
+  popconfirm: popconfirmApi,
   confirm: overlayEngine.confirm,
   prompt: overlayEngine.prompt,
   lightbox: lightboxApi,

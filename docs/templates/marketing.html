@@ -14,7 +14,7 @@
   <script src="../wp-sim.js" defer></script>
 
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-stack kiln-stack--lg">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
           <li><a href="dashboard.html">岚物生活商城</a></li>
@@ -143,7 +143,7 @@
               <input type="checkbox" class="kiln-checkbox" id="mkt-bn-enabled" checked>
               <span>在商城全站顶部启用此促销公告横幅</span>
             </label>
-            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--sm">保存前台公告配置</button>
+            <button type="submit" class="kiln-btn kiln-btn--secondary kiln-btn--sm">保存前台公告配置</button>
           </div>
         </form>
       </section>
@@ -301,7 +301,7 @@
                   <div class="kiln-progress__track"><div class="kiln-progress__bar" style="width: ${pct}%"></div></div>
                 </div>
               </td>
-              <td class="kiln-num">${esc(c.expireAt)}</td>
+              <td class="kiln-num tpl-nowrap">${esc(c.expireAt)}</td>
               <td>
                 <input type="checkbox" class="kiln-switch" role="switch" data-cpn-toggle="${esc(c.id)}" ${c.active ? 'checked' : ''} aria-label="启用优惠券 ${esc(c.code)}">
               </td>

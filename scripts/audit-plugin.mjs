@@ -313,15 +313,23 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
       }
     }
     // Structural integrity checks for dynamic widgets that silently fail without required child slots
-    for (const m of content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-repeater(?:\s|=|>)/g)) {
-      if (!content.includes('data-kiln-repeater-template')) {
-        push('error', 'missing-repeater-template', at(m.index), '[data-kiln-repeater] 容器内必须提供 <template data-kiln-repeater-template> 克隆模板。');
-      }
+    const repeaterMatches = [...content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-repeater(?:\s|=|>)/g)];
+    const repeaterTemplates = (content.match(/\bdata-kiln-repeater-template\b/g) || []).length;
+    if (repeaterMatches.length > repeaterTemplates) {
+      const m = repeaterMatches[repeaterTemplates] || repeaterMatches[0];
+      push('error', 'missing-repeater-template', at(m.index), '[data-kiln-repeater] 容器内必须提供 <template data-kiln-repeater-template> 克隆模板。');
     }
-    for (const m of content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-tag-input(?:\s|=|>)/g)) {
-      if (!content.includes('data-kiln-tag-value') && !/type\s*=\s*["']hidden["']/i.test(content)) {
-        push('error', 'missing-tag-input-value', at(m.index), '[data-kiln-tag-input] 容器内必须包含 input[type="hidden"][data-kiln-tag-value] 隐藏表单域。');
-      }
+    const tagInputMatches = [...content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-tag-input(?:\s|=|>)/g)];
+    const tagValues = (content.match(/\bdata-kiln-tag-value\b/g) || []).length;
+    if (tagInputMatches.length > tagValues) {
+      const m = tagInputMatches[tagValues] || tagInputMatches[0];
+      push('error', 'missing-tag-input-value', at(m.index), '[data-kiln-tag-input] 容器内必须包含 input[type="hidden"][data-kiln-tag-value] 隐藏表单域。');
+    }
+    const otpMatches = [...content.matchAll(/<[a-zA-Z][\w:-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*\sdata-kiln-otp(?:\s|=|>)/g)];
+    const otpValues = (content.match(/\bdata-kiln-otp-value\b/g) || []).length;
+    if (otpMatches.length > otpValues) {
+      const m = otpMatches[otpValues] || otpMatches[0];
+      push('error', 'missing-otp-value', at(m.index), '[data-kiln-otp] 容器内必须包含 input[type="hidden"][data-kiln-otp-value] 隐藏表单域。');
     }
   }
   if (markup) {
@@ -335,7 +343,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
   if (ext === '.css') auditStyles(content, 0, push, at, gap, host);
 
   // 1. Unknown SVG icon references (all file types)
-  for (const m of content.matchAll(/kiln-ui\.svg#([a-z0-9-]+)(?=["'`\s>])/gi)) {
+  for (const m of content.matchAll(/kiln-ui\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
     const iconName = m[1];
     if (!registry.validIcons.has(iconName)) {
       push(
@@ -346,7 +354,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
       );
     }
   }
-  for (const m of content.matchAll(/kiln-brands\.svg#([a-z0-9-]+)(?=["'`\s>])/gi)) {
+  for (const m of content.matchAll(/kiln-brands\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
     const brandName = m[1];
     if (registry.validBrandIcons && !registry.validBrandIcons.has(brandName)) {
       push(
@@ -355,6 +363,18 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
         lineNumberAt(content, m.index),
         `品牌图标 "#${brandName}" 不在 kiln-brands.svg 白名单中`
       );
+    }
+  }
+  if (ext === '.php') {
+    for (const m of content.matchAll(/\bKilnAssets::icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
+      if (!registry.validIcons.has(m[2])) {
+        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `图标 "${m[2]}" 不在 Kiln UI 152 个内置 UI 图标白名单中`);
+      }
+    }
+    for (const m of content.matchAll(/\bKilnAssets::brand_icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
+      if (registry.validBrandIcons && !registry.validBrandIcons.has(m[2])) {
+        push('error', 'unknown-kiln-icon', lineNumberAt(content, m.index), `品牌图标 "${m[2]}" 不在 kiln-brands.svg 白名单中`);
+      }
     }
   }
 
@@ -429,7 +449,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
     }
 
     // Nested double-padding checks: padded card body directly wrapping flush-intended blocks
-    for (const m of content.matchAll(/<[a-z]+\b[^>]*\bclass\s*=\s*(["'])([^"']*\bkiln-card__body\b[^"']*)\1[^>]*>\s*<[a-z]+\b[^>]*\bclass\s*=\s*(["'])[^"']*\b(kiln-filter-bar|kiln-table-wrap|kiln-card-list)\b[^"']*\3/gi)) {
+    for (const m of content.matchAll(/<[a-z]+\b[^>]*\bclass\s*=\s*(["'])([^"']*\bkiln-card__body\b[^"']*)\1[^>]*>\s*<[a-z]+\b[^>]*\bclass\s*=\s*(["'])[^"']*\b(kiln-filter-bar|kiln-table-wrap|kiln-card-list|kiln-card__tabs)\b[^"']*\3/gi)) {
       if (/\bkiln-card__body--flush\b/.test(m[2])) continue;
       push(
         'warn',
@@ -467,7 +487,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host) {
   for (const seg of jsSegments) {
     if (/\$\{|\b(?:style\.\w+|setAttribute)\s*(?:=|\()/.test(seg.code)) gap('检查模板表达式和动态属性');
     const cleanJs = maskJsLiterals(seg.code);
-    for (const m of cleanJs.matchAll(/\bKilnUI\.([\w$]+(?:\.[\w$]+)?)\s*\(/g)) {
+    for (const m of cleanJs.matchAll(/\bKilnUI(?:\?)?\.([\w$]+(?:\.[\w$]+)?)\s*\(/g)) {
       if (!registry.policy.methods.includes(m[1])) {
         push('error', 'unknown-kiln-method', at(seg.offset + m.index), '未知调用 KilnUI.' + m[1] + '，请查 docs/SPEC.md。');
       }

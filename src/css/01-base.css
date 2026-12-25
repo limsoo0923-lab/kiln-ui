@@ -25,26 +25,22 @@
   display: none !important;
 }
 
-.kiln-admin h1,
-.kiln-admin h2,
-.kiln-admin h3,
-.kiln-admin h4,
-.kiln-portal h2,
-.kiln-portal h3 {
+:where(.kiln-admin, .kiln-portal) h1,
+:where(.kiln-admin, .kiln-portal) h2,
+:where(.kiln-admin, .kiln-portal) h3,
+:where(.kiln-admin, .kiln-portal) h4 {
   margin: 0;
   color: var(--kiln-text);
   font-family: var(--kiln-font-sans);
   font-weight: 600;
 }
 
-.kiln-admin h2,
-.kiln-portal h2 {
+:where(.kiln-admin, .kiln-portal) h2 {
   font-size: var(--kiln-text-lg);
   line-height: 1.4;
 }
 
-.kiln-admin h3,
-.kiln-portal h3 {
+:where(.kiln-admin, .kiln-portal) h3 {
   font-size: var(--kiln-text-md);
   line-height: 1.4;
 }

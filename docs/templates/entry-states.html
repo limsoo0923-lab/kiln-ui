@@ -14,7 +14,7 @@
   <script src="../wp-sim.js" defer></script>
 
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-stack kiln-stack--lg">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
           <li><a href="dashboard.html">岚物生活商城</a></li>
@@ -74,7 +74,7 @@
 
           <div class="kiln-tabs__panel kiln-stack" role="tabpanel" data-kiln-panel="login" hidden>
             <div class="kiln-cluster kiln-cluster--between">
-              <span class="kiln-hint">使用 <code>.kiln-entry</code> 独立登录态骨架，可点击右侧按钮切换为真实全屏无壳预览。</span>
+              <span class="kiln-hint">下方预览独立登录页面效果，点击右侧按钮可切换为全屏无壳模式。</span>
               <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-entry-fullscreen="login">全屏预览独立登录页</button>
             </div>
             <div class="docs-entry-stage">
@@ -113,7 +113,6 @@
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-cluster kiln-cluster--between">
                   <div>
-                    <p class="kiln-kicker">STOREFRONT MAINTENANCE</p>
                     <h2 class="kiln-title">店铺打烊与盘点维护状态控制</h2>
                     <p class="kiln-subtitle">年末盘点或大促改价期间可临时开启打烊模式，全站顶部将挂出醒目提示，随时可一键恢复营业。</p>
                   </div>
@@ -136,7 +135,6 @@
                       <span id="maint-brand-title">岚物生活商城</span>
                     </div>
                     <div>
-                      <p class="kiln-kicker">503 · MAINTENANCE</p>
                       <h2 class="kiln-title">店铺盘点打烊中</h2>
                       <p class="kiln-subtitle">我们正在更新库存与活动价格，预计 15 分钟内恢复下单服务；已付款订单发货不受影响。</p>
                     </div>
@@ -160,12 +158,12 @@
           </div>
           <div>
             <h1 class="kiln-title">店员账号登录</h1>
-            <p class="kiln-subtitle">独立全屏入口态（<code>.kiln-entry</code>），适用于未登录拦截或单点登录页。</p>
+            <p class="kiln-subtitle">请输入启用中的在职店员企业邮箱与 4 位动态口令登录商城后台。</p>
           </div>
           <form id="fs-login-form" class="kiln-stack" autocomplete="off" novalidate>
             <label class="kiln-field">
               <span class="kiln-label">企业邮箱</span>
-              <input class="kiln-input" type="email" value="linxi@looma-store.example" required>
+              <input class="kiln-input" id="fs-login-email" type="email" value="linxi@looma-store.example" required>
             </label>
             <label class="kiln-field">
               <span class="kiln-label">4 位动态口令 <span class="kiln-label__required">*</span></span>
@@ -270,9 +268,9 @@
           const isPrimaryOwner = s.id === 'STF-01';
           let actionHtml = `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stf-switch="${esc(s.id)}">切换为此人</button>`;
           if (isMe) {
-            actionHtml = '<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" disabled>当前登录中</button>';
+            actionHtml = '<span class="kiln-badge kiln-badge--success kiln-badge--sm">当前登录中</span>';
           } else if (!isActive) {
-            actionHtml = '<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" disabled>账号已停用</button>';
+            actionHtml = '<span class="kiln-badge kiln-badge--sm">账号已停用</span>';
           }
 
           return `
@@ -288,7 +286,7 @@
               </th>
               <td><span class="kiln-status kiln-status--${esc(r.badge)}">${esc(r.label)}</span></td>
               <td data-priority="2">${esc(PERM_DESC[s.role] || '')}</td>
-              <td class="kiln-num">${esc(s.lastLogin)}</td>
+              <td class="kiln-num tpl-nowrap">${esc(s.lastLogin)}</td>
               <td>
                 <input type="checkbox" class="kiln-switch" role="switch" data-stf-active="${esc(s.id)}" ${isActive ? 'checked' : ''} ${isPrimaryOwner ? 'disabled' : ''} aria-label="启用员工 ${esc(s.name)}">
               </td>
@@ -397,17 +395,20 @@
       });
       document.getElementById('fs-login-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        const emailVal = document.getElementById('fs-login-email').value.trim().toLowerCase();
         const code = document.getElementById('fs-login-code');
         const err = document.getElementById('fs-login-error');
-        const ok = code.value.trim() === '2468';
+        const staffHit = store.getState().staff.find((s) => s.email.toLowerCase() === emailVal && s.active !== false);
+        const ok = Boolean(staffHit) && code.value.trim() === '2468';
+        err.textContent = !staffHit ? '未找到匹配的启用中店员邮箱。' : '口令错误，请输入演示口令 2468。';
         err.hidden = ok;
         if (!ok) {
-          code.focus();
+          (!staffHit ? document.getElementById('fs-login-email') : code).focus();
           return;
         }
-        store.login(staffSelect.value || 'STF-01');
+        store.login(staffHit.id);
         setEntryFullscreen('');
-        KilnUI.toast.show({ type: 'success', title: '独立入口态登录验证通过' });
+        KilnUI.toast.show({ type: 'success', title: `欢迎回来，${staffHit.name}` });
       });
 
       window.addEventListener('storedb:change', render);

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+
+site=kilnui.r-66.cn
+target=workbench
+server_ip=39.106.28.106
+mode=${1:---check}
+
+case "$mode" in
+  --check|--build|--publish) ;;
+  *) echo "Usage: $0 [--check|--build|--publish]" >&2; exit 2 ;;
+esac
+
+remote() {
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+    -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "$target" "$@"
+}
+
+preflight() {
+  [[ $(ssh -G "$target" 2>/dev/null | awk '$1=="hostname"{print $2}') == "$server_ip" ]] ||
+    { echo "SSH 目标与生产服务器不一致" >&2; exit 1; }
+  remote "bash -s -- $site check" < "$root/ops/install-web.sh"
+}
+
+if [[ $mode != --build ]]; then
+  preflight
+  if [[ $mode == --check ]]; then exit 0; fi
+fi
+
+npm run build
+npm run check
+npm test
+
+id=$(node -e 'const fs = require("node:fs"); const m = JSON.parse(fs.readFileSync("dist/manifest.json", "utf8")); if (typeof m.buildId !== "string") process.exit(1); process.stdout.write(m.buildId);')
+[[ "$id" =~ ^[a-f0-9]{16,64}$ ]] || { echo "Invalid buildId in dist/manifest.json: $id" >&2; exit 1; }
+short_id=${id:0:12}
+
+work=$(mktemp -d /tmp/kiln-ui-build.XXXXXXXX)
+upload=""
+cleanup() {
+  rm -rf "$work"
+  if [[ -n "$upload" ]]; then
+    remote "rm -f -- $upload" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
+stage="$work/pkg"
+mkdir -p "$stage"
+
+export COPYFILE_DISABLE=1
+whitelist=(
+  index.html
+  docs.html
+  AGENTS.md
+  dist
+  docs/assets
+  docs/ai
+  docs/templates
+  docs/SPEC.md
+  docs/INTEGRATION.md
+  docs/docs.css
+  docs/docs.js
+  docs/home.css
+  docs/home.js
+  docs/playground.js
+  docs/wp-sim.js
+)
+
+for item in "${whitelist[@]}"; do
+  [[ -e "$item" ]] || { echo "Missing whitelist path: $item" >&2; exit 1; }
+done
+
+tar --exclude='.DS_Store' --exclude='._*' --exclude='*.php' \
+  --exclude='docs/examples' --exclude='docs/_archive' \
+  -cf - "${whitelist[@]}" | tar -xf - -C "$stage"
+
+if [[ $mode == --build ]]; then
+  archive_dir=${KILN_DEPLOY_ARCHIVE_DIR:-/tmp}
+  mkdir -p "$archive_dir"
+  archive="$archive_dir/kiln-ui-web-${short_id}.tar.gz"
+else
+  archive="$work/kiln-ui-web-${short_id}.tar.gz"
+fi
+
+tar --exclude='.DS_Store' --exclude='._*' -C "$stage" -czf "$archive" .
+
+archive_list="$work/archive.list"
+tar -tzf "$archive" > "$archive_list"
+
+if grep -Eq '\.php$|(^|/)(docs/examples|docs/_archive)(\/|$)|(^|/)\.env|(^|/)PROJECT_RULES\.md$' "$archive_list"; then
+  echo "Archive contains forbidden files!" >&2
+  grep -E '\.php$|(^|/)(docs/examples|docs/_archive)(\/|$)|(^|/)\.env|(^|/)PROJECT_RULES\.md$' "$archive_list" >&2
+  exit 1
+fi
+
+for required in index.html docs.html dist/manifest.json dist/js/kiln-ui.min.js docs/templates/dashboard.html; do
+  grep -Eq "^(\./)?${required}$" "$archive_list" || { echo "Archive missing required file: $required" >&2; exit 1; }
+done
+
+hash=$(shasum -a 256 "$archive" | awk '{print $1}')
+echo "$hash  $archive"
+
+if [[ $mode == --build ]]; then exit 0; fi
+
+upload=$(remote 'umask 077; mktemp /tmp/kiln-ui-upload.XXXXXXXX')
+[[ $upload =~ ^/tmp/kiln-ui-upload\.[a-zA-Z0-9]+$ ]] || { echo "Unexpected upload path: $upload" >&2; exit 1; }
+remote "cat > $upload" < "$archive"
+remote "bash -s -- $site publish $upload $hash $id" < "$root/ops/install-web.sh"

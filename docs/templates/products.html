@@ -14,7 +14,7 @@
   <script src="../wp-sim.js" defer></script>
 
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-stack kiln-stack--lg">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
           <li><a href="dashboard.html">岚物生活商城</a></li>
@@ -250,9 +250,9 @@
             <tr data-pid="${esc(p.id)}">
               <td class="is-check"><input type="checkbox" class="kiln-checkbox" data-kiln-row-check value="${esc(p.id)}" aria-label="选择 ${esc(p.title)}"></td>
               <th scope="row" class="kiln-table__primary">
-                <div class="kiln-cluster">
+                <div class="tpl-media-cell">
                   <span class="kiln-avatar kiln-avatar--lg kiln-avatar--square"><img src='${esc(thumb)}' alt="${esc(p.title)}"></span>
-                  <div>
+                  <div class="tpl-media-cell__copy">
                     <div class="kiln-table__cell-main"><a href="workbench.html#${esc(p.id)}">${esc(p.title)}</a></div>
                     <span class="kiln-table__summary">${esc(p.sku)} · ${p.variants.length} 个规格</span>
                   </div>
@@ -266,7 +266,7 @@
               <td class="kiln-table__status">
                 <div class="kiln-cluster">
                   ${stockBadge}
-                  ${p.stock <= 8 ? `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-prd-restock="${esc(p.id)}">+20</button>` : ''}
+                  ${p.stock <= 8 ? `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-prd-restock="${esc(p.id)}">+20</button>` : ''}
                 </div>
               </td>
               <td class="is-numeric kiln-num" data-priority="2">${p.sales.toLocaleString()}</td>

@@ -102,7 +102,9 @@
   cursor: pointer;
 }
 
+.kiln-app__item { list-style: none; }
 .kiln-app__item::-webkit-details-marker { display: none; }
+.kiln-app__item::marker { content: ''; }
 .kiln-app__item:hover { background: var(--kiln-bg-subtle); }
 .kiln-app__item[aria-current="page"] {
   color: var(--kiln-primary);
@@ -137,7 +139,12 @@
 .kiln-app[data-compact] .kiln-app__brand { justify-content: center; }
 .kiln-app[data-compact] .kiln-app__name { display: none; }
 .kiln-app[data-compact] .kiln-app__nav { padding-inline: var(--kiln-space-2); }
-.kiln-app[data-compact] .kiln-app__children { margin-inline-start: 0; padding: 0; border: 0; }
+.kiln-app[data-compact] .kiln-app__children {
+  margin-inline-start: 0;
+  padding: var(--kiln-space-1) 0 0;
+  border: 0;
+  border-top: 1px solid var(--kiln-border);
+}
 .kiln-app[data-compact] .kiln-app__item {
   flex-direction: column;
   justify-content: center;
@@ -145,7 +152,7 @@
   padding-inline: var(--kiln-space-1);
   font-size: var(--kiln-text-xs);
 }
-.kiln-app[data-compact] .kiln-app__caret { margin: 0; }
+.kiln-app[data-compact] .kiln-app__caret { display: none; }
 .kiln-app[data-compact] .kiln-app__collapse .kiln-icon { transform: rotate(180deg); }
 
 /* Delay hiding the focused control until the resize handler can transfer focus. */

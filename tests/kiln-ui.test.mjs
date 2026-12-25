@@ -145,6 +145,7 @@ test('every SVG icon reference in HTML docs/templates exists in dist/icons/kiln-
 
   const filesToScan = [
     'index.html',
+    'docs.html',
     'docs/wp-sim.js',
     'docs/templates/dashboard.html',
     'docs/templates/products.html',
@@ -172,18 +173,33 @@ test('every SVG icon reference in HTML docs/templates exists in dist/icons/kiln-
 });
 
 test('overview directory and sidebar cover the component demos and report current bundle sizes', () => {
-  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(rootDir, 'docs.html'), 'utf8');
   const shell = fs.readFileSync(path.join(rootDir, 'docs/wp-sim.js'), 'utf8');
-  const pages = [...html.matchAll(/<article[^>]+data-doc-page="([^"]+)"/g)].map(m => m[1]).sort();
-  const sidebar = [...shell.matchAll(/\{ slug: '([^']+)'/g)].map(m => m[1]).sort();
-  const links = [...html.matchAll(/class="kiln-dir-link" href="#([^"]+)"/g)].map(m => m[1]).sort();
+  const articles = [...html.matchAll(/<article[^>]+data-doc-page="([^"]+)"([^>]*)>/g)];
+  const pages = articles.filter((m) => !m[2].includes('data-doc-meta')).map((m) => m[1]).sort();
+  const metaPages = articles.filter((m) => m[2].includes('data-doc-meta')).map((m) => m[1]).sort();
+  const sidebar = [...new Set([...[...shell.matchAll(/\{ slug: '([^']+)'/g)].map((m) => m[1]), 'icons'])].sort();
+  const links = [...html.matchAll(/class="kiln-dir-link" href="#([^"]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(sidebar, pages);
   assert.deepEqual(links, pages);
+  assert.deepEqual(metaPages, ['credits', 'sponsor']);
+  for (const ch of ['guide', 'components', 'icons']) {
+    assert.ok(shell.includes(`data-doc-channel="${ch}"`), `Top nav must include channel "${ch}"`);
+  }
+  for (const meta of metaPages) {
+    assert.ok(shell.includes(`data-doc-link="${meta}"`), `Sidebar footer must link to meta page "#${meta}"`);
+  }
   for (const ext of ['css', 'js']) {
     const bundle = fs.readFileSync(path.join(rootDir, 'dist', ext, `kiln-ui.min.${ext}`));
     const kb = Math.round(gzipSync(bundle).length / 1024);
     assert.ok(html.includes(`${kb} <small>KB ${ext.toUpperCase()}</small>`), `Update the displayed ${ext} gzip size`);
   }
+
+  const homeHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.ok(homeHtml.includes('https://github.com/limsoo0923-lab/kiln-ui'), 'Homepage must link to GitHub repository');
+  assert.ok(homeHtml.includes('./docs/home.css'), 'Homepage must load docs/home.css');
+  assert.ok(homeHtml.includes('./docs/home.js'), 'Homepage must load docs/home.js');
+  assert.ok(homeHtml.includes("./docs.html' + hash"), 'Homepage must redirect legacy #slug hashes to docs.html');
 });
 
 test('release support files exist', () => {
@@ -250,5 +266,45 @@ test('drawer widths agree in distribution and docs', () => {
     for (const file of files) assert.match(read(file), selector, file + ' ' + label);
     assert.match(read('docs/SPEC.md'), new RegExp('--' + label + '[^\\n]*?\\b' + width + 'px'));
     assert.match(read('docs/ai/registry.md'), new RegExp('kiln-drawer--' + label + '`（' + width + 'px）'));
+  }
+});
+
+test('all source and docs CSS files have balanced braces', () => {
+  const cssFiles = [
+    'docs/docs.css',
+    ...fs.readdirSync(path.join(rootDir, 'src/css'))
+      .filter(f => f.endsWith('.css'))
+      .map(f => path.posix.join('src/css', f)),
+  ];
+  for (const rel of cssFiles) {
+    const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const lines = src.split('\n');
+    let depth = 0;
+    let inComment = false;
+    let inStr = null;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      for (let j = 0; j < line.length; j += 1) {
+        const ch = line[j];
+        const next = line[j + 1];
+        if (inComment) {
+          if (ch === '*' && next === '/') { inComment = false; j += 1; }
+          continue;
+        }
+        if (inStr) {
+          if (ch === '\\') { j += 1; continue; }
+          if (ch === inStr) inStr = null;
+          continue;
+        }
+        if (ch === '/' && next === '*') { inComment = true; j += 1; continue; }
+        if (ch === '"' || ch === "'") { inStr = ch; continue; }
+        if (ch === '{') depth += 1;
+        else if (ch === '}') {
+          depth -= 1;
+          assert.ok(depth >= 0, `Unmatched closing brace in ${rel}:${i + 1}`);
+        }
+      }
+    }
+    assert.equal(depth, 0, `Unclosed brace(s) in ${rel}`);
   }
 });

@@ -78,6 +78,8 @@
       if (event.defaultPrevented || !(event.target instanceof Element)) return;
       const summary = event.target.closest('details.kiln-disclosure > summary');
       if (!summary) return;
+      const interactive = event.target.closest('a, button, input, select, textarea, label');
+      if (interactive && summary.contains(interactive)) return;
       const details = summary.parentElement;
       if (!(details instanceof HTMLDetailsElement)) return;
       event.preventDefault();
@@ -88,7 +90,9 @@
         const group = details.closest('[data-kiln-disclosure-group]');
         if (group) {
           group.querySelectorAll('details.kiln-disclosure[open]').forEach((sibling) => {
-            if (sibling !== details) closeDisclosure(sibling);
+            if (sibling !== details && !sibling.contains(details) && sibling.closest('[data-kiln-disclosure-group]') === group && sibling.parentElement === details.parentElement) {
+              closeDisclosure(sibling);
+            }
           });
         }
         openDisclosure(details);

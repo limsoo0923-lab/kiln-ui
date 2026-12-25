@@ -42,10 +42,17 @@
 .kiln-tabs__list {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
+  align-items: stretch;
   gap: var(--kiln-space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--kiln-border);
+}
+
+.kiln-tabs__list::-webkit-scrollbar {
+  display: none;
 }
 
 .kiln-tabs__ink {
@@ -69,11 +76,13 @@
 .kiln-tabs__tab {
   position: relative;
   z-index: 1;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: var(--kiln-space-1_5);
+  min-height: 40px;
   margin-bottom: -1px;
-  padding: var(--kiln-space-2_5) var(--kiln-space-3);
+  padding: var(--kiln-space-2) var(--kiln-space-3);
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -81,8 +90,15 @@
   font-family: var(--kiln-font-sans);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .kiln-tabs__tab {
+    min-height: 44px;
+  }
 }
 
 .kiln-tabs__tab:hover:not(:disabled) {

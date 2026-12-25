@@ -25,7 +25,10 @@
       preview.hidden = !expanded;
       button.setAttribute('aria-expanded', String(expanded));
       const label = button.querySelector('[data-kiln-preview-label]') || button;
-      label.textContent = expanded ? (single ? button.dataset.kilnEditLabel : button.dataset.kilnHideLabel) : button.dataset.kilnPreviewLabel;
+      const nextText = expanded
+        ? (single ? button.dataset.kilnEditLabel : button.dataset.kilnHideLabel)
+        : button.dataset.kilnPreviewLabel;
+      if (nextText) label.textContent = nextText;
     }
     button.addEventListener('click', () => {
       expanded = !expanded;

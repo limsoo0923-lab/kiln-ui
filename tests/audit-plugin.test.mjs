@@ -145,12 +145,16 @@ test('auditPlugin catches missing repeater template, missing tag-input hidden va
         <div class="kiln-tag-input" data-kiln-tag-input>
           <input class="kiln-tag-input__field" type="text">
         </div>
+        <div class="kiln-otp" data-kiln-otp>
+          <input type="text" class="kiln-otp__cell" maxlength="1">
+        </div>
       </div>`
     );
     const report = auditPlugin(tmpDir, { host: 'web', assets: installed, strict: true });
     const rules = new Set(report.errors.map((f) => f.rule));
     assert.ok(rules.has('missing-repeater-template'));
     assert.ok(rules.has('missing-tag-input-value'));
+    assert.ok(rules.has('missing-otp-value'));
     assert.ok(rules.has('demo-dependency'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -331,4 +335,45 @@ test('docs/wp-helper.php open_page supports root_class and actions_html safely w
   assert.match(helperSrc, /wp_kses\(\s*\$actions_html/);
   const report = auditPlugin(path.join(rootDir, 'docs/wp-helper.php'), fixture);
   assert.equal(report.status, 'static-pass', JSON.stringify(report.findings));
+});
+
+test('Round 2 auditor catches query-string icons, multi-container repeater gap, optional-chain methods, nested card tabs, and init-project safety checks', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-r2-audit-'));
+  try {
+    initProject(tmpDir, { host: 'web', kilnRoot: rootDir });
+    const badHtml = path.join(tmpDir, 'bad.html');
+    fs.writeFileSync(badHtml, [
+      '<div class="kiln-admin">',
+      '  <svg><use href="assets/kiln-ui/icons/kiln-ui.svg?v=123#does-not-exist"></use></svg>',
+      '  <div class="kiln-card"><div class="kiln-card__body"><div class="kiln-card__tabs"></div></div></div>',
+      '  <div data-kiln-repeater><template data-kiln-repeater-template></template></div>',
+      '  <div data-kiln-repeater></div>',
+      '  <script>KilnUI?.fakeMethod();</script>',
+      '</div>',
+    ].join('\n'));
+    const report = auditPlugin(badHtml, { host: 'web', assets: path.join(tmpDir, 'assets/kiln-ui') });
+    const rules = new Set(report.findings.map(f => f.rule));
+    assert.ok(rules.has('unknown-kiln-icon'), 'Should catch query-string unknown icon');
+    assert.ok(rules.has('nested-card-padding'), 'Should catch kiln-card__body > kiln-card__tabs');
+    assert.ok(rules.has('missing-repeater-template'), 'Should catch second repeater missing template');
+    assert.ok(rules.has('unknown-kiln-method'), 'Should catch optional-chained unknown KilnUI method');
+
+    // initProject rejects traversal --assets-dir
+    assert.throws(
+      () => initProject(tmpDir, { host: 'web', assetsDir: '../escape', kilnRoot: rootDir }),
+      /不允许越界|必须位于目标项目目录内/
+    );
+
+    // Tampered asset & corrupt private-styles.json flagged by --check
+    const cssPath = path.join(tmpDir, 'assets/kiln-ui/css/kiln-ui.min.css');
+    fs.appendFileSync(cssPath, '\n/* tampered */\n');
+    fs.mkdirSync(path.join(tmpDir, '.kiln'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, '.kiln/private-styles.json'), '{not-json');
+    const check = initProject(tmpDir, { host: 'web', check: true, kilnRoot: rootDir });
+    assert.equal(check.state, 'outdated');
+    assert.ok(check.installed.hashMismatches.length >= 1, 'Should detect SHA-256 mismatch');
+    assert.equal(check.privateStyles.parseError, true, 'Should detect corrupt private-styles.json');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

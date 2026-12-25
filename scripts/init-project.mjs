@@ -1,7 +1,24 @@
 // Zero-dependency 1-command initializer for installing Kiln UI into a Web Admin or WordPress Plugin project.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+function assertSafeAssetsDir(targetDir, rawAssetsDir) {
+  const relInput = rawAssetsDir || 'assets/kiln-ui';
+  const normInput = String(relInput).trim();
+  if (!normInput || path.isAbsolute(normInput) || /(^|[\\/])\.\.([\\/]|$)/.test(normInput)) {
+    throw new Error(`--assets-dir 必须是目标项目内的相对路径，不允许越界：${relInput}`);
+  }
+  const resolved = path.resolve(targetDir, normInput);
+  const rel = path.relative(targetDir, resolved);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`--assets-dir 必须位于目标项目目录内：${relInput}`);
+  }
+  return resolved;
+}
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 
@@ -123,7 +140,7 @@ export function inspectProject(targetPath, options = {}) {
   const expectedAssets = Object.keys(latestManifest.assets).filter(rel => host === 'wp' || !rel.includes('-wp'));
 
   const targetDir = path.resolve(targetPath);
-  const assetsDest = path.resolve(targetDir, options.assetsDir || 'assets/kiln-ui');
+  const assetsDest = assertSafeAssetsDir(targetDir, options.assetsDir);
   const { manifestDirs, legacyCssDirs } = scanExistingKilnDirs(targetDir);
   const detectedAll = [...new Set([...manifestDirs, ...legacyCssDirs])];
   const detectedAssetDirs = detectedAll.map(d => toPosixRel(targetDir, d));
@@ -139,20 +156,34 @@ export function inspectProject(targetPath, options = {}) {
 
   if (directManifest) {
     const missingFiles = expectedAssets.filter(rel => !fs.existsSync(path.join(assetsDest, rel)));
+    const hashMismatches = expectedAssets.filter(rel => {
+      const full = path.join(assetsDest, rel);
+      if (!fs.existsSync(full)) return false;
+      try {
+        return sha256(fs.readFileSync(full)) !== latestManifest.assets[rel];
+      } catch {
+        return true;
+      }
+    });
     installed = {
       version: directManifest.version || 'unknown',
       buildId: directManifest.buildId || '',
       dir: toPosixRel(targetDir, assetsDest),
       missingFiles,
+      hashMismatches,
     };
     state =
       installed.version === latestManifest.version &&
       installed.buildId === latestManifest.buildId &&
-      missingFiles.length === 0
+      missingFiles.length === 0 &&
+      hashMismatches.length === 0
         ? 'up-to-date'
         : 'outdated';
     if (missingFiles.length > 0) {
       warnings.push(`目标资源目录缺少 ${missingFiles.length} 个必要文件（${missingFiles.slice(0, 3).join(', ')}），需重新安装补齐。`);
+    }
+    if (hashMismatches.length > 0) {
+      warnings.push(`目标资源目录有 ${hashMismatches.length} 个文件 SHA-256 校验不一致（${hashMismatches.slice(0, 3).join(', ')}），请重新同步安装。`);
     }
   } else if (directLegacyCss) {
     installed = { version: '1.x-legacy', buildId: '', dir: toPosixRel(targetDir, assetsDest), missingFiles: ['manifest.json'] };
@@ -194,7 +225,9 @@ export function inspectProject(targetPath, options = {}) {
   }
 
   const privateStyles = inspectPrivateStyles(targetDir, latestManifest.buildId);
-  if (privateStyles && privateStyles.staleCount > 0) {
+  if (privateStyles && privateStyles.parseError) {
+    warnings.push(`${privateStyles.path} JSON 格式损坏无法解析，请修复后再运行静态审计。`);
+  } else if (privateStyles && privateStyles.staleCount > 0) {
     warnings.push(
       `${privateStyles.path} 中有 ${privateStyles.staleCount}/${privateStyles.total} 条私有样式登记绑定了旧 buildId` +
         (privateStyles.temporaryCount > 0 ? `（含 ${privateStyles.temporaryCount} 条 temporary 临时缺口）` : '') +
@@ -229,7 +262,7 @@ export function initProject(targetPath, options = {}) {
   const manifest = JSON.parse(fs.readFileSync(path.join(distSrc, 'manifest.json'), 'utf8'));
 
   const targetDir = path.resolve(targetPath);
-  const assetsDest = path.resolve(targetDir, options.assetsDir || 'assets/kiln-ui');
+  const assetsDest = assertSafeAssetsDir(targetDir, options.assetsDir);
   fs.mkdirSync(assetsDest, { recursive: true });
 
   const copied = [];
@@ -388,16 +421,20 @@ add_action( 'admin_menu', static function (): void {
     }
   }
 
+  const afterScan = scanExistingKilnDirs(targetDir);
+  const afterAllDirs = [...new Set([...afterScan.manifestDirs, ...afterScan.legacyCssDirs])].map(d => toPosixRel(targetDir, d));
   const afterWpHelper = host === 'wp' ? inspectWpHelper(targetDir, manifest.version) : null;
   const afterPrivateStyles = inspectPrivateStyles(targetDir, manifest.buildId);
   const postWarnings = [];
-  if (before.duplicateAssets) {
-    postWarnings.push(`检测到多份 Kiln UI 资源目录（${before.detectedAssetDirs.join(', ')}），请清理多余旧副本，否则静态审计会报 uncovered。`);
+  if (afterAllDirs.length > 1) {
+    postWarnings.push(`检测到多份 Kiln UI 资源目录（${afterAllDirs.join(', ')}），请清理多余旧副本，否则静态审计会报 uncovered。`);
   }
   if (afterWpHelper && afterWpHelper.needsUpdate) {
     postWarnings.push(`${afterWpHelper.path} 仍落后于新版（VERSION=${afterWpHelper.version || '缺失'}，最新 ${manifest.version}），请按 docs/wp-helper.php 合并更新或加 --force 覆盖。`);
   }
-  if (afterPrivateStyles && afterPrivateStyles.staleCount > 0) {
+  if (afterPrivateStyles && afterPrivateStyles.parseError) {
+    postWarnings.push(`${afterPrivateStyles.path} JSON 格式损坏无法解析，请修复后再运行静态审计。`);
+  } else if (afterPrivateStyles && afterPrivateStyles.staleCount > 0) {
     postWarnings.push(`${afterPrivateStyles.path} 中有 ${afterPrivateStyles.staleCount} 条记录绑定旧 buildId，请复查并更新。`);
   }
 
@@ -441,11 +478,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       opts.check = true;
     } else if (a === '--json') {
       opts.json = true;
-    } else if (a === '--host' && args[i + 1]) {
+    } else if (a === '--host' && args[i + 1] && !args[i + 1].startsWith('-')) {
       opts.host = args[++i];
-    } else if (a === '--prefix' && args[i + 1]) {
+    } else if (a === '--prefix' && args[i + 1] && !args[i + 1].startsWith('-')) {
       opts.prefix = args[++i];
-    } else if (a === '--assets-dir' && args[i + 1]) {
+    } else if (a === '--assets-dir' && args[i + 1] && !args[i + 1].startsWith('-')) {
       opts.assetsDir = args[++i];
     } else if (!target && !a.startsWith('-')) {
       target = a;

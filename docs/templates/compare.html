@@ -14,7 +14,7 @@
   <script src="../wp-sim.js" defer></script>
 
   <main class="kiln-admin wp-sim__content">
-    <div class="kiln-shell kiln-stack kiln-stack--lg">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
           <li><a href="dashboard.html">岚物生活商城</a></li>
@@ -124,7 +124,7 @@
                 </div>
               </header>
               <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="会员等级权益矩阵">
+                <table class="kiln-table tpl-vip-matrix" aria-label="会员等级权益矩阵">
                   <thead>
                     <tr>
                       <th scope="col">等级权益维度</th>
@@ -435,7 +435,6 @@
             c.tags || '', c.totalOrders, c.totalSpent, c.points, c.joinedAt,
           ])
         );
-        KilnUI.toast.show({ type: 'success', title: `已导出 ${currentList.length} 位会员档案 CSV` });
       });
 
       tbody.addEventListener('click', (e) => {

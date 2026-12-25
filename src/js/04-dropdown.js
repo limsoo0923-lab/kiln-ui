@@ -26,14 +26,22 @@
     if (restoreFocus && trigger.isConnected) trigger.focus();
   }
 
+  const panelOrigins = new Map();
+
   function openFloat(trigger, panel, type) {
     if (activeFloat && activeFloat.panel === panel) {
       closeActive(false);
       return;
     }
     closeAllFloating();
-    if (!getPortal(trigger).contains(panel)) {
-      getPortal(trigger).appendChild(panel);
+    const portal = getPortal(trigger);
+    if (panel.parentElement !== portal) {
+      if (!panelOrigins.has(panel) && panel.parentNode) {
+        const anchor = document.createComment('kiln-float');
+        panel.before(anchor);
+        panelOrigins.set(panel, anchor);
+      }
+      portal.appendChild(panel);
     } else {
       syncPortalTheme(trigger);
     }
@@ -55,11 +63,27 @@
     close: (restoreFocus) => closeActive(restoreFocus),
   });
 
+  const entryControllers = new Map();
   registerCleanup((scope) => {
     for (const item of [...entries]) {
       if (!item.container.isConnected || (scope && scope.contains(item.container))) {
         if (activeFloat && activeFloat.panel === item.panel) closeActive(false, true);
-        item.panel.remove();
+        entryControllers.get(item.container)?.abort();
+        entryControllers.delete(item.container);
+        delete item.container.dataset.kilnDropdownReady;
+        delete item.container.dataset.kilnPopoverReady;
+        const anchor = panelOrigins.get(item.panel);
+        if (item.container.isConnected && anchor?.parentNode) {
+          item.panel.hidden = true;
+          anchor.replaceWith(item.panel);
+          panelOrigins.delete(item.panel);
+        } else if (!item.container.isConnected) {
+          anchor?.remove();
+          panelOrigins.delete(item.panel);
+          item.panel.remove();
+        } else {
+          item.panel.hidden = true;
+        }
         entries.delete(item);
       }
     }
@@ -75,8 +99,11 @@
       if (!target) return;
       if (activeFloat.trigger.contains(target)) return;
       if (activeFloat.panel.contains(target)) {
-        if (activeFloat.type === 'dropdown' && target instanceof Element && target.closest('.kiln-dropdown__item, [role="menuitem"]')) {
-          closeActive(false);
+        if (activeFloat.type === 'dropdown' && target instanceof Element) {
+          const item = target.closest('.kiln-dropdown__item, [role="menuitem"]');
+          if (item && !item.disabled && item.getAttribute('aria-disabled') !== 'true') {
+            closeActive(false);
+          }
         }
         return;
       }
@@ -107,6 +134,10 @@
 
     const reposition = rafThrottle(() => {
       if (!activeFloat) return;
+      if (!isAnchorInView(activeFloat.trigger)) {
+        closeActive(false, true);
+        return;
+      }
       positionFloating(activeFloat.trigger, activeFloat.panel, { align: activeFloat.align, gap: 6, edge: 12 });
     });
     window.addEventListener('resize', reposition, { passive: true });
@@ -122,6 +153,9 @@
       const panel = container.querySelector('[data-kiln-dropdown-menu], .kiln-dropdown__menu');
       if (!trigger || !panel) return;
       container.dataset.kilnDropdownReady = 'true';
+      const controller = new AbortController();
+      const { signal } = controller;
+      entryControllers.set(container, controller);
       panel.hidden = true;
       trigger.setAttribute('aria-haspopup', 'menu');
       trigger.setAttribute('aria-expanded', 'false');
@@ -131,16 +165,16 @@
       trigger.addEventListener('click', (event) => {
         event.preventDefault();
         openFloat(trigger, panel, 'dropdown');
-      });
+      }, { signal });
 
       trigger.addEventListener('keydown', (event) => {
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
           event.preventDefault();
-          if (!panel.classList.contains('is-open')) openFloat(trigger, panel, 'dropdown');
+          if (activeFloat?.panel !== panel) openFloat(trigger, panel, 'dropdown');
           const items = getMenuItems(panel);
           (event.key === 'ArrowUp' ? items[items.length - 1] : items[0])?.focus();
         }
-      });
+      }, { signal });
     });
 
     queryAllWithSelf(scope, '[data-kiln-popover]').forEach((container) => {
@@ -149,6 +183,9 @@
       const panel = container.querySelector('[data-kiln-popover-panel], .kiln-popover__panel');
       if (!trigger || !panel) return;
       container.dataset.kilnPopoverReady = 'true';
+      const controller = new AbortController();
+      const { signal } = controller;
+      entryControllers.set(container, controller);
       panel.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       connectTrigger(panel, trigger);
@@ -157,11 +194,13 @@
       trigger.addEventListener('click', (event) => {
         event.preventDefault();
         openFloat(trigger, panel, 'popover');
-      });
+      }, { signal });
 
-      panel.querySelectorAll('[data-kiln-popover-close]').forEach((btn) => {
-        btn.addEventListener('click', () => closeActive(true));
-      });
+      panel.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-kiln-popover-close]') && activeFloat?.panel === panel) {
+          closeActive(true);
+        }
+      }, { signal });
     });
   });
 })();

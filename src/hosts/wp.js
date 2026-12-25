@@ -26,13 +26,13 @@
     const relocate = () => {
       const shell = header.closest('.kiln-shell');
       if (!shell) return;
-      for (const notice of header.querySelectorAll(':scope > :is(.notice, div.updated, div.error):not(.kiln-notice)')) {
+      for (const notice of header.querySelectorAll(':is(.notice, div.updated, div.error):not(.kiln-notice)')) {
         shell.insertBefore(notice, shell.firstElementChild);
       }
     };
     relocate();
     const observer = new MutationObserver(relocate);
-    observer.observe(header, { childList: true });
+    observer.observe(header, { childList: true, subtree: true });
     observers.set(header, observer);
   }
 
