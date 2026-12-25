@@ -138,6 +138,154 @@ test('JS bundle supports double-load protection, toastPosition, syncTheme, and h
   assert.doesNotThrow(() => sandbox.KilnUI.destroy());
 });
 
+test('toast.show and toast.update accept string shorthand and safely reject invalid values', () => {
+  const js = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+
+  const createStyle = () => {
+    const map = new Map();
+    return {
+      animation: '',
+      setProperty: (k, v) => map.set(k, v),
+      removeProperty: (k) => map.delete(k),
+      getPropertyValue: (k) => map.get(k) || '',
+    };
+  };
+
+  const makeEl = (tag = 'div') => {
+    const attrs = new Map();
+    const classes = new Set();
+    const children = [];
+    const subEls = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      isConnected: true,
+      dataset: {},
+      style: createStyle(),
+      hidden: false,
+      textContent: '',
+      offsetWidth: 100,
+      get className() { return [...classes].join(' '); },
+      set className(val) {
+        classes.clear();
+        String(val || '').split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+      },
+      classList: {
+        add: (...names) => names.forEach((n) => classes.add(n)),
+        remove: (...names) => names.forEach((n) => classes.delete(n)),
+        contains: (n) => classes.has(n),
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      hasAttribute: (k) => attrs.has(k),
+      removeAttribute: (k) => attrs.delete(k),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      appendChild: (child) => {
+        children.push(child);
+        child.parentNode = el;
+        child.isConnected = true;
+        return child;
+      },
+      remove: () => {
+        el.isConnected = false;
+        if (el.parentNode) {
+          const idx = el.parentNode._children.indexOf(el);
+          if (idx !== -1) el.parentNode._children.splice(idx, 1);
+          el.parentNode = null;
+        }
+      },
+      contains: (other) => other === el || children.includes(other),
+      _children: children,
+      set innerHTML(html) {
+        el._innerHTML = html;
+        subEls.clear();
+        for (const cls of [
+          'kiln-toast__icon',
+          'kiln-toast__title',
+          'kiln-toast__message',
+          'kiln-toast__action',
+          'kiln-toast__close',
+          'kiln-toast__progress',
+        ]) {
+          if (html.includes(cls)) subEls.set(`.${cls}`, makeEl('span'));
+        }
+      },
+      get innerHTML() { return el._innerHTML || ''; },
+      querySelector: (sel) => subEls.get(sel) || null,
+      querySelectorAll: () => [],
+      closest: () => null,
+    };
+    return el;
+  };
+
+  const body = makeEl('body');
+  const fakeDoc = {
+    readyState: 'loading',
+    currentScript: null,
+    activeElement: null,
+    body,
+    documentElement: makeEl('html'),
+    createElement: (tag) => makeEl(tag),
+    addEventListener: () => {},
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    getElementById: () => null,
+  };
+  const sandbox = {
+    window: null,
+    document: fakeDoc,
+    Node: class {},
+    Event: class {},
+    CustomEvent: class {},
+    URL,
+    console,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    requestAnimationFrame: (cb) => { cb(); return 1; },
+    matchMedia: () => ({ matches: true }),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(js, sandbox);
+  const { toast } = sandbox.KilnUI;
+
+  // Invalid inputs must return null safely without throwing
+  assert.equal(toast.show(null), null);
+  assert.equal(toast.show(undefined), null);
+  assert.equal(toast.show(123), null);
+  assert.equal(toast.show(['Saved']), null);
+  assert.equal(toast.show(''), null);
+  assert.equal(toast.show({}), null);
+  assert.equal(toast.update('missing-id', null), null);
+  assert.equal(toast.update('missing-id', 42), null);
+  assert.equal(toast.update('missing-id', ['Bad']), null);
+
+  // String shorthand defaults to info
+  const item1 = toast.show('Saved');
+  assert.ok(item1, 'toast.show("Saved") should return a toast item');
+  assert.equal(item1.type, 'info');
+  assert.equal(item1.element.querySelector('.kiln-toast__title').textContent, 'Saved');
+  assert.ok(item1.element.classList.contains('kiln-toast--info'));
+  toast.clear();
+
+  // String shorthand with extra options
+  const item2 = toast.show('Saved', { type: 'success', id: 'save-job' });
+  assert.ok(item2, 'toast.show("Saved", { type: "success" }) should return a toast item');
+  assert.equal(item2.type, 'success');
+  assert.equal(item2.element.querySelector('.kiln-toast__title').textContent, 'Saved');
+  assert.ok(item2.element.classList.contains('kiln-toast--success'));
+
+  // Update with string shorthand and extra options
+  const updated = toast.update(item2.id, 'Done', { type: 'success' });
+  assert.equal(updated, item2);
+  assert.equal(item2.type, 'success');
+  assert.equal(item2.element.querySelector('.kiln-toast__title').textContent, 'Done');
+  assert.ok(item2.element.classList.contains('kiln-toast--success'));
+  assert.equal(toast.update(item2.id, null), null);
+  toast.clear();
+});
+
 test('every SVG icon reference in HTML docs/templates exists in dist/icons/kiln-ui.svg', () => {
   const svg = fs.readFileSync(path.join(rootDir, 'dist/icons/kiln-ui.svg'), 'utf8');
   const definedSymbols = new Set([...svg.matchAll(/<symbol\s+id="([^"]+)"/g)].map((m) => m[1]));

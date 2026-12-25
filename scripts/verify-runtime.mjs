@@ -4,8 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERIFY_EXTS = new Set(['.html', '.htm', '.php', '.jsx', '.tsx', '.vue', '.svelte']);
+const MARKUP_EXTS = new Set(['.html', '.htm', '.php', '.jsx', '.tsx', '.vue', '.svelte']);
+const SCRIPT_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts']);
+const VERIFY_EXTS = new Set([...MARKUP_EXTS, ...SCRIPT_EXTS]);
 const IGNORED_DIRS = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', '.cache', '.next']);
+const SELF_LIB_SCRIPT_RE = /^kiln-ui(?:-wp)?(?:\.min)?\.js$/i;
+const KILN_ASSETS_DIR_RE = /(?:^|\/)assets\/kiln-ui(?:\/|$)/i;
 const VOID_TAGS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
   'param', 'source', 'track', 'wbr',
@@ -48,6 +52,7 @@ const CHECK_CATEGORIES = {
     'missing-drawer-target',
     'table-missing-mode',
     'overlay-primary-in-body',
+    'invalid-toast-call',
   ]),
   idsAndForms: new Set([
     'duplicate-id',
@@ -59,6 +64,7 @@ const CHECK_CATEGORIES = {
     'form-control-no-label',
     'dialog-missing-a11y',
     'inline-native-handler',
+    'native-dialog-in-script',
   ]),
   assetsAndSprites: new Set([
     'wp-js-load-order',
@@ -67,6 +73,22 @@ const CHECK_CATEGORIES = {
     'missing-kiln-js',
   ]),
 };
+
+function resolveLang(explicit) {
+  if (explicit !== undefined && explicit !== null && explicit !== '') {
+    return explicit;
+  }
+  const env = process.env.KILN_LANG;
+  return env === 'en' || env === 'zh' ? env : 'en';
+}
+
+function isSkippedScriptFile(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  if (!SCRIPT_EXTS.has(ext)) return false;
+  if (KILN_ASSETS_DIR_RE.test(toPosix(filePath))) return true;
+  if (SELF_LIB_SCRIPT_RE.test(path.basename(filePath))) return true;
+  return false;
+}
 
 function toPosix(p) {
   return p.split(path.sep).join('/');
@@ -115,7 +137,7 @@ function collectTargets(rawTargets) {
           const ext = path.extname(dirent.name).toLowerCase();
           if (VERIFY_EXTS.has(ext)) {
             const full = path.join(entry, dirent.name);
-            if (!seen.has(full)) {
+            if (!isSkippedScriptFile(full) && !seen.has(full)) {
               seen.add(full);
               files.push(full);
             }
@@ -125,7 +147,7 @@ function collectTargets(rawTargets) {
       return;
     }
     const ext = path.extname(entry).toLowerCase();
-    if (VERIFY_EXTS.has(ext) && !seen.has(entry)) {
+    if (VERIFY_EXTS.has(ext) && !isSkippedScriptFile(entry) && !seen.has(entry)) {
       seen.add(entry);
       files.push(entry);
     }
@@ -570,9 +592,385 @@ function normalizeAttrExpr(val) {
   return String(val || '').trim().replace(/\s+/g, ' ');
 }
 
+const REGEX_PREV_KEYWORDS = new Set([
+  'return', 'typeof', 'case', 'delete', 'void', 'yield', 'await',
+  'throw', 'in', 'of', 'new', 'instanceof', 'else', 'do',
+]);
+
+function scanJsMasks(code) {
+  const len = code.length;
+  const commentChars = code.split('');
+  const codeChars = code.split('');
+  const templateBraceStack = [];
+  let lastNonWs = '';
+  let lastWord = '';
+  let i = 0;
+
+  const canStartRegex = () => {
+    if (!lastNonWs) return true;
+    if ('(=,:;[!&|?{}~+-*%^<>'.includes(lastNonWs)) return true;
+    if (REGEX_PREV_KEYWORDS.has(lastWord)) return true;
+    return false;
+  };
+
+  const blankRange = (arr, start, end) => {
+    for (let k = start; k < end; k += 1) {
+      if (arr[k] !== '\n') arr[k] = ' ';
+    }
+  };
+
+  const scanTemplateText = () => {
+    while (i < len) {
+      const c = code[i];
+      if (c === '\\' && i + 1 < len) {
+        blankRange(codeChars, i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (c === '`') {
+        codeChars[i] = ' ';
+        i += 1;
+        lastNonWs = '`';
+        lastWord = '';
+        return;
+      }
+      if (c === '$' && code[i + 1] === '{') {
+        codeChars[i] = ' ';
+        codeChars[i + 1] = ' ';
+        i += 2;
+        templateBraceStack.push(0);
+        lastNonWs = '{';
+        lastWord = '';
+        return;
+      }
+      if (c !== '\n') codeChars[i] = ' ';
+      i += 1;
+    }
+  };
+
+  while (i < len) {
+    const ch = code[i];
+    const next = code[i + 1];
+
+    // Single-line comment
+    if (ch === '/' && next === '/') {
+      const start = i;
+      while (i < len && code[i] !== '\n') i += 1;
+      blankRange(commentChars, start, i);
+      blankRange(codeChars, start, i);
+      continue;
+    }
+
+    // Block comment
+    if (ch === '/' && next === '*') {
+      const start = i;
+      i += 2;
+      while (i < len) {
+        if (code[i] === '*' && code[i + 1] === '/') {
+          i += 2;
+          break;
+        }
+        i += 1;
+      }
+      blankRange(commentChars, start, i);
+      blankRange(codeChars, start, i);
+      continue;
+    }
+
+    // Single/double quoted string literal
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      const start = i;
+      i += 1;
+      while (i < len) {
+        if (code[i] === '\\' && i + 1 < len) {
+          i += 2;
+          continue;
+        }
+        if (code[i] === quote) {
+          i += 1;
+          break;
+        }
+        if (code[i] === '\n') break;
+        i += 1;
+      }
+      blankRange(codeChars, start, i);
+      lastNonWs = quote;
+      lastWord = '';
+      continue;
+    }
+
+    // Template literal
+    if (ch === '`') {
+      codeChars[i] = ' ';
+      i += 1;
+      scanTemplateText();
+      continue;
+    }
+
+    // Regex literal
+    if (ch === '/' && canStartRegex()) {
+      const start = i;
+      let inClass = false;
+      i += 1;
+      while (i < len) {
+        const c = code[i];
+        if (c === '\\' && i + 1 < len) {
+          i += 2;
+          continue;
+        }
+        if (c === '\n') break;
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) {
+          i += 1;
+          while (i < len && /[a-z]/i.test(code[i])) i += 1;
+          break;
+        }
+        i += 1;
+      }
+      blankRange(codeChars, start, i);
+      lastNonWs = '/';
+      lastWord = '';
+      continue;
+    }
+
+    // Braces inside template literal expressions
+    if (templateBraceStack.length > 0) {
+      if (ch === '{') {
+        templateBraceStack[templateBraceStack.length - 1] += 1;
+      } else if (ch === '}') {
+        if (templateBraceStack[templateBraceStack.length - 1] === 0) {
+          templateBraceStack.pop();
+          codeChars[i] = ' ';
+          i += 1;
+          scanTemplateText();
+          continue;
+        }
+        templateBraceStack[templateBraceStack.length - 1] -= 1;
+      }
+    }
+
+    if (/[A-Za-z0-9_$]/.test(ch)) {
+      const start = i;
+      while (i < len && /[A-Za-z0-9_$]/.test(code[i])) i += 1;
+      lastWord = code.slice(start, i);
+      lastNonWs = code[i - 1];
+      continue;
+    }
+
+    if (!/\s/.test(ch)) {
+      lastNonWs = ch;
+      lastWord = '';
+    }
+    i += 1;
+  }
+
+  return {
+    commentMasked: commentChars.join(''),
+    codeMasked: codeChars.join(''),
+  };
+}
+
+function prevNonWsIndex(str, idx) {
+  let k = idx - 1;
+  while (k >= 0 && /\s/.test(str[k])) k -= 1;
+  return k;
+}
+
+function prevWordBefore(str, idx) {
+  let k = prevNonWsIndex(str, idx);
+  if (k >= 0 && str[k] === '*') {
+    k = prevNonWsIndex(str, k);
+  }
+  const end = k + 1;
+  while (k >= 0 && /[A-Za-z0-9_$]/.test(str[k])) k -= 1;
+  return k + 1 < end ? str.slice(k + 1, end) : '';
+}
+
+function extractCallArgSpan(codeMasked, openParenIdx) {
+  let depth = 0;
+  let firstArgEnd = null;
+  for (let i = openParenIdx; i < codeMasked.length; i += 1) {
+    const ch = codeMasked[i];
+    if (ch === '(' || ch === '[' || ch === '{') {
+      depth += 1;
+    } else if (ch === ')' || ch === ']' || ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return { argsEnd: i, firstArgEnd: firstArgEnd ?? i, hasClose: true };
+      }
+    } else if (ch === ',' && depth === 1 && firstArgEnd === null) {
+      firstArgEnd = i;
+    }
+  }
+  return { argsEnd: codeMasked.length, firstArgEnd: firstArgEnd ?? codeMasked.length, hasClose: false };
+}
+
+function parseStaticStringLiteral(rawExpr) {
+  const s = rawExpr.trim();
+  const m = s.match(/^(['"])((?:\\.|(?!\1)[^\\\r\n])*)\1$/);
+  if (m) return m[2];
+  const t = s.match(/^`((?:\\.|[^`\\])*)`$/);
+  if (t && !t[1].includes('${')) return t[1];
+  return null;
+}
+
+const OBVIOUS_NON_OBJECT_NON_STRING_RE = /^(?:null|undefined|true|false|[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|\d+n?|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?))$/;
+
+function isObviousInvalidToastFirstArg(rawFirstArg) {
+  const s = rawFirstArg.trim();
+  if (!s) return false;
+  if (OBVIOUS_NON_OBJECT_NON_STRING_RE.test(s)) return true;
+  if (s.startsWith('[') && s.endsWith(']')) return true;
+  return false;
+}
+
+function analyzeScriptFile(doc, allIds, hasMarkupFiles, lang, pushFinding) {
+  const { relPath, raw } = doc;
+  const { commentMasked, codeMasked } = scanJsMasks(raw);
+
+  // 1. Cross-file KilnUI.modal.open('id') / KilnUI.drawer.open('id')
+  if (hasMarkupFiles) {
+    const openRe = /\b(?:(?:window|globalThis)\s*\.\s*)?KilnUI\s*\??\.\s*(modal|drawer)\s*\??\.\s*open\s*\(/g;
+    let m;
+    while ((m = openRe.exec(codeMasked)) !== null) {
+      const prevIdx = prevNonWsIndex(codeMasked, m.index);
+      if (prevIdx >= 0 && codeMasked[prevIdx] === '.') continue;
+      const openParenIdx = m.index + m[0].length - 1;
+      const span = extractCallArgSpan(codeMasked, openParenIdx);
+      const firstArgRaw = commentMasked.slice(openParenIdx + 1, span.firstArgEnd);
+      const targetId = parseStaticStringLiteral(firstArgRaw);
+      if (!targetId || BUILTIN_OVERLAY_IDS.has(targetId)) continue;
+      if (!allIds.has(targetId)) {
+        const isModal = m[1] === 'modal';
+        pushFinding(
+          relPath,
+          lineAt(raw, m.index),
+          isModal ? 'missing-modal-target' : 'missing-drawer-target',
+          'error',
+          msg(
+            lang,
+            `KilnUI.${m[1]}.open() references missing ${isModal ? 'modal' : 'drawer'} id "${targetId}".`,
+            `KilnUI.${m[1]}.open() 指向的${isModal ? '弹窗' : '抽屉'} ID "${targetId}" 在当前扫描的标记文件中不存在。`
+          ),
+          msg(
+            lang,
+            `Add a matching id="${targetId}" overlay element or fix the ID passed to KilnUI.${m[1]}.open().`,
+            `补充对应 id="${targetId}" 的${isModal ? '弹窗' : '抽屉'}节点，或修正传入 KilnUI.${m[1]}.open() 的 ID。`
+          )
+        );
+      }
+    }
+  }
+
+  // 2. Cross-origin absolute SVG sprite URLs (comments skipped, strings kept)
+  const spriteReportedLines = new Set();
+  const spriteRe = /https?:\/\/[^"'\s`<>)]*kiln-(?:ui|brands)\.svg(?:#[^"'\s`<>)]*)?/gi;
+  let sm;
+  while ((sm = spriteRe.exec(commentMasked)) !== null) {
+    const line = lineAt(raw, sm.index);
+    if (spriteReportedLines.has(line)) continue;
+    spriteReportedLines.add(line);
+    pushFinding(
+      relPath,
+      line,
+      'cross-origin-sprite',
+      'error',
+      msg(
+        lang,
+        `Absolute URL reference to SVG sprite "${sm[0]}" will render blank icons under browser same-origin rules.`,
+        `SVG 精灵图引用了绝对 URL "${sm[0]}"，浏览器同源策略会导致全站图标空白。`
+      ),
+      msg(
+        lang,
+        'Serve kiln-ui.svg / kiln-brands.svg from the same origin (e.g. /assets/kiln-ui/icons/kiln-ui.svg).',
+        '将 kiln-ui.svg / kiln-brands.svg 部署在同源路径下（如 /assets/kiln-ui/icons/kiln-ui.svg）。'
+      )
+    );
+  }
+
+  // 3. Native alert() / confirm() / prompt() calls (bare or window./globalThis.)
+  const dialogRe = /(?:(?:window|globalThis)\s*\.\s*)?\b(alert|confirm|prompt)\s*\(/g;
+  let dm;
+  while ((dm = dialogRe.exec(codeMasked)) !== null) {
+    const prevIdx = prevNonWsIndex(codeMasked, dm.index);
+    if (prevIdx >= 0 && codeMasked[prevIdx] === '.') continue;
+    const isWindowPrefixed = /^(?:window|globalThis)\s*\./.test(dm[0]);
+    if (!isWindowPrefixed) {
+      const prevWord = prevWordBefore(codeMasked, dm.index);
+      if (prevWord === 'function' || prevWord === 'new') continue;
+      // Exclude object/class method shorthand definitions like `confirm(msg) {`
+      const openParenIdx = dm.index + dm[0].length - 1;
+      const span = extractCallArgSpan(codeMasked, openParenIdx);
+      if (span.hasClose) {
+        let afterIdx = span.argsEnd + 1;
+        while (afterIdx < codeMasked.length && /\s/.test(codeMasked[afterIdx])) afterIdx += 1;
+        if (codeMasked[afterIdx] === '{') continue;
+      }
+    }
+    const fn = dm[1];
+    pushFinding(
+      relPath,
+      lineAt(raw, dm.index),
+      'native-dialog-in-script',
+      'error',
+      msg(
+        lang,
+        `Script invokes native ${fn}() dialog instead of Kiln UI feedback overlays.`,
+        `脚本调用了原生 ${fn}() 弹窗。`
+      ),
+      msg(
+        lang,
+        'Replace native browser dialogs with KilnUI.confirm(), KilnUI.prompt(), or KilnUI.toast.show().',
+        '改用 KilnUI.confirm()、KilnUI.prompt() 或 KilnUI.toast.show() 替代原生弹窗。'
+      )
+    );
+  }
+
+  // 4. Invalid KilnUI.toast.show() calls (no args or obvious non-object/non-string literal)
+  const toastRe = /\b(?:(?:window|globalThis)\s*\.\s*)?KilnUI\s*\??\.\s*toast\s*\??\.\s*show\s*\(/g;
+  let tm;
+  while ((tm = toastRe.exec(codeMasked)) !== null) {
+    const prevIdx = prevNonWsIndex(codeMasked, tm.index);
+    if (prevIdx >= 0 && codeMasked[prevIdx] === '.') continue;
+    const openParenIdx = tm.index + tm[0].length - 1;
+    const span = extractCallArgSpan(codeMasked, openParenIdx);
+    const allArgsRaw = commentMasked.slice(openParenIdx + 1, span.argsEnd);
+    const firstArgRaw = commentMasked.slice(openParenIdx + 1, span.firstArgEnd);
+    if (allArgsRaw.trim() === '' || isObviousInvalidToastFirstArg(firstArgRaw)) {
+      pushFinding(
+        relPath,
+        lineAt(raw, tm.index),
+        'invalid-toast-call',
+        'warn',
+        msg(
+          lang,
+          'Invalid KilnUI.toast.show() call: pass an options object or a title string as the first argument.',
+          '无效的 KilnUI.toast.show() 调用：首参应为配置对象或标题字符串。'
+        ),
+        msg(
+          lang,
+          "Use KilnUI.toast.show({ type, title }) or KilnUI.toast.show('Title', { type }).",
+          "请改用 KilnUI.toast.show({ type, title }) 或 KilnUI.toast.show('Title', { type })。"
+        )
+      );
+    }
+  }
+}
+
 function parseSingleFile(filePath, relPath) {
   const raw = fs.readFileSync(filePath, 'utf8');
   const ext = path.extname(filePath).toLowerCase();
+  if (SCRIPT_EXTS.has(ext)) {
+    return {
+      filePath,
+      relPath,
+      ext,
+      isScript: true,
+      raw,
+    };
+  }
   const commentMasked = maskHtmlComments(raw);
   const allTokens = scanMarkupTokens(commentMasked, ext);
   const markupSource = ext === '.vue' ? extractVueTemplate(raw) : commentMasked;
@@ -582,6 +980,7 @@ function parseSingleFile(filePath, relPath) {
     filePath,
     relPath,
     ext,
+    isScript: false,
     raw,
     commentMasked,
     allTokens,
@@ -1400,7 +1799,7 @@ function analyzeFilePass2(doc, pass1, allIds, host, lang, pushFinding) {
 export function verifyRuntime(targets, options = {}) {
   const host = options.host || 'web';
   const strict = Boolean(options.strict);
-  const lang = options.lang || 'en';
+  const lang = resolveLang(options.lang);
   if (!['web', 'wp'].includes(host)) {
     throw new Error(`Invalid host "${host}". Expected "web" or "wp".`);
   }
@@ -1411,7 +1810,8 @@ export function verifyRuntime(targets, options = {}) {
   const { base, files } = collectTargets(targets);
   const allIds = new Set();
   const docs = files.map((filePath) => parseSingleFile(filePath, toPosix(path.relative(base, filePath))));
-  const pass1Results = docs.map((doc) => analyzeFilePass1(doc, allIds));
+  const hasMarkupFiles = docs.some((doc) => !doc.isScript);
+  const pass1Results = docs.map((doc) => (doc.isScript ? null : analyzeFilePass1(doc, allIds)));
 
   const findings = [];
   const pushFinding = (file, line, rule, severity, message, fix) => {
@@ -1419,7 +1819,11 @@ export function verifyRuntime(targets, options = {}) {
   };
 
   docs.forEach((doc, idx) => {
-    analyzeFilePass2(doc, pass1Results[idx], allIds, host, lang, pushFinding);
+    if (doc.isScript) {
+      analyzeScriptFile(doc, allIds, hasMarkupFiles, lang, pushFinding);
+    } else {
+      analyzeFilePass2(doc, pass1Results[idx], allIds, host, lang, pushFinding);
+    }
   });
 
   const checks = {};
@@ -1462,7 +1866,7 @@ const USAGE = 'Usage: node scripts/verify-runtime.mjs <dir-or-file...> [--host w
 
 export function runVerifyCli(argv = process.argv.slice(2)) {
   const targets = [];
-  const options = { host: 'web', strict: false, lang: 'en' };
+  const options = { host: 'web', strict: false };
   let asJson = false;
 
   for (let i = 0; i < argv.length; i += 1) {

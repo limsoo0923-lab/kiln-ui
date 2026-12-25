@@ -630,3 +630,176 @@ test('all 24 official template skeletons (12 x web/wp) pass strict audit and ver
   }
   assert.equal(checked, 24);
 });
+
+test('standalone script scanning (.js/.mjs/.cjs/.ts): 4 checks, cross-file targets, and library exclusions', (t) => {
+  const { dir, write } = createFixture(t);
+
+  // 1. Standalone script checks without markup files (cross-file modal/drawer check skipped)
+  const badScript = write(
+    'solo/app.js',
+    `// alert('ignored comment');
+     /* confirm('ignored block'); spriteUrl: 'https://cdn.example.com/kiln-ui.svg' */
+     const msg = "prompt('ignored string'); KilnUI.toast.show(); KilnUI.modal.open('nope');";
+     const re = /alert\\(/;
+     KilnUI.configure({ spriteUrl: 'https://cdn.example.com/kiln-ui.svg' });
+     KilnUI.modal.open('solo-missing-modal');
+     alert('bad');
+     window.confirm('sure?');
+     globalThis.prompt('why?');
+     KilnUI.toast.show();
+     KilnUI.toast.show(123);
+     KilnUI.toast.show(null);
+     KilnUI.toast.show(undefined);
+     KilnUI.toast.show(true);
+     KilnUI.toast.show(['a', 'b']);`
+  );
+  const rSolo = verifyRuntime(badScript, { strict: true, lang: 'en' });
+  assert.deepEqual(rulesOf(rSolo), [
+    'cross-origin-sprite',
+    'native-dialog-in-script',
+    'native-dialog-in-script',
+    'native-dialog-in-script',
+    'invalid-toast-call',
+    'invalid-toast-call',
+    'invalid-toast-call',
+    'invalid-toast-call',
+    'invalid-toast-call',
+    'invalid-toast-call',
+  ]);
+  assert.equal(rSolo.checks.assetsAndSprites.errors, 1);
+  assert.equal(rSolo.checks.a11yAndKeyboard.errors, 3);
+  assert.equal(rSolo.checks.domAndTargets.warnings, 6);
+  assert.match(rSolo.findings.find((f) => f.rule === 'invalid-toast-call').fix, /KilnUI\.toast\.show\('Title', \{ type \}\)/);
+
+  // Bilingual check for invalid-toast-call & native-dialog-in-script
+  const rSoloZh = verifyRuntime(badScript, { strict: true, lang: 'zh' });
+  assert.match(rSoloZh.findings.find((f) => f.rule === 'native-dialog-in-script').message, /原生 alert\(\)/);
+  assert.match(rSoloZh.findings.find((f) => f.rule === 'invalid-toast-call').message, /配置对象或标题字符串/);
+
+  // 2. Clean script (.mjs, .cjs, .ts) positive cases (no false positives)
+  write(
+    'clean/actions.mjs',
+    `function confirm(msg) { return Boolean(msg); }
+     const helper = { prompt(q) { return q; } };
+     export async function run(opts, ui) {
+       helper.prompt('ok');
+       ui.alert('custom');
+       await KilnUI.confirm({ title: 'Delete?' });
+       await window.KilnUI.prompt({ title: 'Reason' });
+       KilnUI.toast.show({ type: 'success', title: 'Saved' });
+       KilnUI.toast.show('Saved');
+       KilnUI.toast.show('Saved', { type: 'success' });
+       KilnUI.toast.show(\`Saved \${1}\`);
+       KilnUI.toast.show(opts);
+       KilnUI.toast.show(['a', 'b'].join(','));
+       KilnUI.configure({ spriteUrl: '/assets/kiln-ui/icons/kiln-ui.svg' });
+     }`
+  );
+  write(
+    'clean/legacy.cjs',
+    `module.exports = function notify(msg) { window.KilnUI.toast.show(msg, { type: 'info' }); };`
+  );
+  write(
+    'clean/types.ts',
+    `export function openEdit(id: string): void {
+       KilnUI.modal.open(id);
+       KilnUI.drawer.open('kiln-confirm-dialog');
+       KilnUI.toast.show('Ready', { type: 'success' });
+     }`
+  );
+  const rClean = verifyRuntime(path.join(dir, 'clean'), { strict: true });
+  assert.equal(rClean.scannedFiles, 3);
+  assert.equal(rClean.status, 'pass');
+  assert.equal(rClean.score, 100);
+
+  // 3. Cross-file KilnUI.modal.open / drawer.open validation when markup exists
+  write(
+    'cross/page.html',
+    `<div class="kiln-admin">
+       <div class="kiln-modal" id="live-modal"><div class="kiln-modal__dialog" role="dialog" aria-label="Live"></div></div>
+       <div class="kiln-drawer" id="live-drawer"><div class="kiln-drawer__panel" role="dialog" aria-label="Drawer"></div></div>
+     </div>`
+  );
+  write(
+    'cross/handlers.ts',
+    `export function bind(dynId: string) {
+       KilnUI.modal.open('live-modal');
+       KilnUI.drawer.open('live-drawer');
+       KilnUI.modal.open('kiln-confirm-dialog');
+       KilnUI.modal.open(dynId);
+       KilnUI.modal.open('dead-modal');
+       window.KilnUI.drawer.open('dead-drawer');
+       KilnUI.toast.show(\`\${alert('nested-template')}\`);
+     }`
+  );
+  const rCross = verifyRuntime(path.join(dir, 'cross'), { strict: true });
+  assert.deepEqual(rulesOf(rCross), [
+    'missing-modal-target',
+    'missing-drawer-target',
+    'native-dialog-in-script',
+  ]);
+  assert.equal(rCross.findings[0].file, 'handlers.ts');
+  assert.match(rCross.findings[0].message, /dead-modal/);
+  assert.match(rCross.findings[1].message, /dead-drawer/);
+
+  // 4. Skip assets/kiln-ui/ directory and kiln-ui(-wp)?(.min)?.js library files
+  write('lib-skip/assets/kiln-ui/js/kiln-ui.min.js', "alert('library');");
+  write('lib-skip/assets/kiln-ui/js/vendor-helper.js', "alert('inside assets/kiln-ui');");
+  write('lib-skip/custom/kiln-ui.js', "alert('core copy');");
+  write('lib-skip/custom/kiln-ui-wp.min.js', "confirm('wp copy');");
+  write('lib-skip/custom/app.js', "KilnUI.toast.show('OK', { type: 'success' });");
+  const rSkip = verifyRuntime(path.join(dir, 'lib-skip'), { strict: true });
+  assert.equal(rSkip.scannedFiles, 1);
+  assert.equal(rSkip.status, 'pass');
+  assert.equal(rSkip.score, 100);
+});
+
+test('KILN_LANG env var sets default language with explicit option/flag precedence', (t) => {
+  const { write } = createFixture(t);
+  const warnFile = write('lang.html', '<div class="kiln-admin"><input type="text"></div>');
+  const scriptPath = path.join(repo, 'scripts/verify-runtime.mjs');
+  const orig = process.env.KILN_LANG;
+  t.after(() => {
+    if (orig === undefined) delete process.env.KILN_LANG;
+    else process.env.KILN_LANG = orig;
+  });
+
+  // KILN_LANG=zh applies when lang option is omitted
+  process.env.KILN_LANG = 'zh';
+  const rEnvZh = verifyRuntime(warnFile, { strict: true });
+  assert.equal(rEnvZh.lang, 'zh');
+  assert.match(rEnvZh.findings[0].message, /缺少关联的/);
+
+  // Explicit options.lang overrides KILN_LANG
+  const rOverrideEn = verifyRuntime(warnFile, { strict: true, lang: 'en' });
+  assert.equal(rOverrideEn.lang, 'en');
+  assert.match(rOverrideEn.findings[0].message, /missing an associated/);
+
+  // Unsupported KILN_LANG value is ignored and falls back to 'en'
+  process.env.KILN_LANG = 'fr';
+  const rFallback = verifyRuntime(warnFile, { strict: true });
+  assert.equal(rFallback.lang, 'en');
+  assert.match(rFallback.findings[0].message, /missing an associated/);
+
+  // CLI respects KILN_LANG and lets --lang override it
+  const cliEnvZh = spawnSync(process.execPath, [scriptPath, warnFile, '--json'], {
+    encoding: 'utf8',
+    env: { ...process.env, KILN_LANG: 'zh' },
+  });
+  assert.equal(cliEnvZh.status, 0);
+  assert.equal(JSON.parse(cliEnvZh.stdout).lang, 'zh');
+
+  const cliFlagOverride = spawnSync(process.execPath, [scriptPath, warnFile, '--lang', 'en', '--json'], {
+    encoding: 'utf8',
+    env: { ...process.env, KILN_LANG: 'zh' },
+  });
+  assert.equal(cliFlagOverride.status, 0);
+  assert.equal(JSON.parse(cliFlagOverride.stdout).lang, 'en');
+
+  const cliInvalidEnv = spawnSync(process.execPath, [scriptPath, warnFile, '--json'], {
+    encoding: 'utf8',
+    env: { ...process.env, KILN_LANG: 'de' },
+  });
+  assert.equal(cliInvalidEnv.status, 0);
+  assert.equal(JSON.parse(cliInvalidEnv.stdout).lang, 'en');
+});

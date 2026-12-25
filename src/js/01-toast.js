@@ -224,9 +224,19 @@ const toastApi = (() => {
     return item;
   }
 
-  function show(options = {}) {
-    if (!options.title && !options.message) return null;
-    options = { ...options, root: feedbackRoot(options.root) };
+  function normalizeToastOptions(options, extra = null) {
+    if (typeof options === 'string') {
+      const base = extra && typeof extra === 'object' && !Array.isArray(extra) ? extra : {};
+      return { ...base, title: options };
+    }
+    if (!options || typeof options !== 'object' || Array.isArray(options)) return null;
+    return { ...options };
+  }
+
+  function show(options = {}, extra = null) {
+    const normalized = normalizeToastOptions(options, extra);
+    if (!normalized || (!normalized.title && !normalized.message)) return null;
+    options = { ...normalized, root: feedbackRoot(normalized.root) };
     if (options.id) dismissedIds.delete(options.id);
     if (options.id && active?.id === options.id) {
       return update(options.id, options);
@@ -254,7 +264,10 @@ const toastApi = (() => {
     return item;
   }
 
-  function update(id, options = {}) {
+  function update(id, options = {}, extra = null) {
+    const normalized = normalizeToastOptions(options, extra);
+    if (!normalized) return null;
+    options = normalized;
     if (id && dismissedIds.has(id)) return null;
     const item = active?.id === id ? active : queue.find((q) => q.id === id);
     if (!item) return show({ ...options, id });
