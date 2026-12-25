@@ -21,7 +21,7 @@ const HELP = `Kiln UI CLI — zero-dependency toolkit for Web Admin & WordPress 
 Usage:
   kiln-ui check <target-dir> --host web|wp [--assets-dir <rel>] [--json]
   kiln-ui init <target-dir> --host web|wp [--prefix <slug>] [--assets-dir <rel>] [--starter] [--force] [--json]
-  kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--lang en|zh] [--json]
+  kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--fix] [--dry-run] [--lang en|zh] [--json]
   kiln-ui spec <query> [--max-slices <n>] [--json]
   kiln-ui spec --list [--json]
   kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--json]

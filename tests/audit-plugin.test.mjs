@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { auditPlugin, loadKilnRegistry } from '../scripts/audit-plugin.mjs';
+import { auditPlugin, fixAuditFindings, loadKilnRegistry } from '../scripts/audit-plugin.mjs';
 import { initProject } from '../scripts/init-project.mjs';
+import { handleRpcMessage, MCP_TOOLS } from '../scripts/mcp-server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -713,6 +714,223 @@ test('audit-policy requires scripts/template-lookup.mjs, scripts/verify-runtime.
       () => loadKilnRegistry(tmpDir, 'web', 'en'),
       /Offline kit manuals, audit rules, or manifest mismatch/
     );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('fixAuditFindings --fix repairs deterministic issues in place and reaches static-pass', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-autofix-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const pagePath = path.join(tmpDir, 'page.html');
+    const initial = `<!doctype html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="./docs.css">
+  <script src="./suite-store.js"></script>
+</head>
+<body>
+  <div class="kiln-admin">
+    <div class="kiln-shell">
+      <div class="kiln-card">
+        <div class="kiln-card__body">
+          <div class="wrapper">
+            <div class="kiln-table-wrap"></div>
+          </div>
+          <div class="kiln-filter-bar"></div>
+        </div>
+      </div>
+      <div class="kiln-drower">
+        <span class="kiln-breakcrum">Home</span>
+      </div>
+      <div data-kiln-repeatr><template data-kiln-repeater-template></template></div>
+      <button class="kiln-btnn">
+        <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#pluss"></use></svg>
+        Add
+      </button>
+      <button type="submit" class="kiln-btn">
+        <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#downlaod"></use></svg>
+        Save
+      </button>
+      <script src="./wp-sim.js"></script><span>Keep neighbor</span>
+    </div>
+  </div>
+</body>
+</html>
+`;
+    fs.writeFileSync(pagePath, initial, 'utf8');
+
+    // 1. Dry-run preview must NOT modify disk
+    const preview = fixAuditFindings(tmpDir, { host: 'web', assets: installed, strict: true, dryRun: true, lang: 'en' });
+    assert.equal(fs.readFileSync(pagePath, 'utf8'), initial, 'dryRun must not write to disk');
+    assert.equal(preview.fixes.applied, 0);
+    assert.ok(preview.fixes.fixableCount >= 9, `Expected >=9 fixable edits, got ${preview.fixes.fixableCount}`);
+    assert.ok(preview.fixes.edits.every(e => e.applied === false), 'All dryRun edits must have applied: false');
+    assert.equal(preview.passed, false);
+
+    // 2. CLI --fix --dry-run via bin/kiln-ui.mjs also keeps disk untouched and reports preview
+    const cliPreview = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'bin/kiln-ui.mjs'), 'audit', tmpDir, '--host', 'web', '--assets', installed, '--strict', '--fix', '--dry-run', '--lang', 'en'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliPreview.status, 1);
+    assert.match(cliPreview.stdout, /Auto-fix preview \(dry-run\)/);
+    assert.equal(fs.readFileSync(pagePath, 'utf8'), initial, 'CLI --dry-run must not modify disk');
+
+    // 3. --dry-run without --fix exits 2
+    const cliDryOnly = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'bin/kiln-ui.mjs'), 'audit', tmpDir, '--host', 'web', '--assets', installed, '--dry-run', '--json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliDryOnly.status, 2);
+
+    // 4. Real --fix via CLI writes patches, preserves inline neighbor, and re-audits to static-pass
+    const cliFix = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'bin/kiln-ui.mjs'), 'audit', tmpDir, '--host', 'web', '--assets', installed, '--strict', '--fix', '--json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliFix.status, 0, cliFix.stdout + cliFix.stderr);
+    const fixedReport = JSON.parse(cliFix.stdout);
+    assert.equal(fixedReport.status, 'static-pass', JSON.stringify(fixedReport.findings));
+    assert.equal(fixedReport.passed, true);
+    assert.equal(fixedReport.fixes.applied, fixedReport.fixes.fixableCount);
+    assert.ok(fixedReport.fixes.edits.every(e => e.applied === true));
+
+    const after = fs.readFileSync(pagePath, 'utf8');
+    assert.ok(!after.includes('docs.css'), 'Should remove docs.css link');
+    assert.ok(!after.includes('suite-store.js'), 'Should remove suite-store.js script');
+    assert.ok(!after.includes('wp-sim.js'), 'Should remove wp-sim.js script');
+    assert.ok(after.includes('<span>Keep neighbor</span>'), 'Should preserve sibling tag on same line');
+    assert.ok(after.includes('class="kiln-card__body kiln-card__body--flush"'), 'Should add flush modifier');
+    assert.equal((after.match(/kiln-card__body--flush/g) || []).length, 1, 'Should deduplicate flush modifier');
+    assert.ok(after.includes('class="kiln-drawer"'), 'Should fix dist=1 class typo');
+    assert.ok(after.includes('class="kiln-breadcrumb"'), 'Should fix high-confidence dist=2 class typo');
+    assert.ok(after.includes('data-kiln-repeater'), 'Should fix dist=1 attribute typo');
+    assert.ok(after.includes('<button type="button" class="kiln-btn">'), 'Should add type=button and fix class on same tag');
+    assert.ok(after.includes('<button type="submit" class="kiln-btn">'), 'Should not overwrite type=submit');
+    assert.ok(after.includes('#plus"'), 'Should fix dist=1 icon typo');
+    assert.ok(after.includes('#download"'), 'Should fix high-confidence dist=2 icon typo');
+    const cardBodyEdit = fixedReport.fixes.edits.find(e => e.rule === 'nested-card-padding');
+    assert.equal(cardBodyEdit?.before, '<div class="kiln-card__body">');
+    assert.equal(cardBodyEdit?.after, '<div class="kiln-card__body kiln-card__body--flush">');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('fixAuditFindings skips ambiguous, low-confidence, far-distance candidates and inline-body demo scripts', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-autofix-skip-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const pagePath = path.join(tmpDir, 'ambiguous.html');
+    const source = `<div class="kiln-admin">
+  <div class="kiln-stat-x"></div>
+  <div class="kiln-tag-x"></div>
+  <div class="kiln-magic-box"></div>
+  <div data-kiln-x="1"></div>
+  <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#lin"></use></svg>
+  <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#clos"></use></svg>
+  <script src="./docs.js">console.log('keep');</script>
+</div>
+`;
+    fs.writeFileSync(pagePath, source, 'utf8');
+
+    const result = fixAuditFindings(tmpDir, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(result.fixes.applied, 0, JSON.stringify(result.fixes.edits));
+    assert.equal(fs.readFileSync(pagePath, 'utf8'), source, 'Ambiguous file must remain untouched');
+    const skippedReasons = result.fixes.skipped.map(s => `${s.rule}:${s.reason}`);
+    assert.ok(skippedReasons.some(r => r.includes('kiln-stat-x') && r.includes('ambiguous')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('kiln-tag-x') && r.includes('low confidence')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('kiln-magic-box') && r.includes('too large')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('data-kiln-x')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('lin') && r.includes('ambiguous')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('clos') && r.includes('ambiguous')), JSON.stringify(skippedReasons));
+    assert.ok(skippedReasons.some(r => r.includes('demo-dependency') && r.includes('inline body')), JSON.stringify(skippedReasons));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('MCP kiln_audit supports fixPreview: true as read-only dry-run patch preview', () => {
+  const auditTool = MCP_TOOLS.find(t => t.name === 'kiln_audit');
+  assert.ok(auditTool?.inputSchema?.properties?.fixPreview, 'kiln_audit schema must declare fixPreview');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-mcp-preview-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    const pagePath = path.join(tmpDir, 'index.html');
+    const original = `<div class="kiln-admin">
+  <button class="kiln-btn">Run</button>
+  <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#lin"></use></svg>
+</div>
+`;
+    fs.writeFileSync(pagePath, original, 'utf8');
+
+    const rpc = handleRpcMessage({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'kiln_audit',
+        arguments: {
+          targets: [tmpDir],
+          host: 'web',
+          assets: installed,
+          strict: true,
+          lang: 'en',
+          fixPreview: true,
+        },
+      },
+    }, { kilnRoot: rootDir });
+
+    assert.equal(rpc.result.isError, false);
+    const payload = JSON.parse(rpc.result.content[0].text);
+    assert.equal(payload.strict, true);
+    assert.equal(payload.passed, false);
+    assert.ok(payload.fixPreview, 'Should include fixPreview object');
+    assert.equal(payload.fixPreview.fixableCount, 1);
+    assert.equal(payload.fixPreview.edits[0].rule, 'missing-button-type');
+    assert.equal(payload.fixPreview.edits[0].applied, false);
+    assert.equal(payload.fixPreview.skipped.length, 1);
+    assert.equal(payload.fixPreview.skipped[0].rule, 'unknown-kiln-icon');
+    assert.equal(fs.readFileSync(pagePath, 'utf8'), original, 'MCP fixPreview must never modify files');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('nested-self-bordered enforces kiln-serp rule on workbench.html without official exemption', () => {
+  const workbenchPath = path.join(rootDir, 'docs/templates/workbench.html');
+  const serpReport = auditPlugin(workbenchPath, fixture);
+  const serpWarns = serpReport.warnings.filter(w => w.rule === 'nested-self-bordered' && w.message.includes('kiln-serp'));
+  const hasSerpInCard = serpWarns.length > 0;
+  // Regardless of whether workbench.html has already moved .kiln-serp out on this branch,
+  // verify any synthetic .kiln-card > .kiln-serp is always flagged as nested-self-bordered.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-serp-rule-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    const fakeWb = path.join(tmpDir, 'workbench.html');
+    fs.writeFileSync(fakeWb, '<div class="kiln-admin"><section class="kiln-card"><div class="kiln-serp"></div></section></div>');
+    const fakeReport = auditPlugin(fakeWb, { host: 'web', assets: installed });
+    assert.ok(
+      fakeReport.warnings.some(w => w.rule === 'nested-self-bordered' && w.message.includes('kiln-serp')),
+      'kiln-serp inside .kiln-card must always be flagged'
+    );
+    if (hasSerpInCard) {
+      assert.equal(serpReport.status, 'review', 'Unpatched workbench.html must no longer be exempted');
+    } else {
+      assert.equal(serpReport.status, 'static-pass', 'Patched workbench.html must pass with zero exemptions');
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

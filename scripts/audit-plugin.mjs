@@ -221,6 +221,58 @@ function levenshtein(a, b) {
   return prev[n];
 }
 
+function findHighConfidenceMatch(input, candidates) {
+  const query = String(input || '').trim();
+  const lowQuery = query.toLowerCase();
+  if (!lowQuery || !candidates) return { match: null, reason: 'no candidates' };
+  let best = null;
+  let bestDist = Infinity;
+  let secondDist = Infinity;
+  let bestCandidates = [];
+  for (const raw of candidates) {
+    const cand = String(raw);
+    const low = cand.toLowerCase();
+    if (low === lowQuery) return { match: null, reason: 'exact match' };
+    const dist = levenshtein(lowQuery, low);
+    if (dist < bestDist) {
+      secondDist = bestDist;
+      bestDist = dist;
+      best = cand;
+      bestCandidates = [cand];
+    } else if (dist === bestDist) {
+      bestCandidates.push(cand);
+    } else if (dist < secondDist) {
+      secondDist = dist;
+    }
+  }
+  if (!best) return { match: null, reason: 'no candidates' };
+  if (bestDist === 1 && bestCandidates.length === 1) {
+    return { match: best, distance: bestDist };
+  }
+  if (bestDist === 2 && bestCandidates.length === 1 && secondDist >= 4) {
+    return { match: best, distance: bestDist };
+  }
+  if (bestCandidates.length > 1) {
+    return {
+      match: null,
+      distance: bestDist,
+      reason: `ambiguous candidates at distance ${bestDist}: ${bestCandidates.slice(0, 3).join(', ')}`,
+    };
+  }
+  if (bestDist === 2 && secondDist < 4) {
+    return {
+      match: null,
+      distance: bestDist,
+      reason: `low confidence (best distance ${bestDist}, second distance ${secondDist})`,
+    };
+  }
+  return {
+    match: null,
+    distance: bestDist,
+    reason: `edit distance ${bestDist} too large for auto-fix`,
+  };
+}
+
 function suggestClosest(input, candidates, limit = 3) {
   const query = String(input || '').trim().toLowerCase();
   if (!query || !candidates) return [];
@@ -882,7 +934,7 @@ function analyzeJsxStyle(src, openBraceIndex) {
   return { badKeys, hasDynamicSpread, endIndex: Math.min(i + 1, len) };
 }
 
-function auditMarkupStructure(markup, fullContent, { isVue, isJsx, official, push, at, tr }) {
+function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr, onNestedCardBody }) {
   const clean = maskTagsForStructure(markup, isVue);
   const stack = [];
   let usesKilnComponents = false;
@@ -965,6 +1017,7 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, official, pus
         const anc = stack[s];
         if (anc.classes.has('kiln-card__body--flush')) break;
         if (anc.classes.has('kiln-card__body')) {
+          if (onNestedCardBody) onNestedCardBody(anc, flushChild, line);
           push(
             'warn',
             'nested-card-padding',
@@ -1004,7 +1057,7 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, official, pus
 
     // 3. nested-self-bordered: self-bordered block anywhere inside .kiln-card
     const selfBordered = [...classes].find(c => SELF_BORDERED_BLOCKS.has(c));
-    if (selfBordered && !(official && selfBordered === 'kiln-serp')) {
+    if (selfBordered) {
       for (let s = stack.length - 1; s >= 0; s -= 1) {
         const anc = stack[s];
         if (anc.classes.has('kiln-modal') || anc.classes.has('kiln-drawer')) break;
@@ -1036,7 +1089,7 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, official, pus
 
     if (!selfClosing) {
       const isActionContainer = [...classes].some(c => ACTION_CONTAINERS.has(c));
-      stack.push({ tag, classes, line, index: lt, isActionContainer, primaryButtons: isActionContainer ? [] : null });
+      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null });
     }
     i = end;
   }
@@ -1057,6 +1110,405 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, official, pus
   }
 }
 
+function isOfficialTemplate(filePath) {
+  return path.dirname(filePath) === path.join(rootDir, 'docs/templates')
+    && ['dashboard.html', 'products.html', 'workbench.html', 'categories.html', 'list-page.html', 'detail-drawer.html', 'refunds.html', 'compare.html', 'marketing.html', 'finance.html', 'settings-page.html', 'entry-states.html'].includes(path.basename(filePath));
+}
+
+function expandRemovalToWholeLine(src, start, end) {
+  let lineStart = start;
+  while (lineStart > 0 && (src[lineStart - 1] === ' ' || src[lineStart - 1] === '\t')) {
+    lineStart -= 1;
+  }
+  const atLineStart = lineStart === 0 || src[lineStart - 1] === '\n';
+  let lineEnd = end;
+  while (lineEnd < src.length && (src[lineEnd] === ' ' || src[lineEnd] === '\t')) {
+    lineEnd += 1;
+  }
+  const hasCrlf = src[lineEnd] === '\r' && src[lineEnd + 1] === '\n';
+  const hasLf = src[lineEnd] === '\n';
+  const atLineEnd = lineEnd === src.length || hasCrlf || hasLf;
+  if (atLineStart && atLineEnd) {
+    if (hasCrlf) return { start: lineStart, end: lineEnd + 2 };
+    if (hasLf) return { start: lineStart, end: lineEnd + 1 };
+    if (lineStart > 0 && src[lineStart - 1] === '\n') {
+      const prevCr = lineStart > 1 && src[lineStart - 2] === '\r';
+      return { start: prevCr ? lineStart - 2 : lineStart - 1, end: lineEnd };
+    }
+    return { start: lineStart, end: lineEnd };
+  }
+  return { start, end };
+}
+
+function findStaticClassTokenSpans(text, baseOffset) {
+  const spans = [];
+  for (const m of text.matchAll(/\b(?:class|className)\s*=\s*(?:\{\s*)?(["'`])([\s\S]*?)\1/g)) {
+    const fullMatch = m[0];
+    const quoteChar = m[1];
+    const val = m[2];
+    const openQuoteIdx = fullMatch.indexOf(quoteChar);
+    const valStartInText = m.index + openQuoteIdx + 1;
+    const maskedVal = val.replace(/<\?[\s\S]*?\?>|\$\{[\s\S]*?\}/g, seg => ' '.repeat(seg.length));
+    for (const tok of maskedVal.matchAll(/[^\s]+/g)) {
+      const token = tok[0];
+      const tokStartInVal = tok.index;
+      const tokEndInVal = tokStartInVal + token.length;
+      const prevChar = tokStartInVal > 0 ? val[tokStartInVal - 1] : '';
+      const nextChar = tokEndInVal < val.length ? val[tokEndInVal] : '';
+      const prevMasked = tokStartInVal > 0 ? maskedVal[tokStartInVal - 1] : '';
+      const nextMasked = tokEndInVal < val.length ? maskedVal[tokEndInVal] : '';
+      const touchesDynamic = prevMasked !== prevChar || nextMasked !== nextChar;
+      spans.push({
+        token,
+        start: baseOffset + valStartInText + tokStartInVal,
+        end: baseOffset + valStartInText + tokEndInVal,
+        attrStart: baseOffset + m.index,
+        touchesDynamic,
+      });
+    }
+  }
+  return spans;
+}
+
+function collectFileFixes(filePath, relPath, registry, host, lang = 'zh') {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const content = raw.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ' '));
+  const ext = path.extname(filePath).toLowerCase();
+  const isVue = ext === '.vue';
+  const isSvelte = ext === '.svelte';
+  const isSfc = SFC_EXTS.has(ext);
+  const isJsx = ext === '.jsx' || ext === '.tsx' || isSvelte;
+  const official = isOfficialTemplate(filePath);
+  const sfc = isSfc ? parseSfcBlocks(content, ext) : null;
+  const markupContent = sfc ? sfc.templateMask : content;
+  const markup = MARKUP_EXTS.has(ext) || ['.jsx', '.tsx'].includes(ext) || isSfc;
+  const at = index => lineNumberAt(raw, index);
+
+  const candidates = [];
+  const skipped = [];
+  const handledDemoRanges = [];
+
+  // 1. demo-dependency removal (non-official files only)
+  if (!official && (markup || SCRIPT_EXTS.has(ext))) {
+    const scriptRe = /<script\b[^>]*\bsrc\s*=\s*(["'])[^"']*(?:wp-sim\.js|suite-store\.js|docs\.js)(?:[?#][^"']*)?\1[^>]*>([\s\S]*?)<\/script\s*>/gi;
+    for (const m of content.matchAll(scriptRe)) {
+      const tagStart = m.index;
+      const tagEnd = m.index + m[0].length;
+      handledDemoRanges.push([tagStart, tagEnd]);
+      if (m[2].trim().length > 0) {
+        skipped.push({
+          file: relPath,
+          line: at(tagStart),
+          rule: 'demo-dependency',
+          reason: 'script tag has inline body; remove manually',
+        });
+        continue;
+      }
+      const range = expandRemovalToWholeLine(raw, tagStart, tagEnd);
+      candidates.push({
+        rule: 'demo-dependency',
+        start: range.start,
+        end: range.end,
+        replacement: '',
+        line: at(tagStart),
+        before: raw.slice(tagStart, tagEnd).trim(),
+        after: '',
+        isRemoval: true,
+      });
+    }
+
+    const linkRe = /<link\b[^>]*\bhref\s*=\s*(["'])[^"']*docs\.css(?:[?#][^"']*)?\1[^>]*\/?>/gi;
+    for (const m of content.matchAll(linkRe)) {
+      const tagStart = m.index;
+      const tagEnd = m.index + m[0].length;
+      handledDemoRanges.push([tagStart, tagEnd]);
+      const range = expandRemovalToWholeLine(raw, tagStart, tagEnd);
+      candidates.push({
+        rule: 'demo-dependency',
+        start: range.start,
+        end: range.end,
+        replacement: '',
+        line: at(tagStart),
+        before: raw.slice(tagStart, tagEnd).trim(),
+        after: '',
+        isRemoval: true,
+      });
+    }
+
+    for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
+      const pos = m.index;
+      const alreadyHandled = handledDemoRanges.some(([s, e]) => pos >= s && pos < e);
+      if (!alreadyHandled) {
+        skipped.push({
+          file: relPath,
+          line: at(pos),
+          rule: 'demo-dependency',
+          reason: 'non-standard demo dependency reference; remove manually',
+        });
+      }
+    }
+  }
+
+  // 2. missing-button-type
+  if (markup) {
+    const btnScanSrc = isSfc ? markupContent : maskTagsForStructure(content, false);
+    for (const tagInfo of iterOpenTags(btnScanSrc, isJsx)) {
+      if (tagInfo.tag === 'button' && !/\s(?::|v-bind:)?type\s*=/i.test(tagInfo.raw)) {
+        const insertAt = tagInfo.index + '<button'.length;
+        const beforeTag = raw.slice(tagInfo.index, tagInfo.end);
+        const afterTag = beforeTag.slice(0, '<button'.length) + ' type="button"' + beforeTag.slice('<button'.length);
+        candidates.push({
+          rule: 'missing-button-type',
+          start: insertAt,
+          end: insertAt,
+          replacement: ' type="button"',
+          line: at(tagInfo.index),
+          before: beforeTag,
+          after: afterTag,
+        });
+      }
+    }
+  }
+
+  // 3. nested-card-padding (add kiln-card__body--flush to non-flush ancestor .kiln-card__body)
+  if (markup) {
+    const seenCardBodies = new Set();
+    const noopPush = () => {};
+    const tr = (zh, en) => (lang === 'en' ? en : zh);
+    auditMarkupStructure(markupContent, content, {
+      isVue,
+      isJsx,
+      push: noopPush,
+      at,
+      tr,
+      onNestedCardBody(anc, _flushChild, childLine) {
+        if (seenCardBodies.has(anc.index)) return;
+        seenCardBodies.add(anc.index);
+        const rawAnc = raw.slice(anc.index, anc.end);
+        const spans = findStaticClassTokenSpans(rawAnc, anc.index);
+        const bodySpan = spans.find(s => s.token === 'kiln-card__body' && !s.touchesDynamic);
+        if (!bodySpan) {
+          skipped.push({
+            file: relPath,
+            line: childLine,
+            rule: 'nested-card-padding',
+            reason: 'ancestor .kiln-card__body uses dynamic class binding; add kiln-card__body--flush manually',
+          });
+          return;
+        }
+        const replacement = 'kiln-card__body kiln-card__body--flush';
+        const afterAnc = raw.slice(anc.index, bodySpan.start) + replacement + raw.slice(bodySpan.end, anc.end);
+        candidates.push({
+          rule: 'nested-card-padding',
+          start: bodySpan.start,
+          end: bodySpan.end,
+          replacement,
+          line: at(anc.index),
+          before: rawAnc,
+          after: afterAnc,
+        });
+      },
+    });
+  }
+
+  // 4. unknown-kiln-attribute (high-confidence unique Levenshtein match only)
+  if (markup || SCRIPT_EXTS.has(ext)) {
+    const attrScanSource = isSfc ? markupContent : content;
+    for (const tagInfo of iterOpenTags(attrScanSource, isJsx)) {
+      for (const attr of tagInfo.raw.matchAll(/\s(data-kiln-[\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+        const key = attr[1];
+        if (registry.attributes.has(key)) continue;
+        const start = tagInfo.index + attr.index + 1;
+        const end = start + key.length;
+        const res = findHighConfidenceMatch(key, registry.attributes);
+        if (res.match) {
+          candidates.push({
+            rule: 'unknown-kiln-attribute',
+            start,
+            end,
+            replacement: res.match,
+            line: at(start),
+            before: key,
+            after: res.match,
+          });
+        } else {
+          skipped.push({
+            file: relPath,
+            line: at(start),
+            rule: 'unknown-kiln-attribute',
+            reason: `${key}: ${res.reason}`,
+          });
+        }
+      }
+    }
+  }
+
+  // 5. unknown-kiln-icon (high-confidence unique Levenshtein match only)
+  const handleIconMatch = (iconName, nameStart, pool) => {
+    if (!pool || pool.has(iconName)) return;
+    const res = findHighConfidenceMatch(iconName, pool);
+    if (res.match) {
+      candidates.push({
+        rule: 'unknown-kiln-icon',
+        start: nameStart,
+        end: nameStart + iconName.length,
+        replacement: res.match,
+        line: at(nameStart),
+        before: iconName,
+        after: res.match,
+      });
+    } else {
+      skipped.push({
+        file: relPath,
+        line: at(nameStart),
+        rule: 'unknown-kiln-icon',
+        reason: `${iconName}: ${res.reason}`,
+      });
+    }
+  };
+  for (const m of content.matchAll(/kiln-ui\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
+    const iconName = m[1];
+    const hashPos = m[0].lastIndexOf('#');
+    handleIconMatch(iconName, m.index + hashPos + 1, registry.validIcons);
+  }
+  for (const m of content.matchAll(/kiln-brands\.svg(?:\?[^"'`\s>#]*)?#([a-z0-9-]+)(?=["'`\s>])/gi)) {
+    const brandName = m[1];
+    const hashPos = m[0].lastIndexOf('#');
+    handleIconMatch(brandName, m.index + hashPos + 1, registry.validBrandIcons);
+  }
+  if (ext === '.php') {
+    for (const m of content.matchAll(/\bKilnAssets::icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
+      const nameStart = m.index + m[0].lastIndexOf(m[2]);
+      handleIconMatch(m[2], nameStart, registry.validIcons);
+    }
+    for (const m of content.matchAll(/\bKilnAssets::brand_icon\(\s*(['"])([a-z0-9-]+)\1/gi)) {
+      const nameStart = m.index + m[0].lastIndexOf(m[2]);
+      handleIconMatch(m[2], nameStart, registry.validBrandIcons);
+    }
+  }
+
+  // 6. unknown-kiln-class (high-confidence unique Levenshtein match only)
+  if (markup || SCRIPT_EXTS.has(ext)) {
+    const classScanTargets = isSfc
+      ? [{ text: markupContent, offset: 0 }, ...sfc.scripts.map(s => ({ text: s.code, offset: s.offset }))]
+      : [{ text: content, offset: 0 }];
+    for (const target of classScanTargets) {
+      for (const span of findStaticClassTokenSpans(target.text, target.offset)) {
+        const token = span.token;
+        if (!token.startsWith('kiln-')) continue;
+        if (span.touchesDynamic) continue;
+        if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) continue;
+        if (official && content.slice(0, span.attrStart).endsWith('<body ') && ['kiln-docs-shell', 'kiln-wp-shell'].includes(token)) continue;
+        if (registry.policy.internal.includes(token)) continue;
+        if (host === 'wp' && ['kiln-app', 'kiln-standalone'].includes(token)) continue;
+        if (registry.validClasses.has(token)) continue;
+        if (host === 'web' && registry.policy.wpOnly.includes(token)) {
+          skipped.push({
+            file: relPath,
+            line: at(span.start),
+            rule: 'unknown-kiln-class',
+            reason: `${token}: WordPress-only class; remove manually or switch host`,
+          });
+          continue;
+        }
+        const res = findHighConfidenceMatch(token, registry.validClasses);
+        if (res.match) {
+          candidates.push({
+            rule: 'unknown-kiln-class',
+            start: span.start,
+            end: span.end,
+            replacement: res.match,
+            line: at(span.start),
+            before: token,
+            after: res.match,
+          });
+        } else {
+          skipped.push({
+            file: relPath,
+            line: at(span.start),
+            rule: 'unknown-kiln-class',
+            reason: `${token}: ${res.reason}`,
+          });
+        }
+      }
+    }
+  }
+  const cssTargets = ext === '.css'
+    ? [{ code: content, offset: 0 }]
+    : (sfc ? sfc.styles.filter(s => !s.lang || s.lang === 'css') : []);
+  for (const cssSeg of cssTargets) {
+    const strippedCss = cssSeg.code.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
+    for (const m of strippedCss.matchAll(/\.(kiln-[a-z0-9_-]+)/g)) {
+      const cls = m[1];
+      if (registry.validClasses.has(cls)) continue;
+      const start = cssSeg.offset + m.index + 1;
+      const end = start + cls.length;
+      if (host === 'web' && registry.policy.wpOnly.includes(cls)) {
+        skipped.push({
+          file: relPath,
+          line: at(start),
+          rule: 'unknown-kiln-class',
+          reason: `${cls}: WordPress-only class; remove manually or switch host`,
+        });
+        continue;
+      }
+      const res = findHighConfidenceMatch(cls, registry.validClasses);
+      if (res.match) {
+        candidates.push({
+          rule: 'unknown-kiln-class',
+          start,
+          end,
+          replacement: res.match,
+          line: at(start),
+          before: cls,
+          after: res.match,
+        });
+      } else {
+        skipped.push({
+          file: relPath,
+          line: at(start),
+          rule: 'unknown-kiln-class',
+          reason: `${cls}: ${res.reason}`,
+        });
+      }
+    }
+  }
+
+  // Filter out edits completely swallowed by a demo-dependency removal, and resolve any overlaps safely
+  const removals = candidates.filter(c => c.isRemoval);
+  const filtered = candidates.filter(c => {
+    if (c.isRemoval) return true;
+    return !removals.some(r => c.start >= r.start && c.end <= r.end);
+  });
+
+  // Sort ascending to detect overlaps cleanly, prioritizing removals and non-empty spans
+  filtered.sort((a, b) => a.start - b.start || (b.isRemoval ? 1 : 0) - (a.isRemoval ? 1 : 0) || a.end - b.end);
+  const accepted = [];
+  for (const cand of filtered) {
+    const prev = accepted[accepted.length - 1];
+    if (prev && (cand.start < prev.end || (cand.start === prev.start && cand.end === prev.end && prev.replacement === cand.replacement))) {
+      if (!(cand.start === prev.start && cand.end === prev.end && prev.replacement === cand.replacement && prev.rule === cand.rule)) {
+        skipped.push({
+          file: relPath,
+          line: cand.line,
+          rule: cand.rule,
+          reason: 'overlapping edit skipped',
+        });
+      }
+      continue;
+    }
+    accepted.push(cand);
+  }
+
+  let updated = raw;
+  for (let i = accepted.length - 1; i >= 0; i -= 1) {
+    const edit = accepted[i];
+    updated = updated.slice(0, edit.start) + edit.replacement + updated.slice(edit.end);
+  }
+
+  return { raw, updated, changed: updated !== raw, accepted, skipped };
+}
+
 function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [], lang = 'zh') {
   const isEn = lang === 'en';
   const tr = (zh, en) => (isEn ? en : zh);
@@ -1068,8 +1520,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
   const isSfc = SFC_EXTS.has(ext);
   const isJsx = ext === '.jsx' || ext === '.tsx' || isSvelte;
   const gap = reason => manual.add(relPath + ' · ' + reason);
-  const official = path.dirname(filePath) === path.join(rootDir, 'docs/templates')
-    && ['dashboard.html', 'products.html', 'workbench.html', 'categories.html', 'list-page.html', 'detail-drawer.html', 'refunds.html', 'compare.html', 'marketing.html', 'finance.html', 'settings-page.html', 'entry-states.html'].includes(path.basename(filePath));
+  const official = isOfficialTemplate(filePath);
   const push = (severity, rule, line, message, details = {}) => {
     const guide = RULE_GUIDANCE[rule] || {};
     const entry = { severity, rule, file: relPath, line, message };
@@ -1375,7 +1826,7 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
     }
 
     // Tag-stack structural audit (nested-card-padding, nested-drawer-card, nested-self-bordered, multiple-primary-buttons, missing-admin-root)
-    auditMarkupStructure(markupContent, content, { isVue, isJsx, official, push, at, tr });
+    auditMarkupStructure(markupContent, content, { isVue, isJsx, push, at, tr });
   }
 
   // 4. Native alert / confirm / prompt calls in scripts or inline <script>
@@ -1556,14 +2007,79 @@ export function auditPlugin(targetPath, options = {}) {
   };
 }
 
-const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--lang en|zh] [--strict] [--json]';
+export function fixAuditFindings(targetPath, options = {}) {
+  const lang = options.lang ?? 'zh';
+  if (!['en', 'zh'].includes(lang)) {
+    throw new Error(`Invalid --lang value "${lang}". Expected "en" or "zh".`);
+  }
+  const dryRun = Boolean(options.dryRun);
+  const { dryRun: _omitDryRun, ...auditOptions } = options;
+  const rawTargets = Array.isArray(targetPath) ? targetPath : [targetPath];
+  if (!rawTargets.length) {
+    throw new Error('At least one target path is required.');
+  }
+  const resolvedTargets = rawTargets.map(t => path.resolve(t));
+  for (const resolvedTarget of resolvedTargets) {
+    if (!fs.existsSync(resolvedTarget)) {
+      throw new Error(`Target path does not exist: ${resolvedTarget}`);
+    }
+  }
+  const root = options.kilnRoot || rootDir;
+  const registry = loadKilnRegistry(root, options.host, lang);
+  const targetDirs = resolvedTargets.map(t => (fs.statSync(t).isDirectory() ? t : path.dirname(t)));
+  const base = commonDir(targetDirs);
+  const beforeReport = auditPlugin(targetPath, { ...auditOptions, lang });
+
+  const edits = [];
+  const skipped = [];
+  let wroteFiles = 0;
+
+  if (beforeReport.identity.verified) {
+    for (const relPath of beforeReport.scanned) {
+      const absPath = path.resolve(base, relPath);
+      const fileResult = collectFileFixes(absPath, relPath, registry, options.host, lang);
+      for (const s of fileResult.skipped) skipped.push(s);
+      for (const c of fileResult.accepted) {
+        edits.push({
+          file: relPath,
+          line: c.line,
+          rule: c.rule,
+          before: c.before,
+          after: c.after,
+          applied: !dryRun,
+        });
+      }
+      if (!dryRun && fileResult.changed) {
+        fs.writeFileSync(absPath, fileResult.updated, 'utf8');
+        wroteFiles += 1;
+      }
+    }
+  }
+
+  const afterReport = !dryRun && wroteFiles > 0
+    ? auditPlugin(targetPath, { ...auditOptions, lang })
+    : beforeReport;
+
+  return {
+    fixes: {
+      applied: dryRun ? 0 : edits.length,
+      fixableCount: edits.length,
+      skipped,
+      edits,
+    },
+    ...afterReport,
+  };
+}
+
+const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--lang en|zh] [--strict] [--fix] [--dry-run] [--json]';
 export function runCli(argv = process.argv.slice(2)) {
   const args = argv;
   const targets = [];
   const options = { expect: [], exclude: [] };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--strict' || arg === '--json') options[arg.slice(2)] = true;
+    if (arg === '--strict' || arg === '--json' || arg === '--fix') options[arg.slice(2)] = true;
+    else if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '-h' || arg === '--help') return console.log(usage);
     else if (arg === '--lang') {
       const value = args[++i];
@@ -1580,11 +2096,43 @@ export function runCli(argv = process.argv.slice(2)) {
     else throw new Error(usage);
   }
   if (!targets.length || (options.host && !['web', 'wp'].includes(options.host))) throw new Error(usage);
-  const report = auditPlugin(targets.length === 1 ? targets[0] : targets, options);
+  if (options.dryRun && !options.fix) {
+    throw new Error('--dry-run requires --fix.');
+  }
+  const targetInput = targets.length === 1 ? targets[0] : targets;
+  const report = options.fix
+    ? fixAuditFindings(targetInput, options)
+    : auditPlugin(targetInput, options);
   const isEn = report.lang === 'en';
   if (options.json) console.log(JSON.stringify(report, null, 2));
   else {
     const { identity } = report;
+    if (report.fixes) {
+      const { fixes } = report;
+      if (options.dryRun) {
+        console.log(
+          isEn
+            ? `Auto-fix preview (dry-run): ${fixes.fixableCount} fixable, ${fixes.skipped.length} skipped (no files modified)`
+            : `自动修复预览（dry-run）：可修 ${fixes.fixableCount} 处，跳过 ${fixes.skipped.length} 处（未修改文件）`
+        );
+      } else {
+        console.log(
+          isEn
+            ? `Auto-fix applied: ${fixes.applied} edit(s), ${fixes.skipped.length} skipped`
+            : `自动修复已应用：修复 ${fixes.applied} 处，跳过 ${fixes.skipped.length} 处`
+        );
+      }
+      for (const edit of fixes.edits) {
+        const tag = edit.applied ? 'fix' : 'fix:preview';
+        const detail = edit.after === ''
+          ? (isEn ? `removed "${edit.before}"` : `移除 "${edit.before}"`)
+          : `"${edit.before}" -> "${edit.after}"`;
+        console.log(`  [${tag}] ${edit.file}:${edit.line} ${edit.rule} ${detail}`);
+      }
+      for (const item of fixes.skipped) {
+        console.log(`  [fix:skip] ${item.file}:${item.line} ${item.rule} (${item.reason})`);
+      }
+    }
     console.log('Kiln UI', report.status, identity.host, identity.installed?.version, identity.installed?.buildId);
     console.log(
       isEn ? 'Target' : '目标',

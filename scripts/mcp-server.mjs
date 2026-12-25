@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { lookupSpec, listSpecTopics } from './spec-lookup.mjs';
 import { lookupTemplate, listTemplates } from './template-lookup.mjs';
 import { inspectProject } from './init-project.mjs';
-import { auditPlugin } from './audit-plugin.mjs';
+import { auditPlugin, fixAuditFindings } from './audit-plugin.mjs';
 
 let verifyRuntimeFn = null;
 try {
@@ -80,6 +80,7 @@ export const MCP_TOOLS = [
         expect: { type: 'array', items: { type: 'string' }, description: 'Optional relative files that must be scanned.' },
         strict: { type: 'boolean', description: 'Treat warnings as review failures.' },
         lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default zh).' },
+        fixPreview: { type: 'boolean', description: 'Return deterministic dry-run fix patches without modifying files.' },
       },
       required: ['targets', 'host'],
     },
@@ -163,7 +164,7 @@ function callTool(name, args, kilnRoot) {
       return toolError('Parameter "lang" must be "en" or "zh".');
     }
     const strict = Boolean(params.strict);
-    const report = auditPlugin(params.targets, {
+    const auditArgs = {
       kilnRoot,
       host: params.host,
       assets: params.assets,
@@ -172,7 +173,22 @@ function callTool(name, args, kilnRoot) {
       expect: Array.isArray(params.expect) ? params.expect : undefined,
       strict,
       ...(params.lang ? { lang: params.lang } : {}),
-    });
+    };
+    if (params.fixPreview === true) {
+      const { fixes, ...report } = fixAuditFindings(params.targets, { ...auditArgs, dryRun: true });
+      const passed = !report.gaps?.length && !report.errors?.length && (!strict || !report.warnings?.length);
+      return toolSuccess({
+        ...report,
+        strict,
+        passed,
+        fixPreview: {
+          fixableCount: fixes.fixableCount,
+          edits: fixes.edits,
+          skipped: fixes.skipped,
+        },
+      });
+    }
+    const report = auditPlugin(params.targets, auditArgs);
     const passed = !report.gaps?.length && !report.errors?.length && (!strict || !report.warnings?.length);
     return toolSuccess({ ...report, strict, passed });
   }
