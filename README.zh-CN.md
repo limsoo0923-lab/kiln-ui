@@ -92,6 +92,18 @@ npm run build && npm run kit
 | `KilnUI.copy(text, options)` | 剪贴板复制与自动轻提示反馈 |
 | `KilnUI.forms.markClean(form)` / `isDirty(form)` | 配合 `form[data-kiln-unsaved-guard]` 管理未保存脏状态 |
 
+## 跨模型盲考成绩单 (v2.2.0)
+
+基于 3 道标准考题（`web-orders`、`react-coupons`、`wp-sync`）的单轮隔离沙箱盲考：仅读 `AGENTS.md` 与 `kiln-ui` CLI，首轮报告原样锁盘，最终经独立裁判复跑并在真机 Chromium 上验货 `web-orders`。样本规模有限，仅作工具链与真实失败模式核验，不作榜单排行。完整协议、逐题明细与发现见 [`docs/ai/eval-report.md`](docs/ai/eval-report.md)。
+
+| 厂商 / 型号 | 首轮双过 | 平均自愈 | 最终双门禁 | 真机 Chromium (`web-orders`) |
+| --- | --- | --- | --- | --- |
+| Anthropic `Claude Sonnet 5.5 (High)` | `1/3` (`33.3%`) | `0.67` | `3/3` (`static-pass`, `100/100`) | 通过（`0` JS 错、`0` 业务 404、无溢出） |
+| Google `Gemini Helium (High)` | `3/3` (`100%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | 通过（`0` JS 错、`0` 业务 404、无溢出） |
+| OpenAI `gpt-6.2-sol` (`codex-cli 0.177.4`, `ultra`) | `2/3` (`66.7%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | 通过（`0` JS 错、`0` 业务 404、无溢出） |
+
+合计：首轮双过 **`6/9` (`66.7%`)**，平均自愈 **`0.44`** 轮（均未使用 `--fix`），独立复跑 **`9/9`** 全过，最终产物 **`0`** 个臆造 `kiln-*` CSS 类（Codex 总计消耗 `126,313` tokens）。报告如实记录了发现的规则误报（TS 接口 `confirm(...)` 触发 `native-dialog`）、审计盲区（JS 对象字面量里的 `kiln-status--primary`）及 WP 题未查 `spec` 时的惯性幻觉（`.kiln-switch__track`、`.kiln-help`）。
+
 ## 目录结构
 
 ```text

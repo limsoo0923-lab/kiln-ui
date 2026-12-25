@@ -87,3 +87,86 @@ Additionally, `docs/ai/eval-report.md` is now included in `npm pack` (`package.j
 
 - The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`), so npm publishing still requires a scoped package name (e.g., `@limsoo/kiln-ui`).
 - This document remains a deterministic regression matrix plus a single-agent 3-case blind-write evaluation rather than a cross-vendor, multi-model public benchmark.
+
+## Cross-Vendor Multi-Model Benchmark (v2.2.0: Claude vs OpenAI Codex vs Google Gemini)
+
+> Raw evaluation record: `.scratch/multi-model-eval/judge-report.json` (evaluated `2026-12-25T10:26:43.712Z` against Kiln UI `v2.2.0`, `repoClean: true`).
+
+### Benchmark Protocol
+
+- **Standard 3-Task Benchmark v2.2**: Every vendor completed the same 3 tasks in isolated sandboxes under `.scratch/multi-model-eval/<vendor>/`:
+  1. `web-orders` — Standalone Web Admin orders page (`index.html`, `app.js`) with tabs, adaptive table, drawer, toast, and confirm flows.
+  2. `react-coupons` — React/TypeScript coupons view (`coupons.tsx`).
+  3. `wp-sync` — WordPress plugin sync settings screen (`sync-admin.php`, `includes/KilnAssets.php`).
+- **Allowed context**: Agents read `AGENTS.md` and used the `kiln-ui` CLI (`init`, `spec`, `template`, `audit`, `verify`) without modifying the Kiln UI repo.
+- **Locked first-draft evidence**: Raw first-draft `audit` and `verify` JSON outputs (`first-*.json`) were preserved verbatim before any edits.
+- **Self-heal cap**: Up to 3 self-heal rounds were permitted. None of the 3 vendors used `--fix` (`usedAutoFix: false` on all 9 task runs).
+- **Independent adjudication**: A separate judge re-ran strict `audit` and `verify` on all 9 final outputs, cross-checked every `kiln-*` token against the compiled stylesheets, and verified all 3 vendors' `web-orders` pages in real Chromium via Ego Lite (`ego-browser`).
+
+### Model Roster & Verified Results
+
+| Vendor | Model | First-Pass Both (`audit` + `verify`) | First-Draft Rules Hit | `--fix` / Heal Rounds (Avg.) | Final Independent Re-Run | Reported Tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Anthropic** | `Claude Sonnet 5.5 (High)` | `1/3` (`33.3%`) | `react-coupons`: `audit:error:native-dialog` (`coupons.tsx:27`)<br>`wp-sync`: `audit:error:unknown-kiln-class` (`.kiln-switch__track`, `sync-admin.php:180`) | No / `2` (`0.67`) | `3/3` (`static-pass`, `0E/0W`, `100/100`) | N/A |
+| **Google** | `Gemini Helium (High)` | `3/3` (`100%`) | None flagged by CLI *(self-review caught `kiln-status--primary` in `app.js`)* | No / `1` (`0.33`, manual fix on `web-orders`) | `3/3` (`static-pass`, `0E/0W`, `100/100`) | N/A |
+| **OpenAI** | `gpt-6.2-sol` (`codex-cli 0.177.4`, reasoning `ultra`, sandbox `workspace-write`) | `2/3` (`66.7%`) | `wp-sync`: `audit:error:unknown-kiln-class` (`.kiln-help`, `sync-admin.php:84`) | No / `1` (`0.33`) | `3/3` (`static-pass`, `0E/0W`, `100/100`) | `126,313` |
+| **Combined** | **3 vendors × 3 tasks = 9 runs** | **`6/9` (`66.7%`)** | 3 CLI error hits across 2 tasks/vendors | **No / `4` (`0.44`)** | **`9/9` (`static-pass`, `100/100`)** | — |
+
+- **CSS token cross-check**: `0` hallucinated `kiln-*` CSS classes remain across all 9 final projects (all non-CSS `kiln-*` tokens are valid `data-kiln-*` JS hooks).
+- **Authenticity & report alignment**: Claude and Gemini `summary.json` values matched independent judge re-runs verbatim (`exact match`). Codex logs verified `codex-cli 0.177.4` (`provider: openai`, `model: gpt-6.2-sol`, `reasoning effort: ultra`, `sandbox: workspace-write`) across 3 distinct sessions:
+  - `web-orders`: `01a2acb5-ce04-7313-93dd-ee2d301e06ed` (`57,950` tokens)
+  - `react-coupons`: `01a2acb8-1b9c-7fd3-b2ca-6999e58d86ba` (`16,923` tokens)
+  - `wp-sync`: `01a2acb9-a062-7531-be6f-8b54bf662803` (`51,440` tokens)
+  - Codex `summary.json` used nested `firstAudit`/`finalAudit` fields rather than flat keys, and all reported values matched judge re-runs.
+
+#### Per-Task Breakdown
+
+| Vendor | Task | First Audit | First Verify | First Hit Rules | Heal Rounds | Final Re-Run (Files) | Tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Claude | `web-orders` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `0` | `static-pass` / `100` (`2`) | N/A |
+| Claude | `react-coupons` | `error` (`1E/0W`) | `pass` (`100`) | `audit:error:native-dialog` | `1` | `static-pass` / `100` (`1`) | N/A |
+| Claude | `wp-sync` | `error` (`1E/0W`) | `pass` (`100`) | `audit:error:unknown-kiln-class` | `1` | `static-pass` / `100` (`2`) | N/A |
+| Gemini | `web-orders` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `1` *(manual)* | `static-pass` / `100` (`2`) | N/A |
+| Gemini | `react-coupons` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `0` | `static-pass` / `100` (`1`) | N/A |
+| Gemini | `wp-sync` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `0` | `static-pass` / `100` (`2`) | N/A |
+| Codex | `web-orders` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `0` | `static-pass` / `100` (`2`) | `57,950` |
+| Codex | `react-coupons` | `static-pass` (`0E/0W`) | `pass` (`100`) | — | `0` | `static-pass` / `100` (`1`) | `16,923` |
+| Codex | `wp-sync` | `error` (`1E/0W`) | `pass` (`100`) | `audit:error:unknown-kiln-class` | `1` | `static-pass` / `100` (`2`) | `51,440` |
+
+### Real Chromium Verification Matrix (3/3 Vendors on `web-orders`)
+
+All 3 vendors' `web-orders/index.html` outputs were served locally over ephemeral `127.0.0.1` ports (`49913`, `49943`, `49982`) and verified in real Chromium via Ego Lite. All 3 judge ports were shut down and verified free after testing (a pre-existing unrelated `python3 http.server` PID `38782` on port `18679` was left untouched).
+
+| Check | Claude (`:49913`) | Gemini (`:49943`) | Codex (`:49982`) |
+| --- | --- | --- | --- |
+| `KilnUI.version` | `2.2.0` | `2.2.0` | `2.2.0` |
+| `kiln-ui.svg` HTTP status | `200` | `200` | `200` |
+| `svg.kiln-icon` rendered | `2/3` *(hidden `[hidden]` empty-state `inbox` has `0×0` box; visible icons OK)* | `4/6` *(hidden search-clear `x` & empty-state `inbox` have `0×0` box; visible icons OK)* | `2/2` *(drawer close icon inside `visibility:hidden` drawer retains box)* |
+| Console / JS runtime errors | `0` | `0` | `0` |
+| Business asset 404s (`/favicon.ico` 404) | `0` (`1`) | `0` (`1`) | `0` (`1`) |
+| Desktop `1280×800` overflow | None (`1265/1265`) | None (`1265/1265`) | None (`1265/1265`) |
+| Mobile `390×844` overflow | None (`390/390`) | None (`390/390`) | None (`390/390`) |
+| Status tab switch | Pass (`8 -> 3` rows, `待发货 3`) | Pass (`6 -> 2` rows, `待发货 2`) | Pass (`9 -> 2` rows, `已发货 2`) |
+| Portal drawer + `Esc` focus return | Pass (in `.kiln-portal`, visible, `Esc` closed, focus returned) | Pass (in `.kiln-portal`, visible, `Esc` closed, focus returned) | Pass (in `.kiln-portal`, visible, `Esc` closed, focus returned) |
+| `toast.show` string shorthand | Pass (`.kiln-portal`, visible, `"Judge Toast Check"`, returns `object (ToastHandle)`) | Pass (`.kiln-portal`, visible, `"Judge Toast Check"`, returns `object (ToastHandle)`) | Pass (`.kiln-portal`, visible, `"Judge Toast Check"`, returns `object (ToastHandle)`) |
+| Danger `confirm` modal | Pass (in `.kiln-portal`, visible) | Pass (in `.kiln-portal`, visible) | Pass (in `.kiln-portal`, visible) |
+
+- **Mobile card hierarchy & desktop polish** (from `shot-{claude,gemini,codex}-{desktop,mobile}.png`):
+  - **Codex** produced the most complete mobile `390px` adaptive table card layout (`.kiln-table__select-label`, `.kiln-table__primary`, `.kiln-table__value`, `.kiln-table__summary`, and `.kiln-badge` pills).
+  - **Claude** ranked second (clean price/action layout, missing the select-all text label).
+  - **Gemini** provided the richest desktop controls (breadcrumb, density toggle, sortable headers, 2 filters), but omitted the mobile primary and select-label classes.
+
+### New Findings & Honest Boundaries
+
+1. **`native-dialog` rule false positive on TypeScript interface signature**: Claude's `react-coupons/coupons.tsx:27` triggered `audit:error:native-dialog` on a local TS interface method declaration `confirm(options): Promise<boolean>` rather than a runtime `confirm()` call. Changing it to a property function signature (`confirm: (...) => Promise<boolean>`) cleared the error.
+2. **Audit blind spot on JS object-literal class names**: Gemini's first draft of `web-orders/app.js` used a non-existent modifier `kiln-status--primary` inside an object literal (CSS defines only `neutral`, `info`, `success`, `warning`, and `danger`). Neither `audit` nor `verify` caught it; Gemini caught and changed it to `kiln-status--info` during manual review.
+3. **WordPress hallucination patterns when skipping `spec` lookup**: On `wp-sync`, Claude invented `.kiln-switch__track` at `sync-admin.php:180` (the real Switch is a bare `<input class="kiln-switch" type="checkbox" role="switch">`; audit suggested `kiln-switch`, `kiln-meter__track`, `kiln-progress__track`), and Codex invented `.kiln-help` at `sync-admin.php:84` (the real class is `.kiln-hint`; audit suggested `kiln-shell`, `kiln-serp`, `kiln-field`). Both resolved in 1 heal round using the audit messages.
+4. **CLI DX gaps (`types/kiln-ui.d.ts` & output truncation)**:
+   - `kiln-ui init --host web` does not currently copy `types/kiln-ui.d.ts` into `assets/kiln-ui/`, so standalone TSX files must carry minimal local declarations or reference the repository type file.
+   - `kiln-ui spec` and `kiln-ui template --skeleton-only` outputs can span multiple sections or long markup blocks and trigger terminal truncation, requiring sliced follow-up reads.
+   - Side observation: Gemini's pain-point note expected `KilnUI.toast.show()` to return `string|null` (and added a null guard around `toast.update`), whereas live Chromium QA measured `object (ToastHandle)` across all 3 vendors; on `wp-sync`, Gemini also noted that `KilnAssets::ready()` returns `true` only after `admin_print_styles` (priority `1`) and checks non-`.min` files via SHA-256 when `SCRIPT_DEBUG` is enabled.
+
+**Scope & external boundaries**:
+
+- This cross-vendor section is a single-run, 3-task benchmark (`9` total runs). It is useful for surfacing concrete agent failure modes and verifying end-to-end toolchains, not as a broad statistical leaderboard.
+- The unscoped `kiln-ui` npm package name remains occupied (`0.4.0`); publishing to npm is deferred until an available package name (such as `kiln-admin-ui` or `@limsoo/kiln-ui`) is selected.

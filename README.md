@@ -91,6 +91,18 @@ For full DOM contracts, the whitelist of 152 UI icons + 8 brand icons, and event
 | `KilnUI.copy(text, options)` | Clipboard copy with automatic toast feedback |
 | `KilnUI.forms.markClean(form)` / `isDirty(form)` | Manages dirty-state tracking for `form[data-kiln-unsaved-guard]` |
 
+## Multi-Model AI Benchmark (v2.2.0)
+
+Single-run 3-task benchmark (`web-orders`, `react-coupons`, `wp-sync`) in isolated sandboxes with `AGENTS.md` + the `kiln-ui` CLI, locked first-draft reports, independent re-runs, and real Chromium checks on `web-orders`. Treat this as a small smoke benchmark, not a statistical leaderboard. Full protocol, findings, and caveats: [`docs/ai/eval-report.md`](docs/ai/eval-report.md).
+
+| Vendor / Model | First-Pass Both | Avg. Heal Rounds | Final Dual Gate | Real Chromium (`web-orders`) |
+| --- | --- | --- | --- | --- |
+| Anthropic `Claude Sonnet 5.5 (High)` | `1/3` (`33.3%`) | `0.67` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+| Google `Gemini Helium (High)` | `3/3` (`100%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+| OpenAI `gpt-6.2-sol` (`codex-cli 0.177.4`, `ultra`) | `2/3` (`66.7%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+
+Combined: **`6/9` (`66.7%`)** first-pass both, **`0.44`** avg. heal rounds (`--fix` unused), **`9/9`** final independent re-run pass, **`0`** hallucinated `kiln-*` CSS classes (`codex` used `126,313` total tokens). Key findings documented openly in the report include a `native-dialog` false positive on a TS interface method signature, an audit blind spot for JS object-literal class names (`kiln-status--primary`), and WP class hallucinations when skipping `spec` lookup (`.kiln-switch__track`, `.kiln-help`).
+
 ## Directory Layout
 
 ```text
