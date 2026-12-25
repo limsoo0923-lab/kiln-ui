@@ -1,6 +1,6 @@
 {
   "name": "kiln-ui",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Lightweight admin UI library for modern Web Admin, deeply adapted for WordPress.",
   "type": "module",
   "types": "./types/kiln-ui.d.ts",

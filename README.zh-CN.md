@@ -10,7 +10,7 @@
 
 # Kiln UI
 
-**为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress**（当前版本 `2.1.0`）。
+**为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress**（当前版本 `2.2.0`）。
 
 零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后仅约 **33 KB CSS + 65 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量适配资源（`kiln-ui-wp.min.*`）。
 

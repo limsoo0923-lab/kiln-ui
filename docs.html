@@ -10,13 +10,13 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="./docs/assets/favicon.svg">
-  <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=279b312b">
-  <link rel="stylesheet" href="./docs/docs.css?v=61c01b6b">
+  <link rel="stylesheet" href="./dist/css/kiln-ui.css?v=03cfdc71">
+  <link rel="stylesheet" href="./docs/docs.css?v=4bc3d913">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="./dist/js/kiln-ui.js?v=8808dfc5" defer></script>
+  <script src="./dist/js/kiln-ui.js?v=bd529927" defer></script>
   <script src="./docs/wp-sim.js?v=873e06a3" defer></script>
-  <script src="./docs/docs.js?v=23db316c" defer></script>
+  <script src="./docs/docs.js?v=c1d9639d" defer></script>
   <script src="./docs/playground.js?v=34e9d659" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
@@ -640,13 +640,124 @@
                 </div>
               </section>
 
-              <section class="kiln-card" aria-labelledby="shell-entry-head">
-                <header class="kiln-card__head">
-                  <h2 class="kiln-card__title" id="shell-entry-head">Entry & status screens</h2>
-                  <span class="kiln-badge">4 full-page states</span>
+              <section class="docs-preview-window" id="docs-shell-entry-window" aria-labelledby="shell-entry-head">
+                <header class="docs-preview-window__bar">
+                  <div class="kiln-cluster kiln-cluster--sm">
+                    <h2 class="docs-preview-window__title" id="shell-entry-head">Entry & status screens</h2>
+                    <code>.kiln-entry</code>
+                  </div>
+                  <div class="kiln-segmented" id="docs-shell-entry-switch" data-kiln-segmented role="group" aria-label="Switch entry screen">
+                    <button type="button" class="kiln-segmented__item is-active" data-entry-pane="login" aria-pressed="true">Sign in</button>
+                    <button type="button" class="kiln-segmented__item" data-entry-pane="403" aria-pressed="false">403</button>
+                    <button type="button" class="kiln-segmented__item" data-entry-pane="404" aria-pressed="false">404</button>
+                    <button type="button" class="kiln-segmented__item" data-entry-pane="503" aria-pressed="false">503</button>
+                  </div>
                 </header>
-                <div class="kiln-card__body kiln-stack kiln-stack--sm">
-                  <p class="kiln-text-muted">Sign-in, 403, 404, and 503 screens use a centered layout for standalone apps.</p>
+
+                <div class="docs-preview-window__pane" data-entry-target="login" data-shell-label="Sign in">
+                  <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
+                    <div class="kiln-entry kiln-stack">
+                      <div class="kiln-app__brand">
+                        <span class="kiln-app__mark" aria-hidden="true">K</span>
+                        <span class="kiln-app__name">Store Console</span>
+                      </div>
+                      <section class="kiln-card">
+                        <div class="kiln-card__body kiln-stack">
+                          <div>
+                            <p class="kiln-kicker">SIGN IN</p>
+                            <h3 class="kiln-title">Sign in to Console</h3>
+                            <p class="kiln-subtitle">Enter your work email and password to continue.</p>
+                          </div>
+                          <form id="demo-entry-login-form" class="kiln-stack" novalidate>
+                            <label class="kiln-field">
+                              <span class="kiln-label">Email</span>
+                              <input class="kiln-input" id="demo-entry-email" type="email" name="email" value="alex@store.example.com" required>
+                            </label>
+                            <label class="kiln-field">
+                              <span class="kiln-label">Password</span>
+                              <input class="kiln-input" id="demo-entry-pass" type="password" name="password" value="demo-password" required aria-describedby="demo-entry-pass-err">
+                              <span class="kiln-error" id="demo-entry-pass-err" role="alert" hidden>Please enter your password.</span>
+                            </label>
+                            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">Sign in</button>
+                          </form>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="docs-preview-window__pane" data-entry-target="403" data-shell-label="403 · Forbidden" hidden>
+                  <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
+                    <div class="kiln-entry kiln-stack">
+                      <div class="kiln-app__brand">
+                        <span class="kiln-app__mark" aria-hidden="true">K</span>
+                        <span class="kiln-app__name">Store Console</span>
+                      </div>
+                      <section class="kiln-card">
+                        <div class="kiln-card__body">
+                          <div class="kiln-result kiln-result--sm kiln-result--warning">
+                            <div class="kiln-result__icon" aria-hidden="true"><svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#lock"></use></svg></div>
+                            <p class="kiln-kicker">403 · FORBIDDEN</p>
+                            <h3 class="kiln-result__title">Access denied</h3>
+                            <p class="kiln-result__desc">Your account lacks permission to open this workspace. Contact an administrator or return to overview.</p>
+                            <div class="kiln-result__actions">
+                              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" onclick="KilnUI.toast.show({type:'success',title:'Access request sent'})">Request access</button>
+                              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'Returned to overview'})">Back to overview</button>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="docs-preview-window__pane" data-entry-target="404" data-shell-label="404 · Not found" hidden>
+                  <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
+                    <div class="kiln-entry kiln-stack">
+                      <div class="kiln-app__brand">
+                        <span class="kiln-app__mark" aria-hidden="true">K</span>
+                        <span class="kiln-app__name">Store Console</span>
+                      </div>
+                      <section class="kiln-card">
+                        <div class="kiln-card__body">
+                          <div class="kiln-result kiln-result--sm kiln-result--info">
+                            <div class="kiln-result__icon" aria-hidden="true"><svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#search"></use></svg></div>
+                            <p class="kiln-kicker">404 · NOT FOUND</p>
+                            <h3 class="kiln-result__title">Page not found</h3>
+                            <p class="kiln-result__desc">The link may be broken or the page was moved. Return to overview to continue.</p>
+                            <div class="kiln-result__actions">
+                              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'Returned to overview'})">Back to overview</button>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="docs-preview-window__pane" data-entry-target="503" data-shell-label="503 · Maintenance" hidden>
+                  <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
+                    <div class="kiln-entry kiln-stack">
+                      <div class="kiln-app__brand">
+                        <span class="kiln-app__mark" aria-hidden="true">K</span>
+                        <span class="kiln-app__name">Store Console</span>
+                      </div>
+                      <section class="kiln-card">
+                        <div class="kiln-card__body">
+                          <div class="kiln-result kiln-result--sm kiln-result--danger">
+                            <div class="kiln-result__icon" aria-hidden="true"><svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#wrench"></use></svg></div>
+                            <p class="kiln-kicker">503 · SERVICE UNAVAILABLE</p>
+                            <h3 class="kiln-result__title">Scheduled maintenance</h3>
+                            <p class="kiln-result__desc">Inventory services are updating. Expected recovery within 15 minutes.</p>
+                            <div class="kiln-result__actions">
+                              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'Retrying connection...'})">Retry</button>
+                              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" onclick="KilnUI.toast.show({type:'info',title:'Status page opened'})">Status page</button>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
                 </div>
               </section>
             </div>

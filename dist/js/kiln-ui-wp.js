@@ -1,4 +1,4 @@
-/*! Kiln UI v2.1.0 | Web and WordPress Admin UI */
+/*! Kiln UI v2.2.0 | Web and WordPress Admin UI */
 /* Load before the core, only on admin screens that render Kiln UI. */
 (() => {
   if (window.KilnUIHost || window.KilnUI?.__kilnLoaded) return;

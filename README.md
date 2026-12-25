@@ -10,7 +10,7 @@
 
 # Kiln UI
 
-**A lightweight admin dashboard UI component library built for AI agents, modern Web Admin apps, and WordPress admin dashboards** (current version `2.1.0`).
+**A lightweight admin dashboard UI component library built for AI agents, modern Web Admin apps, and WordPress admin dashboards** (current version `2.2.0`).
 
 With zero framework dependencies, a single vanilla CSS + JavaScript + SVG core (about **33 KB CSS + 65 KB JS** gzipped) powers both standalone web consoles and WordPress plugin screens. WordPress adds one small optional adapter layer (`kiln-ui-wp.min.*`) only on plugin pages that need it.
 

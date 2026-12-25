@@ -2,7 +2,7 @@
 
 [AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Public Contract](public.json) · [Audit Script](../../scripts/audit-plugin.mjs) · [Policy Engine](../../scripts/audit-policy.mjs) (eval: `docs/ai/eval-report.md`)
 
-Applies to `2.1.0`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
+Applies to `2.2.0`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
 
 ```sh
 # Strict audit for a Modern Web Admin project (unified CLI alias: kiln-ui audit ...)

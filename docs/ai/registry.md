@@ -2,7 +2,7 @@
 
 [AI Entrypoint](../../AGENTS.md) · [Component Spec & API](../SPEC.md) · [Dual-Host Integration](../INTEGRATION.md)
 
-Applies to **2.1.0**. Use the decision matrix below to pick the right pattern first, fetch stripped starters via `kiln-ui template <query> --skeleton-only`, and slice-read only the exact [SPEC](../SPEC.md) line ranges for the 31 topics (never ingest `index.html` whole when writing code). Run `kiln-ui audit --strict` and `kiln-ui verify --strict` before delivery. In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
+Applies to **2.2.0**. Use the decision matrix below to pick the right pattern first, fetch stripped starters via `kiln-ui template <query> --skeleton-only`, and slice-read only the exact [SPEC](../SPEC.md) line ranges for the 31 topics (never ingest `index.html` whole when writing code). Run `kiln-ui audit --strict` and `kiln-ui verify --strict` before delivery. In the [public index](public.json), `classes` are public classes, `wpOnly` are WordPress-only adapter classes, and `internal` are runtime-generated nodes you must never hand-author (check `public.json` only when static audit flags an unknown name). Icons must come from the symbols in the [bundled SVG](../../dist/icons/kiln-ui.svg).
 
 ## Choose Page Skeleton & Host First
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 — 2026-12-25
+
+### AI 工具链与工程闭环
+- 新增零依赖统一 CLI（`bin/kiln-ui.mjs`：`check` / `init` / `spec` / `template` / `audit` / `verify` / `mcp`）、本地 stdio MCP 6 工具、`llms.txt` 与薄指针 Skill（`skills/kiln-ui/SKILL.md`）。
+- 新增模板骨架提取器（`kiln-ui template <query> --skeleton-only`）、TypeScript 类型声明（`types/kiln-ui.d.ts`）与 `package.json` 子路径 `exports`。
+
+### 静态审计、自动修复与运行时校验
+- 新增运行时静态验真 CLI `scripts/verify-runtime.mjs` 与 6 场景 AI 回归评测套件；12 套官方商城后台模板（Web/WP 双宿主）全部通过严格 `audit` + `verify` 100/100 验收。
+- `audit-plugin.mjs` 新增确定性 `--fix` / `--dry-run` 自动修复（MCP 支持只读 `fixPreview`）、Vue 3 / Svelte SFC 原生扫描、JSX 精准内联样式白名单、标签栈结构审计与中英双语严格输出；新增 React / Vue 3 / Svelte 官方框架接入示例（`docs/examples/`）。
+
+### 组件与双语文档站升级
+- 新增数字滚动动效 `KilnUI.countUp` / `[data-kiln-countup]` 与 `<html lang>` 自动语言检测（支持单根多实例 `i18n` 与多宿主边界修复）。
+- 官网与组件文档站升级为默认英文（`/`）+ 简体中文（`/zh/`）静态双语编译（`scripts/build-docs.mjs`）与 100% 本地化防漏译门禁；优化自托管字体与排版、消除 CLS 布局偏移、补齐 `#shell` 独立入口（Entry）登录/403/404/503 四态交互预览与 HTML 代码抽屉。
+
 ## 2.1.0 — 2026-12-24
 
 ### 新增组件与交互

@@ -487,6 +487,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const entrySwitch = document.getElementById('docs-shell-entry-switch');
+  if (entrySwitch) {
+    const entryPanes = [...document.querySelectorAll('#docs-shell-entry-window [data-entry-target]')];
+    entrySwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-entry-pane]');
+      if (!btn) return;
+      const key = btn.dataset.entryPane;
+      entryPanes.forEach((p) => { p.hidden = p.dataset.entryTarget !== key; });
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+
+  const demoEntryLoginForm = document.getElementById('demo-entry-login-form');
+  if (demoEntryLoginForm) {
+    const passInput = document.getElementById('demo-entry-pass');
+    const passErr = document.getElementById('demo-entry-pass-err');
+    demoEntryLoginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!passInput || !passInput.value.trim()) {
+        if (passErr) passErr.hidden = false;
+        passInput?.setAttribute('aria-invalid', 'true');
+        passInput?.focus();
+        return;
+      }
+      if (passErr) passErr.hidden = true;
+      passInput.removeAttribute('aria-invalid');
+      window.KilnUI?.toast.show({ type: 'success', title: tr('演示登录成功', 'Signed in (demo)') });
+    });
+  }
+
   const demoAppNav = document.getElementById('demo-app-header-nav');
   if (demoAppNav) {
     const links = [...demoAppNav.querySelectorAll('.kiln-app-header__link')];
@@ -2356,8 +2386,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function collectPageDemoBlocks(page) {
     const slug = page.dataset.docPage || '';
     if (slug === 'shell') {
+      const out = [];
       const appFrame = page.querySelector('.docs-app-frame');
-      return appFrame ? [{ label: tr('独立后台外壳', 'App Shell'), el: appFrame }] : [];
+      if (appFrame) out.push({ label: tr('独立后台外壳', 'App Shell'), el: appFrame });
+      page.querySelectorAll('#docs-shell-entry-window [data-entry-target]').forEach((pane) => {
+        const inner = pane.querySelector('.kiln-entry') || pane;
+        out.push({ label: pane.dataset.shellLabel || tr('独立入口', 'Entry'), el: inner });
+      });
+      return out;
     }
     if (slug === 'page-header') {
       const out = [];

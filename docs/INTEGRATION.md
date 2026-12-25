@@ -1,4 +1,4 @@
-# Kiln UI 2.1 Dual-Host Integration Guide
+# Kiln UI 2.2 Dual-Host Integration Guide
 
 [AI Entry Point](../AGENTS.md) · [Component Registry](ai/registry.md) · [Component Spec](SPEC.md) · [Static Audit Rules](ai/audit.md) · [Private Style Registry](ai/feedback.md)
 

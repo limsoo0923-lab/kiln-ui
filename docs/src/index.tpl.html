@@ -72,6 +72,11 @@
   </header>
 
   <main>
+    <svg class="home-sr-svg" aria-hidden="true" focusable="false">
+      <symbol id="home-wp-mark" viewBox="0 0 24 24">
+        <path d="M12.158 12.786L9.46 20.625c.806.237 1.657.366 2.54.366 1.047 0 2.051-.181 2.986-.51a.816.816 0 01-.067-.126l-2.761-7.569zM3.009 12c0 3.56 2.07 6.634 5.068 8.092L3.788 8.341A8.958 8.958 0 003.009 12zm15.06-.454c0-1.112-.399-1.881-.741-2.48-.456-.741-.883-1.368-.883-2.109 0-.826.627-1.596 1.51-1.596.04 0 .078.005.116.007A8.952 8.952 0 0012 3.009c-3.144 0-5.912 1.613-7.523 4.055.211.007.41.011.579.011.94 0 2.396-.114 2.396-.114.484-.028.542.684.057.741 0 0-.487.057-1.029.085l3.274 9.739 1.968-5.901-1.401-3.838c-.484-.028-.943-.085-.943-.085-.484-.028-.427-.769.057-.741 0 0 1.484.114 2.368.114.94 0 2.396-.114 2.396-.114.484-.028.542.684.057.741 0 0-.487.057-1.029.085l3.249 9.665.897-2.996c.388-1.242.684-2.136.684-2.905zm1.737-3.449c.039.286.06.593.06.924 0 .912-.171 1.938-.684 3.22l-2.746 7.94a8.991 8.991 0 004.585-7.781c0-1.564-.4-3.035-1.103-4.316a1.1 1.1 0 01-.112.013zM12 0C5.383 0 0 5.383 0 12s5.383 12 12 12 12-5.383 12-12S18.617 0 12 0zm0 22.899c-6.01 0-10.899-4.889-10.899-10.899C1.101 5.99 5.99 1.101 12 1.101c6.01 0 10.899 4.889 10.899 10.899 0 6.01-4.889 10.899-10.899 10.899z"/>
+      </symbol>
+    </svg>
 
     <!-- Screen 1: Anchored Minimal Hero + Real 3-Scene Product Stage -->
     <section class="home-hero" aria-labelledby="home-hero-title">
@@ -618,10 +623,26 @@
               <p>{{t:bento.specDesc}}</p>
             </div>
             <div class="home-spec-grid">
-              <div class="home-spec-item"><strong>34 KB</strong><span>{{t:bento.specCss}}</span></div>
-              <div class="home-spec-item"><strong>66 KB</strong><span>{{t:bento.specJs}}</span></div>
-              <div class="home-spec-item"><strong>{{t:bento.specCompVal}}</strong><span>{{t:bento.specCompLabel}}</span></div>
-              <div class="home-spec-item"><strong>{{t:bento.specIconVal}}</strong><span>{{t:bento.specIconLabel}}</span></div>
+              <div class="home-spec-item">
+                <svg class="kiln-icon home-spec-item__icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#palette"></use></svg>
+                <strong>34 <small>KB</small></strong>
+                <span>{{t:bento.specCss}}</span>
+              </div>
+              <div class="home-spec-item">
+                <svg class="kiln-icon home-spec-item__icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#code"></use></svg>
+                <strong>66 <small>KB</small></strong>
+                <span>{{t:bento.specJs}}</span>
+              </div>
+              <div class="home-spec-item">
+                <svg class="kiln-icon home-spec-item__icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#layout-grid"></use></svg>
+                <strong>{{t:bento.specCompVal}}</strong>
+                <span>{{t:bento.specCompLabel}}</span>
+              </div>
+              <div class="home-spec-item">
+                <svg class="kiln-icon home-spec-item__icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                <strong>{{t:bento.specIconVal}}</strong>
+                <span>{{t:bento.specIconLabel}}</span>
+              </div>
             </div>
             <div class="home-spec-foot">
               <span>{{t:bento.specFoot1}}</span>

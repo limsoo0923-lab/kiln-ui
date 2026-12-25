@@ -3440,7 +3440,8 @@ body[data-wp-template="compare"] [data-kiln-table="compare"] .kiln-table.tpl-vip
   padding: var(--kiln-space-6) var(--kiln-space-4);
 }
 
-.docs-entry-stage .kiln-entry {
+.docs-entry-stage .kiln-entry,
+.docs-preview-window .kiln-entry {
   min-height: 0;
   padding-block: var(--kiln-space-4);
 }
