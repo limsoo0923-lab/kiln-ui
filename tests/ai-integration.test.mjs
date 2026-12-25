@@ -148,9 +148,9 @@ test('missing, tampered, ambiguous, partial, or different builds never borrow th
   write('index.html', '<div class="kiln-admin"></div>');
   assert.equal(audit().status, 'static-pass');
   assert.equal(auditPlugin(base).status, 'uncovered');
-  write('view.vue', '<template />');
+  write('view.astro', '<div class="kiln-admin"></div>');
   assert.equal(audit().status, 'uncovered');
-  fs.unlinkSync(path.join(base, 'view.vue'));
+  fs.unlinkSync(path.join(base, 'view.astro'));
   write('dist/manifest.json', '{}');
   assert.equal(audit().status, 'uncovered');
   assert.equal(audit({ assets }).status, 'static-pass');
@@ -406,7 +406,7 @@ test('local zero-dependency MCP server supports handleRpcMessage and stdio NDJSO
   assert.equal(handleRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
   assert.deepEqual(handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'ping' }).result, {});
   const toolsList = handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
-  assert.deepEqual(toolsList.result.tools.map(x => x.name), ['kiln_spec', 'kiln_list_topics', 'kiln_check', 'kiln_audit']);
+  assert.deepEqual(toolsList.result.tools.map(x => x.name), ['kiln_spec', 'kiln_list_topics', 'kiln_check', 'kiln_audit', 'kiln_template', 'kiln_verify']);
   const unknown = handleRpcMessage({ jsonrpc: '2.0', id: 4, method: 'nope/missing' });
   assert.equal(unknown.error.code, -32601);
 

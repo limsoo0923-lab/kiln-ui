@@ -1,7 +1,7 @@
 /*! Kiln UI v2.1.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '906e410a57777c8009816752e3923433c353d6969001af478b2a9412b4e0fc41';
+  const KILN_BUILD = '59afa9ed9e2b37892cc02f2e90a0494071f6c06b351f808f191fa4c4ad5ffbc7';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -51,6 +51,8 @@
     mediaLocalPreview: '本地预览',
     mediaInvalidType: '仅支持图片格式（JPG / PNG / WebP / SVG）',
     mediaTooLarge: '图片体积超过 {max} MB 上限',
+    dropzoneInvalidType: '不支持的文件类型',
+    dropzoneAllowedHint: '仅限 {accept}',
     meterLow: '偏短',
     meterOver: '超出上限，可能被截断',
     meterWarn: '略超建议长度',
@@ -127,6 +129,8 @@
     mediaLocalPreview: 'Local preview',
     mediaInvalidType: 'Only image files are supported (JPG / PNG / WebP / SVG)',
     mediaTooLarge: 'Image exceeds the {max} MB limit',
+    dropzoneInvalidType: 'Unsupported file type',
+    dropzoneAllowedHint: 'Allowed: {accept}',
     meterLow: 'Too short',
     meterOver: 'Over limit, may be truncated',
     meterWarn: 'Above ideal length',
@@ -391,6 +395,14 @@
 
   function t(key, source) {
     return getI18n(source)[key] ?? enI18n[key] ?? defaultI18n[key] ?? '';
+  }
+
+  function getSortLocale(source) {
+    const dict = getI18n(source);
+    return (
+      dict?.dropzoneInvalidType === defaultI18n.dropzoneInvalidType ||
+      dict?.dateRangeWeekdays === defaultI18n.dateRangeWeekdays
+    ) ? 'zh-CN' : 'en';
   }
 
   function queryAllWithSelf(scope, selector) {
@@ -1459,7 +1471,8 @@
       if (!target) return;
       if (hostAdapter.ownsOverlay?.(target)) return;
       if (target.closest('.kiln-listbox__menu, .kiln-combobox__menu, .kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel, .kiln-command__list')) return;
-      if (target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]')) return;
+      const scrollable = target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]');
+      if (scrollable && activeModal.contains(scrollable)) return;
       event.preventDefault();
     }
 
@@ -3087,8 +3100,9 @@
     }
 
     function copyText(text, options = {}) {
-      const successMsg = options.successMessage || t('copySuccess');
-      const errorMsg = options.errorMessage || t('copyError');
+      const root = options?.root;
+      const successMsg = options.successMessage || t('copySuccess', root);
+      const errorMsg = options.errorMessage || t('copyError', root);
       const showToast = options.toast !== false;
 
       const done = (ok) => {
@@ -3097,6 +3111,7 @@
             id: 'kiln-copy-feedback',
             type: ok ? 'success' : 'error',
             title: ok ? successMsg : errorMsg,
+            root,
           });
         }
         return ok;
@@ -3246,8 +3261,9 @@
           event.preventDefault();
           const value = copyBtn.dataset.kilnCopy ?? copyBtn.dataset.copyValue ?? '';
           const ok = await copyText(value, {
-            successMessage: copyBtn.dataset.copySuccess || t('copySuccess'),
-            errorMessage: copyBtn.dataset.copyError || t('copyError'),
+            root: copyBtn,
+            successMessage: copyBtn.dataset.copySuccess || t('copySuccess', copyBtn),
+            errorMessage: copyBtn.dataset.copyError || t('copyError', copyBtn),
           });
           if (ok) {
             if (copyBtn._kilnCopyTimer) {
@@ -3292,6 +3308,7 @@
             if (table.hasAttribute('data-kiln-sort-client') && table.tBodies[0]) {
               const tbody = table.tBodies[0];
               const rows = [...tbody.rows];
+              const sortLocale = getSortLocale(table);
               const parseSortNum = (raw) => {
                 const cleaned = raw.replace(/[,¥$€£￥%\s]/g, '');
                 if (cleaned === '' || cleaned === '-' || cleaned === '—' || cleaned === '–' || cleaned === '--') return NaN;
@@ -3312,7 +3329,7 @@
                 let cmp;
                 if (aNum && bNum) cmp = na - nb;
                 else if (aNum !== bNum) cmp = aNum ? -1 : 1;
-                else cmp = va.localeCompare(vb, 'zh-CN');
+                else cmp = va.localeCompare(vb, sortLocale);
                 return next === 'ascending' ? cmp : -cmp;
               });
               rows.forEach((r) => tbody.appendChild(r));
@@ -3860,7 +3877,14 @@
           const accept = input.getAttribute('accept') || '';
           const allowed = dropped.filter((f) => matchesAccept(f, accept));
           if (!allowed.length) {
-            toastApi.show({ type: 'error', title: `不支持的文件类型${accept ? `（仅限 ${accept}）` : ''}`, root: zone });
+            const dict = getI18n(zone);
+            const baseMsg = dict.dropzoneInvalidType || enI18n.dropzoneInvalidType;
+            const hint = accept
+              ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept })
+              : '';
+            const isZh = getSortLocale(zone) === 'zh-CN';
+            const title = hint ? (isZh ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
+            toastApi.show({ type: 'error', title, root: zone });
             return;
           }
           const finalFiles = input.multiple ? allowed : [allowed[0]];
