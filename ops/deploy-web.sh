@@ -30,6 +30,7 @@ if [[ $mode != --build ]]; then
 fi
 
 npm run build
+npm run build:docs
 npm run check
 npm test
 

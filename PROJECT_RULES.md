@@ -3,6 +3,8 @@
 ## 已立规矩
 
 - 每次在本项目完成改动或本地 `git commit` 后，收尾时主动提醒用户决定是否推送到 GitHub（`limsoo0923-lab/kiln-ui`）。
+- 每次改动组件、API、CLI/审计规则、目录结构或发布流程后，同步评估并按需更新 `AGENTS.md`（及 `docs/ai/registry.md`），同时将 `AGENTS.md` 控制在 24 KB 以内防止自动注入被截断。
+- 每次在本项目完成改动且构建、检查与测试全绿后，直接执行 `./ops/deploy-web.sh --publish` 部署上线至 `https://kilnui.r-66.cn`（免逐次确认）。
 
 ## 已拍板决定
 
