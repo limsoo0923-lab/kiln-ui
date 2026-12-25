@@ -11,13 +11,13 @@
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
   <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=279b312b">
-  <link rel="stylesheet" href="../docs/docs.css?v=142fb935">
+  <link rel="stylesheet" href="../docs/docs.css?v=0cc7c640">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="../dist/js/kiln-ui.js?v=5e4a7c27" defer></script>
-  <script src="../docs/wp-sim.js?v=b2193707" defer></script>
-  <script src="../docs/docs.js?v=6ca0a4b6" defer></script>
-  <script src="../docs/playground.js?v=29002293" defer></script>
+  <script src="../dist/js/kiln-ui.js?v=0ecde59c" defer></script>
+  <script src="../docs/wp-sim.js?v=fe30bc85" defer></script>
+  <script src="../docs/docs.js?v=f74d0545" defer></script>
+  <script src="../docs/playground.js?v=34e9d659" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
@@ -52,7 +52,7 @@
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">65 <small>KB JS</small></strong>
+                <strong class="kiln-spec-strip__val">66 <small>KB JS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">内置图标</span>
@@ -77,41 +77,26 @@
               </header>
               <div class="kiln-card__body">
                 <div class="docs-pb" data-doc-lab="ai">
-                  <div class="docs-pb-grid">
-                    <div class="docs-pb-row">
-                      <span class="docs-pb-label">宿主</span>
-                      <div class="docs-pb-seg" role="group" aria-label="宿主">
-                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-host="web" aria-pressed="true">独立 Web Admin</button>
-                        <button type="button" class="docs-pb-seg__btn" data-pb-host="wp" aria-pressed="false">WordPress Admin</button>
-                      </div>
-                    </div>
-                    <div class="docs-pb-row">
-                      <span class="docs-pb-label">场景</span>
-                      <div class="docs-pb-seg" role="group" aria-label="场景">
-                        <button type="button" class="docs-pb-seg__btn is-active" data-pb-mode="new" aria-pressed="true">新建</button>
-                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="migrate" aria-pressed="false">迁移</button>
-                        <button type="button" class="docs-pb-seg__btn" data-pb-mode="upgrade" aria-pressed="false">升级</button>
-                      </div>
-                    </div>
-                    <div class="docs-pb-row">
-                      <span class="docs-pb-label">主色</span>
-                      <div class="docs-pb-swatches" role="group" aria-label="主色">
+                  <div class="docs-ai-box" data-doc-code>请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</div>
+                  <div class="docs-pb-foot">
+                    <div class="docs-pb-tray" role="group" aria-label="主色">
+                      <span class="docs-pb-tray__label">主色</span>
+                      <div class="docs-pb-swatches">
                         <button type="button" class="docs-pb-swatch is-active" data-pb-accent="indigo" title="靛蓝" aria-label="靛蓝" aria-pressed="true" style="--sw:#3b5bdb"></button>
                         <button type="button" class="docs-pb-swatch" data-pb-accent="teal" title="青瓷" aria-label="青瓷" aria-pressed="false" style="--sw:#087b78"></button>
                         <button type="button" class="docs-pb-swatch" data-pb-accent="amber" title="琥珀" aria-label="琥珀" aria-pressed="false" style="--sw:#b45309"></button>
                         <button type="button" class="docs-pb-swatch" data-pb-accent="crimson" title="绯红" aria-label="绯红" aria-pressed="false" style="--sw:#be123c"></button>
                         <button type="button" class="docs-pb-swatch" data-pb-accent="wpblue" title="WP 蓝" aria-label="WP 蓝" aria-pressed="false" style="--sw:#2271b1"></button>
                         <button type="button" class="docs-pb-swatch" data-pb-accent="slate" title="石墨" aria-label="石墨" aria-pressed="false" style="--sw:#1e293b"></button>
-                        <label class="docs-pb-custom" title="选择自定义主题主色">
-                          <input type="color" class="docs-pb-custom__input" value="#3b5bdb" data-pb-custom-color aria-label="选择自定义主题主色">
-                          <span class="docs-pb-custom__label">自选</span>
-                        </label>
                       </div>
+                      <span class="docs-pb-divider" aria-hidden="true"></span>
+                      <label class="docs-pb-custom" title="选择自定义主题主色">
+                        <input type="color" class="docs-pb-custom__input" value="#3b5bdb" data-pb-custom-color aria-label="选择自定义主题主色">
+                        <svg class="docs-pb-custom__plus" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+                        <span class="docs-pb-custom__dot" aria-hidden="true"></span>
+                        <span class="docs-pb-custom__hex" data-pb-custom-hex hidden></span>
+                      </label>
                     </div>
-                  </div>
-                  <div class="docs-ai-box" data-doc-code>请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</div>
-                  <div class="docs-pb-foot">
-                    <span class="kiln-hint docs-pb-status" data-pb-status>默认通用指令，可直接复制；点选上方配置会实时生成定制指令。</span>
                     <div class="docs-pb-actions">
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pb-reset hidden>重置</button>
                       <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm docs-ai-copy-btn" data-doc-copy>
@@ -2479,27 +2464,40 @@
               </dl>
             </section>
 
-            <h2 class="kiln-doc-section-title">独立指标卡</h2>
+            <div class="kiln-cluster kiln-cluster--between">
+              <h2 class="kiln-doc-section-title">独立指标卡</h2>
+              <div class="kiln-cluster">
+                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Switch stat range">
+                  <button type="button" class="kiln-segmented__item is-active" data-stat-range="today" aria-pressed="true">Today</button>
+                  <button type="button" class="kiln-segmented__item" data-stat-range="7d" aria-pressed="false">7 days</button>
+                  <button type="button" class="kiln-segmented__item" data-stat-range="30d" aria-pressed="false">30 days</button>
+                </div>
+                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="demo-stat-replay">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#rotate-ccw"></use></svg>
+                  <span>Replay</span>
+                </button>
+              </div>
+            </div>
             <div class="kiln-stat-grid">
               <div class="kiln-stat">
                 <div class="kiln-stat__head"><span class="kiln-stat__label">Deliveries today</span><span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#globe"></use></svg></span></div>
-                <div class="kiln-stat__value">4,920</div>
-                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">+12.4%</span><span>vs yesterday</span></div>
+                <div class="kiln-stat__value" id="stat-demo-deliveries" data-kiln-countup>4,920</div>
+                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up" id="stat-demo-deliveries-delta">+12.4%</span><span id="stat-demo-deliveries-sub">vs yesterday</span></div>
               </div>
               <div class="kiln-stat">
                 <div class="kiln-stat__head"><span class="kiln-stat__label">Avg latency</span><span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#clock"></use></svg></span></div>
-                <div class="kiln-stat__value">164 ms</div>
-                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-flat">Steady</span><span>P95 290 ms</span></div>
+                <div class="kiln-stat__value" id="stat-demo-latency" data-kiln-countup>164 ms</div>
+                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-flat" id="stat-demo-latency-delta">Steady</span><span id="stat-demo-latency-sub">P95 290 ms</span></div>
               </div>
               <div class="kiln-stat">
                 <div class="kiln-stat__head"><span class="kiln-stat__label">Cache hit rate</span><span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#database"></use></svg></span></div>
-                <div class="kiln-stat__value">96.4%</div>
-                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">+1.8%</span><span>Last 7 days</span></div>
+                <div class="kiln-stat__value" id="stat-demo-cache" data-kiln-countup>96.4%</div>
+                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up" id="stat-demo-cache-delta">+1.8%</span><span id="stat-demo-cache-sub">Last 7 days</span></div>
               </div>
               <div class="kiln-stat">
                 <div class="kiln-stat__head"><span class="kiln-stat__label">Blocked requests</span><span class="kiln-stat__icon" aria-hidden="true"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#shield-check"></use></svg></span></div>
-                <div class="kiln-stat__value">18</div>
-                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-down">Blocked</span><span>Invalid timestamp</span></div>
+                <div class="kiln-stat__value" id="stat-demo-blocked" data-kiln-countup>18</div>
+                <div class="kiln-stat__foot"><span class="kiln-stat__delta is-down" id="stat-demo-blocked-delta">Blocked</span><span id="stat-demo-blocked-sub">Invalid timestamp</span></div>
               </div>
             </div>
           </article>
@@ -3922,7 +3920,7 @@ verify_tls: true</div>
                 </a>
               </header>
               <div class="kiln-card__body kiln-stack">
-                <p class="docs-credit-lead">Kiln UI 坚持零外部框架依赖与双宿主一致体验。如果你在使用过程中发现 Bug、有新组件建议或想分享落地案例，欢迎直接在 GitHub 交流。</p>
+                <p class="docs-credit-lead">Kiln UI 坚持零框架依赖，在现代 Web 后台与 WordPress 中保持一致体验。如果你在使用过程中发现 Bug、有新组件建议或想分享落地案例，欢迎直接在 GitHub 交流。</p>
                 <div class="kiln-cluster">
                   <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="https://github.com/limsoo0923-lab/kiln-ui/issues" target="_blank" rel="noopener noreferrer">反馈 Issue</a>
                   <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer">查看发行说明</a>

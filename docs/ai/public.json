@@ -742,6 +742,7 @@
     "data-kiln-command-input",
     "data-kiln-command-open",
     "data-kiln-copy",
+    "data-kiln-countup",
     "data-kiln-date-end",
     "data-kiln-date-range",
     "data-kiln-date-start",
@@ -893,6 +894,7 @@
     "modal.close",
     "modal.requestClose",
     "modal.getActive",
-    "watermark.mount"
+    "watermark.mount",
+    "countUp"
   ]
 }

@@ -333,7 +333,7 @@
         <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#rotate-ccw"></use></svg>
         <span>重置数据</span>
       </button>
-      <div class="wp-sim__host-switch" role="group" aria-label="切换宿主外壳">
+      <div class="wp-sim__host-switch" role="group" aria-label="切换后台模式">
         <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
         <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WordPress 后台</button>
       </div>` : ''}
@@ -461,7 +461,7 @@
   const sidebarToolsHtml = isTemplate
     ? `<li class="wp-sim__sidebar-tools">
         ${mobileSwatchesHtml}
-        <div class="wp-sim__host-switch" role="group" aria-label="切换宿主外壳">
+        <div class="wp-sim__host-switch" role="group" aria-label="切换后台模式">
           <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
           <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WP 后台</button>
         </div>

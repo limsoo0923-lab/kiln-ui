@@ -63,6 +63,7 @@ const KilnUI = {
   aiStage: aiStageApi,
   aiStream: aiStreamApi,
   watermark: watermarkApi,
+  countUp: countUpApi,
   popconfirm: popconfirmApi,
   confirm: overlayEngine.confirm,
   prompt: overlayEngine.prompt,

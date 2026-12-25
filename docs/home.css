@@ -977,6 +977,7 @@ a.home-lang-switch__item:focus-visible {
   align-items: flex-end;
   justify-content: center;
   width: 100%;
+  max-width: 22px;
   flex: 1 1 auto;
   border-radius: 5px;
   background: var(--home-surface-subtle);
@@ -985,11 +986,10 @@ a.home-lang-switch__item:focus-visible {
 
 .home-bar-fill {
   width: 100%;
-  max-width: 44px;
   height: var(--bar-h, 50%);
   border-radius: 5px 5px 2px 2px;
   background: var(--home-accent);
-  opacity: 0.85;
+  opacity: 0.82;
   transition: height 320ms var(--home-ease), opacity 160ms ease;
 }
 

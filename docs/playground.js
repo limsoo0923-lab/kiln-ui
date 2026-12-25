@@ -1,4 +1,4 @@
-/* Kiln UI One-Click Agent Onboarding & Prompt Builder */
+/* Kiln UI One-Click Agent Onboarding & Accent Prompt Sync */
 (() => {
   const IS_ZH = /^zh/i.test(document.documentElement.lang || '');
   const REPO_URL = 'https://github.com/limsoo0923-lab/kiln-ui';
@@ -6,12 +6,6 @@
     ? '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。'
     : 'Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.';
   const COPY_OK = IS_ZH ? '已复制提示词' : 'Prompt copied';
-  const STATUS_DEFAULT = IS_ZH
-    ? '默认通用指令，可直接复制；点选上方配置会实时生成定制指令。'
-    : 'Ready to copy as-is, or pick options above to tailor the prompt.';
-  const STATUS_CUSTOM = IS_ZH
-    ? '已按所选配置实时生成，复制后直接发给 AI Agent 即可。'
-    : 'Prompt updated for your selections — copy and send to your AI agent.';
 
   const PRESETS = {
     indigo: '#3b5bdb',
@@ -23,99 +17,29 @@
   };
 
   const DEFAULTS = {
-    host: 'web',
-    mode: 'new',
     accent: 'indigo',
     hex: PRESETS.indigo,
   };
 
   function isDefaultState(state) {
-    return (
-      state.host === DEFAULTS.host &&
-      state.mode === DEFAULTS.mode &&
-      state.accent === DEFAULTS.accent
-    );
+    return state.accent === DEFAULTS.accent;
   }
 
   function buildPrompt(state) {
     if (isDefaultState(state)) return AGENT_PROMPT;
-
     if (IS_ZH) {
-      const source = `请阅读 ${REPO_URL} 仓库的 AGENTS.md 文档`;
-      const hostFlag = state.host === 'wp' ? '--host wp' : '--host web';
-
-      if (state.mode === 'upgrade') {
-        const hostName = state.host === 'wp' ? 'WordPress 插件后台' : 'Web 后台';
-        const parts = [`${source}，按规范为当前 ${hostName}（${hostFlag}）原地升级现有 Kiln UI`];
-        if (state.accent !== DEFAULTS.accent) {
-          parts.push(`品牌主色保持/更新为 ${state.hex}（在项目根复合选择器下覆写 --kiln-primary 及 hover/active/soft/border 派生变量，并调用 KilnUI.syncTheme() 同步浮层）`);
-        }
-        return `${parts.join('，')}。请先运行 init-project.mjs --check --json 检查版本、重复目录与漂移项，确认后原地升级并清理过期的 .kiln/private-styles.json 临时项，最后跑通 --strict 静态审计。`;
-      }
-
-      const hostMap = {
-        web: 'Web Admin 后台（--host web，自动适配独立 .kiln-app 壳或嵌入现有 .kiln-shell）',
-        wp: 'WordPress Admin 插件后台（--host wp，复用 WP 菜单、权限与 nonce，使用 KilnAssets.php）',
-      };
-      const modeMap = {
-        new: '新建页面并接入',
-        migrate: '迁移旧后台并接入',
-      };
-
-      const parts = [`${source}，按规范为当前项目${modeMap[state.mode]}：宿主为${hostMap[state.host]}`];
-      if (state.accent !== DEFAULTS.accent) {
-        parts.push(`品牌主色使用 ${state.hex}（在项目根复合选择器下覆写 --kiln-primary 及 hover/active/soft/border 派生变量，并调用 KilnUI.syncTheme() 同步浮层）`);
-      }
-
-      const tailMap = {
-        new: '完成后跑通 --strict 静态审计（static-pass）。',
-        migrate: '请先只读盘点现有页面、权限与表单字段并输出映射方案，待我确认后再修改代码，交付前跑通 --strict 静态审计。',
-      };
-      return `${parts.join('，')}。${tailMap[state.mode]}`;
+      return `请阅读 ${REPO_URL} 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI，品牌主色使用 ${state.hex}（在项目根复合选择器下覆写 --kiln-primary 及派生变量，并调用 KilnUI.syncTheme() 同步浮层）。`;
     }
-
-    const source = `Read AGENTS.md from ${REPO_URL}`;
-    const hostFlag = state.host === 'wp' ? '--host wp' : '--host web';
-
-    if (state.mode === 'upgrade') {
-      const hostName = state.host === 'wp' ? 'WordPress plugin admin' : 'Web Admin project';
-      const clauses = [`${source} and upgrade the existing Kiln UI installation in place for this ${hostName} (${hostFlag})`];
-      if (state.accent !== DEFAULTS.accent) {
-        clauses.push(`using brand accent ${state.hex} (override --kiln-primary plus derived hover/active/soft/border tokens under my compound root selector and call KilnUI.syncTheme())`);
-      }
-      return `${clauses.join(', ')}. First run init-project.mjs --check --json to report version, duplicate directories, and helper drift; after confirmation, upgrade in place, review stale .kiln/private-styles.json entries, and pass --strict audit.`;
-    }
-
-    const hostMap = {
-      web: 'a Web Admin app (--host web, using the standalone .kiln-app shell or embedded .kiln-shell as appropriate)',
-      wp: 'a WordPress Admin plugin screen (--host wp via KilnAssets.php, keeping native WP menus, capabilities, and nonces)',
-    };
-    const modeMap = {
-      new: 'set up and build new admin pages for',
-      migrate: 'migrate the existing admin UI to Kiln UI for',
-    };
-
-    const clauses = [`${source} and ${modeMap[state.mode]} ${hostMap[state.host]}`];
-    if (state.accent !== DEFAULTS.accent) {
-      clauses.push(`using brand accent ${state.hex} (override --kiln-primary plus derived hover/active/soft/border tokens under my compound root selector and call KilnUI.syncTheme())`);
-    }
-
-    const tailMap = {
-      new: 'Finish by passing audit-plugin.mjs --strict (static-pass).',
-      migrate: 'First do a read-only inventory of existing routes, capabilities, nonces, and form fields and share a page mapping plan for approval before editing code, then pass --strict audit.',
-    };
-    return `${clauses.join(', ')}. ${tailMap[state.mode]}`;
+    return `Read AGENTS.md from ${REPO_URL} and follow its steps to integrate and configure Kiln UI in this project, using brand accent ${state.hex} (override --kiln-primary and derived tokens under my compound root selector and call KilnUI.syncTheme()).`;
   }
 
   function bindAgentActions(container) {
     if (!container) return;
     const box = container.querySelector('[data-doc-code]');
-    const statusEl = container.querySelector('[data-pb-status]');
     const resetBtn = container.querySelector('[data-pb-reset]');
-    const hostBtns = [...container.querySelectorAll('[data-pb-host]')];
-    const modeBtns = [...container.querySelectorAll('[data-pb-mode]')];
     const swatchBtns = [...container.querySelectorAll('[data-pb-accent]')];
     const customInput = container.querySelector('[data-pb-custom-color]');
+    const customHexEl = container.querySelector('[data-pb-custom-hex]');
     const customWrap = customInput?.closest('.docs-pb-custom');
 
     const state = { ...DEFAULTS };
@@ -128,54 +52,32 @@
     let flashTimer = 0;
 
     function syncControls() {
-      hostBtns.forEach((btn) => {
-        const active = btn.dataset.pbHost === state.host;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-      modeBtns.forEach((btn) => {
-        const active = btn.dataset.pbMode === state.mode;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
+      const isCustom = state.accent === 'custom';
       swatchBtns.forEach((btn) => {
-        const active = state.accent !== 'custom' && btn.dataset.pbAccent === state.accent;
+        const active = !isCustom && btn.dataset.pbAccent === state.accent;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-pressed', String(active));
       });
       if (customInput) customInput.value = state.hex;
-      if (customWrap) customWrap.classList.toggle('is-active', state.accent === 'custom');
+      if (customWrap) customWrap.classList.toggle('is-active', isCustom);
+      if (customHexEl) {
+        customHexEl.textContent = state.hex;
+        customHexEl.hidden = !isCustom;
+      }
     }
 
     function renderPrompt({ flash = false } = {}) {
       syncControls();
-      const prompt = buildPrompt(state);
       if (box) {
-        box.textContent = prompt;
+        box.textContent = buildPrompt(state);
         if (flash) {
           box.classList.add('is-updated');
           window.clearTimeout(flashTimer);
           flashTimer = window.setTimeout(() => box.classList.remove('is-updated'), 420);
         }
       }
-      const isDef = isDefaultState(state);
-      if (statusEl) statusEl.textContent = isDef ? STATUS_DEFAULT : STATUS_CUSTOM;
-      if (resetBtn) resetBtn.hidden = isDef;
+      if (resetBtn) resetBtn.hidden = isDefaultState(state);
     }
-
-    hostBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.host = btn.dataset.pbHost || DEFAULTS.host;
-        renderPrompt({ flash: true });
-      });
-    });
-
-    modeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.mode = btn.dataset.pbMode || DEFAULTS.mode;
-        renderPrompt({ flash: true });
-      });
-    });
 
     swatchBtns.forEach((btn) => {
       btn.addEventListener('click', () => {

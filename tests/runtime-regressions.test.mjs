@@ -2376,5 +2376,94 @@ test('KilnUI auto-detects locale from <html lang> and defaults to English when o
   assert.equal(zh.api.getI18n().confirmLabel, '确认');
 });
 
+test('KilnUI.countUp preserves format, transitions old-to-new, respects reduced motion, and cleans up on destroy', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  let rafSeq = 0;
+  let rafQueue = new Map();
+  let nowMs = 0;
+  let reduced = false;
+
+  const { doc, win, sandbox } = createRichSandbox();
+  sandbox.performance = { now: () => nowMs };
+  sandbox.requestAnimationFrame = (cb) => {
+    const id = ++rafSeq;
+    rafQueue.set(id, cb);
+    return id;
+  };
+  sandbox.cancelAnimationFrame = (id) => {
+    rafQueue.delete(id);
+  };
+  win.matchMedia = (q) => ({ matches: reduced && q.includes('reduced-motion') });
+  sandbox.matchMedia = win.matchMedia;
+
+  const flushFrame = (ms) => {
+    nowMs = ms;
+    const entries = [...rafQueue.entries()];
+    rafQueue.clear();
+    entries.forEach(([, cb]) => cb(ms));
+  };
+
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const stat1 = doc.createElement('div');
+  stat1.className = 'kiln-stat__value';
+  stat1.setAttribute('data-kiln-countup', '400');
+  stat1.textContent = '¥48,920';
+  const stat2 = doc.createElement('div');
+  stat2.className = 'kiln-stat__value';
+  stat2.textContent = '96.4%';
+  const stat3 = doc.createElement('div');
+  stat3.className = 'kiln-stat__value';
+  stat3.textContent = '164 ms';
+  root.append(stat1, stat2, stat3);
+  doc.body.append(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Declarative entrance started for stat1 (from 0 to ¥48,920)
+  assert.ok(rafQueue.size >= 1);
+  flushFrame(200);
+  assert.match(stat1.textContent, /^¥[\d,]+$/);
+  assert.notEqual(stat1.textContent, '¥48,920');
+  flushFrame(450);
+  assert.equal(stat1.textContent, '¥48,920');
+
+  // Imperative old-to-new transition preserves decimals and suffix
+  api.countUp(stat2, '98.2%', { duration: 400 });
+  flushFrame(650); // +200ms (halfway)
+  assert.match(stat2.textContent, /^9\d\.\d%$/);
+  flushFrame(900); // complete
+  assert.equal(stat2.textContent, '98.2%');
+
+  // Supersede in-flight animation cleanly & preserve spacing in suffix
+  api.countUp(stat3, '320 ms', { duration: 400 });
+  flushFrame(1000);
+  api.countUp(stat3, '128 ms', { duration: 400 });
+  assert.equal(rafQueue.size, 1);
+  flushFrame(1500);
+  assert.equal(stat3.textContent, '128 ms');
+
+  // Non-numeric target settles synchronously
+  api.countUp(stat3, '--', { duration: 400 });
+  assert.equal(stat3.textContent, '--');
+  assert.equal(rafQueue.size, 0);
+
+  // Reduced motion settles synchronously
+  reduced = true;
+  api.countUp(stat1, '¥12,345', { duration: 400 });
+  assert.equal(stat1.textContent, '¥12,345');
+  assert.equal(rafQueue.size, 0);
+
+  // Destroy cancels active rAF and clears ready flag
+  reduced = false;
+  api.countUp(stat1, '¥99,999', { duration: 400 });
+  assert.equal(rafQueue.size, 1);
+  api.destroy(root);
+  assert.equal(rafQueue.size, 0);
+  assert.equal(stat1.dataset.kilnCountupReady, undefined);
+});
+
 
 

@@ -356,20 +356,25 @@
     }
   }
 
-  function renderDashboardRange(rangeKey) {
+  function renderDashboardRange(rangeKey, { animate = false } = {}) {
     const d = DASH_RANGES[rangeKey] || DASH_RANGES.today;
-    const set = (id, val) => {
+    const set = (id, val, useCountUp = false) => {
       const el = document.getElementById(id);
-      if (el) el.textContent = val;
+      if (!el) return;
+      if (animate && useCountUp && typeof window.KilnUI?.countUp === 'function') {
+        window.KilnUI.countUp(el, val);
+      } else {
+        el.textContent = val;
+      }
     };
     set('dash-range-sub', d.sub);
-    set('dash-gmv', d.gmv);
+    set('dash-gmv', d.gmv, true);
     set('dash-gmv-delta', d.gmvDelta);
-    set('dash-orders', d.orders);
+    set('dash-orders', d.orders, true);
     set('dash-orders-delta', d.ordersDelta);
-    set('dash-pending', d.pending);
+    set('dash-pending', d.pending, true);
     set('dash-pending-delta', d.pendingDelta);
-    set('dash-aov', d.aov);
+    set('dash-aov', d.aov, true);
     set('dash-aov-delta', d.aovDelta);
     set('dash-chart-title', d.chartTitle);
     set('dash-chart-total', d.chartTotal);
@@ -646,7 +651,7 @@
         item.classList.toggle('is-active', active);
         item.setAttribute('aria-pressed', String(active));
       });
-      renderDashboardRange(btn.dataset.dashRange);
+      renderDashboardRange(btn.dataset.dashRange, { animate: true });
     });
 
     // Copy buttons with 2s check feedback

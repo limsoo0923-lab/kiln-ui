@@ -14,12 +14,12 @@ This manual is the single-source reference for component markup, events, and pub
 | §4.1 Layout & Navigation (App Shell / Workbench / Entry / Header / Stepper / Tabs / Disclosure) | `136–364` |
 | §4.2 Actions (Button / Dropdown) | `365–399` |
 | §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `400–618` |
-| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `619–942` |
-| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `943–1153` |
-| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1154–1296` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1297–1357` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1358–1575` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1576–1590` |
+| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `619–944` |
+| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `945–1155` |
+| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1156–1298` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1299–1359` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1360–1587` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1588–1602` |
 
 ---
 
@@ -674,6 +674,8 @@ Use `ul.kiln-card-list` for task/status rows inside a card: each `li.kiln-card-l
   </div>
 </section>
 ```
+
+**Opt-in numeric count-up (`data-kiln-countup` & `KilnUI.countUp`)**: Add `data-kiln-countup` (optional duration in ms, default `520`, clamped `120–2000`) to any `.kiln-stat__value` to animate smoothly once it enters the viewport while preserving prefixes, commas, decimals, and suffixes. Call `KilnUI.countUp(el, nextText)` to transition from the current displayed number to a new value (respects `prefers-reduced-motion` and cleans up on `KilnUI.destroy()`).
 
 <a id="adaptive-table"></a>
 
@@ -1568,6 +1570,16 @@ interface KilnUI {
       destroy(): void;
     };
   };
+
+  /** Opt-in numeric count-up transition (preserves prefix, commas, decimals, suffix; respects reduced motion) */
+  countUp(
+    target: Element | string,
+    nextText?: string | number,
+    options?: { from?: number; duration?: number }
+  ): {
+    finish(): void;
+    cancel(): void;
+  } | null;
 }
 ```
 

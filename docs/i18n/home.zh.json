@@ -191,7 +191,7 @@
   "setup.title": "快速接入",
   "setup.agentTitle": "交给 AI Agent",
   "setup.customizeLink": "定制配置 →",
-  "setup.agentDesc": "将协议指令发送给编码助手，自动识别宿主、按字典装配并跑通静态审计。",
+  "setup.agentDesc": "将指令发送给编码助手，自动识别 Web 或 WordPress 项目、按规范装配并跑通静态审计。",
   "setup.agentPrompt": "请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。",
   "setup.cliTitle": "命令行初始化",
   "setup.cliDesc": "三秒拷贝精简核心至目标目录，支持现代 Web 起始页与 WordPress 适配层。",

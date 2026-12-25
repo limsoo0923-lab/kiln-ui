@@ -683,6 +683,62 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Stat Count-Up Demo (Range Switch & Replay)
+  const statDemoData = {
+    today: {
+      deliveries: ['4,920', '+12.4%', 'vs yesterday'],
+      latency: ['164 ms', 'Steady', 'P95 290 ms'],
+      cache: ['96.4%', '+1.8%', 'Last 7 days'],
+      blocked: ['18', 'Blocked', 'Invalid timestamp'],
+    },
+    '7d': {
+      deliveries: ['31,840', '+18.2%', 'vs prior 7 days'],
+      latency: ['148 ms', '-16 ms', 'P95 256 ms'],
+      cache: ['97.1%', '+2.4%', 'Rolling avg'],
+      blocked: ['126', 'Blocked', 'Rate limit & auth'],
+    },
+    '30d': {
+      deliveries: ['128,450', '+26.5%', 'vs prior 30 days'],
+      latency: ['139 ms', '-25 ms', 'P95 241 ms'],
+      cache: ['98.2%', '+3.1%', 'Monthly avg'],
+      blocked: ['492', 'Blocked', '0.38% of traffic'],
+    },
+  };
+  const statDemoKeys = ['deliveries', 'latency', 'cache', 'blocked'];
+  document.querySelectorAll('[data-stat-range]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const range = btn.dataset.statRange;
+      const data = statDemoData[range];
+      if (!data) return;
+      document.querySelectorAll('[data-stat-range]').forEach((item) => {
+        const active = item === btn;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+      statDemoKeys.forEach((key) => {
+        const valEl = document.getElementById(`stat-demo-${key}`);
+        const deltaEl = document.getElementById(`stat-demo-${key}-delta`);
+        const subEl = document.getElementById(`stat-demo-${key}-sub`);
+        const [val, delta, sub] = data[key];
+        if (valEl) {
+          if (typeof window.KilnUI?.countUp === 'function') window.KilnUI.countUp(valEl, val);
+          else valEl.textContent = val;
+        }
+        if (deltaEl) deltaEl.textContent = delta;
+        if (subEl) subEl.textContent = sub;
+      });
+    });
+  });
+  document.getElementById('demo-stat-replay')?.addEventListener('click', () => {
+    statDemoKeys.forEach((key) => {
+      const valEl = document.getElementById(`stat-demo-${key}`);
+      if (!valEl) return;
+      if (typeof window.KilnUI?.countUp === 'function') {
+        window.KilnUI.countUp(valEl, valEl.textContent, { from: 0 });
+      }
+    });
+  });
+
   // Table Density, Adaptive Pagination & Unified Rich Detail Drawer (#demo-drawer)
   const demoDensity = document.getElementById('demo-density-toggle');
   const demoTable = document.getElementById('demo-table');
