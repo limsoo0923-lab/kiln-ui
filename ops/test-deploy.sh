@@ -5,7 +5,7 @@ set -euo pipefail
 script_dir=$(cd "$(dirname "$0")" && pwd)
 installer="$script_dir/install-web.sh"
 archive=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
-tmp=$(mktemp -d /tmp/kiln-deploy-rehearsal.XXXXXXXX)
+tmp=$(cd "$(mktemp -d /tmp/kiln-deploy-rehearsal.XXXXXXXX)" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 
 digest=$(shasum -a 256 "$archive" | awk '{print $1}')
@@ -54,9 +54,12 @@ curl() {
   fi
 
   case "$url" in
+    */zh/) cp "$KILN_SITE_ROOT/zh/index.html" "$dest" ;;
+    */zh/index.html) cp "$KILN_SITE_ROOT/zh/index.html" "$dest" ;;
+    */zh/docs.html) cp "$KILN_SITE_ROOT/zh/docs.html" "$dest" ;;
     */) cp "$KILN_SITE_ROOT/index.html" "$dest" ;;
     */docs.html) cp "$KILN_SITE_ROOT/docs.html" "$dest" ;;
-    */docs/templates/dashboard.html) cp "$KILN_SITE_ROOT/docs/templates/dashboard.html" "$dest" ;;
+    */THIRD_PARTY_NOTICES.md) cp "$KILN_SITE_ROOT/THIRD_PARTY_NOTICES.md" "$dest" ;;
     */dist/manifest.json) cp "$KILN_SITE_ROOT/dist/manifest.json" "$dest" ;;
     */dist/js/kiln-ui.min.js) cp "$KILN_SITE_ROOT/dist/js/kiln-ui.min.js" "$dest" ;;
     *) echo 404; return 0 ;;
@@ -104,6 +107,7 @@ for scenario in success https-redirect backup-failure bad-http; do
     grep -Fq "Kiln UI" "$site_root/index.html"
     grep -Eq "\"buildId\"[[:space:]]*:[[:space:]]*\"$id\"" "$site_root/dist/manifest.json"
     [[ ! -e "$site_root/stale.txt" ]]
+    [[ ! -e "$site_root/docs/templates" ]]
     grep -qx "old-index" "$backup_root"/web-*/old/index.html
     grep -qx "old-stale" "$backup_root"/web-*/old/stale.txt
   elif [[ "$scenario" == "backup-failure" ]]; then

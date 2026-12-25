@@ -45,7 +45,7 @@
     } else {
       syncPortalTheme(trigger);
     }
-    const align = trigger.dataset.kilnAlign || (type === 'popover' ? 'center' : 'start');
+    const align = trigger.dataset.kilnAlign || 'start';
     showFloatingPanel(panel, () => {
       positionFloating(trigger, panel, { align, gap: 6, edge: 12 });
     });

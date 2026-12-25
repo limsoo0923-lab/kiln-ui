@@ -200,6 +200,15 @@ test('overview directory and sidebar cover the component demos and report curren
   assert.ok(homeHtml.includes('./docs/home.css'), 'Homepage must load docs/home.css');
   assert.ok(homeHtml.includes('./docs/home.js'), 'Homepage must load docs/home.js');
   assert.ok(homeHtml.includes("./docs.html' + hash"), 'Homepage must redirect legacy #slug hashes to docs.html');
+  assert.ok(!homeHtml.includes('kiln-notice__body'), 'Homepage must not use non-existent .kiln-notice__body');
+  assert.ok(!homeHtml.includes('kiln-cluster--sm'), 'Homepage must not use non-existent .kiln-cluster--sm');
+  assert.ok(!homeHtml.includes('class="kiln-check"'), 'Homepage must use .kiln-checkbox instead of non-existent .kiln-check');
+  const slugsBlock = homeHtml.match(/var docSlugs = \{([\s\S]*?)\};/);
+  assert.ok(slugsBlock, 'Homepage must declare docSlugs map');
+  const homeSlugs = new Set([...slugsBlock[1].matchAll(/(?:'([^']+)'|([a-zA-Z0-9_-]+))\s*:\s*1/g)].map((m) => m[1] || m[2]));
+  for (const pageSlug of [...pages, ...metaPages]) {
+    assert.ok(homeSlugs.has(pageSlug), `Homepage docSlugs missing redirect for docs.html#${pageSlug}`);
+  }
 });
 
 test('release support files exist', () => {
@@ -215,13 +224,13 @@ test('integration example and documented icon whitelist match the bundled releas
   assert.ok(read('docs/examples/kiln-example.php').includes(`const VERSION = '${version}'`));
 
   const spec = read('docs/SPEC.md');
-  const iconSection = spec.slice(spec.indexOf('**可用图标完整列表'), spec.indexOf('## 4.'));
+  const iconSection = spec.slice(spec.indexOf('**Complete Icon Allowlist'), spec.indexOf('## 4.'));
   const documented = [...iconSection.matchAll(/`([a-z0-9-]+)`/g)].map((match) => match[1]).sort();
   const bundled = [...read('dist/icons/kiln-ui.svg').matchAll(/<symbol\s+id="([^"]+)"/g)]
     .map((match) => match[1]).sort();
   assert.deepEqual(documented, bundled);
 
-  for (const file of ['README.md', 'AGENTS.md', 'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/registry.md', 'docs/ai/prompts.md', 'docs/ai/audit.md', 'docs/ai/feedback.md']) {
+  for (const file of ['README.md', 'README.zh-CN.md', 'AGENTS.md', 'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/registry.md', 'docs/ai/prompts.md', 'docs/ai/audit.md', 'docs/ai/feedback.md']) {
     for (const [, target] of read(file).matchAll(/\[[^\]]+\]\(([^\s)]+)\)/g)) {
       if (target.startsWith('#') || target.includes('://')) continue;
       const resource = path.resolve(rootDir, path.dirname(file), target.split('#')[0]);
@@ -265,7 +274,7 @@ test('drawer widths agree in distribution and docs', () => {
     const selector = new RegExp('\\.kiln-drawer--' + label + '\\s+\\.kiln-drawer__panel\\s*\\{\\s*width:\\s*min\\(' + width + 'px,');
     for (const file of files) assert.match(read(file), selector, file + ' ' + label);
     assert.match(read('docs/SPEC.md'), new RegExp('--' + label + '[^\\n]*?\\b' + width + 'px'));
-    assert.match(read('docs/ai/registry.md'), new RegExp('kiln-drawer--' + label + '`（' + width + 'px）'));
+    assert.match(read('docs/ai/registry.md'), new RegExp('kiln-drawer--' + label + '`\\s*[\\(（]`?' + width + 'px`?[\\)）]'));
   }
 });
 

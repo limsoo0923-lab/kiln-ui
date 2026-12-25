@@ -8,7 +8,8 @@
 
 - 本项目远程 `origin` 固定使用 `limsoo0923-lab` 账号直推（`https://limsoo0923-lab@github.com/limsoo0923-lab/kiln-ui.git`），不与本机 `MCOCOD` 账号混用。
 - 线上官网与组件站部署至 `https://kilnui.r-66.cn`（阿里云宝塔 `39.106.28.106`，SSH 别名 `workbench`），唯一发布通道为 `./ops/deploy-web.sh --publish`（预检 `--check`、构建 `--build`、离线演练 `./ops/test-deploy.sh`）。
+- 文档站采用默认英文（`/`）+ 中文（`/zh/`）静态编译双目录（`scripts/build-docs.mjs`），AI 协议文档（`AGENTS.md` / `docs/SPEC.md` / `docs/ai/*`）保持单一英文源。
 
 ## 遗留尾巴
 
-- 暂无。
+- `[2026-12-25]` Phase 2：将 12 页商城 Demo（`docs/templates/*`）统一改为单一英文版（不做双语）。

@@ -336,13 +336,15 @@ test('KilnUI.configure({ root }) isolates i18n/toastPosition, exposes getI18n(),
   rootB.className = 'kiln-admin app-b';
   rootB._closest = (sel) => (sel.includes('.kiln-admin') ? rootB : null);
 
+  const htmlEl = new FakeElement('html');
+  htmlEl.setAttribute('lang', 'zh-CN');
   const fakeDoc = new EventTarget();
   Object.assign(fakeDoc, {
     readyState: 'loading',
     currentScript: null,
     activeElement: null,
     body: new FakeElement('body'),
-    documentElement: new FakeElement('html'),
+    documentElement: htmlEl,
     createElement: (tag) => new FakeElement(tag),
     querySelectorAll: () => [],
     querySelector: () => null,
@@ -984,6 +986,7 @@ test('date range picker supports presets, reversed-click auto-swap, Escape coord
   const modalSrc = fs.readFileSync(path.join(rootDir, 'src/js/02-modal.js'), 'utf8');
   const dateRangeSrc = fs.readFileSync(path.join(rootDir, 'src/js/12-date-range.js'), 'utf8');
   const { doc, flushTimers, sandbox } = createRichSandbox();
+  doc.documentElement.setAttribute('lang', 'zh-CN');
 
   const modal = doc.createElement('div');
   modal.id = 'dr-modal';
@@ -1276,6 +1279,7 @@ test('i18n locale preset covers all keys in English, formats DateRange title, an
     return el;
   };
 
+  doc.documentElement.setAttribute('lang', 'zh-CN');
   vm.runInNewContext(bundleSrc, sandbox);
   const api = win.KilnUI;
 
@@ -1379,6 +1383,7 @@ test('Command palette shares ref-counted scroll lock with Modal and restores cle
 test('KilnUI.loading supports brand config, safe URL fallback, update, contained mode, shared scroll lock, and destroy cleanup', () => {
   const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
   const { doc, win, sandbox } = createRichSandbox();
+  doc.documentElement.setAttribute('lang', 'zh-CN');
   doc.body.style.paddingRight = '';
   win.getComputedStyle = () => ({ paddingRight: '0px', position: 'static', getPropertyValue: () => '' });
   doc.documentElement.getBoundingClientRect = () => ({
@@ -2338,6 +2343,37 @@ test('Round 2 runtime: ref-counted inert, independent fullscreen vs contained lo
   assert.ok(codeEl.textContent.includes('**not bold**'), 'Markdown must not be parsed inside code fence');
   assert.equal(codeEl.querySelector('strong'), null, 'No <strong> element allowed inside fenced code block');
   stream.destroy();
+});
+
+test('KilnUI auto-detects locale from <html lang> and defaults to English when omitted', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const loadWithLang = (lang) => {
+    const { doc, win, sandbox } = createRichSandbox();
+    if (lang != null) doc.documentElement.setAttribute('lang', lang);
+    const rootA = doc.createElement('div');
+    rootA.className = 'kiln-admin';
+    doc.body.append(rootA);
+    vm.runInNewContext(bundleSrc, sandbox);
+    return { api: win.KilnUI, rootA };
+  };
+
+  // Omitted lang defaults to English
+  const omitted = loadWithLang(null);
+  assert.equal(omitted.api.getI18n().confirmLabel, 'Confirm');
+  assert.equal(omitted.api.getI18n().dateRangePresetToday, 'Today');
+
+  // Explicit en uses English
+  const en = loadWithLang('en');
+  assert.equal(en.api.getI18n().confirmLabel, 'Confirm');
+  en.api.configure({ locale: 'zh' });
+  assert.equal(en.api.getI18n().confirmLabel, '确认');
+
+  // Explicit zh-CN uses Chinese; per-root locale override does not leak globally
+  const zh = loadWithLang('zh-CN');
+  assert.equal(zh.api.getI18n().confirmLabel, '确认');
+  zh.api.configure({ root: zh.rootA, locale: 'en' });
+  assert.equal(zh.api.getI18n(zh.rootA).confirmLabel, 'Confirm');
+  assert.equal(zh.api.getI18n().confirmLabel, '确认');
 });
 
 

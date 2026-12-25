@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { buildDocs } from './build-docs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -179,6 +180,11 @@ export function build() {
   console.log(`  dist/icons/kiln-ui.svg   ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
   if (fs.existsSync(path.join(distDir, 'icons', 'kiln-brands.svg'))) {
     console.log(`  dist/icons/kiln-brands.svg ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);
+  }
+
+  // 4. Compile bilingual docs (index.html, zh/index.html, docs.html, zh/docs.html)
+  if (fs.existsSync(path.join(rootDir, 'docs/src/index.tpl.html')) && fs.existsSync(path.join(rootDir, 'docs/src/docs.tpl.html'))) {
+    buildDocs();
   }
 }
 

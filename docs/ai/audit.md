@@ -1,40 +1,40 @@
-# Web 与 WordPress 安装副本静态审计
+# Static Audit for Web and WordPress Installs
 
-[AI 总入口](../../AGENTS.md) · [组件选型表](registry.md) · [私有样式登记](feedback.md) · [审计脚本](../../scripts/audit-plugin.mjs)
+[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Audit Script](../../scripts/audit-plugin.mjs)
 
-适用 `2.1.0`。针对**实际业务源码目录或文件**运行（不能用工具自身的 `dist/` 冒充业务项目的安装副本），支持同时传入多个目标路径：
+Applies to `2.1.0`. Run against your **actual application source directories or files** (do not point `--assets` at this repo's own `dist/`). Multiple target paths are supported in a single run:
 
 ```sh
-# 现代 Web Admin 严格审计
+# Strict audit for a Modern Web Admin project
 node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR> --host web --assets <PROJECT_DIR>/assets/kiln-ui --expect index.html --strict
 
-# WordPress 插件严格审计（支持多目录 + --exclude 排除前台/邮件/旧目录）
+# Strict audit for a WordPress plugin (multiple dirs + --exclude for frontend/email/legacy folders)
 node <KILN_DIR>/scripts/audit-plugin.mjs <PROJECT_DIR>/admin <PROJECT_DIR>/includes/admin-views --host wp --assets <PROJECT_DIR>/assets/kiln-ui --exclude public/ --exclude emails/ --strict
 ```
 
-## 范围控制：`--exclude` 与 `.kiln/audit.json`
+## Scope Control: `--exclude` and `.kiln/audit.json`
 
-整项目分批改造或前后台混仓时，可通过 CLI 参数或项目配置文件精准限定后台扫描边界：
+For staged migrations or mixed frontend/admin repos, define the admin scan boundary via CLI flags or a config file:
 
-- **命令行可重复排除**：传入多个 `--exclude <pattern>`（支持目录名、相对路径或通配符，如 `--exclude public/ --exclude emails/ --exclude "*.scss"`）。
-- **项目级配置文件**：在目标项目根目录放置 `.kiln/audit.json`（或用 `--config <路径>` 指定），声明纳入与排除规则：
+- **Repeatable CLI exclusions**: Pass multiple `--exclude <pattern>` flags (directory names, relative paths, or globs such as `--exclude public/ --exclude emails/ --exclude "*.scss"`).
+- **Project-level config**: Add `.kiln/audit.json` at the project root (or point to one with `--config <path>`) to declare `include` and `exclude` rules:
   ```json
   {
     "include": ["admin/", "includes/admin-views/"],
     "exclude": ["public/", "emails/", "vendor/", "*.scss"]
   }
   ```
-- **边界保障**：被排除的路径不再触发 `uncovered`（如未支持后缀 `.scss` / `.vue`）或旧前台样式违例；但纳入范围内的后台代码仍保持 `--strict` 零容忍，不降低任何审计标准。
-- **子目录资产定位**：仅扫描子目录（如 `admin/`）且未传 `--assets` 时，脚本会向上查找项目根目录下的 `assets/kiln-ui/manifest.json`；推荐显式传 `--assets <PROJECT_DIR>/assets/kiln-ui`。
+- **Strict boundaries**: Excluded paths will not trigger `uncovered` (such as unsupported `.scss` / `.vue` extensions) or legacy frontend style violations. Code inside the included admin scope stays under full `--strict` enforcement.
+- **Asset discovery from subdirectories**: When scanning only a subdirectory (such as `admin/`) without `--assets`, the script walks upward to locate `assets/kiln-ui/manifest.json`. Passing `--assets <PROJECT_DIR>/assets/kiln-ui` explicitly is recommended.
 
-## 状态码与拦截规则
+## Status Codes & Blocking Rules
 
-- **`static-pass`（退出码 `0`）**：版本与 `dist/manifest.json` SHA-256 校验通过，且静态扫描 **0 错误、0 待复核警告**。
-- **`error` / `--strict` 下的 `review`（退出码 `1`）**：命中以下任一违例需立即修复：
-  - 杜撰未知 `.kiln-*` 类名、`data-kiln-*` 属性、枚举值或 `KilnUI.*` 方法，或手写 `internal` 运行时私有类；
-  - 引用 152 个 UI 图标与 8 个品牌图标白名单之外的 SVG `#symbol`；
-  - 漏写非提交按钮 `type="button"`、`[data-kiln-repeater]` 漏写 `<template data-kiln-repeater-template>`、`[data-kiln-tag-input]` 漏写 `[data-kiln-tag-value]`；
-  - 盒中套盒（`.kiln-card__body` 未加 `--flush` 直接包表格/筛选栏，或 `.kiln-drawer__body` 直接套 `.kiln-card`）；
-  - 使用原生 `alert()` / `confirm()` / `prompt()`、引入外部 UI 框架、拷入文档演示脚本（`wp-sim.js` / `suite-store.js` / `docs.*`）、内联排版 `style="..."` 或越界覆盖公共选择器。
-- **`uncovered`（退出码 `2`）**：缺少 `--host`、扫描文件数为 0、`--expect` 关键文件缺失、已安装资源 SHA-256 不匹配或存在未被排除且未支持的单文件组件模板（如 `.vue`），须先补齐覆盖范围或正确配置排除项。
-- **人工必查项**：静态审计通过后，仍须在浏览器实测窄屏自适应、键盘 `Esc` 关闭浮层与焦点归还、真实权限校验、保存回读及失败重试。
+- **`static-pass` (exit `0`)**: Version and `dist/manifest.json` SHA-256 checks passed, with **0 errors and 0 review warnings**.
+- **`error` / `review` under `--strict` (exit `1`)**: Triggered by any of the following violations:
+  - Unknown `.kiln-*` class names, `data-kiln-*` attributes, enum values, `KilnUI.*` methods, or hand-written `internal` runtime classes;
+  - SVG `#symbol` references outside the whitelist of 152 UI icons and 8 brand icons;
+  - Missing `type="button"` on non-submit buttons, missing `<template data-kiln-repeater-template>` inside `[data-kiln-repeater]`, or missing `[data-kiln-tag-value]` inside `[data-kiln-tag-input]`;
+  - Box-in-box nesting (tables/filter bars inside plain `.kiln-card__body` instead of `--flush`, or `.kiln-card` directly inside `.kiln-drawer__body`);
+  - Native `alert()` / `confirm()` / `prompt()`, external UI frameworks, copied doc/demo scripts (`wp-sim.js` / `suite-store.js` / `docs.*`), inline layout `style="..."`, or overrides of shared selectors.
+- **`uncovered` (exit `2`)**: Missing `--host`, zero scanned files, missing `--expect` file, SHA-256 mismatch on installed assets, or unexcluded unsupported single-file component templates (such as `.vue`). Fix the coverage scope or exclusions before re-running.
+- **Required manual checks**: After passing the static audit, verify narrow-viewport layout, `Esc` close with focus return, real capability/permission checks, save/reload persistence, and failure retry in a browser.

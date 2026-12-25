@@ -236,7 +236,7 @@
 .kiln-tabs--vertical > .kiln-tabs__list > .kiln-tabs__tab.is-active {
   border-bottom-color: transparent;
   border-right-color: var(--kiln-primary);
-  background: var(--kiln-primary-soft);
+  background: transparent;
   color: var(--kiln-primary-hover);
 }
 

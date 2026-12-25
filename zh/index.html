@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN" data-home-accent="indigo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiln UI · 为 AI Agent 设计的后台组件库</title>
+  <meta name="description" content="零框架依赖，自带接入协议与静态审计。一套组件，原生运行于现代 Web Admin 与 WordPress。">
+  <link rel="canonical" href="https://kilnui.r-66.cn/zh/">
+  <link rel="alternate" hreflang="en" href="https://kilnui.r-66.cn/">
+  <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/">
+  <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
+  <script>
+    (function () {
+      var docSlugs = {
+        overview: 1, choose: 1, tokens: 1, icons: 1,
+        button: 1, dropdown: 1, layout: 1, shell: 1, workbench: 1, tabs: 1, breadcrumb: 1,
+        pagination: 1, stepper: 1, disclosure: 1,
+        input: 1, number: 1, slider: 1, 'date-range': 1, 'secret-copy': 1, otp: 1, listbox: 1,
+        'tag-input': 1, combobox: 1, choice: 1, segmented: 1, repeater: 1, color: 1, media: 1,
+        image: 1, dropzone: 1, savebar: 1, 'media-color': 1, 'seo-savebar': 1,
+        card: 1, stat: 1, table: 1, badge: 1, avatar: 1, timeline: 1, 'diff-log': 1, serp: 1,
+        notice: 1, result: 1, empty: 1, toast: 1, progress: 1, modal: 1, drawer: 1,
+        popover: 1, popconfirm: 1, command: 1,
+        watermark: 1, 'ai-effects': 1, config: 1, credits: 1, sponsor: 1,
+        typography: 1, divider: 1, affix: 1, 'border-beam': 1
+      };
+      function redirectDocHash() {
+        var hash = location.hash;
+        if (!hash || hash.length < 2) return;
+        if (docSlugs[hash.slice(1)]) {
+          location.replace('./docs.html' + hash);
+        }
+      }
+      redirectDocHash();
+      window.addEventListener('hashchange', redirectDocHash);
+    })();
+  </script>
+  <link rel="stylesheet" href="../dist/css/kiln-ui.min.css?v=20261225w">
+  <link rel="stylesheet" href="../docs/home.css?v=20261225w">
+  <script src="../dist/js/kiln-ui.min.js?v=20261225w" defer></script>
+  <script src="../docs/home.js?v=20261225w" defer></script>
+</head>
+<body class="kiln-home">
+
+  <header class="home-nav">
+    <div class="home-nav__inner">
+      <a class="home-brand" href="./index.html" aria-label="Kiln UI 官网首页">
+        <svg class="home-brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="var(--home-accent-active)" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>
+          <path fill="var(--home-accent)" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>
+          <path fill="var(--home-accent)" d="M 26.10 6.82 A 13 13 0 0 1 29 15 V 26.28 L 17.82 15.10 Z"/>
+          <path fill="var(--home-accent)" d="M 15.70 17.22 L 27.70 29.22 A 3.5 3.5 0 0 1 25.5 30 H 13.5 V 19.42 Z"/>
+        </svg>
+        <span class="home-brand__name">Kiln UI</span>
+      </a>
+      <nav class="home-nav__right" aria-label="主导航">
+        <a class="home-nav__link" href="./docs.html#overview">文档</a>
+        <a class="home-nav__link" href="./docs.html#button">组件</a>
+        <a class="home-nav__link home-nav__link--desktop" href="./docs.html#icons">图标</a>
+        <span class="home-nav__sep" aria-hidden="true"></span>
+        <span class="home-nav__meta">
+          <a class="home-nav__version" href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer" title="查看更新日志">v2.1</a>
+          <a class="home-nav__lang" href="../index.html" hreflang="en" data-lang-switch aria-label="Switch to English">EN</a>
+          <a class="home-nav__github" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          </a>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Screen 1: Anchored Minimal Hero + Real 3-Scene Product Stage -->
+    <section class="home-hero" aria-labelledby="home-hero-title">
+      <div class="home-wrap">
+        <div class="home-hero__head">
+          <h1 class="home-h1" id="home-hero-title">为 AI Agent 设计的<br>后台组件库</h1>
+          <p class="home-hero__lead">零框架依赖，自带接入协议与静态审计。<br class="home-br-desktop"><span class="home-nowrap">一套组件</span>，原生运行于现代 Web Admin 与 WordPress。</p>
+          <div class="home-hero__actions">
+            <a class="home-btn home-btn--primary" href="./docs.html#overview">开始使用</a>
+            <button type="button" class="home-btn home-btn--ghost" id="home-hero-copy">
+              <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
+              <span>复制 Agent 指令</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-stage-tabs" role="group" aria-label="切换产品视图">
+          <button type="button" class="home-stage-tab is-active" data-stage-scene="dashboard" aria-pressed="true">经营看板</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="publish" aria-pressed="false">商品发布</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="wp" aria-pressed="false">WordPress 插件</button>
+        </div>
+
+        <div class="kiln-admin">
+          <div class="home-stage" id="home-stage">
+            <!-- Authentic WordPress admin bar (only visible on WordPress tab) -->
+            <div class="home-wp-bar" aria-hidden="true">
+              <div class="home-wp-bar__left">
+                <span class="home-wp-bar__logo">W</span>
+                <span>岚物生活商城</span>
+                <span class="home-wp-bar__muted">+ 新建</span>
+              </div>
+              <div class="home-wp-bar__right">
+                <span class="home-wp-bar__muted">管理员</span>
+              </div>
+            </div>
+
+            <div class="home-stage-app">
+              <!-- Modern light sidebar -->
+              <aside class="home-stage-aside" aria-label="商城后台导航">
+                <div class="home-stage-aside__brand">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#shopping-bag"></use></svg>
+                  <span>岚物生活商城</span>
+                </div>
+                <button type="button" class="home-stage-nav-btn is-active" data-stage-scene="dashboard" aria-pressed="true">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#layout-dashboard"></use></svg>
+                  <span>经营看板</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-scene="publish" aria-pressed="false">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#package"></use></svg>
+                  <span>商品发布</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="订单履约">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#truck"></use></svg>
+                  <span>订单履约</span>
+                  <span class="home-stage-nav-btn__badge">18</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="售后维权">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#rotate-ccw"></use></svg>
+                  <span>售后维权</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="客户会员">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#users"></use></svg>
+                  <span>客户会员</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="店铺设置">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#settings"></use></svg>
+                  <span>店铺设置</span>
+                </button>
+                <div class="home-stage-aside__foot">
+                  <span class="home-stage-aside__dot" aria-hidden="true"></span>
+                  <span>营业中</span>
+                </div>
+              </aside>
+
+              <!-- Authentic WordPress dark sidebar (only visible on WordPress tab) -->
+              <aside class="home-wp-aside" aria-hidden="true">
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#layout-dashboard"></use></svg><span>仪表盘</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#file-text"></use></svg><span>文章</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#image"></use></svg><span>媒体</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#layers"></use></svg><span>页面</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item is-active"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#shopping-bag"></use></svg><span>岚物商城</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sliders-horizontal"></use></svg><span>插件</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#settings"></use></svg><span>设置</span></div>
+              </aside>
+
+              <div class="home-stage-main">
+                <!-- Scene 1: Real E-commerce Dashboard -->
+                <div class="home-stage-pane" data-stage-pane="dashboard">
+                  <div class="home-stage-pane__head">
+                    <div>
+                      <h2 class="home-stage-pane__title">店铺经营看板</h2>
+                      <p class="home-stage-pane__sub" id="dash-range-sub">今日实时汇总 · 岚物生活商城</p>
+                    </div>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="切换统计周期">
+                      <button type="button" class="kiln-segmented__item is-active" data-dash-range="today" aria-pressed="true">今日</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="7d" aria-pressed="false">近 7 天</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="30d" aria-pressed="false">近 30 天</button>
+                    </div>
+                  </div>
+
+                  <div class="home-dash-stats">
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>实付金额</span><span class="home-dash-stat__delta" id="dash-gmv-delta">+14.2%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-gmv">¥48,920</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>有效订单</span><span class="home-dash-stat__delta" id="dash-orders-delta">+9.6%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-orders">146</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>待发货</span><span class="home-dash-stat__delta home-dash-stat__delta--warn" id="dash-pending-delta">需处理</span></div>
+                      <strong class="home-dash-stat__val" id="dash-pending">18</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>客单价</span><span class="home-dash-stat__delta" id="dash-aov-delta">+4.1%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-aov">¥335</strong>
+                    </div>
+                  </div>
+
+                  <div class="home-dash-grid">
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title" id="dash-chart-title">成交趋势（单位：千元）</h3>
+                          <span class="kiln-hint" id="dash-chart-total">合计 ¥48,920</span>
+                        </div>
+                        <div class="home-bar-chart" id="dash-bar-chart" aria-label="成交趋势柱状图"></div>
+                      </div>
+
+                      <div class="home-dash-box home-dash-box--flush">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">近期订单</h3>
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-stage-preview="全部订单">全部</button>
+                        </div>
+                        <div class="home-stage-table-wrap">
+                          <table class="kiln-table" data-density="compact" aria-label="近期订单列表">
+                            <thead>
+                              <tr>
+                                <th scope="col">订单号</th>
+                                <th scope="col">买家与商品</th>
+                                <th scope="col">状态</th>
+                                <th scope="col" class="home-col-right">实付</th>
+                                <th scope="col" class="home-col-right">操作</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr data-order-row="ORD-2048">
+                                <td class="kiln-mono home-order-cell--id">ORD-2048</td>
+                                <td class="home-order-cell--main"><strong>林知夏</strong> · 粗陶手冲壶套装<span class="home-order-mobile-id kiln-mono">ORD-2048</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--warning">待发货</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">¥428.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2048">查看</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2047">
+                                <td class="kiln-mono home-order-cell--id">ORD-2047</td>
+                                <td class="home-order-cell--main"><strong>周行简</strong> · 亚麻素色四件套<span class="home-order-mobile-id kiln-mono">ORD-2047</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--success">已完成</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">¥890.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2047">查看</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2046">
+                                <td class="kiln-mono home-order-cell--id">ORD-2046</td>
+                                <td class="home-order-cell--main"><strong>陈明远</strong> · 胡桃木收纳托盘<span class="home-order-mobile-id kiln-mono">ORD-2046</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--info">已揽收</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">¥265.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2046">查看</button></td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">待办事项</h3>
+                        </div>
+                        <ul class="home-todo-list">
+                          <li class="home-todo-item"><strong>待发货订单</strong><span class="kiln-badge kiln-badge--warning">18 笔</span></li>
+                          <li class="home-todo-item"><strong>低库存预警</strong><span class="kiln-badge kiln-badge--danger">3 款</span></li>
+                          <li class="home-todo-item"><strong>待审售后单</strong><span class="kiln-badge kiln-badge--info">2 笔</span></li>
+                          <li class="home-todo-item"><strong>发票开具</strong><span class="kiln-badge">5 张</span></li>
+                        </ul>
+                      </div>
+
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">支付渠道占比</h3>
+                        </div>
+                        <div class="home-channel-stack">
+                          <div class="kiln-progress">
+                            <div class="kiln-progress__head"><span>微信支付</span><strong class="kiln-num" id="dash-wx-pct">68%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-wx-bar" data-kiln-progress="68"></div></div>
+                          </div>
+                          <div class="kiln-progress kiln-progress--success">
+                            <div class="kiln-progress__head"><span>支付宝</span><strong class="kiln-num" id="dash-ali-pct">32%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-ali-bar" data-kiln-progress="32"></div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Scene 2: Real Split Publish Workbench -->
+                <div class="home-stage-pane" data-stage-pane="publish" hidden>
+                  <div class="home-stage-pane__head">
+                    <div class="kiln-breadcrumb--entity home-pub-entity">
+                      <button type="button" class="kiln-breadcrumb__back" data-stage-scene="dashboard" aria-label="返回经营看板">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#arrow-left"></use></svg>
+                      </button>
+                      <ol class="kiln-breadcrumb kiln-breadcrumb--chevron">
+                        <li><a href="#home-stage" data-stage-scene="dashboard">经营看板</a></li>
+                        <li aria-current="page"><span class="kiln-breadcrumb__title">商品发布</span></li>
+                      </ol>
+                      <span class="kiln-badge" id="wb-pub-dirty">已同步</span>
+                    </div>
+                    <div class="kiln-cluster home-cluster-tight">
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="wb-pub-reset">放弃修改</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-pub-save">发布商品</button>
+                    </div>
+                  </div>
+
+                  <div class="home-pub-grid">
+                    <div class="kiln-card home-pub-card">
+                      <div class="kiln-card__body home-pub-form">
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-title">商品名称</label>
+                          <div class="kiln-ai-field home-ai-field-labeled" id="wb-pub-title-ai" data-kiln-ai-field>
+                            <input class="kiln-input" id="wb-pub-title" type="text" value="青瓷釉面办公马克杯" autocomplete="off">
+                            <div class="kiln-ai-field__actions">
+                              <button type="button" class="kiln-ai-field__undo" id="wb-pub-undo" data-kiln-ai-undo hidden>撤销</button>
+                              <button type="button" class="kiln-ai-field__btn home-ai-polish-btn" id="wb-pub-polish" data-kiln-ai-trigger data-kiln-ai-action="polish-title" aria-label="AI 润色标题" title="AI 润色标题">
+                                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                <span>AI 润色</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-desc">商品卖点</label>
+                          <div class="kiln-ai-field" id="wb-pub-desc-ai" data-kiln-ai-field>
+                            <textarea class="kiln-textarea home-pub-textarea" id="wb-pub-desc" rows="2" autocomplete="off">手工温润釉面，350ml 适配桌面手冲与茶饮</textarea>
+                            <div class="kiln-ai-field__bar">
+                              <div class="kiln-ai-field__chips">
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="highlight">提炼卖点</button>
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="shorten">精简文案</button>
+                              </div>
+                              <div class="kiln-ai-field__actions">
+                                <button type="button" class="kiln-ai-field__undo" id="wb-pub-desc-undo" data-kiln-ai-undo hidden>撤销</button>
+                                <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger data-kiln-ai-action="highlight" aria-label="AI 润色卖点" title="AI 润色卖点">
+                                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="home-pub-row">
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-price">销售价格（元）</label>
+                            <input class="kiln-input kiln-num" id="wb-pub-price" type="number" step="1" min="0" value="128">
+                          </div>
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-stock">库存数量</label>
+                            <div class="kiln-number" data-kiln-number>
+                              <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="减少库存">−</button>
+                              <input id="wb-pub-stock" type="number" class="kiln-number__input" value="46" min="0" max="999" step="1">
+                              <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="增加库存">+</button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <span class="kiln-label">商品标签（回车添加）</span>
+                          <div class="kiln-tag-input" id="wb-pub-tags" data-kiln-tag-input>
+                            <div class="kiln-tag-input__list"></div>
+                            <input type="text" class="kiln-tag-input__entry" placeholder="添加标签…" aria-label="添加商品标签">
+                            <input type="hidden" name="product_tags" data-kiln-tag-value value="手工粗陶,礼盒装">
+                          </div>
+                        </div>
+
+                        <div class="kiln-cluster">
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-listed" type="checkbox" role="switch" checked><span>立即上架</span></label>
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-freeship" type="checkbox" role="switch" checked><span>全国包邮</span></label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-pub-preview">
+                      <div class="home-pub-cover">
+                        <img class="home-pub-cover__img" src="../docs/assets/celadon-mug.jpg" alt="青瓷釉面办公马克杯" width="640" height="640" decoding="async">
+                        <span class="kiln-badge kiln-badge--success" id="wb-prev-status">已上架</span>
+                      </div>
+                      <div class="home-pub-preview__body">
+                        <div class="home-pub-preview__name" id="wb-prev-name">青瓷釉面办公马克杯</div>
+                        <p class="home-pub-preview__desc" id="wb-prev-desc">手工温润釉面，350ml 适配桌面手冲与茶饮</p>
+                        <div class="home-pub-preview__price-row">
+                          <span class="home-pub-preview__price" id="wb-prev-price">¥128.00</span>
+                          <span class="home-pub-preview__stock" id="wb-prev-stock">库存 46 件</span>
+                        </div>
+                        <div class="home-pub-preview__tags" id="wb-prev-tags">
+                          <span class="kiln-badge">手工粗陶</span>
+                          <span class="kiln-badge">礼盒装</span>
+                          <span class="kiln-badge kiln-badge--info" id="wb-prev-ship">全国包邮</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Scene 3: WordPress Plugin Settings (rendered inside authentic WP shell) -->
+                <div class="home-stage-pane" data-stage-pane="wp" hidden>
+                  <div class="home-stage-pane__head">
+                    <div>
+                      <h2 class="home-stage-pane__title">岚物商城连接器</h2>
+                      <p class="home-stage-pane__sub">插件状态：已连接 · 版本 2.1.0</p>
+                    </div>
+                    <span class="kiln-badge kiln-badge--success">运行中</span>
+                  </div>
+
+                  <div class="kiln-notice kiln-notice--info">
+                    <div class="kiln-notice__content">
+                      <div class="kiln-notice__title">按页隔离生效</div>
+                      <p>样式与脚本仅在当前插件设置页入队，不会影响 WordPress 文章编辑或其他插件后台。</p>
+                    </div>
+                  </div>
+
+                  <div class="home-wp-card">
+                    <div class="home-wp-grid">
+                      <div class="kiln-field">
+                        <span class="kiln-label">入站回调端点</span>
+                        <div class="kiln-copyable">
+                          <code class="kiln-copyable__value">https://shop.example.com/wp-json/kiln/v1/sync</code>
+                          <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://shop.example.com/wp-json/kiln/v1/sync" data-copy-success="已复制回调端点" aria-label="复制回调端点">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
+                          </button>
+                        </div>
+                      </div>
+                      <label class="kiln-field" for="wp-secret-key">
+                        <span class="kiln-label">签名密钥</span>
+                        <div class="kiln-secret">
+                          <input class="kiln-input kiln-input--mono" id="wp-secret-key" type="password" value="whsec_9a8f4c12e7b3091d5a">
+                          <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="显示内容">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#eye"></use></svg>
+                          </button>
+                        </div>
+                      </label>
+                    </div>
+
+                    <div class="home-wp-grid">
+                      <div class="kiln-field">
+                        <label class="kiln-label" for="wp-log-days">日志保留天数</label>
+                        <div class="kiln-number" data-kiln-number>
+                          <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="减少天数">−</button>
+                          <input id="wp-log-days" type="number" class="kiln-number__input" value="30" min="7" max="180" step="1">
+                          <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="增加天数">+</button>
+                        </div>
+                      </div>
+                      <div class="kiln-stack kiln-stack--sm">
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-auto-sync" type="checkbox" role="switch" checked><span>启用订单状态自动回写</span></label>
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-sync-theme" type="checkbox" role="switch" checked><span>同步主色变量至浮层</span></label>
+                      </div>
+                    </div>
+
+                    <div class="home-wp-foot">
+                      <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" id="wb-wp-reset">恢复默认</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-wp-save">保存设置</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real Kiln UI Order Drawer -->
+          <div class="kiln-drawer" id="home-order-drawer" data-kiln-drawer aria-hidden="true" inert>
+            <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-order-title">
+              <header class="kiln-drawer__head">
+                <div>
+                  <h2 class="kiln-drawer__title" id="drawer-order-title">订单 ORD-2048</h2>
+                  <p class="kiln-drawer__desc" id="drawer-order-desc">微信小程序 · 2026-12-25 09:12</p>
+                </div>
+                <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg>
+                </button>
+              </header>
+              <div class="kiln-drawer__body kiln-stack">
+                <dl class="kiln-kv">
+                  <div class="kiln-kv__row"><dt>订单状态</dt><dd><span class="kiln-badge kiln-badge--warning" id="drawer-order-status">待发货</span></dd></div>
+                  <div class="kiln-kv__row"><dt>买家姓名</dt><dd id="drawer-order-buyer">林知夏</dd></div>
+                  <div class="kiln-kv__row"><dt>商品名称</dt><dd id="drawer-order-item">粗陶手冲壶套装</dd></div>
+                  <div class="kiln-kv__row"><dt>实付金额</dt><dd class="kiln-num" id="drawer-order-amount">¥428.00</dd></div>
+                  <div class="kiln-kv__row"><dt>收货地址</dt><dd id="drawer-order-address">上海市静安区愚园路 318 号</dd></div>
+                </dl>
+              </div>
+              <footer class="kiln-drawer__foot">
+                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" id="drawer-order-ship">标记已处理</button>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mid-section: Symmetric 2×2 Real Capability Slices -->
+    <section class="home-bento-sec" aria-labelledby="home-bento-title">
+      <div class="home-wrap">
+        <h2 class="home-h2 home-sec-title" id="home-bento-title" data-home-reveal="head">核心能力</h2>
+        <div class="home-bento">
+          <!-- Card 1: Live AI Feedback -->
+          <div class="home-bento-card" data-home-reveal>
+            <div class="home-bento-card__head">
+              <div>
+                <h3>AI 交互反馈</h3>
+                <p>内置思考折叠、流式输出与极光揭幕。</p>
+              </div>
+              <div class="home-bento-card__actions">
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stream-replay">重新生成</button>
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stage-demo">构建揭幕</button>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-stream-host" id="home-ai-demo-host">
+              <details class="kiln-ai-thought" id="home-ai-thought">
+                <summary class="kiln-ai-thought__head">
+                  <span>已深度思考 1.4s · 读取近 7 日成交与库存数据</span>
+                  <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                </summary>
+                <div class="kiln-ai-thought__body">
+                  <p>对比各时段转化峰值与安全库存阈值，并核验当前页面静态审计规则。</p>
+                </div>
+              </details>
+              <div class="home-stream-surface" id="home-stream-box">
+                <p><strong>经营诊断建议</strong></p><ul><li>近 7 天成交额稳定上升，<strong>晚间 20:00 至 22:00</strong> 为下单高峰。</li><li>3 款主力杯具库存低于安全线，建议优先补货并开启自动提醒。</li><li>当前页面已通过 <code>audit-plugin.mjs</code> 静态检查，无越界样式。</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Single-Variable Theme + Derived 5-Stop Scale + Real Portal Preview -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>一套变量换肤</h3>
+              <p>覆写主色变量，自动派生悬停、浅底与柔边色阶并同步浮层。</p>
+            </div>
+            <div class="home-theme-pills" role="group" aria-label="选择主题主色">
+              <button type="button" class="home-theme-pill is-active" data-home-accent-btn="indigo" aria-pressed="true"><span class="home-theme-pill__dot home-theme-pill__dot--indigo" aria-hidden="true"></span><span>靛蓝</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="teal" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--teal" aria-hidden="true"></span><span>墨青</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="amber" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--amber" aria-hidden="true"></span><span>琥珀铜</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="crimson" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--crimson" aria-hidden="true"></span><span>绯红</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="wpblue" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--wpblue" aria-hidden="true"></span><span>经典蓝</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="slate" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--slate" aria-hidden="true"></span><span>石墨</span></button>
+            </div>
+            <div class="home-scale-strip" role="group" aria-label="当前主色派生色阶">
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--primary" aria-hidden="true"></div>
+                <span class="home-scale-name">主色</span>
+                <code class="home-scale-val" id="home-scale-primary">#3b5bdb</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--hover" aria-hidden="true"></div>
+                <span class="home-scale-name">悬停</span>
+                <code class="home-scale-val" id="home-scale-hover">#2f4cc4</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--active" aria-hidden="true"></div>
+                <span class="home-scale-name">按下</span>
+                <code class="home-scale-val" id="home-scale-active">#2640ab</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--soft" aria-hidden="true"></div>
+                <span class="home-scale-name">浅底</span>
+                <code class="home-scale-val" id="home-scale-soft">8%</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--border" aria-hidden="true"></div>
+                <span class="home-scale-name">柔边</span>
+                <code class="home-scale-val" id="home-scale-border">24%</code>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-theme-bar">
+              <div class="home-token-copy">
+                <code class="kiln-mono" id="home-primary-token">--kiln-primary: #3b5bdb</code>
+                <button type="button" class="home-token-copy__btn" id="home-copy-token" aria-label="复制主色变量">复制</button>
+              </div>
+              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="home-preview-portal">预览浮层</button>
+            </div>
+          </div>
+
+          <!-- Card 3: Pre-delivery Automatic Verification -->
+          <div class="home-bento-card" data-home-reveal>
+            <div>
+              <h3>交付前自动校验</h3>
+              <p>AI 写完页面跑一条命令即可自查，拼错的类名、缺失图标与不规范写法都会直接标出行号。</p>
+            </div>
+            <div class="home-audit-slice" id="home-audit-slice" aria-label="自动校验输出示例">
+              <div class="home-audit-slice__cmd"><span class="home-audit-slice__prompt" aria-hidden="true">$</span> node scripts/audit-plugin.mjs ./admin --strict</div>
+              <div class="home-audit-slice__rows">
+                <div class="home-audit-slice__row"><span>类名与 160 枚图标真实存在</span><strong class="home-audit-ok" aria-label="通过">✓</strong></div>
+                <div class="home-audit-slice__row"><span>无原生 alert() 弹窗与散落行内 style</span><strong class="home-audit-ok" aria-label="通过">✓</strong></div>
+                <div class="home-audit-slice__row"><span>无多层卡片误嵌套与按钮误提交</span><strong class="home-audit-ok" aria-label="通过">✓</strong></div>
+                <div class="home-audit-slice__row"><span>未混入官网演示脚本与外部框架</span><strong class="home-audit-ok" aria-label="通过">✓</strong></div>
+              </div>
+              <div class="home-audit-slice__foot">
+                <span class="home-audit-pill">static-pass</span>
+                <span>0 errors · 0 warnings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Zero-Dependency Specs -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>轻量零依赖</h3>
+              <p>无需构建工具或第三方 UI 框架，引入静态文件即用。</p>
+            </div>
+            <div class="home-spec-grid">
+              <div class="home-spec-item"><strong>34 KB</strong><span>核心样式 (Gzip)</span></div>
+              <div class="home-spec-item"><strong>65 KB</strong><span>交互脚本 (Gzip)</span></div>
+              <div class="home-spec-item"><strong>45 组</strong><span>高频后台组件</span></div>
+              <div class="home-spec-item"><strong>160 枚</strong><span>内置矢量图标</span></div>
+            </div>
+            <div class="home-spec-foot">
+              <span>2 个静态文件</span>
+              <span class="home-spec-foot__sep" aria-hidden="true">·</span>
+              <span>现代 Web Admin & WordPress 原生运行</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Setup Section: 2 Symmetric Minimal Command Cards -->
+    <section class="home-protocol" id="agent-protocol" aria-labelledby="home-protocol-title">
+      <div class="home-wrap">
+        <h2 class="home-h2 home-sec-title" id="home-protocol-title" data-home-reveal="head">快速接入</h2>
+        <div class="home-setup-grid">
+          <div class="home-setup-card" data-home-reveal>
+            <div>
+              <h3>交给 AI Agent</h3>
+              <p>将协议指令发送给编码助手，自动识别宿主、按字典装配并跑通静态审计。</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-ai-prompt">请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-prompt">复制</button>
+            </div>
+          </div>
+
+          <div class="home-setup-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>命令行初始化</h3>
+              <p>三秒拷贝精简核心至目标目录，支持现代 Web 起始页与 WordPress 适配层。</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-cli-cmd">git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui &amp;&amp; node /tmp/kiln-ui/scripts/init-project.mjs . --host web</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-cli">复制</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Section with 2 Unified 44px Pill Buttons -->
+    <section class="home-closing" aria-labelledby="home-closing-title">
+      <canvas class="home-closing__canvas" id="home-closing-particles" aria-hidden="true"></canvas>
+      <div class="home-wrap home-closing__inner" data-home-reveal>
+        <h2 class="home-h2" id="home-closing-title">开始使用 Kiln UI</h2>
+        <div class="home-closing__actions">
+          <a class="home-btn home-btn--primary home-closing__btn-primary" href="./docs.html#overview">浏览组件文档</a>
+          <a class="home-btn home-btn--ghost" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="home-footer">
+    <div class="home-wrap home-footer__inner">
+      <div class="home-footer__left">
+        <strong>Kiln UI</strong>
+        <span>为 AI Agent 设计的后台组件库</span>
+      </div>
+      <div class="home-footer__links">
+        <a href="./docs.html#overview">组件文档</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

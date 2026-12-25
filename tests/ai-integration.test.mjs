@@ -69,17 +69,15 @@ test('prompts.md, playground.js and AGENTS.md stay aligned on 1-click onboarding
   const prompts = read('docs/ai/prompts.md');
   const playground = read('docs/playground.js');
   const agents = read('AGENTS.md');
-  const oneClickTail = 'limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。';
+  const enOneClick = 'Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.';
+  const zhOneClick = '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。';
   assert.doesNotMatch(playground, /kiln-grid--2|variantWidths/);
-  assert.ok(prompts.includes(oneClickTail), 'prompts.md missing 1-click prompt');
-  assert.ok(playground.includes(oneClickTail), 'playground.js missing 1-click prompt');
-  assert.ok(agents.includes('## 0. Agent 一键自动接入引导'), 'AGENTS.md missing auto-onboarding section');
+  assert.ok(prompts.includes(enOneClick), 'prompts.md missing EN 1-click prompt');
+  assert.ok(prompts.includes(zhOneClick), 'prompts.md missing ZH 1-click prompt');
+  assert.ok(playground.includes(enOneClick), 'playground.js missing EN 1-click prompt');
+  assert.ok(playground.includes(zhOneClick), 'playground.js missing ZH 1-click prompt');
+  assert.ok(agents.includes('## 0. Agent One-Click Auto-Onboarding'), 'AGENTS.md missing auto-onboarding section');
   for (const snippet of [
-    '整项目',
-    '从零',
-    '单页',
-    '只读盘点与方案确认',
-    '旧页面 → Kiln 骨架映射表',
     'scripts/init-project.mjs <PROJECT_DIR> --host',
     'scripts/audit-plugin.mjs',
     '--assets <PROJECT_DIR>/assets/kiln-ui --strict',
@@ -110,7 +108,7 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
       }
     }
   }
-  for (const file of ['index.html', 'docs.html', 'docs/templates/dashboard.html', 'docs/templates/products.html', 'docs/templates/workbench.html', 'docs/templates/categories.html', 'docs/templates/list-page.html', 'docs/templates/detail-drawer.html', 'docs/templates/refunds.html', 'docs/templates/compare.html', 'docs/templates/marketing.html', 'docs/templates/finance.html', 'docs/templates/settings-page.html', 'docs/templates/entry-states.html']) {
+  for (const file of ['index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'docs/templates/dashboard.html', 'docs/templates/products.html', 'docs/templates/workbench.html', 'docs/templates/categories.html', 'docs/templates/list-page.html', 'docs/templates/detail-drawer.html', 'docs/templates/refunds.html', 'docs/templates/compare.html', 'docs/templates/marketing.html', 'docs/templates/finance.html', 'docs/templates/settings-page.html', 'docs/templates/entry-states.html']) {
     const html = fs.readFileSync(path.join(kit, file), 'utf8').replace(/<pre\b[\s\S]*?<\/pre>/gi, '');
     for (const [, href] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       if (!href || /^[a-z]+:/i.test(href) || href.includes('${')) continue;

@@ -84,8 +84,98 @@ body.kiln-standalone > .kiln-admin {
 }
 
 .kiln-breadcrumb [aria-current="page"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kiln-space-1);
   color: var(--kiln-text-secondary);
   font-weight: 500;
+}
+
+.kiln-breadcrumb [aria-current="page"] .kiln-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.kiln-breadcrumb--chevron li + li::before {
+  content: '›';
+  font-size: 14px;
+  line-height: 1;
+}
+
+.kiln-breadcrumb--entity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kiln-space-2_5, 10px);
+  margin: 0 0 var(--kiln-space-2_5);
+  min-width: 0;
+}
+
+.kiln-breadcrumb__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0;
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-round);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  cursor: pointer;
+  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
+}
+
+.kiln-breadcrumb__back .kiln-icon {
+  transition: transform var(--kiln-duration-fast) var(--kiln-ease-out);
+}
+
+.kiln-breadcrumb__back:hover {
+  background: var(--kiln-bg-subtle);
+  border-color: var(--kiln-border-strong);
+  color: var(--kiln-text);
+  text-decoration: none;
+}
+
+.kiln-breadcrumb__back:hover .kiln-icon {
+  transform: translateX(-2px);
+}
+
+.kiln-breadcrumb__back:focus-visible {
+  outline: none;
+  border-color: var(--kiln-focus-color, var(--kiln-primary));
+  box-shadow: var(--kiln-focus-ring);
+}
+
+.kiln-breadcrumb--entity > .kiln-breadcrumb {
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.kiln-breadcrumb--entity > .kiln-breadcrumb li {
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-breadcrumb--entity > .kiln-breadcrumb li + li::before {
+  color: var(--kiln-text-placeholder);
+  line-height: 1;
+}
+
+.kiln-admin .kiln-breadcrumb__title,
+.kiln-breadcrumb__title {
+  margin: 0;
+  color: var(--kiln-text);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  letter-spacing: -0.01em;
 }
 
 /* Page Header */
@@ -111,6 +201,10 @@ body.kiln-standalone > .kiln-admin {
 /* Collapse standalone child margins inside .kiln-stack to prevent double spacing */
 .kiln-stack > .kiln-page-header,
 .kiln-stack > .kiln-breadcrumb,
+.kiln-stack > .kiln-breadcrumb--entity,
+.kiln-stack > .kiln-editor-bar,
+.kiln-stack > .kiln-kicker,
+.kiln-stack > .kiln-phone-gallery,
 .kiln-stack > .kiln-section-nav,
 .kiln-stack > .kiln-divider {
   margin-block: 0;
@@ -295,7 +389,6 @@ body.kiln-standalone > .kiln-admin {
   border-color: var(--kiln-warning);
   background: var(--kiln-warning-soft);
   color: var(--kiln-warning-strong);
-  box-shadow: 0 0 0 3px rgba(166, 95, 0, 0.14);
 }
 
 .kiln-stepper__step.is-warning .kiln-stepper__label {
@@ -307,7 +400,6 @@ body.kiln-standalone > .kiln-admin {
   border-color: var(--kiln-danger);
   background: var(--kiln-danger-soft);
   color: var(--kiln-danger);
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
 }
 
 .kiln-stepper__step.is-error .kiln-stepper__label {
@@ -336,8 +428,8 @@ body.kiln-standalone > .kiln-admin {
 .kiln-stepper--vertical .kiln-stepper__step:not(:last-child)::after {
   position: absolute;
   left: 11px;
-  top: 24px;
-  bottom: 0;
+  top: 28px;
+  bottom: 4px;
   width: 2px;
   height: auto;
   flex: none;
@@ -551,12 +643,39 @@ body.kiln-standalone > .kiln-admin {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .kiln-breadcrumb--entity {
+    row-gap: 6px;
+  }
+
+  .kiln-breadcrumb--entity > .kiln-breadcrumb {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .kiln-breadcrumb--entity > .kiln-badge,
+  .kiln-breadcrumb--entity > .kiln-cluster {
+    margin-left: 38px;
+  }
+
   .kiln-stepper--compact {
     width: 100%;
     flex-wrap: nowrap;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
+  }
+
+  .kiln-stepper--compact .kiln-stepper__step {
+    gap: 4px;
+  }
+
+  .kiln-stepper--compact .kiln-stepper__step:not(:last-child)::after {
+    width: 10px;
+    flex-basis: 10px;
+  }
+
+  .kiln-stepper--compact .kiln-stepper__label {
+    font-size: 12px;
   }
 
   .kiln-stepper--compact::-webkit-scrollbar {
@@ -583,8 +702,8 @@ body.kiln-standalone > .kiln-admin {
   .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:not(:last-child)::after {
     position: absolute;
     left: 11px;
-    top: 24px;
-    bottom: 0;
+    top: 28px;
+    bottom: 4px;
     width: 2px;
     height: auto;
     flex: none;

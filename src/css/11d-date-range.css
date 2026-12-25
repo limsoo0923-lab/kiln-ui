@@ -10,6 +10,7 @@
 .kiln-field > .kiln-date-range {
   display: flex;
   width: 100%;
+  max-width: 360px;
 }
 
 .kiln-date-range__trigger {

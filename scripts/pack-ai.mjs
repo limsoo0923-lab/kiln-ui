@@ -6,18 +6,19 @@ import { digest } from './audit-policy.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const BINARY_ASSET_RE = /\.(png|jpe?g|webp|gif|ico)$/i;
 
 export function packAI(parent) {
   const { version, buildId, assets } = JSON.parse(read('dist/manifest.json'));
   if (JSON.parse(read('docs/ai/public.json')).version !== version ||
       JSON.parse(read('package.json')).version !== version) throw Error('Rebuild the matching version first.');
   const files = [
-    'README.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'dist/manifest.json',
+    'README.md', 'README.zh-CN.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
     ...Object.keys(assets).map(name => 'dist/' + name),
     'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',
       'docs.js', 'docs.css', 'home.js', 'home.css', 'wp-sim.js', 'playground.js'].map(name => 'docs/' + name),
-    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg'].map(name => 'docs/assets/' + name),
+    ...['favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-app-icon.svg', 'celadon-mug.jpg'].map(name => 'docs/assets/' + name),
     ...['registry.md', 'public.json', 'feedback.md', 'audit.md', 'prompts.md'].map(name => 'docs/ai/' + name),
     'docs/templates/suite-store.js', 'docs/templates/list-page.js',
     ...['dashboard', 'products', 'workbench', 'categories', 'list-page', 'detail-drawer', 'refunds', 'compare', 'marketing', 'finance', 'settings-page', 'entry-states'].map(name => 'docs/templates/' + name + '.html'),
@@ -33,7 +34,7 @@ export function packAI(parent) {
     hashes[file] = digest(value);
   }
   for (const file of files) {
-    let body = read(file);
+    let body = BINARY_ASSET_RE.test(file) ? fs.readFileSync(path.join(root, file)) : read(file);
     if (file.startsWith('dist/') && file !== 'dist/manifest.json' && digest(body) !== assets[file.slice(5)]) {
       throw Error('Invalid build artifact ' + file);
     }

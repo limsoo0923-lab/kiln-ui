@@ -1,7 +1,7 @@
 /*! Kiln UI v2.1.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = 'ecc01a8bbcbc7698c3ff044b06353c63e03159ed4f53bc0cbcf655d3ae1397eb';
+  const KILN_BUILD = '7905816cc2e8866564c70132f6eff8123605545048d82d4d9a27ef881b41fd5f';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -172,6 +172,12 @@
     return null;
   }
 
+  function detectDocumentLocale() {
+    const html = document?.documentElement;
+    const lang = (typeof html?.getAttribute === 'function' ? html.getAttribute('lang') : '') || html?.lang || '';
+    return resolveLocalePreset(lang);
+  }
+
   function formatI18n(template, vars = {}) {
     return String(template || '').replace(/\{(\w+)\}/g, (_, key) => (vars[key] != null ? String(vars[key]) : ''));
   }
@@ -297,7 +303,7 @@
     spriteUrl: '',
     toastPosition: 'top',
     brand: null,
-    i18n: { ...defaultI18n },
+    i18n: { ...(detectDocumentLocale() || enI18n) },
   };
 
   function isSafeMediaUrl(url) {
@@ -384,7 +390,7 @@
   }
 
   function t(key, source) {
-    return getI18n(source)[key] ?? defaultI18n[key] ?? '';
+    return getI18n(source)[key] ?? enI18n[key] ?? defaultI18n[key] ?? '';
   }
 
   function queryAllWithSelf(scope, selector) {
@@ -2311,7 +2317,7 @@
       } else {
         syncPortalTheme(trigger);
       }
-      const align = trigger.dataset.kilnAlign || (type === 'popover' ? 'center' : 'start');
+      const align = trigger.dataset.kilnAlign || 'start';
       showFloatingPanel(panel, () => {
         positionFloating(trigger, panel, { align, gap: 6, edge: 12 });
       });
@@ -3388,6 +3394,16 @@
         undoBtn.hidden = false;
         el.classList.add('has-undo');
       }
+      const flashTarget = el.querySelector(':scope > .kiln-textarea') ? el : input;
+      flashTarget.classList.remove('kiln-ai-flash');
+      void flashTarget.offsetWidth;
+      flashTarget.classList.add('kiln-ai-flash');
+      const clearTimer = Number(flashTarget.dataset.kilnAiFlashTimer || 0);
+      if (clearTimer) window.clearTimeout(clearTimer);
+      flashTarget.dataset.kilnAiFlashTimer = String(window.setTimeout(() => {
+        flashTarget.classList.remove('kiln-ai-flash');
+        delete flashTarget.dataset.kilnAiFlashTimer;
+      }, 1200));
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -8460,7 +8476,7 @@
       return KilnUI;
     },
     getI18n(root) {
-      return { ...defaultI18n, ...getI18n(root) };
+      return { ...enI18n, ...getI18n(root) };
     },
     init: initAll,
     destroy: destroyScope,

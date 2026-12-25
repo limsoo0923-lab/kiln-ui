@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="{{LANG}}" data-home-accent="indigo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{t:meta.title}}</title>
+  <meta name="description" content="{{t:meta.description}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <link rel="alternate" hreflang="en" href="{{EN_URL}}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ZH_URL}}">
+  <link rel="alternate" hreflang="x-default" href="{{EN_URL}}">
+  <link rel="icon" type="image/svg+xml" href="{{ROOT}}docs/assets/favicon.svg">
+  <script>
+    (function () {
+      var docSlugs = {
+        overview: 1, choose: 1, tokens: 1, icons: 1,
+        button: 1, dropdown: 1, layout: 1, shell: 1, workbench: 1, tabs: 1, breadcrumb: 1,
+        pagination: 1, stepper: 1, disclosure: 1,
+        input: 1, number: 1, slider: 1, 'date-range': 1, 'secret-copy': 1, otp: 1, listbox: 1,
+        'tag-input': 1, combobox: 1, choice: 1, segmented: 1, repeater: 1, color: 1, media: 1,
+        image: 1, dropzone: 1, savebar: 1, 'media-color': 1, 'seo-savebar': 1,
+        card: 1, stat: 1, table: 1, badge: 1, avatar: 1, timeline: 1, 'diff-log': 1, serp: 1,
+        notice: 1, result: 1, empty: 1, toast: 1, progress: 1, modal: 1, drawer: 1,
+        popover: 1, popconfirm: 1, command: 1,
+        watermark: 1, 'ai-effects': 1, config: 1, credits: 1, sponsor: 1,
+        typography: 1, divider: 1, affix: 1, 'border-beam': 1
+      };
+      function redirectDocHash() {
+        var hash = location.hash;
+        if (!hash || hash.length < 2) return;
+        if (docSlugs[hash.slice(1)]) {
+          location.replace('./docs.html' + hash);
+        }
+      }
+      redirectDocHash();
+      window.addEventListener('hashchange', redirectDocHash);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ROOT}}dist/css/kiln-ui.min.css?v=20261225w">
+  <link rel="stylesheet" href="{{ROOT}}docs/home.css?v=20261225w">
+  <script src="{{ROOT}}dist/js/kiln-ui.min.js?v=20261225w" defer></script>
+  <script src="{{ROOT}}docs/home.js?v=20261225w" defer></script>
+</head>
+<body class="kiln-home">
+
+  <header class="home-nav">
+    <div class="home-nav__inner">
+      <a class="home-brand" href="./index.html" aria-label="{{t:nav.brandAria}}">
+        <svg class="home-brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="var(--home-accent-active)" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>
+          <path fill="var(--home-accent)" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>
+          <path fill="var(--home-accent)" d="M 26.10 6.82 A 13 13 0 0 1 29 15 V 26.28 L 17.82 15.10 Z"/>
+          <path fill="var(--home-accent)" d="M 15.70 17.22 L 27.70 29.22 A 3.5 3.5 0 0 1 25.5 30 H 13.5 V 19.42 Z"/>
+        </svg>
+        <span class="home-brand__name">Kiln UI</span>
+      </a>
+      <nav class="home-nav__right" aria-label="{{t:nav.aria}}">
+        <a class="home-nav__link" href="./docs.html#overview">{{t:nav.docs}}</a>
+        <a class="home-nav__link" href="./docs.html#button">{{t:nav.components}}</a>
+        <a class="home-nav__link home-nav__link--desktop" href="./docs.html#icons">{{t:nav.icons}}</a>
+        <span class="home-nav__sep" aria-hidden="true"></span>
+        <span class="home-nav__meta">
+          <a class="home-nav__version" href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer" title="{{t:nav.versionTitle}}">v2.1</a>
+          <a class="home-nav__lang" href="{{ALT_HREF}}" hreflang="{{ALT_LANG}}" data-lang-switch aria-label="{{ALT_ARIA_LABEL}}">{{ALT_LABEL}}</a>
+          <a class="home-nav__github" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer" aria-label="{{t:nav.githubAria}}" title="GitHub">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          </a>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Screen 1: Anchored Minimal Hero + Real 3-Scene Product Stage -->
+    <section class="home-hero" aria-labelledby="home-hero-title">
+      <div class="home-wrap">
+        <div class="home-hero__head">
+          <h1 class="home-h1" id="home-hero-title">{{t:hero.title}}</h1>
+          <p class="home-hero__lead">{{t:hero.lead}}</p>
+          <div class="home-hero__actions">
+            <a class="home-btn home-btn--primary" href="./docs.html#overview">{{t:hero.ctaPrimary}}</a>
+            <button type="button" class="home-btn home-btn--ghost" id="home-hero-copy">
+              <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#copy"></use></svg>
+              <span>{{t:hero.ctaCopy}}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-stage-tabs" role="group" aria-label="{{t:stage.tabsAria}}">
+          <button type="button" class="home-stage-tab is-active" data-stage-scene="dashboard" aria-pressed="true">{{t:stage.tabDashboard}}</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="publish" aria-pressed="false">{{t:stage.tabPublish}}</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="wp" aria-pressed="false">{{t:stage.tabWp}}</button>
+        </div>
+
+        <div class="kiln-admin">
+          <div class="home-stage" id="home-stage">
+            <!-- Authentic WordPress admin bar (only visible on WordPress tab) -->
+            <div class="home-wp-bar" aria-hidden="true">
+              <div class="home-wp-bar__left">
+                <span class="home-wp-bar__logo">W</span>
+                <span>{{t:stage.storeName}}</span>
+                <span class="home-wp-bar__muted">{{t:stage.wpNew}}</span>
+              </div>
+              <div class="home-wp-bar__right">
+                <span class="home-wp-bar__muted">{{t:stage.wpAdmin}}</span>
+              </div>
+            </div>
+
+            <div class="home-stage-app">
+              <!-- Modern light sidebar -->
+              <aside class="home-stage-aside" aria-label="{{t:stage.asideAria}}">
+                <div class="home-stage-aside__brand">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#shopping-bag"></use></svg>
+                  <span>{{t:stage.storeName}}</span>
+                </div>
+                <button type="button" class="home-stage-nav-btn is-active" data-stage-scene="dashboard" aria-pressed="true">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#layout-dashboard"></use></svg>
+                  <span>{{t:stage.navDashboard}}</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-scene="publish" aria-pressed="false">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#package"></use></svg>
+                  <span>{{t:stage.navPublish}}</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="{{t:stage.navOrders}}">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#truck"></use></svg>
+                  <span>{{t:stage.navOrders}}</span>
+                  <span class="home-stage-nav-btn__badge">18</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="{{t:stage.navRefunds}}">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#rotate-ccw"></use></svg>
+                  <span>{{t:stage.navRefunds}}</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="{{t:stage.navCustomers}}">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#users"></use></svg>
+                  <span>{{t:stage.navCustomers}}</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="{{t:stage.navSettings}}">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#settings"></use></svg>
+                  <span>{{t:stage.navSettings}}</span>
+                </button>
+                <div class="home-stage-aside__foot">
+                  <span class="home-stage-aside__dot" aria-hidden="true"></span>
+                  <span>{{t:stage.storeOpen}}</span>
+                </div>
+              </aside>
+
+              <!-- Authentic WordPress dark sidebar (only visible on WordPress tab) -->
+              <aside class="home-wp-aside" aria-hidden="true">
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#layout-dashboard"></use></svg><span>{{t:stage.wpDashboard}}</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#file-text"></use></svg><span>{{t:stage.wpPosts}}</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#image"></use></svg><span>{{t:stage.wpMedia}}</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#layers"></use></svg><span>{{t:stage.wpPages}}</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item is-active"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#shopping-bag"></use></svg><span>{{t:stage.wpPluginMenu}}</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sliders-horizontal"></use></svg><span>{{t:stage.wpPlugins}}</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#settings"></use></svg><span>{{t:stage.wpSettings}}</span></div>
+              </aside>
+
+              <div class="home-stage-main">
+                <!-- Scene 1: Real E-commerce Dashboard -->
+                <div class="home-stage-pane" data-stage-pane="dashboard">
+                  <div class="home-stage-pane__head">
+                    <div>
+                      <h2 class="home-stage-pane__title">{{t:dash.title}}</h2>
+                      <p class="home-stage-pane__sub" id="dash-range-sub">{{t:dash.subToday}}</p>
+                    </div>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:dash.rangeAria}}">
+                      <button type="button" class="kiln-segmented__item is-active" data-dash-range="today" aria-pressed="true">{{t:dash.rangeToday}}</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="7d" aria-pressed="false">{{t:dash.range7d}}</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="30d" aria-pressed="false">{{t:dash.range30d}}</button>
+                    </div>
+                  </div>
+
+                  <div class="home-dash-stats">
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>{{t:dash.statGmv}}</span><span class="home-dash-stat__delta" id="dash-gmv-delta">+14.2%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-gmv">{{t:dash.gmvToday}}</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>{{t:dash.statOrders}}</span><span class="home-dash-stat__delta" id="dash-orders-delta">+9.6%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-orders">146</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>{{t:dash.statPending}}</span><span class="home-dash-stat__delta home-dash-stat__delta--warn" id="dash-pending-delta">{{t:dash.pendingTag}}</span></div>
+                      <strong class="home-dash-stat__val" id="dash-pending">18</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>{{t:dash.statAov}}</span><span class="home-dash-stat__delta" id="dash-aov-delta">+4.1%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-aov">{{t:dash.aovToday}}</strong>
+                    </div>
+                  </div>
+
+                  <div class="home-dash-grid">
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title" id="dash-chart-title">{{t:dash.chartTitleToday}}</h3>
+                          <span class="kiln-hint" id="dash-chart-total">{{t:dash.chartTotalToday}}</span>
+                        </div>
+                        <div class="home-bar-chart" id="dash-bar-chart" aria-label="{{t:dash.chartAria}}"></div>
+                      </div>
+
+                      <div class="home-dash-box home-dash-box--flush">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">{{t:dash.recentOrders}}</h3>
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-stage-preview="{{t:dash.allOrdersPreview}}">{{t:dash.allOrders}}</button>
+                        </div>
+                        <div class="home-stage-table-wrap">
+                          <table class="kiln-table" data-density="compact" aria-label="{{t:dash.ordersTableAria}}">
+                            <thead>
+                              <tr>
+                                <th scope="col">{{t:dash.thOrderId}}</th>
+                                <th scope="col">{{t:dash.thBuyerItem}}</th>
+                                <th scope="col">{{t:dash.thStatus}}</th>
+                                <th scope="col" class="home-col-right">{{t:dash.thAmount}}</th>
+                                <th scope="col" class="home-col-right">{{t:dash.thAction}}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr data-order-row="ORD-2048">
+                                <td class="kiln-mono home-order-cell--id">ORD-2048</td>
+                                <td class="home-order-cell--main"><strong>{{t:order.2048.buyer}}</strong> · {{t:order.2048.item}}<span class="home-order-mobile-id kiln-mono">ORD-2048</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--warning">{{t:order.statusPending}}</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">{{t:order.2048.amount}}</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2048">{{t:dash.viewBtn}}</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2047">
+                                <td class="kiln-mono home-order-cell--id">ORD-2047</td>
+                                <td class="home-order-cell--main"><strong>{{t:order.2047.buyer}}</strong> · {{t:order.2047.item}}<span class="home-order-mobile-id kiln-mono">ORD-2047</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--success">{{t:order.statusDone}}</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">{{t:order.2047.amount}}</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2047">{{t:dash.viewBtn}}</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2046">
+                                <td class="kiln-mono home-order-cell--id">ORD-2046</td>
+                                <td class="home-order-cell--main"><strong>{{t:order.2046.buyer}}</strong> · {{t:order.2046.item}}<span class="home-order-mobile-id kiln-mono">ORD-2046</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--info">{{t:order.statusShipped}}</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">{{t:order.2046.amount}}</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2046">{{t:dash.viewBtn}}</button></td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">{{t:dash.todoTitle}}</h3>
+                        </div>
+                        <ul class="home-todo-list">
+                          <li class="home-todo-item"><strong>{{t:dash.todoShip}}</strong><span class="kiln-badge kiln-badge--warning">{{t:dash.todoShipBadge}}</span></li>
+                          <li class="home-todo-item"><strong>{{t:dash.todoStock}}</strong><span class="kiln-badge kiln-badge--danger">{{t:dash.todoStockBadge}}</span></li>
+                          <li class="home-todo-item"><strong>{{t:dash.todoRefund}}</strong><span class="kiln-badge kiln-badge--info">{{t:dash.todoRefundBadge}}</span></li>
+                          <li class="home-todo-item"><strong>{{t:dash.todoInvoice}}</strong><span class="kiln-badge">{{t:dash.todoInvoiceBadge}}</span></li>
+                        </ul>
+                      </div>
+
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">{{t:dash.channelsTitle}}</h3>
+                        </div>
+                        <div class="home-channel-stack">
+                          <div class="kiln-progress">
+                            <div class="kiln-progress__head"><span>{{t:dash.channelPrimary}}</span><strong class="kiln-num" id="dash-wx-pct">68%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-wx-bar" data-kiln-progress="68"></div></div>
+                          </div>
+                          <div class="kiln-progress kiln-progress--success">
+                            <div class="kiln-progress__head"><span>{{t:dash.channelSecondary}}</span><strong class="kiln-num" id="dash-ali-pct">32%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-ali-bar" data-kiln-progress="32"></div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Scene 2: Real Split Publish Workbench -->
+                <div class="home-stage-pane" data-stage-pane="publish" hidden>
+                  <div class="home-stage-pane__head">
+                    <div class="kiln-breadcrumb--entity home-pub-entity">
+                      <button type="button" class="kiln-breadcrumb__back" data-stage-scene="dashboard" aria-label="{{t:pub.backAria}}">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#arrow-left"></use></svg>
+                      </button>
+                      <ol class="kiln-breadcrumb kiln-breadcrumb--chevron">
+                        <li><a href="#home-stage" data-stage-scene="dashboard">{{t:stage.navDashboard}}</a></li>
+                        <li aria-current="page"><span class="kiln-breadcrumb__title">{{t:stage.navPublish}}</span></li>
+                      </ol>
+                      <span class="kiln-badge" id="wb-pub-dirty">{{t:pub.statusSynced}}</span>
+                    </div>
+                    <div class="kiln-cluster home-cluster-tight">
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="wb-pub-reset">{{t:pub.resetBtn}}</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-pub-save">{{t:pub.saveBtn}}</button>
+                    </div>
+                  </div>
+
+                  <div class="home-pub-grid">
+                    <div class="kiln-card home-pub-card">
+                      <div class="kiln-card__body home-pub-form">
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-title">{{t:pub.labelTitle}}</label>
+                          <div class="kiln-ai-field home-ai-field-labeled" id="wb-pub-title-ai" data-kiln-ai-field>
+                            <input class="kiln-input" id="wb-pub-title" type="text" value="{{t:pub.defaultTitle}}" autocomplete="off">
+                            <div class="kiln-ai-field__actions">
+                              <button type="button" class="kiln-ai-field__undo" id="wb-pub-undo" data-kiln-ai-undo hidden>{{t:pub.undoBtn}}</button>
+                              <button type="button" class="kiln-ai-field__btn home-ai-polish-btn" id="wb-pub-polish" data-kiln-ai-trigger data-kiln-ai-action="polish-title" aria-label="{{t:pub.polishAria}}" title="{{t:pub.polishAria}}">
+                                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                <span>{{t:pub.polishBtn}}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-desc">{{t:pub.labelDesc}}</label>
+                          <div class="kiln-ai-field" id="wb-pub-desc-ai" data-kiln-ai-field>
+                            <textarea class="kiln-textarea home-pub-textarea" id="wb-pub-desc" rows="2" autocomplete="off">{{t:pub.defaultDesc}}</textarea>
+                            <div class="kiln-ai-field__bar">
+                              <div class="kiln-ai-field__chips">
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="highlight">{{t:pub.chipHighlight}}</button>
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="shorten">{{t:pub.chipShorten}}</button>
+                              </div>
+                              <div class="kiln-ai-field__actions">
+                                <button type="button" class="kiln-ai-field__undo" id="wb-pub-desc-undo" data-kiln-ai-undo hidden>{{t:pub.undoBtn}}</button>
+                                <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger data-kiln-ai-action="highlight" aria-label="{{t:pub.descAiAria}}" title="{{t:pub.descAiAria}}">
+                                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="home-pub-row">
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-price">{{t:pub.labelPrice}}</label>
+                            <input class="kiln-input kiln-num" id="wb-pub-price" type="number" step="1" min="0" value="{{t:pub.defaultPrice}}">
+                          </div>
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-stock">{{t:pub.labelStock}}</label>
+                            <div class="kiln-number" data-kiln-number>
+                              <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="{{t:pub.decStockAria}}">−</button>
+                              <input id="wb-pub-stock" type="number" class="kiln-number__input" value="46" min="0" max="999" step="1">
+                              <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="{{t:pub.incStockAria}}">+</button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <span class="kiln-label">{{t:pub.labelTags}}</span>
+                          <div class="kiln-tag-input" id="wb-pub-tags" data-kiln-tag-input>
+                            <div class="kiln-tag-input__list"></div>
+                            <input type="text" class="kiln-tag-input__entry" placeholder="{{t:pub.tagsPlaceholder}}" aria-label="{{t:pub.tagsAria}}">
+                            <input type="hidden" name="product_tags" data-kiln-tag-value value="{{t:pub.defaultTags}}">
+                          </div>
+                        </div>
+
+                        <div class="kiln-cluster">
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-listed" type="checkbox" role="switch" checked><span>{{t:pub.switchListed}}</span></label>
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-freeship" type="checkbox" role="switch" checked><span>{{t:pub.switchFreeShip}}</span></label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-pub-preview">
+                      <div class="home-pub-cover">
+                        <img class="home-pub-cover__img" src="{{ROOT}}docs/assets/celadon-mug.jpg" alt="{{t:pub.defaultTitle}}" width="640" height="640" decoding="async">
+                        <span class="kiln-badge kiln-badge--success" id="wb-prev-status">{{t:pub.badgeListed}}</span>
+                      </div>
+                      <div class="home-pub-preview__body">
+                        <div class="home-pub-preview__name" id="wb-prev-name">{{t:pub.defaultTitle}}</div>
+                        <p class="home-pub-preview__desc" id="wb-prev-desc">{{t:pub.defaultDesc}}</p>
+                        <div class="home-pub-preview__price-row">
+                          <span class="home-pub-preview__price" id="wb-prev-price">{{t:pub.defaultPriceFmt}}</span>
+                          <span class="home-pub-preview__stock" id="wb-prev-stock">{{t:pub.defaultStockFmt}}</span>
+                        </div>
+                        <div class="home-pub-preview__tags" id="wb-prev-tags">
+                          <span class="kiln-badge">{{t:pub.tag1}}</span>
+                          <span class="kiln-badge">{{t:pub.tag2}}</span>
+                          <span class="kiln-badge kiln-badge--info" id="wb-prev-ship">{{t:pub.switchFreeShip}}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Scene 3: WordPress Plugin Settings (rendered inside authentic WP shell) -->
+                <div class="home-stage-pane" data-stage-pane="wp" hidden>
+                  <div class="home-stage-pane__head">
+                    <div>
+                      <h2 class="home-stage-pane__title">{{t:wp.title}}</h2>
+                      <p class="home-stage-pane__sub">{{t:wp.sub}}</p>
+                    </div>
+                    <span class="kiln-badge kiln-badge--success">{{t:wp.badge}}</span>
+                  </div>
+
+                  <div class="kiln-notice kiln-notice--info">
+                    <div class="kiln-notice__content">
+                      <div class="kiln-notice__title">{{t:wp.noticeTitle}}</div>
+                      <p>{{t:wp.noticeBody}}</p>
+                    </div>
+                  </div>
+
+                  <div class="home-wp-card">
+                    <div class="home-wp-grid">
+                      <div class="kiln-field">
+                        <span class="kiln-label">{{t:wp.endpointLabel}}</span>
+                        <div class="kiln-copyable">
+                          <code class="kiln-copyable__value">https://shop.example.com/wp-json/kiln/v1/sync</code>
+                          <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://shop.example.com/wp-json/kiln/v1/sync" data-copy-success="{{t:wp.copySuccess}}" aria-label="{{t:wp.copyAria}}">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#copy"></use></svg>
+                          </button>
+                        </div>
+                      </div>
+                      <label class="kiln-field" for="wp-secret-key">
+                        <span class="kiln-label">{{t:wp.secretLabel}}</span>
+                        <div class="kiln-secret">
+                          <input class="kiln-input kiln-input--mono" id="wp-secret-key" type="password" value="whsec_9a8f4c12e7b3091d5a">
+                          <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="{{t:wp.secretToggleAria}}">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#eye"></use></svg>
+                          </button>
+                        </div>
+                      </label>
+                    </div>
+
+                    <div class="home-wp-grid">
+                      <div class="kiln-field">
+                        <label class="kiln-label" for="wp-log-days">{{t:wp.logDaysLabel}}</label>
+                        <div class="kiln-number" data-kiln-number>
+                          <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="{{t:wp.decDaysAria}}">−</button>
+                          <input id="wp-log-days" type="number" class="kiln-number__input" value="30" min="7" max="180" step="1">
+                          <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="{{t:wp.incDaysAria}}">+</button>
+                        </div>
+                      </div>
+                      <div class="kiln-stack kiln-stack--sm">
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-auto-sync" type="checkbox" role="switch" checked><span>{{t:wp.switchAutoSync}}</span></label>
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-sync-theme" type="checkbox" role="switch" checked><span>{{t:wp.switchSyncTheme}}</span></label>
+                      </div>
+                    </div>
+
+                    <div class="home-wp-foot">
+                      <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" id="wb-wp-reset">{{t:wp.resetBtn}}</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-wp-save">{{t:wp.saveBtn}}</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real Kiln UI Order Drawer -->
+          <div class="kiln-drawer" id="home-order-drawer" data-kiln-drawer aria-hidden="true" inert>
+            <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-order-title">
+              <header class="kiln-drawer__head">
+                <div>
+                  <h2 class="kiln-drawer__title" id="drawer-order-title">{{t:drawer.title}}</h2>
+                  <p class="kiln-drawer__desc" id="drawer-order-desc">{{t:drawer.desc}}</p>
+                </div>
+                <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="{{t:drawer.closeAria}}">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#x"></use></svg>
+                </button>
+              </header>
+              <div class="kiln-drawer__body kiln-stack">
+                <dl class="kiln-kv">
+                  <div class="kiln-kv__row"><dt>{{t:drawer.labelStatus}}</dt><dd><span class="kiln-badge kiln-badge--warning" id="drawer-order-status">{{t:order.statusPending}}</span></dd></div>
+                  <div class="kiln-kv__row"><dt>{{t:drawer.labelBuyer}}</dt><dd id="drawer-order-buyer">{{t:order.2048.buyer}}</dd></div>
+                  <div class="kiln-kv__row"><dt>{{t:drawer.labelItem}}</dt><dd id="drawer-order-item">{{t:order.2048.item}}</dd></div>
+                  <div class="kiln-kv__row"><dt>{{t:drawer.labelAmount}}</dt><dd class="kiln-num" id="drawer-order-amount">{{t:order.2048.amount}}</dd></div>
+                  <div class="kiln-kv__row"><dt>{{t:drawer.labelAddress}}</dt><dd id="drawer-order-address">{{t:order.2048.address}}</dd></div>
+                </dl>
+              </div>
+              <footer class="kiln-drawer__foot">
+                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>{{t:drawer.closeBtn}}</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" id="drawer-order-ship">{{t:drawer.shipBtn}}</button>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mid-section: Symmetric 2×2 Real Capability Slices -->
+    <section class="home-bento-sec" aria-labelledby="home-bento-title">
+      <div class="home-wrap">
+        <h2 class="home-h2 home-sec-title" id="home-bento-title" data-home-reveal="head">{{t:bento.title}}</h2>
+        <div class="home-bento">
+          <!-- Card 1: Live AI Feedback -->
+          <div class="home-bento-card" data-home-reveal>
+            <div class="home-bento-card__head">
+              <div>
+                <h3>{{t:bento.aiTitle}}</h3>
+                <p>{{t:bento.aiDesc}}</p>
+              </div>
+              <div class="home-bento-card__actions">
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stream-replay">{{t:bento.aiReplay}}</button>
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stage-demo">{{t:bento.aiStage}}</button>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-stream-host" id="home-ai-demo-host">
+              <details class="kiln-ai-thought" id="home-ai-thought">
+                <summary class="kiln-ai-thought__head">
+                  <span>{{t:bento.aiThoughtHead}}</span>
+                  <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                </summary>
+                <div class="kiln-ai-thought__body">
+                  <p>{{t:bento.aiThoughtBody}}</p>
+                </div>
+              </details>
+              <div class="home-stream-surface" id="home-stream-box">
+                {{t:bento.aiStreamStatic}}
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Single-Variable Theme + Derived 5-Stop Scale + Real Portal Preview -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>{{t:bento.themeTitle}}</h3>
+              <p>{{t:bento.themeDesc}}</p>
+            </div>
+            <div class="home-theme-pills" role="group" aria-label="{{t:bento.themePillsAria}}">
+              <button type="button" class="home-theme-pill is-active" data-home-accent-btn="indigo" aria-pressed="true"><span class="home-theme-pill__dot home-theme-pill__dot--indigo" aria-hidden="true"></span><span>{{t:bento.presetIndigo}}</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="teal" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--teal" aria-hidden="true"></span><span>{{t:bento.presetTeal}}</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="amber" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--amber" aria-hidden="true"></span><span>{{t:bento.presetAmber}}</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="crimson" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--crimson" aria-hidden="true"></span><span>{{t:bento.presetCrimson}}</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="wpblue" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--wpblue" aria-hidden="true"></span><span>{{t:bento.presetWpblue}}</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="slate" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--slate" aria-hidden="true"></span><span>{{t:bento.presetSlate}}</span></button>
+            </div>
+            <div class="home-scale-strip" role="group" aria-label="{{t:bento.scaleAria}}">
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--primary" aria-hidden="true"></div>
+                <span class="home-scale-name">{{t:bento.scalePrimary}}</span>
+                <code class="home-scale-val" id="home-scale-primary">#3b5bdb</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--hover" aria-hidden="true"></div>
+                <span class="home-scale-name">{{t:bento.scaleHover}}</span>
+                <code class="home-scale-val" id="home-scale-hover">#2f4cc4</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--active" aria-hidden="true"></div>
+                <span class="home-scale-name">{{t:bento.scaleActive}}</span>
+                <code class="home-scale-val" id="home-scale-active">#2640ab</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--soft" aria-hidden="true"></div>
+                <span class="home-scale-name">{{t:bento.scaleSoft}}</span>
+                <code class="home-scale-val" id="home-scale-soft">8%</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--border" aria-hidden="true"></div>
+                <span class="home-scale-name">{{t:bento.scaleBorder}}</span>
+                <code class="home-scale-val" id="home-scale-border">24%</code>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-theme-bar">
+              <div class="home-token-copy">
+                <code class="kiln-mono" id="home-primary-token">--kiln-primary: #3b5bdb</code>
+                <button type="button" class="home-token-copy__btn" id="home-copy-token" aria-label="{{t:bento.copyTokenAria}}">{{t:bento.copyBtn}}</button>
+              </div>
+              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="home-preview-portal">{{t:bento.previewPortal}}</button>
+            </div>
+          </div>
+
+          <!-- Card 3: Pre-delivery Automatic Verification -->
+          <div class="home-bento-card" data-home-reveal>
+            <div>
+              <h3>{{t:bento.auditTitle}}</h3>
+              <p>{{t:bento.auditDesc}}</p>
+            </div>
+            <div class="home-audit-slice" id="home-audit-slice" aria-label="{{t:bento.auditAria}}">
+              <div class="home-audit-slice__cmd"><span class="home-audit-slice__prompt" aria-hidden="true">$</span> node scripts/audit-plugin.mjs ./admin --strict</div>
+              <div class="home-audit-slice__rows">
+                <div class="home-audit-slice__row"><span>{{t:bento.auditRow1}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
+                <div class="home-audit-slice__row"><span>{{t:bento.auditRow2}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
+                <div class="home-audit-slice__row"><span>{{t:bento.auditRow3}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
+                <div class="home-audit-slice__row"><span>{{t:bento.auditRow4}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
+              </div>
+              <div class="home-audit-slice__foot">
+                <span class="home-audit-pill">static-pass</span>
+                <span>0 errors · 0 warnings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Zero-Dependency Specs -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>{{t:bento.specTitle}}</h3>
+              <p>{{t:bento.specDesc}}</p>
+            </div>
+            <div class="home-spec-grid">
+              <div class="home-spec-item"><strong>34 KB</strong><span>{{t:bento.specCss}}</span></div>
+              <div class="home-spec-item"><strong>65 KB</strong><span>{{t:bento.specJs}}</span></div>
+              <div class="home-spec-item"><strong>{{t:bento.specCompVal}}</strong><span>{{t:bento.specCompLabel}}</span></div>
+              <div class="home-spec-item"><strong>{{t:bento.specIconVal}}</strong><span>{{t:bento.specIconLabel}}</span></div>
+            </div>
+            <div class="home-spec-foot">
+              <span>{{t:bento.specFoot1}}</span>
+              <span class="home-spec-foot__sep" aria-hidden="true">·</span>
+              <span>{{t:bento.specFoot2}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Setup Section: 2 Symmetric Minimal Command Cards -->
+    <section class="home-protocol" id="agent-protocol" aria-labelledby="home-protocol-title">
+      <div class="home-wrap">
+        <h2 class="home-h2 home-sec-title" id="home-protocol-title" data-home-reveal="head">{{t:setup.title}}</h2>
+        <div class="home-setup-grid">
+          <div class="home-setup-card" data-home-reveal>
+            <div>
+              <h3>{{t:setup.agentTitle}}</h3>
+              <p>{{t:setup.agentDesc}}</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-ai-prompt">{{t:setup.agentPrompt}}</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-prompt">{{t:bento.copyBtn}}</button>
+            </div>
+          </div>
+
+          <div class="home-setup-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>{{t:setup.cliTitle}}</h3>
+              <p>{{t:setup.cliDesc}}</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-cli-cmd">git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui &amp;&amp; node /tmp/kiln-ui/scripts/init-project.mjs . --host web</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-cli">{{t:bento.copyBtn}}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Section with 2 Unified 44px Pill Buttons -->
+    <section class="home-closing" aria-labelledby="home-closing-title">
+      <canvas class="home-closing__canvas" id="home-closing-particles" aria-hidden="true"></canvas>
+      <div class="home-wrap home-closing__inner" data-home-reveal>
+        <h2 class="home-h2" id="home-closing-title">{{t:closing.title}}</h2>
+        <div class="home-closing__actions">
+          <a class="home-btn home-btn--primary home-closing__btn-primary" href="./docs.html#overview">{{t:closing.ctaDocs}}</a>
+          <a class="home-btn home-btn--ghost" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="home-footer">
+    <div class="home-wrap home-footer__inner">
+      <div class="home-footer__left">
+        <strong>Kiln UI</strong>
+        <span>{{t:footer.tagline}}</span>
+      </div>
+      <div class="home-footer__links">
+        <a href="./docs.html#overview">{{t:footer.docs}}</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -391,6 +391,16 @@ const formsApi = (() => {
       undoBtn.hidden = false;
       el.classList.add('has-undo');
     }
+    const flashTarget = el.querySelector(':scope > .kiln-textarea') ? el : input;
+    flashTarget.classList.remove('kiln-ai-flash');
+    void flashTarget.offsetWidth;
+    flashTarget.classList.add('kiln-ai-flash');
+    const clearTimer = Number(flashTarget.dataset.kilnAiFlashTimer || 0);
+    if (clearTimer) window.clearTimeout(clearTimer);
+    flashTarget.dataset.kilnAiFlashTimer = String(window.setTimeout(() => {
+      flashTarget.classList.remove('kiln-ai-flash');
+      delete flashTarget.dataset.kilnAiFlashTimer;
+    }, 1200));
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }

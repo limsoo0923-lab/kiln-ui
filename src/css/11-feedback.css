@@ -203,10 +203,14 @@
   --kiln-toast-glow: rgba(248, 113, 113, 0.16);
 }
 
-.kiln-toast--info,
-.kiln-toast--loading {
+.kiln-toast--info {
   --kiln-toast-accent: var(--kiln-ink-info);
   --kiln-toast-glow: rgba(96, 165, 250, 0.16);
+}
+
+.kiln-toast--loading {
+  --kiln-toast-accent: #93c5fd;
+  --kiln-toast-glow: rgba(147, 197, 253, 0.2);
 }
 
 .kiln-toast__icon {

@@ -502,7 +502,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--kiln-space-2);
-  width: 144px;
+  width: min(100%, 220px);
   max-width: 100%;
   min-height: var(--kiln-h-input);
   padding: 0 var(--kiln-space-2_5) 0 6px;
@@ -581,7 +581,7 @@
   border: 0;
   border-radius: var(--kiln-radius-round);
   background: var(--swatch);
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14);
   cursor: pointer;
   transition: transform 120ms var(--kiln-ease-out), box-shadow 120ms ease;
 }
@@ -592,11 +592,11 @@
 
 .kiln-color__preset:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.24), var(--kiln-focus-ring);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18), var(--kiln-focus-ring);
 }
 
 .kiln-admin .kiln-color__preset.is-active {
-  box-shadow: 0 0 0 2px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-text-secondary);
+  box-shadow: 0 0 0 2px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
 }
 
 .kiln-color__guard {
@@ -692,7 +692,7 @@
 .kiln-serp {
   display: grid;
   gap: 4px;
-  max-width: 600px;
+  max-width: 640px;
   padding: var(--kiln-space-4);
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -704,7 +704,7 @@
   display: flex;
   align-items: center;
   gap: var(--kiln-space-4);
-  max-width: none;
+  max-width: 640px;
   width: 100%;
   padding: var(--kiln-space-3_5, 14px) var(--kiln-space-4);
   border: 0;

@@ -501,6 +501,56 @@ body[data-wp-template] .wp-sim__bar-right {
   outline-offset: 2px;
 }
 
+.wp-sim__lang-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--docs-border, #d8e1e7);
+  background: var(--docs-surface, #fff);
+  color: var(--docs-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.wp-sim__lang-link:hover {
+  background: var(--docs-muted);
+  color: var(--docs-text);
+  text-decoration: none;
+}
+
+.wp-sim__lang-link:focus-visible {
+  outline: 2px solid var(--docs-primary);
+  outline-offset: 2px;
+}
+
+.wp-sim__sidebar-lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--docs-border, #d8e1e7);
+  color: var(--docs-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wp-sim__sidebar-lang:hover {
+  background: var(--docs-muted);
+  color: var(--docs-text);
+  text-decoration: none;
+}
+
 .wp-sim__github-icon {
   display: block;
   width: 18px;
@@ -1733,6 +1783,12 @@ body.is-shell-hidden .wp-sim__content {
   }
 }
 
+@media (max-width: 520px) {
+  .wp-sim__back-home {
+    display: none;
+  }
+}
+
 .wp-sim__sidebar-tools {
   display: none;
   flex-direction: column;
@@ -2187,35 +2243,122 @@ html[data-doc-booting] .kiln-docs__container {
 .docs-radius-box--md { border-radius: var(--kiln-radius-md); }
 .docs-radius-box--lg { border-radius: var(--kiln-radius-lg); }
 
+#docs-brand-icons-card .kiln-card__body,
+#docs-ui-icons-card .kiln-card__body {
+  padding: 24px 28px;
+}
+
+@media (max-width: 640px) {
+  #docs-brand-icons-card .kiln-card__body,
+  #docs-ui-icons-card .kiln-card__body {
+    padding: 16px;
+  }
+}
+
 .kiln-icon-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 14px 12px;
 }
 
 .kiln-icon-tile {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 12px 6px;
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
-  background: var(--kiln-bg-surface);
-  color: var(--kiln-text-secondary);
+  align-content: start;
+  gap: 10px;
+  padding: 18px 10px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--kiln-radius-lg);
+  background: transparent;
+  color: var(--kiln-text-muted);
   font-family: var(--kiln-font-mono);
   font-size: 11px;
+  line-height: 1.35;
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
 
-.kiln-icon-tile:hover {
+.kiln-icon-tile .kiln-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--kiln-text-primary);
+  transition: color 120ms ease;
+}
+
+.kiln-icon-tile:hover,
+.kiln-icon-tile:focus-visible {
   border-color: var(--kiln-primary-border);
   background: var(--kiln-primary-soft);
   color: var(--kiln-primary-hover);
 }
 
+.kiln-icon-tile:hover .kiln-icon,
+.kiln-icon-tile:focus-visible .kiln-icon {
+  color: currentColor;
+}
+
+.kiln-icon-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--kiln-focus-ring);
+}
+
 .kiln-icon-tile[hidden] {
   display: none;
+}
+
+/* Command palette docs trigger bar & static preview stage */
+.docs-command-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(300px, 100%);
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text-muted);
+  font-family: inherit;
+  font-size: var(--kiln-text-sm);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.docs-command-trigger:hover {
+  border-color: var(--kiln-border-strong);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+}
+
+.docs-command-trigger:focus-visible {
+  outline: none;
+  border-color: var(--kiln-focus-color, var(--kiln-primary));
+  box-shadow: var(--kiln-focus-ring);
+}
+
+.docs-command-trigger kbd {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--kiln-border);
+  border-radius: 5px;
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text-subtle);
+  font-family: var(--kiln-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.docs-command-preview {
+  display: flex;
+  justify-content: center;
+  padding: 28px 20px;
+  background: var(--kiln-bg-subtle);
+}
+
+.docs-command-preview .kiln-command__panel {
+  transform: none;
+  max-height: none;
+  box-shadow: var(--kiln-shadow-lg);
 }
 
 /* Choice List & Preview Windows */
@@ -2551,16 +2694,130 @@ html[data-doc-booting] .kiln-docs__container {
 }
 
 .docs-crop-demo {
-  height: 152px;
+  position: relative;
+  width: min(100%, 240px);
+  height: auto;
+  aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
-  border: 1px dashed var(--kiln-border-strong);
-  color: var(--kiln-text-muted);
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-md);
+  background:
+    radial-gradient(circle at 60% 38%, rgba(59, 91, 219, 0.16), transparent 52%),
+    linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-xs);
+  overflow: hidden;
+}
+
+.docs-crop-demo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 33.33% 33.33%;
+  pointer-events: none;
+}
+
+.docs-crop-demo__reticle {
+  position: absolute;
+  top: 38%;
+  left: 60%;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--kiln-primary);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.docs-crop-demo__reticle::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background: var(--kiln-primary);
+}
+
+.docs-crop-demo__label {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--kiln-text-secondary);
+  font-size: 12px;
 }
 
 .docs-crop-demo__inner {
   justify-items: center;
+}
+
+.docs-grid-span-full {
+  grid-column: 1 / -1;
+}
+
+.docs-truncate-demo {
+  max-width: 260px;
+}
+
+.docs-icons-head-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.docs-icons-search {
+  width: min(260px, 100%);
+}
+
+.docs-dropdown-preview {
+  display: flex;
+  padding: 20px;
+  background: var(--kiln-bg-subtle);
+}
+
+.docs-dropdown-preview .kiln-dropdown__menu {
+  position: static;
+  display: block;
+  min-width: 210px;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  box-shadow: var(--kiln-shadow-md);
+}
+
+.docs-result-grid > .kiln-card,
+.docs-result-grid > .kiln-card > .kiln-card__body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.docs-result-grid .kiln-result {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.docs-result-grid .kiln-result__actions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.docs-watermark-controls {
+  align-items: end;
+}
+
+.docs-watermark-controls .kiln-slider {
+  padding-bottom: 6px;
 }
 
 /* Overview Inline One-Click Agent Onboarding */
@@ -2797,7 +3054,7 @@ body[data-wp-template="compare"] [data-kiln-table="compare"] .kiln-table.tpl-vip
   padding-block: var(--kiln-space-4);
 }
 
-/* AI Effects Gallery Preview (index.html#ai-effects) */
+/* AI Effects Gallery Preview (docs.html#ai-effects) */
 .docs-ai-controls {
   display: flex;
   flex-wrap: wrap;

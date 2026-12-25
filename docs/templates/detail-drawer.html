@@ -16,18 +16,20 @@
   <main class="kiln-admin wp-sim__content">
     <div class="kiln-shell kiln-stack kiln-stack--lg">
       <div>
-        <ol class="kiln-breadcrumb">
-          <li><a href="dashboard.html">岚物生活商城</a></li>
-          <li><a href="list-page.html">订单管理</a></li>
-          <li aria-current="page" id="od-crumb">#SN2026121901</li>
-        </ol>
+        <div class="kiln-breadcrumb--entity">
+          <a class="kiln-breadcrumb__back" href="list-page.html" aria-label="返回订单管理">
+            <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#arrow-left"></use></svg>
+          </a>
+          <ol class="kiln-breadcrumb">
+            <li><a href="dashboard.html">岚物生活商城</a></li>
+            <li><a href="list-page.html">订单管理</a></li>
+            <li aria-current="page"><h1 class="kiln-breadcrumb__title" id="od-title">订单详情</h1></li>
+          </ol>
+          <div class="kiln-cluster" id="od-badges"></div>
+        </div>
 
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <div class="kiln-cluster">
-              <h1 class="kiln-title" id="od-title">订单详情</h1>
-              <div class="kiln-cluster" id="od-badges"></div>
-            </div>
             <p class="kiln-subtitle" id="od-sub">下单与支付流水摘要</p>
           </div>
           <div class="kiln-page-actions">
@@ -269,7 +271,8 @@
         if (!o) return;
         const st = store.ORDER_STATUS[o.status] || store.ORDER_STATUS.unshipped;
 
-        document.getElementById('od-crumb').textContent = `#${o.id}`;
+        const crumbEl = document.getElementById('od-crumb');
+        if (crumbEl) crumbEl.textContent = `#${o.id}`;
         document.getElementById('od-title').textContent = `订单 #${o.id} · ${o.buyerName}`;
         document.getElementById('od-sub').textContent = `下单时间：${o.createdAt}${o.paidAt ? ` · 付款时间：${o.paidAt}` : ''} · 渠道：${o.channel}`;
 

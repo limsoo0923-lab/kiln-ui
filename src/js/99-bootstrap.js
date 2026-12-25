@@ -42,7 +42,7 @@ const KilnUI = {
     return KilnUI;
   },
   getI18n(root) {
-    return { ...defaultI18n, ...getI18n(root) };
+    return { ...enI18n, ...getI18n(root) };
   },
   init: initAll,
   destroy: destroyScope,

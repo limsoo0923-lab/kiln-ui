@@ -1,23 +1,29 @@
 <!doctype html>
-<html lang="zh-CN" data-home-accent="indigo">
+<html lang="en" data-home-accent="indigo">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kiln UI · 为 AI Agent 设计的后台组件库</title>
-  <meta name="description" content="零框架依赖，自带接入协议与静态审计。一套组件，原生运行于现代 Web Admin 与 WordPress。">
+  <title>Kiln UI — Admin Dashboard UI Component Library for AI Agents</title>
+  <meta name="description" content="Lightweight HTML admin template and UI component library with zero framework dependencies. Works with modern web apps and WordPress admin dashboards.">
+  <link rel="canonical" href="https://kilnui.r-66.cn/">
+  <link rel="alternate" hreflang="en" href="https://kilnui.r-66.cn/">
+  <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/">
   <link rel="icon" type="image/svg+xml" href="./docs/assets/favicon.svg">
   <script>
     (function () {
       var docSlugs = {
         overview: 1, choose: 1, tokens: 1, icons: 1,
-        button: 1, dropdown: 1, shell: 1, workbench: 1, tabs: 1, stepper: 1, disclosure: 1,
-        input: 1, number: 1, slider: 1, otp: 1, 'date-range': 1, 'secret-copy': 1, listbox: 1,
-        combobox: 1, choice: 1, segmented: 1, 'tag-input': 1, repeater: 1, 'media-color': 1,
-        dropzone: 1, 'seo-savebar': 1,
-        card: 1, stat: 1, table: 1, badge: 1, timeline: 1, 'diff-log': 1,
-        notice: 1, result: 1, toast: 1, progress: 1, modal: 1, drawer: 1,
+        button: 1, dropdown: 1, layout: 1, shell: 1, workbench: 1, tabs: 1, breadcrumb: 1,
+        pagination: 1, stepper: 1, disclosure: 1,
+        input: 1, number: 1, slider: 1, 'date-range': 1, 'secret-copy': 1, otp: 1, listbox: 1,
+        'tag-input': 1, combobox: 1, choice: 1, segmented: 1, repeater: 1, color: 1, media: 1,
+        image: 1, dropzone: 1, savebar: 1, 'media-color': 1, 'seo-savebar': 1,
+        card: 1, stat: 1, table: 1, badge: 1, avatar: 1, timeline: 1, 'diff-log': 1, serp: 1,
+        notice: 1, result: 1, empty: 1, toast: 1, progress: 1, modal: 1, drawer: 1,
         popover: 1, popconfirm: 1, command: 1,
-        'ai-effects': 1, 'border-beam': 1, affix: 1, config: 1
+        watermark: 1, 'ai-effects': 1, config: 1, credits: 1, sponsor: 1,
+        typography: 1, divider: 1, affix: 1, 'border-beam': 1
       };
       function redirectDocHash() {
         var hash = location.hash;
@@ -30,16 +36,16 @@
       window.addEventListener('hashchange', redirectDocHash);
     })();
   </script>
-  <link rel="stylesheet" href="./dist/css/kiln-ui.min.css?v=20261225d">
-  <link rel="stylesheet" href="./docs/home.css?v=20261225d">
-  <script src="./dist/js/kiln-ui.min.js?v=20261225d" defer></script>
-  <script src="./docs/home.js?v=20261225d" defer></script>
+  <link rel="stylesheet" href="./dist/css/kiln-ui.min.css?v=20261225w">
+  <link rel="stylesheet" href="./docs/home.css?v=20261225w">
+  <script src="./dist/js/kiln-ui.min.js?v=20261225w" defer></script>
+  <script src="./docs/home.js?v=20261225w" defer></script>
 </head>
 <body class="kiln-home">
 
   <header class="home-nav">
     <div class="home-nav__inner">
-      <a class="home-brand" href="./index.html" aria-label="Kiln UI 官网首页">
+      <a class="home-brand" href="./index.html" aria-label="Kiln UI home">
         <svg class="home-brand__mark" viewBox="0 0 32 32" aria-hidden="true">
           <path fill="var(--home-accent-active)" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>
           <path fill="var(--home-accent)" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>
@@ -48,197 +54,395 @@
         </svg>
         <span class="home-brand__name">Kiln UI</span>
       </a>
-      <nav class="home-nav__right" aria-label="主导航">
-        <a class="home-nav__link" href="./docs.html#overview">组件文档</a>
-        <a class="home-nav__link home-nav__demo-link" href="./docs/templates/dashboard.html">商城 Demo</a>
-        <a class="home-nav__github" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub">
-          <svg class="home-icon-github" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-        </a>
+      <nav class="home-nav__right" aria-label="Primary navigation">
+        <a class="home-nav__link" href="./docs.html#overview">Docs</a>
+        <a class="home-nav__link" href="./docs.html#button">Components</a>
+        <a class="home-nav__link home-nav__link--desktop" href="./docs.html#icons">Icons</a>
+        <span class="home-nav__sep" aria-hidden="true"></span>
+        <span class="home-nav__meta">
+          <a class="home-nav__version" href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer" title="View release notes">v2.1</a>
+          <a class="home-nav__lang" href="./zh/index.html" hreflang="zh-CN" data-lang-switch aria-label="切换到简体中文">中文</a>
+          <a class="home-nav__github" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          </a>
+        </span>
       </nav>
     </div>
   </header>
 
   <main>
 
-    <!-- Screen 1: Spacious Minimal Hero + Pure Uncluttered Product Stage -->
+    <!-- Screen 1: Anchored Minimal Hero + Real 3-Scene Product Stage -->
     <section class="home-hero" aria-labelledby="home-hero-title">
       <div class="home-wrap">
         <div class="home-hero__head">
-          <h1 class="home-h1" id="home-hero-title">为 AI Agent 设计的<br>后台组件库</h1>
-          <p class="home-hero__lead">零框架依赖，自带接入协议与静态审计。<br class="home-br-desktop">一套组件，原生运行于现代 Web Admin 与 WordPress。</p>
+          <h1 class="home-h1" id="home-hero-title">Admin dashboard UI<br>built for AI agents</h1>
+          <p class="home-hero__lead">Zero framework dependencies. Comes with an onboarding protocol and static auditor.<br class="home-br-desktop"><span class="home-nowrap">One library</span> for modern web apps and WordPress admin dashboards.</p>
           <div class="home-hero__actions">
-            <a class="home-btn home-btn--primary" href="./docs.html#overview">开始使用</a>
+            <a class="home-btn home-btn--primary" href="./docs.html#overview">Get Started</a>
             <button type="button" class="home-btn home-btn--ghost" id="home-hero-copy">
               <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
-              <span>复制 Agent 指令</span>
+              <span>Copy Agent Prompt</span>
             </button>
           </div>
         </div>
 
-        <div class="home-stage-tabs" role="group" aria-label="切换产品视图">
-          <button type="button" class="home-stage-tab is-active" data-stage-scene="dashboard" aria-pressed="true">经营看板</button>
-          <button type="button" class="home-stage-tab" data-stage-scene="publish" aria-pressed="false">商品发布</button>
-          <button type="button" class="home-stage-tab" data-stage-scene="wp" aria-pressed="false">WordPress 插件</button>
+        <div class="home-stage-tabs" role="group" aria-label="Switch product view">
+          <button type="button" class="home-stage-tab is-active" data-stage-scene="dashboard" aria-pressed="true">Dashboard</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="publish" aria-pressed="false">Product Editor</button>
+          <button type="button" class="home-stage-tab" data-stage-scene="wp" aria-pressed="false">WordPress Plugin</button>
         </div>
 
         <div class="kiln-admin">
           <div class="home-stage" id="home-stage">
+            <!-- Authentic WordPress admin bar (only visible on WordPress tab) -->
+            <div class="home-wp-bar" aria-hidden="true">
+              <div class="home-wp-bar__left">
+                <span class="home-wp-bar__logo">W</span>
+                <span>Looma Store</span>
+                <span class="home-wp-bar__muted">+ New</span>
+              </div>
+              <div class="home-wp-bar__right">
+                <span class="home-wp-bar__muted">Admin</span>
+              </div>
+            </div>
+
             <div class="home-stage-app">
-              <aside class="home-stage-aside" aria-label="示例导航">
-                <div class="home-stage-aside__brand">岚物生活商城</div>
+              <!-- Modern light sidebar -->
+              <aside class="home-stage-aside" aria-label="Store admin navigation">
+                <div class="home-stage-aside__brand">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#shopping-bag"></use></svg>
+                  <span>Looma Store</span>
+                </div>
                 <button type="button" class="home-stage-nav-btn is-active" data-stage-scene="dashboard" aria-pressed="true">
                   <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#layout-dashboard"></use></svg>
-                  <span>经营看板</span>
+                  <span>Dashboard</span>
                 </button>
                 <button type="button" class="home-stage-nav-btn" data-stage-scene="publish" aria-pressed="false">
                   <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#package"></use></svg>
-                  <span>商品发布</span>
+                  <span>Product Editor</span>
                 </button>
-                <button type="button" class="home-stage-nav-btn" data-stage-scene="wp" aria-pressed="false">
-                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sliders-horizontal"></use></svg>
-                  <span>插件设置</span>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="Orders">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#truck"></use></svg>
+                  <span>Orders</span>
+                  <span class="home-stage-nav-btn__badge">18</span>
                 </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="Refunds">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#rotate-ccw"></use></svg>
+                  <span>Refunds</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="Customers">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#users"></use></svg>
+                  <span>Customers</span>
+                </button>
+                <button type="button" class="home-stage-nav-btn" data-stage-preview="Settings">
+                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#settings"></use></svg>
+                  <span>Settings</span>
+                </button>
+                <div class="home-stage-aside__foot">
+                  <span class="home-stage-aside__dot" aria-hidden="true"></span>
+                  <span>Store open</span>
+                </div>
+              </aside>
+
+              <!-- Authentic WordPress dark sidebar (only visible on WordPress tab) -->
+              <aside class="home-wp-aside" aria-hidden="true">
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#layout-dashboard"></use></svg><span>Dashboard</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#file-text"></use></svg><span>Posts</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#image"></use></svg><span>Media</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#layers"></use></svg><span>Pages</span></div>
+                <div class="home-wp-nav-sep"></div>
+                <div class="home-wp-nav-item is-active"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#shopping-bag"></use></svg><span>Looma Store</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sliders-horizontal"></use></svg><span>Plugins</span></div>
+                <div class="home-wp-nav-item"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#settings"></use></svg><span>Settings</span></div>
               </aside>
 
               <div class="home-stage-main">
-                <!-- Scene 1: Clean E-commerce Dashboard -->
+                <!-- Scene 1: Real E-commerce Dashboard -->
                 <div class="home-stage-pane" data-stage-pane="dashboard">
                   <div class="home-stage-pane__head">
                     <div>
-                      <h2 class="home-stage-pane__title">店铺经营看板</h2>
-                      <p class="home-stage-pane__sub">点击任意订单的「查看」即可打开侧滑详情</p>
+                      <h2 class="home-stage-pane__title">Store Dashboard</h2>
+                      <p class="home-stage-pane__sub" id="dash-range-sub">Live summary today · Looma Store</p>
+                    </div>
+                    <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Switch reporting range">
+                      <button type="button" class="kiln-segmented__item is-active" data-dash-range="today" aria-pressed="true">Today</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="7d" aria-pressed="false">7 days</button>
+                      <button type="button" class="kiln-segmented__item" data-dash-range="30d" aria-pressed="false">30 days</button>
                     </div>
                   </div>
 
-                  <div class="home-stage-kpis">
-                    <div>
-                      <span class="home-stage-kpi__label">今日实付金额</span>
-                      <strong class="home-stage-kpi__val">¥48,920</strong>
-                      <span class="home-stage-kpi__meta">较昨日 +14.2%</span>
+                  <div class="home-dash-stats">
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>Revenue</span><span class="home-dash-stat__delta" id="dash-gmv-delta">+14.2%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-gmv">$6,840</strong>
                     </div>
-                    <div>
-                      <span class="home-stage-kpi__label">待发货订单</span>
-                      <strong class="home-stage-kpi__val">18</strong>
-                      <span class="home-stage-kpi__meta home-stage-kpi__meta--quiet">今日截单前处理</span>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>Paid orders</span><span class="home-dash-stat__delta" id="dash-orders-delta">+9.6%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-orders">146</strong>
                     </div>
-                    <div>
-                      <span class="home-stage-kpi__label">售后响应率</span>
-                      <strong class="home-stage-kpi__val">99.2%</strong>
-                      <span class="home-stage-kpi__meta">运行正常</span>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>To ship</span><span class="home-dash-stat__delta home-dash-stat__delta--warn" id="dash-pending-delta">Action needed</span></div>
+                      <strong class="home-dash-stat__val" id="dash-pending">18</strong>
+                    </div>
+                    <div class="home-dash-stat">
+                      <div class="home-dash-stat__label"><span>Avg. order</span><span class="home-dash-stat__delta" id="dash-aov-delta">+4.1%</span></div>
+                      <strong class="home-dash-stat__val" id="dash-aov">$46.85</strong>
                     </div>
                   </div>
 
-                  <div class="home-stage-table-wrap">
-                    <table class="kiln-table" data-density="compact" aria-label="近期订单列表">
-                      <thead>
-                        <tr>
-                          <th scope="col">订单号</th>
-                          <th scope="col">买家与商品</th>
-                          <th scope="col">状态</th>
-                          <th scope="col" class="kiln-table__num">实付</th>
-                          <th scope="col" class="kiln-table__actions">操作</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td class="kiln-mono">ORD-2048</td>
-                          <td><strong>林知夏</strong> · 手工粗陶手冲壶套装</td>
-                          <td><span class="kiln-badge kiln-badge--warning">待发货</span></td>
-                          <td class="kiln-num kiln-table__num">¥428.00</td>
-                          <td class="kiln-table__actions"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2048">查看</button></td>
-                        </tr>
-                        <tr>
-                          <td class="kiln-mono">ORD-2047</td>
-                          <td><strong>周行简</strong> · 亚麻素色四件套</td>
-                          <td><span class="kiln-badge kiln-badge--success">已完成</span></td>
-                          <td class="kiln-num kiln-table__num">¥890.00</td>
-                          <td class="kiln-table__actions"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2047">查看</button></td>
-                        </tr>
-                        <tr>
-                          <td class="kiln-mono">ORD-2046</td>
-                          <td><strong>陈明远</strong> · 胡桃木桌面收纳托盘</td>
-                          <td><span class="kiln-badge kiln-badge--info">已揽收</span></td>
-                          <td class="kiln-num kiln-table__num">¥265.00</td>
-                          <td class="kiln-table__actions"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2046">查看</button></td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div class="home-dash-grid">
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title" id="dash-chart-title">Hourly sales ($k)</h3>
+                          <span class="kiln-hint" id="dash-chart-total">Total $6,840</span>
+                        </div>
+                        <div class="home-bar-chart" id="dash-bar-chart" aria-label="Sales trend bar chart"></div>
+                      </div>
+
+                      <div class="home-dash-box home-dash-box--flush">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">Recent orders</h3>
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-stage-preview="All orders">View all</button>
+                        </div>
+                        <div class="home-stage-table-wrap">
+                          <table class="kiln-table" data-density="compact" aria-label="Recent orders list">
+                            <thead>
+                              <tr>
+                                <th scope="col">Order</th>
+                                <th scope="col">Buyer & item</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="home-col-right">Total</th>
+                                <th scope="col" class="home-col-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr data-order-row="ORD-2048">
+                                <td class="kiln-mono home-order-cell--id">ORD-2048</td>
+                                <td class="home-order-cell--main"><strong>Maya Lin</strong> · Stoneware pour-over set<span class="home-order-mobile-id kiln-mono">ORD-2048</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--warning">To ship</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">$64.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2048">View</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2047">
+                                <td class="kiln-mono home-order-cell--id">ORD-2047</td>
+                                <td class="home-order-cell--main"><strong>Noah Reed</strong> · Washed linen bedding set<span class="home-order-mobile-id kiln-mono">ORD-2047</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--success">Completed</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">$128.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2047">View</button></td>
+                              </tr>
+                              <tr data-order-row="ORD-2046">
+                                <td class="kiln-mono home-order-cell--id">ORD-2046</td>
+                                <td class="home-order-cell--main"><strong>Clara Brooks</strong> · Walnut desk tray<span class="home-order-mobile-id kiln-mono">ORD-2046</span></td>
+                                <td class="home-order-cell--status"><span class="kiln-badge kiln-badge--info">In transit</span></td>
+                                <td class="kiln-num home-col-right home-order-cell--amount">$39.00</td>
+                                <td class="home-col-right home-order-cell--action"><button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-open-order="ORD-2046">View</button></td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="home-dash-col">
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">Action queue</h3>
+                        </div>
+                        <ul class="home-todo-list">
+                          <li class="home-todo-item"><strong>Orders to ship</strong><span class="kiln-badge kiln-badge--warning">18 orders</span></li>
+                          <li class="home-todo-item"><strong>Low stock alerts</strong><span class="kiln-badge kiln-badge--danger">3 items</span></li>
+                          <li class="home-todo-item"><strong>Refund requests</strong><span class="kiln-badge kiln-badge--info">2 open</span></li>
+                          <li class="home-todo-item"><strong>Invoices pending</strong><span class="kiln-badge">5 due</span></li>
+                        </ul>
+                      </div>
+
+                      <div class="home-dash-box">
+                        <div class="home-dash-box__head">
+                          <h3 class="home-dash-box__title">Payment mix</h3>
+                        </div>
+                        <div class="home-channel-stack">
+                          <div class="kiln-progress">
+                            <div class="kiln-progress__head"><span>Stripe</span><strong class="kiln-num" id="dash-wx-pct">68%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-wx-bar" data-kiln-progress="68"></div></div>
+                          </div>
+                          <div class="kiln-progress kiln-progress--success">
+                            <div class="kiln-progress__head"><span>PayPal</span><strong class="kiln-num" id="dash-ali-pct">32%</strong></div>
+                            <div class="kiln-progress__track"><div class="kiln-progress__bar" id="dash-ali-bar" data-kiln-progress="32"></div></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Scene 2: Split Publish Editor -->
+                <!-- Scene 2: Real Split Publish Workbench -->
                 <div class="home-stage-pane" data-stage-pane="publish" hidden>
                   <div class="home-stage-pane__head">
-                    <div>
-                      <h2 class="home-stage-pane__title">商品发布</h2>
-                      <p class="home-stage-pane__sub">修改字段或开关，右侧预览即时同步</p>
+                    <div class="kiln-breadcrumb--entity home-pub-entity">
+                      <button type="button" class="kiln-breadcrumb__back" data-stage-scene="dashboard" aria-label="Back to dashboard">
+                        <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#arrow-left"></use></svg>
+                      </button>
+                      <ol class="kiln-breadcrumb kiln-breadcrumb--chevron">
+                        <li><a href="#home-stage" data-stage-scene="dashboard">Dashboard</a></li>
+                        <li aria-current="page"><span class="kiln-breadcrumb__title">Product Editor</span></li>
+                      </ol>
+                      <span class="kiln-badge" id="wb-pub-dirty">Synced</span>
                     </div>
-                    <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-pub-save">保存草稿</button>
+                    <div class="kiln-cluster home-cluster-tight">
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="wb-pub-reset">Discard</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-pub-save">Publish</button>
+                    </div>
                   </div>
 
-                  <div class="home-stage-editor">
-                    <div class="home-stage-form">
-                      <div class="kiln-field">
-                        <label class="kiln-label" for="wb-pub-title">商品名称</label>
-                        <input class="kiln-input" id="wb-pub-title" type="text" value="青瓷釉面办公马克杯" autocomplete="off">
+                  <div class="home-pub-grid">
+                    <div class="kiln-card home-pub-card">
+                      <div class="kiln-card__body home-pub-form">
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-title">Product title</label>
+                          <div class="kiln-ai-field home-ai-field-labeled" id="wb-pub-title-ai" data-kiln-ai-field>
+                            <input class="kiln-input" id="wb-pub-title" type="text" value="Celadon Glaze Desk Mug" autocomplete="off">
+                            <div class="kiln-ai-field__actions">
+                              <button type="button" class="kiln-ai-field__undo" id="wb-pub-undo" data-kiln-ai-undo hidden>Undo</button>
+                              <button type="button" class="kiln-ai-field__btn home-ai-polish-btn" id="wb-pub-polish" data-kiln-ai-trigger data-kiln-ai-action="polish-title" aria-label="Polish title with AI" title="Polish title with AI">
+                                <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                <span>Polish</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <label class="kiln-label" for="wb-pub-desc">Highlights</label>
+                          <div class="kiln-ai-field" id="wb-pub-desc-ai" data-kiln-ai-field>
+                            <textarea class="kiln-textarea home-pub-textarea" id="wb-pub-desc" rows="2" autocomplete="off">Hand-glazed stoneware, 350ml for pour-over coffee or loose-leaf tea</textarea>
+                            <div class="kiln-ai-field__bar">
+                              <div class="kiln-ai-field__chips">
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="highlight">Extract highlights</button>
+                                <button type="button" class="kiln-ai-field__chip" data-kiln-ai-action="shorten">Shorten copy</button>
+                              </div>
+                              <div class="kiln-ai-field__actions">
+                                <button type="button" class="kiln-ai-field__undo" id="wb-pub-desc-undo" data-kiln-ai-undo hidden>Undo</button>
+                                <button type="button" class="kiln-ai-field__btn" data-kiln-ai-trigger data-kiln-ai-action="highlight" aria-label="Polish description with AI" title="Polish description with AI">
+                                  <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#sparkles"></use></svg>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="home-pub-row">
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-price">Price ($)</label>
+                            <input class="kiln-input kiln-num" id="wb-pub-price" type="number" step="1" min="0" value="24">
+                          </div>
+                          <div class="kiln-field">
+                            <label class="kiln-label" for="wb-pub-stock">Stock</label>
+                            <div class="kiln-number" data-kiln-number>
+                              <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="Decrease stock">−</button>
+                              <input id="wb-pub-stock" type="number" class="kiln-number__input" value="46" min="0" max="999" step="1">
+                              <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="Increase stock">+</button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="kiln-field">
+                          <span class="kiln-label">Tags (press Enter)</span>
+                          <div class="kiln-tag-input" id="wb-pub-tags" data-kiln-tag-input>
+                            <div class="kiln-tag-input__list"></div>
+                            <input type="text" class="kiln-tag-input__entry" placeholder="Add a tag…" aria-label="Add product tag">
+                            <input type="hidden" name="product_tags" data-kiln-tag-value value="Stoneware,Gift Box">
+                          </div>
+                        </div>
+
+                        <div class="kiln-cluster">
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-listed" type="checkbox" role="switch" checked><span>Listed</span></label>
+                          <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-freeship" type="checkbox" role="switch" checked><span>Free shipping</span></label>
+                        </div>
                       </div>
-                      <div class="kiln-field">
-                        <label class="kiln-label" for="wb-pub-price">销售价格（元）</label>
-                        <input class="kiln-input kiln-num" id="wb-pub-price" type="number" step="1" min="0" value="128">
-                      </div>
-                      <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-listed" type="checkbox" role="switch" checked><span>保存后立即上架</span></label>
-                      <label class="kiln-choice"><input class="kiln-switch" id="wb-pub-freeship" type="checkbox" role="switch" checked><span>全国包邮</span></label>
                     </div>
 
-                    <div class="home-stage-preview">
-                      <span class="kiln-hint">实时预览</span>
-                      <div class="home-stage-preview__name" id="wb-prev-name">青瓷釉面办公马克杯</div>
-                      <div class="home-stage-preview__price" id="wb-prev-price">¥128.00</div>
-                      <div class="kiln-cluster">
-                        <span class="kiln-badge kiln-badge--success" id="wb-prev-status">已上架</span>
-                        <span class="kiln-badge kiln-badge--info" id="wb-prev-ship">全国包邮</span>
+                    <div class="home-pub-preview">
+                      <div class="home-pub-cover">
+                        <img class="home-pub-cover__img" src="./docs/assets/celadon-mug.jpg" alt="Celadon Glaze Desk Mug" width="640" height="640" decoding="async">
+                        <span class="kiln-badge kiln-badge--success" id="wb-prev-status">Active</span>
+                      </div>
+                      <div class="home-pub-preview__body">
+                        <div class="home-pub-preview__name" id="wb-prev-name">Celadon Glaze Desk Mug</div>
+                        <p class="home-pub-preview__desc" id="wb-prev-desc">Hand-glazed stoneware, 350ml for pour-over coffee or loose-leaf tea</p>
+                        <div class="home-pub-preview__price-row">
+                          <span class="home-pub-preview__price" id="wb-prev-price">$24.00</span>
+                          <span class="home-pub-preview__stock" id="wb-prev-stock">46 in stock</span>
+                        </div>
+                        <div class="home-pub-preview__tags" id="wb-prev-tags">
+                          <span class="kiln-badge">Stoneware</span>
+                          <span class="kiln-badge">Gift Box</span>
+                          <span class="kiln-badge kiln-badge--info" id="wb-prev-ship">Free shipping</span>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Scene 3: WordPress Plugin Settings -->
+                <!-- Scene 3: WordPress Plugin Settings (rendered inside authentic WP shell) -->
                 <div class="home-stage-pane" data-stage-pane="wp" hidden>
                   <div class="home-stage-pane__head">
                     <div>
-                      <h2 class="home-stage-pane__title">WordPress 插件设置</h2>
-                      <p class="home-stage-pane__sub">复用原生菜单、权限与表单校验，按页面隔离生效</p>
+                      <h2 class="home-stage-pane__title">Looma Store Connector</h2>
+                      <p class="home-stage-pane__sub">Status: Connected · Version 2.1.0</p>
+                    </div>
+                    <span class="kiln-badge kiln-badge--success">Running</span>
+                  </div>
+
+                  <div class="kiln-notice kiln-notice--info">
+                    <div class="kiln-notice__content">
+                      <div class="kiln-notice__title">Scoped to this admin screen</div>
+                      <p>CSS and JS enqueue only on this plugin page, so the block editor and other plugins stay untouched.</p>
                     </div>
                   </div>
 
-                  <div class="home-stage-wp">
-                    <div class="home-stage-wp__row">
+                  <div class="home-wp-card">
+                    <div class="home-wp-grid">
                       <div class="kiln-field">
-                        <span class="kiln-label">回调端点</span>
+                        <span class="kiln-label">Webhook endpoint</span>
                         <div class="kiln-copyable">
                           <code class="kiln-copyable__value">https://shop.example.com/wp-json/kiln/v1/sync</code>
-                          <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://shop.example.com/wp-json/kiln/v1/sync" data-copy-success="已复制回调端点" aria-label="复制回调端点">
-                            <svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
+                          <button type="button" class="kiln-copyable__btn" data-kiln-copy="https://shop.example.com/wp-json/kiln/v1/sync" data-copy-success="Endpoint copied" aria-label="Copy webhook endpoint">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#copy"></use></svg>
                           </button>
                         </div>
                       </div>
-                      <label class="kiln-field">
-                        <span class="kiln-label">签名密钥</span>
+                      <label class="kiln-field" for="wp-secret-key">
+                        <span class="kiln-label">Signing secret</span>
                         <div class="kiln-secret">
-                          <input class="kiln-input kiln-input--mono" type="password" value="whsec_9a8f4c12e7b3091d5a">
-                          <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="显示内容">
-                            <svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#eye"></use></svg>
+                          <input class="kiln-input kiln-input--mono" id="wp-secret-key" type="password" value="whsec_9a8f4c12e7b3091d5a">
+                          <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="Toggle visibility">
+                            <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#eye"></use></svg>
                           </button>
                         </div>
                       </label>
                     </div>
 
-                    <label class="kiln-choice"><input class="kiln-switch" type="checkbox" role="switch" checked><span>仅在插件自身页面加载样式与脚本</span></label>
-                    <label class="kiln-choice"><input class="kiln-switch" type="checkbox" role="switch" checked><span>自动同步当前主色变量至浮层</span></label>
+                    <div class="home-wp-grid">
+                      <div class="kiln-field">
+                        <label class="kiln-label" for="wp-log-days">Log retention (days)</label>
+                        <div class="kiln-number" data-kiln-number>
+                          <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="Decrease days">−</button>
+                          <input id="wp-log-days" type="number" class="kiln-number__input" value="30" min="7" max="180" step="1">
+                          <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="Increase days">+</button>
+                        </div>
+                      </div>
+                      <div class="kiln-stack kiln-stack--sm">
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-auto-sync" type="checkbox" role="switch" checked><span>Sync order status updates automatically</span></label>
+                        <label class="kiln-choice"><input class="kiln-switch" id="wp-sync-theme" type="checkbox" role="switch" checked><span>Sync brand variables to overlays</span></label>
+                      </div>
+                    </div>
 
-                    <div class="home-stage-wp__foot">
-                      <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" id="wb-wp-reset">恢复默认</button>
-                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-wp-save">保存设置</button>
+                    <div class="home-wp-foot">
+                      <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" id="wb-wp-reset">Reset defaults</button>
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-wp-save">Save settings</button>
                     </div>
                   </div>
                 </div>
@@ -251,25 +455,25 @@
             <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-order-title">
               <header class="kiln-drawer__head">
                 <div>
-                  <h2 class="kiln-drawer__title" id="drawer-order-title">订单 ORD-2048</h2>
-                  <p class="kiln-drawer__desc" id="drawer-order-desc">微信小程序 · 2026-12-25 09:12</p>
+                  <h2 class="kiln-drawer__title" id="drawer-order-title">Order ORD-2048</h2>
+                  <p class="kiln-drawer__desc" id="drawer-order-desc">Online store · 2026-12-25 09:12</p>
                 </div>
-                <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭">
-                  <svg class="kiln-icon"><use href="./dist/icons/kiln-ui.svg#x"></use></svg>
+                <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="Close">
+                  <svg class="kiln-icon" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#x"></use></svg>
                 </button>
               </header>
               <div class="kiln-drawer__body kiln-stack">
                 <dl class="kiln-kv">
-                  <div class="kiln-kv__row"><dt>订单状态</dt><dd><span class="kiln-badge kiln-badge--warning" id="drawer-order-status">待发货</span></dd></div>
-                  <div class="kiln-kv__row"><dt>买家姓名</dt><dd id="drawer-order-buyer">林知夏</dd></div>
-                  <div class="kiln-kv__row"><dt>商品名称</dt><dd id="drawer-order-item">手工粗陶手冲壶套装</dd></div>
-                  <div class="kiln-kv__row"><dt>实付金额</dt><dd class="kiln-num" id="drawer-order-amount">¥428.00</dd></div>
-                  <div class="kiln-kv__row"><dt>收货地址</dt><dd id="drawer-order-address">上海市静安区愚园路 318 号</dd></div>
+                  <div class="kiln-kv__row"><dt>Status</dt><dd><span class="kiln-badge kiln-badge--warning" id="drawer-order-status">To ship</span></dd></div>
+                  <div class="kiln-kv__row"><dt>Buyer</dt><dd id="drawer-order-buyer">Maya Lin</dd></div>
+                  <div class="kiln-kv__row"><dt>Item</dt><dd id="drawer-order-item">Stoneware pour-over set</dd></div>
+                  <div class="kiln-kv__row"><dt>Total</dt><dd class="kiln-num" id="drawer-order-amount">$64.00</dd></div>
+                  <div class="kiln-kv__row"><dt>Shipping address</dt><dd id="drawer-order-address">318 Hayes St, San Francisco, CA</dd></div>
                 </dl>
               </div>
               <footer class="kiln-drawer__foot">
-                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>关闭</button>
-                <button type="button" class="kiln-btn kiln-btn--primary" id="drawer-order-ship">标记已处理</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Close</button>
+                <button type="button" class="kiln-btn kiln-btn--primary" id="drawer-order-ship">Mark processed</button>
               </footer>
             </div>
           </div>
@@ -277,59 +481,173 @@
       </div>
     </section>
 
-    <!-- Screen 2: Borderless Editorial Agent Protocol -->
-    <section class="home-protocol" id="agent-protocol" aria-labelledby="home-protocol-title">
+    <!-- Mid-section: Symmetric 2×2 Real Capability Slices -->
+    <section class="home-bento-sec" aria-labelledby="home-bento-title">
       <div class="home-wrap">
-        <div class="home-protocol__head">
-          <h2 class="home-h2" id="home-protocol-title">一份协议，跑通接入与验收</h2>
-          <p class="home-protocol__lead">无需逐页翻查样式文档。将 AGENTS.md 交给编码助手，从环境识别到静态检查自动闭环。</p>
-        </div>
-
-        <div class="home-pillars">
-          <div class="home-pillar">
-            <h3>自动识别宿主</h3>
-            <p>区分现代 Web Admin 与 WordPress 插件，识别新建、改造或升级场景，不误改既有业务代码。</p>
-          </div>
-          <div class="home-pillar">
-            <h3>按字典精准装配</h3>
-            <p>按需切片读取选型表与 12 页样板骨架，零外部框架依赖，杜绝凭记忆杜撰类名与图标。</p>
-          </div>
-          <div class="home-pillar">
-            <h3>静态审计封板</h3>
-            <p>交付前运行严格机器检查，拦下原生弹窗、散落内联样式与结构漏写，零违例才放行。</p>
-          </div>
-        </div>
-
-        <div class="home-cmd-wrap">
-          <div class="kiln-admin">
-            <div class="kiln-card home-cmd-card">
-              <div class="kiln-border-beam kiln-border-beam--subtle" aria-hidden="true"></div>
-              <div class="home-cmd-card__inner">
-                <p class="home-cmd-card__text" id="home-ai-prompt">请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。</p>
-                <button type="button" class="home-btn home-btn--primary home-btn--sm" id="home-copy-prompt">复制指令</button>
+        <h2 class="home-h2 home-sec-title" id="home-bento-title" data-home-reveal="head">Core capabilities</h2>
+        <div class="home-bento">
+          <!-- Card 1: Live AI Feedback -->
+          <div class="home-bento-card" data-home-reveal>
+            <div class="home-bento-card__head">
+              <div>
+                <h3>AI UI components</h3>
+                <p>Built-in thinking disclosure, streaming output, and stage reveal.</p>
+              </div>
+              <div class="home-bento-card__actions">
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stream-replay">Replay</button>
+                <button type="button" class="home-btn home-btn--ghost home-btn--sm" id="home-stage-demo">Stage reveal</button>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-stream-host" id="home-ai-demo-host">
+              <details class="kiln-ai-thought" id="home-ai-thought">
+                <summary class="kiln-ai-thought__head">
+                  <span>Thought for 1.4s · Checked 7-day sales and stock</span>
+                  <svg class="kiln-icon kiln-icon--sm kiln-ai-thought__caret" aria-hidden="true"><use href="./dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                </summary>
+                <div class="kiln-ai-thought__body">
+                  <p>Compared peak checkout windows against reorder thresholds and ran static audit rules on this view.</p>
+                </div>
+              </details>
+              <div class="home-stream-surface" id="home-stream-box">
+                <p><strong>Store summary</strong></p><ul><li>Revenue climbed over the past 7 days, peaking between <strong>8:00 PM and 10:00 PM</strong>.</li><li>3 core mug SKUs dropped below reorder levels. Restock soon and enable alerts.</li><li>This view passed <code>audit-plugin.mjs</code> with zero unexpected classes.</li></ul>
               </div>
             </div>
           </div>
 
-          <div class="home-cmd-links">
-            <a href="./AGENTS.md">AGENTS.md</a>
-            <a href="./docs/ai/prompts.md">离线指令集</a>
-            <a href="./docs/ai/registry.md">组件选型表</a>
-            <a href="./docs/ai/audit.md">静态审计规则</a>
+          <!-- Card 2: Single-Variable Theme + Derived 5-Stop Scale + Real Portal Preview -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>One-variable theming</h3>
+              <p>Override the primary token to derive hover, soft, and border stops across overlays.</p>
+            </div>
+            <div class="home-theme-pills" role="group" aria-label="Pick accent color">
+              <button type="button" class="home-theme-pill is-active" data-home-accent-btn="indigo" aria-pressed="true"><span class="home-theme-pill__dot home-theme-pill__dot--indigo" aria-hidden="true"></span><span>Indigo</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="teal" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--teal" aria-hidden="true"></span><span>Teal</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="amber" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--amber" aria-hidden="true"></span><span>Amber</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="crimson" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--crimson" aria-hidden="true"></span><span>Crimson</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="wpblue" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--wpblue" aria-hidden="true"></span><span>WP Blue</span></button>
+              <button type="button" class="home-theme-pill" data-home-accent-btn="slate" aria-pressed="false"><span class="home-theme-pill__dot home-theme-pill__dot--slate" aria-hidden="true"></span><span>Slate</span></button>
+            </div>
+            <div class="home-scale-strip" role="group" aria-label="Derived accent scale">
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--primary" aria-hidden="true"></div>
+                <span class="home-scale-name">Primary</span>
+                <code class="home-scale-val" id="home-scale-primary">#3b5bdb</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--hover" aria-hidden="true"></div>
+                <span class="home-scale-name">Hover</span>
+                <code class="home-scale-val" id="home-scale-hover">#2f4cc4</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--active" aria-hidden="true"></div>
+                <span class="home-scale-name">Active</span>
+                <code class="home-scale-val" id="home-scale-active">#2640ab</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--soft" aria-hidden="true"></div>
+                <span class="home-scale-name">Soft</span>
+                <code class="home-scale-val" id="home-scale-soft">8%</code>
+              </div>
+              <div class="home-scale-item">
+                <div class="home-scale-swatch home-scale-swatch--border" aria-hidden="true"></div>
+                <span class="home-scale-name">Border</span>
+                <code class="home-scale-val" id="home-scale-border">24%</code>
+              </div>
+            </div>
+            <div class="kiln-admin home-bento-theme-bar">
+              <div class="home-token-copy">
+                <code class="kiln-mono" id="home-primary-token">--kiln-primary: #3b5bdb</code>
+                <button type="button" class="home-token-copy__btn" id="home-copy-token" aria-label="Copy primary token">Copy</button>
+              </div>
+              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="home-preview-portal">Preview overlay</button>
+            </div>
+          </div>
+
+          <!-- Card 3: Pre-delivery Automatic Verification -->
+          <div class="home-bento-card" data-home-reveal>
+            <div>
+              <h3>Pre-delivery static audit</h3>
+              <p>Run one command after coding to flag typos, missing icons, and invalid markup with line numbers.</p>
+            </div>
+            <div class="home-audit-slice" id="home-audit-slice" aria-label="Static audit output example">
+              <div class="home-audit-slice__cmd"><span class="home-audit-slice__prompt" aria-hidden="true">$</span> node scripts/audit-plugin.mjs ./admin --strict</div>
+              <div class="home-audit-slice__rows">
+                <div class="home-audit-slice__row"><span>Classes and 160 icons match the whitelist</span><strong class="home-audit-ok" aria-label="Passed">✓</strong></div>
+                <div class="home-audit-slice__row"><span>No native alert() calls or inline layout styles</span><strong class="home-audit-ok" aria-label="Passed">✓</strong></div>
+                <div class="home-audit-slice__row"><span>No nested card boxes or untyped buttons</span><strong class="home-audit-ok" aria-label="Passed">✓</strong></div>
+                <div class="home-audit-slice__row"><span>No demo scripts or external UI frameworks</span><strong class="home-audit-ok" aria-label="Passed">✓</strong></div>
+              </div>
+              <div class="home-audit-slice__foot">
+                <span class="home-audit-pill">static-pass</span>
+                <span>0 errors · 0 warnings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Zero-Dependency Specs -->
+          <div class="home-bento-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>Small and zero-dependency</h3>
+              <p>No build step or frontend framework required. Drop in the static files and run.</p>
+            </div>
+            <div class="home-spec-grid">
+              <div class="home-spec-item"><strong>34 KB</strong><span>Core CSS (Gzip)</span></div>
+              <div class="home-spec-item"><strong>65 KB</strong><span>Core JS (Gzip)</span></div>
+              <div class="home-spec-item"><strong>45</strong><span>Admin components</span></div>
+              <div class="home-spec-item"><strong>160</strong><span>Inline SVG icons</span></div>
+            </div>
+            <div class="home-spec-foot">
+              <span>2 static assets</span>
+              <span class="home-spec-foot__sep" aria-hidden="true">·</span>
+              <span>Web Admin & WordPress ready</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Screen 3: Quiet Closing -->
-    <section class="home-closing" aria-labelledby="home-closing-title">
+    <!-- Quick Setup Section: 2 Symmetric Minimal Command Cards -->
+    <section class="home-protocol" id="agent-protocol" aria-labelledby="home-protocol-title">
       <div class="home-wrap">
-        <h2 class="home-h2" id="home-closing-title">开始使用 Kiln UI</h2>
-        <p class="home-closing__meta">33 KB 样式 · 65 KB 脚本 · 160 枚图标 · 0 运行依赖</p>
+        <h2 class="home-h2 home-sec-title" id="home-protocol-title" data-home-reveal="head">Quick setup</h2>
+        <div class="home-setup-grid">
+          <div class="home-setup-card" data-home-reveal>
+            <div>
+              <h3>Hand it to your AI agent</h3>
+              <p>Paste the prompt into your coding assistant. It detects your host, installs assets, and runs the static audit.</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-ai-prompt">Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-prompt">Copy</button>
+            </div>
+          </div>
+
+          <div class="home-setup-card" data-home-reveal data-reveal-delay="1">
+            <div>
+              <h3>Initialize from CLI</h3>
+              <p>Copy the slim runtime into your repo in seconds, with starter files for Web Admin or WordPress.</p>
+            </div>
+            <div class="home-cmd-box">
+              <code class="home-cmd-box__code" id="home-cli-cmd">git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui &amp;&amp; node /tmp/kiln-ui/scripts/init-project.mjs . --host web</code>
+              <button type="button" class="home-cmd-box__btn" id="home-copy-cli">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Section with 2 Unified 44px Pill Buttons -->
+    <section class="home-closing" aria-labelledby="home-closing-title">
+      <canvas class="home-closing__canvas" id="home-closing-particles" aria-hidden="true"></canvas>
+      <div class="home-wrap home-closing__inner" data-home-reveal>
+        <h2 class="home-h2" id="home-closing-title">Start building with Kiln UI</h2>
         <div class="home-closing__actions">
-          <a class="home-btn home-btn--primary" href="./docs.html#overview">浏览组件文档</a>
-          <a class="home-text-link" href="./docs/templates/dashboard.html">体验 12 页商城 Demo</a>
-          <a class="home-text-link" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="home-btn home-btn--primary home-closing__btn-primary" href="./docs.html#overview">Browse Docs</a>
+          <a class="home-btn home-btn--ghost" href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">
+            <svg class="home-icon-github" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.15 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            <span>GitHub</span>
+          </a>
         </div>
       </div>
     </section>
@@ -340,15 +658,13 @@
     <div class="home-wrap home-footer__inner">
       <div class="home-footer__left">
         <strong>Kiln UI</strong>
-        <span>为 AI Agent 设计的后台组件库</span>
+        <span>Admin dashboard UI component library for AI agents</span>
       </div>
       <div class="home-footer__links">
-        <a href="./docs.html#overview">文档</a>
-        <a href="./AGENTS.md">AGENTS.md</a>
-        <a href="./CHANGELOG.md">更新记录</a>
+        <a href="./docs.html#overview">Docs</a>
         <a href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/limsoo0923-lab/kiln-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-        <a href="./THIRD_PARTY_NOTICES.md">第三方声明</a>
+        <a href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer">Releases</a>
       </div>
     </div>
   </footer>

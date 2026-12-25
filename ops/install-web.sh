@@ -70,7 +70,7 @@ grep -Eq "\"buildId\"[[:space:]]*:[[:space:]]*\"$id\"" "$stage/dist/manifest.jso
   echo "Stage manifest buildId mismatch" >&2
   exit 1
 }
-for required in index.html docs.html dist/js/kiln-ui.min.js docs/templates/dashboard.html; do
+for required in index.html docs.html zh/index.html zh/docs.html THIRD_PARTY_NOTICES.md dist/js/kiln-ui.min.js; do
   test -s "$stage/$required" || { echo "Missing required staged file: $required" >&2; exit 1; }
 done
 if [[ -n "$(find "$stage" -name '*.php' -print -quit)" ]]; then
@@ -144,7 +144,15 @@ verify_origin() {
   [[ "$FETCH_CODE" == 200 ]] || return 1
   grep -Fq "kiln-ui" "$backup/docs" || return 1
 
-  fetch "$origin/docs/templates/dashboard.html" "$backup/dashboard" "$@" || return 1
+  fetch "$origin/zh/" "$backup/zh-home" "$@" || return 1
+  [[ "$FETCH_CODE" == 200 ]] || return 1
+  grep -Fq "Kiln UI" "$backup/zh-home" || return 1
+
+  fetch "$origin/zh/docs.html" "$backup/zh-docs" "$@" || return 1
+  [[ "$FETCH_CODE" == 200 ]] || return 1
+  grep -Fq "kiln-ui" "$backup/zh-docs" || return 1
+
+  fetch "$origin/THIRD_PARTY_NOTICES.md" "$backup/notices" "$@" || return 1
   [[ "$FETCH_CODE" == 200 ]] || return 1
 
   fetch "$origin/dist/manifest.json" "$backup/manifest" "$@" || return 1

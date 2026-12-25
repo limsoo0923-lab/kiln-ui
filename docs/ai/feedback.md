@@ -1,51 +1,51 @@
-# 缺组件时怎样继续，哪些样式允许私有
+# Handling Missing Components & Allowed Private Styles
 
-[AI 总入口](../../AGENTS.md) · [组件选型](registry.md) · [审计判定](audit.md)
+[AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Static Audit Rules](audit.md)
 
-## 先给缺口分类
+## Classify the Gap First
 
-| 查到的事实 | 接入 AI 的动作 | 是否可写私有 UI 样式 |
+| What You Found | Action for the Integrating Agent | Private UI CSS Allowed? |
 |---|---|---|
-| 已有组件或现成组合能完成任务 | 直接复用，保留业务数据绑定与回调 | 否 |
-| 当前副本缺少，其他版本已有 | 说明版本差异，提出升级建议或可用组合，不擅自替换分发包 | 否 |
-| 有实现但用法、入口或示例缺失 | 记录文档问题；已有公开依据时按依据使用，否则标为待核实 | 否 |
-| 有组件但存在缺陷 | 给出最小复现、影响、版本和预期结果，优先在公共库修复 | 不能靠覆盖公共选择器掩盖问题 |
-| 缺通用能力 | 先登记，再评估组合、变体或新组件，可先完成不受影响的功能 | 仅现成组合无法完成关键任务时才评审临时例外 |
-| 领域独有图形/画布 | 登记用途和范围，100% 沿用公共 `--kiln-*` 变量与外围控件 | 可保留少量精确登记的项目专属样式 |
+| Existing component or composition solves it | Reuse it directly and wire your business data and callbacks | No |
+| Missing in installed copy, exists in another version | Note the version difference and propose an upgrade or composition; do not swap the bundle unasked | No |
+| Implemented, but docs, entry point, or example missing | Log a doc gap; follow public evidence if present, otherwise mark as unverified | No |
+| Component exists but has a bug | Record minimal repro, impact, version, and expected behavior; fix it in the shared library | No — never patch over shared selectors |
+| Missing generic capability | Log the gap, evaluate composition, variant, or new component; finish unaffected work first | Only temporary exceptions reviewed when no composition works |
+| Domain-specific graphic or canvas | Log purpose and scope; read 100% of tokens from `--kiln-*` and keep surrounding controls standard | Yes — small set of exact, registered rules |
 
-## 在业务项目内登记缺口（`.kiln/feedback.md`）
+## Log Gaps in Your Project (`.kiln/feedback.md`)
 
 ```md
-### GAP-001 · 简明任务
-- 状态与类型：待评审 / 版本、文档、缺陷、组合、变体、新组件、领域图形
-- 环境：项目代号、页面、宿主、version、buildId、维护方
-- 复现与评估：查过的公开接口、尝试的组合、具体不足与建议方案
-- 当前方案：私有规则编号、复查日期（reviewBy）、退出移除条件（exit）
+### GAP-001 · Short task summary
+- Status & type: Pending review / version, docs, bug, composition, variant, new component, domain graphic
+- Environment: project code, page, host, version, buildId, owner
+- Repro & evaluation: public APIs checked, compositions tried, specific limitation, proposed fix
+- Current plan: private rule ID, review date (`reviewBy`), removal condition (`exit`)
 ```
 
-## 领域私有样式精确登记（`.kiln/private-styles.json`）
+## Register Domain-Specific Styles (`.kiln/private-styles.json`)
 
-通用后台的表格、按钮、徽章、表单、布局与浮层一律复用公开组件。确属领域专属图形（如工位平面图、设备轮廓图）且经项目确认后，在**被审计业务目录根**下创建 `.kiln/private-styles.json` 按单条规则摘要精确登记（无需时不要创建空文件）：
+Tables, buttons, badges, forms, layouts, and overlays must always use public Kiln UI components. For approved domain-specific graphics (such as floor plans or part contours), create `.kiln/private-styles.json` at the **audited business directory root** and register each rule by hash (do not create an empty file if none are needed):
 
 ```json
 [
   {
     "id": "GAP-001-R1",
     "kind": "domain",
-    "owner": "维护团队",
-    "purpose": "工件轮廓需要展示加工方向",
+    "owner": "owning-team",
+    "purpose": "Part contour needs to indicate machining direction",
     "scope": ".shop-drawing",
     "file": "drawing.css",
     "selector": ".shop-drawing .contour",
     "line": 1,
-    "sha256": "复制 audit-plugin.mjs 报告中该条 private-style 的 sha256",
+    "sha256": "copy the sha256 reported for this private-style by audit-plugin.mjs",
     "host": "web",
-    "buildId": "复制已安装 manifest.json 的 buildId",
+    "buildId": "copy buildId from the installed manifest.json",
     "reviewBy": "YYYY-MM-DD",
-    "exit": "取消图示或公共能力覆盖后移除"
+    "exit": "remove when the diagram is retired or covered by a shared component"
   }
 ]
 ```
 
-- `kind` 仅支持 `domain`（领域图形）或 `temporary`（有明确到期日的临时缺口）；必须精确匹配单条后代选择器的文件、行号、作用域、SHA-256、宿主与构建指纹，且 `reviewBy` 未过期。
-- 严禁豁免未知 `.kiln-*` 类名、疑似重复通用控件（`possible-ui-duplicate`）、公共选择器覆盖（`shared-style-override`）、硬编码颜色或整份 CSS 文件。
+- `kind` accepts only `domain` (domain-specific graphics) or `temporary` (time-boxed gap with an exit date). Each entry must match the exact file, line, scope, descendant selector, SHA-256, host, and `buildId`, with an unexpired `reviewBy` date.
+- Exemptions are never allowed for unknown `.kiln-*` class names, suspected duplicate generic controls (`possible-ui-duplicate`), shared selector overrides (`shared-style-override`), hard-coded colors, or entire CSS files.

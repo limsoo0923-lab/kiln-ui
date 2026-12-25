@@ -161,6 +161,12 @@ function resolveLocalePreset(locale) {
   return null;
 }
 
+function detectDocumentLocale() {
+  const html = document?.documentElement;
+  const lang = (typeof html?.getAttribute === 'function' ? html.getAttribute('lang') : '') || html?.lang || '';
+  return resolveLocalePreset(lang);
+}
+
 function formatI18n(template, vars = {}) {
   return String(template || '').replace(/\{(\w+)\}/g, (_, key) => (vars[key] != null ? String(vars[key]) : ''));
 }
@@ -286,7 +292,7 @@ const config = {
   spriteUrl: '',
   toastPosition: 'top',
   brand: null,
-  i18n: { ...defaultI18n },
+  i18n: { ...(detectDocumentLocale() || enI18n) },
 };
 
 function isSafeMediaUrl(url) {
@@ -373,7 +379,7 @@ function getI18n(source) {
 }
 
 function t(key, source) {
-  return getI18n(source)[key] ?? defaultI18n[key] ?? '';
+  return getI18n(source)[key] ?? enI18n[key] ?? defaultI18n[key] ?? '';
 }
 
 function queryAllWithSelf(scope, selector) {
