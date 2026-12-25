@@ -372,6 +372,14 @@
   animation: kiln-toast-shimmer 1.35s ease-in-out infinite;
 }
 
+@media (max-width: 600px) {
+  .kiln-notice__actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kiln-toast__spinner,
   .kiln-toast__progress {

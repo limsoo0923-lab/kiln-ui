@@ -471,3 +471,32 @@ button.kiln-phone__url:hover {
   .kiln-modal--preview .kiln-split { grid-template-columns: minmax(0, 1fr); }
   .kiln-modal--preview .kiln-sticky { position: static; }
 }
+@media (max-width: 600px) {
+  .kiln-editor-bar {
+    flex-wrap: wrap;
+    gap: var(--kiln-space-2);
+    margin-bottom: var(--kiln-space-3);
+    padding: var(--kiln-space-2) 0;
+  }
+  .kiln-editor-bar__left {
+    flex-basis: 100%;
+  }
+  .kiln-editor-bar__title {
+    font-size: var(--kiln-text-md);
+  }
+  .kiln-editor-bar__actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--kiln-space-1_5);
+  }
+  .kiln-editor-bar__actions .kiln-btn {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 480px) {
+  .kiln-editor-bar__parent,
+  .kiln-editor-bar__sep {
+    display: none;
+  }
+}

@@ -9,7 +9,7 @@
   "nav.githubAria": "GitHub repository",
   "hero.eyebrow": "Kiln UI 2.2 · Zero-dependency Admin UI",
   "hero.title": "Admin dashboard UI<br>built for AI agents",
-  "hero.lead": "Zero framework dependencies, with an onboarding protocol and static auditor.<br class=\"home-br-desktop\"><span class=\"home-nowrap\">One library</span> for modern web apps and <span class=\"home-lead-wp\"><svg class=\"home-lead-wp__icon\" viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"currentColor\" aria-hidden=\"true\"><use href=\"#home-wp-mark\"></use></svg>WordPress</span> admin dashboards.",
+  "hero.lead": "Zero framework dependencies, with an onboarding protocol and static auditor. <br class=\"home-br-desktop\"><span class=\"home-nowrap\">One library</span> for modern web apps and <span class=\"home-lead-wp\"><svg class=\"home-lead-wp__icon\" viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"currentColor\" aria-hidden=\"true\"><use href=\"#home-wp-mark\"></use></svg>WordPress</span> admin dashboards.",
   "hero.ctaPrimary": "Get Started",
   "hero.ctaCopy": "Copy Agent Prompt",
   "stage.tabsAria": "Switch product view",

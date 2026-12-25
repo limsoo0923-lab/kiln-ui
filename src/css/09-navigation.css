@@ -278,6 +278,13 @@
 }
 
 @media (max-width: 782px) {
+  .kiln-tabs__list {
+    padding-inline-end: var(--kiln-space-6);
+    scroll-padding-inline: var(--kiln-space-3);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+
   .kiln-tabs--vertical {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--kiln-space-4);
@@ -288,9 +295,13 @@
     top: auto;
     flex-direction: row;
     overflow-x: auto;
+    padding-inline-end: var(--kiln-space-6);
+    scroll-padding-inline: var(--kiln-space-3);
     scrollbar-width: none;
     border-right: 0;
     border-bottom: 1px solid var(--kiln-border);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
   }
 
   .kiln-tabs--vertical > .kiln-tabs__list::-webkit-scrollbar {

@@ -167,3 +167,10 @@
   .kiln-app__bar .kiln-breadcrumb li:not(:last-child),
   .kiln-app__bar .kiln-breadcrumb li::before { display: none; }
 }
+
+@container kiln-app (max-width: 480px) {
+  .kiln-app__bar .kiln-search {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}

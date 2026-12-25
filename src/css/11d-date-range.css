@@ -417,6 +417,26 @@
 }
 
 @media (max-width: 460px) {
+  .kiln-date-range {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .kiln-date-range__trigger {
+    gap: var(--kiln-space-1_5);
+    padding-left: var(--kiln-space-2_5);
+    font-size: var(--kiln-text-sm);
+  }
+
+  .kiln-date-range.has-value .kiln-date-range__trigger {
+    padding-right: 40px;
+  }
+
+  .kiln-date-range__badge {
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+
   .kiln-date-range__panel {
     grid-template-columns: minmax(0, 1fr);
     width: min(304px, calc(100vw - 24px));

@@ -344,7 +344,7 @@
       </div>` : ''}
       <div class="wp-sim__search" id="wp-bar-search-box">
         <svg class="kiln-icon kiln-icon--sm wp-sim__search-icon" aria-hidden="true"><use href="${iconBase}#search"></use></svg>
-        <input class="wp-sim__search-input" id="docs-nav-search" type="search" placeholder="${isTemplate ? '搜商品、订单或模块…' : tr('搜索…', 'Search…')}" aria-label="${tr('快速搜索', 'Quick search')}" aria-expanded="false" aria-controls="wp-bar-search-results" autocomplete="off">
+        <input class="wp-sim__search-input" id="docs-nav-search" type="search" placeholder="${tr('搜索…', 'Search…')}" aria-label="${tr('快速搜索', 'Quick search')}" aria-expanded="false" aria-controls="wp-bar-search-results" autocomplete="off">
         <kbd class="wp-sim__search-kbd" id="docs-nav-kbd" aria-hidden="true">/</kbd>
         <button type="button" class="wp-sim__search-clear" id="docs-nav-clear" aria-label="${tr('清空', 'Clear')}" hidden>
           <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#x"></use></svg>
@@ -437,10 +437,14 @@
       </li>`;
   }).join('');
 
+  const sidebarHeadHtml = `<li class="wp-sim__sidebar-head"><span class="wp-sim__sidebar-title">${isTemplate ? '岚物生活商城' : tr('文档导航', 'Docs Menu')}</span><button type="button" class="wp-sim__sidebar-close" id="docs-drawer-close" aria-label="${tr('关闭菜单', 'Close menu')}"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#x"></use></svg></button></li>`;
+
   const sidebarBackHtml = isTemplate
-    ? `<li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← 返回组件文档</span></a></li>
+    ? `${sidebarHeadHtml}
+       <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← 返回组件文档</span></a></li>
        <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${homeIndex}"><span>← 返回官网首页</span></a></li>`
-    : `<li class="wp-sim__sidebar-back">
+    : `${sidebarHeadHtml}
+       <li class="wp-sim__sidebar-back">
         <div class="docs-mobile-channels" role="tablist" aria-label="${tr('切换文档频道', 'Switch docs channel')}">
           <a class="docs-mobile-channels__item" href="#overview" data-doc-channel="guide" data-doc-channel-switch>${tr('指南', 'Guide')}</a>
           <a class="docs-mobile-channels__item" href="#button" data-doc-channel="components" data-doc-channel-switch>${tr('组件', 'Components')}</a>
@@ -718,6 +722,10 @@
   menuBtn?.addEventListener('click', () => {
     setDrawerOpen(!sidebar.classList.contains('is-open'));
   });
+  sidebar.querySelector('#docs-drawer-close')?.addEventListener('click', () => {
+    setDrawerOpen(false);
+    menuBtn?.focus();
+  });
   backdrop.addEventListener('click', () => setDrawerOpen(false));
 
   let foldAnimTimer = 0;
@@ -903,6 +911,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && sidebar.classList.contains('is-open')) {
       setDrawerOpen(false);
+      menuBtn?.focus();
     }
     if (
       e.key === '/' && !e.isComposing && !window.KilnUI?.modal.getActive() && !window.KilnUI?.drawer.getActive() &&

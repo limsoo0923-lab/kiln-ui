@@ -2110,9 +2110,13 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
     height: 40px;
   }
 
+  .home-lang-switch {
+    height: 30px;
+  }
+
   .home-lang-switch__item {
-    height: 22px;
-    padding: 0 7px;
+    height: 24px;
+    padding: 0 8px;
     font-size: 11.5px;
   }
 
@@ -2126,11 +2130,89 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
   }
 
   .home-stage-tabs {
-    gap: 18px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 16px;
+    padding-inline-end: 12px;
+  }
+
+  .home-stage-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-stage-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .home-stage-main {
     padding: 18px 16px;
+  }
+
+  .home-stage-pane__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .home-pub-entity.kiln-breadcrumb--entity > .kiln-breadcrumb {
+    flex: 0 1 auto;
+  }
+
+  .home-pub-entity.kiln-breadcrumb--entity > .kiln-badge {
+    margin-left: auto;
+  }
+
+  .home-stage-pane__head > .kiln-cluster {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .home-stage-pane__head #wb-pub-reset {
+    border: 1px solid var(--home-hair-strong);
+    background: var(--home-surface);
+  }
+
+  .home-dash-stats {
+    gap: 10px;
+  }
+
+  .home-dash-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+  }
+
+  .home-dash-stat__label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    line-height: 1.35;
+  }
+
+  .home-dash-stat__delta {
+    white-space: nowrap;
+  }
+
+  .home-dash-stat__val {
+    margin-top: 8px;
+    font-size: 20px;
+  }
+
+  .home-pub-form {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .home-pub-form > .kiln-cluster {
+    gap: 12px 18px;
+    padding-top: 4px;
+  }
+
+  .home-ai-field-labeled > .kiln-input {
+    padding-right: 84px;
   }
 
   .home-stage-pane .kiln-segmented__item {
@@ -2180,8 +2262,20 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
   .home-stage-table-wrap .home-order-cell--main {
     grid-area: main;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    align-items: baseline;
+    gap: 2px 8px;
     font-size: 13px;
+  }
+
+  .home-order-sep {
+    display: none;
+  }
+
+  .home-order-item {
+    flex: 1 0 100%;
+    order: 3;
+    color: var(--home-ink-secondary);
+    font-size: 12.5px;
   }
 
   .home-order-mobile-id {
@@ -2272,6 +2366,14 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
 }
 
 @media (max-width: 420px) {
+  .home-stage-tabs {
+    gap: 12px;
+  }
+
+  .home-stage-tab {
+    font-size: 13px;
+  }
+
   .home-hero__actions .home-btn {
     flex: 1 1 auto;
   }

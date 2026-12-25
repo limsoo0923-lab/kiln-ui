@@ -79,6 +79,7 @@
 .kiln-input {
   appearance: none;
   -webkit-appearance: none;
+  text-overflow: ellipsis;
 }
 
 .kiln-input--sm,
@@ -88,6 +89,10 @@
   padding: 0 var(--kiln-space-2_5);
   font-size: var(--kiln-text-sm);
   line-height: var(--kiln-leading-snug);
+}
+
+.kiln-select--sm {
+  padding-right: 30px;
 }
 
 .kiln-input--inline {
@@ -135,6 +140,9 @@
   appearance: none;
   -webkit-appearance: none;
   padding-right: 34px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6975' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 10px center;
   background-repeat: no-repeat;
@@ -501,6 +509,10 @@
   border-top: 1px solid var(--kiln-border);
   background: var(--kiln-bg-subtle);
   flex-wrap: wrap;
+}
+
+.kiln-ai-field__bar .kiln-ai-field__actions {
+  margin-inline-start: auto;
 }
 
 .kiln-ai-field__chips {
@@ -1671,6 +1683,10 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   .kiln-ai-stage__stop,
   .kiln-ai-thought__head {
     min-height: 44px;
+  }
+  .kiln-ai-field__chip {
+    min-height: 28px;
+    padding: 0 10px;
   }
   .kiln-number {
     height: auto;

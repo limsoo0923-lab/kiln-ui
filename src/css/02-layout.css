@@ -643,12 +643,39 @@ body.kiln-standalone > .kiln-admin {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .kiln-breadcrumb li:not(:last-child) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .kiln-breadcrumb li:last-child {
+    min-width: 0;
+  }
+
   .kiln-breadcrumb--entity {
     row-gap: 6px;
   }
 
   .kiln-breadcrumb--entity > .kiln-breadcrumb {
     flex: 1 1 calc(100% - 40px);
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .kiln-breadcrumb--entity > .kiln-breadcrumb li:not(:last-child),
+  .kiln-breadcrumb--entity > .kiln-breadcrumb li:last-child::before {
+    display: none;
+  }
+
+  .kiln-breadcrumb--entity > .kiln-breadcrumb li:last-child {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .kiln-breadcrumb--entity .kiln-breadcrumb__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .kiln-breadcrumb--entity > .kiln-badge,
