@@ -114,7 +114,10 @@ test('offline distribution has local onboarding, complete hashes and a runnable 
     const html = fs.readFileSync(path.join(kit, file), 'utf8').replace(/<pre\b[\s\S]*?<\/pre>/gi, '');
     for (const [, href] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       if (!href || /^[a-z]+:/i.test(href) || href.includes('${')) continue;
-      const resolved = path.posix.join(path.posix.dirname(file), href.split('?')[0]);
+      let resolved = path.posix.join(path.posix.dirname(file), href.split('?')[0]).replace(/^\.\//, '');
+      if (resolved === '.' || resolved === '') resolved = 'index.html';
+      else if (resolved.endsWith('/')) resolved += 'index.html';
+      else if (!catalog.files[resolved] && catalog.files[resolved + '/index.html']) resolved += '/index.html';
       assert.ok(catalog.files[resolved], file + ' ' + href);
     }
   }
@@ -482,4 +485,15 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   const prompts = read('docs/ai/prompts.md');
   assert.ok(prompts.includes('Check whether this project\'s Kiln UI installation is outdated'));
   assert.ok(prompts.includes('先只读检查当前项目的 Kiln UI 是否有新版'));
+
+  const enHome = read('index.html');
+  const zhHome = read('zh/index.html');
+  for (const [name, html] of [['index.html', enHome], ['zh/index.html', zhHome]]) {
+    assert.ok(!html.includes('href="./index.html"'), `${name} should not link to ./index.html`);
+    assert.ok(!html.includes('href="./zh/index.html"'), `${name} should not link to ./zh/index.html`);
+    assert.ok(!html.includes('href="../index.html"'), `${name} should not link to ../index.html`);
+  }
+  assert.ok(enHome.includes('href="./"'), 'index.html should link to ./');
+  assert.ok(enHome.includes('href="./zh/"'), 'index.html should link to ./zh/');
+  assert.ok(zhHome.includes('href="../"'), 'zh/index.html should link to ../');
 });

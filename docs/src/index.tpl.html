@@ -9,6 +9,7 @@
   <link rel="alternate" hreflang="en" href="{{EN_URL}}">
   <link rel="alternate" hreflang="zh-CN" href="{{ZH_URL}}">
   <link rel="alternate" hreflang="x-default" href="{{EN_URL}}">
+  <link rel="alternate" type="text/plain" title="LLMs Index" href="{{ROOT}}llms.txt">
   <link rel="icon" type="image/svg+xml" href="{{ROOT}}docs/assets/favicon.svg">
   <script>
     (function () {
@@ -45,7 +46,7 @@
 
   <header class="home-nav">
     <div class="home-nav__inner">
-      <a class="home-brand" href="./index.html" aria-label="{{t:nav.brandAria}}">
+      <a class="home-brand" href="./" aria-label="{{t:nav.brandAria}}">
         <svg class="home-brand__mark" viewBox="0 0 32 32" aria-hidden="true">
           <path fill="var(--home-accent-active)" d="M 3 15 A 13 13 0 0 1 10.5 3.22 V 30 H 6.5 A 3.5 3.5 0 0 1 3 26.5 Z"/>
           <path fill="var(--home-accent)" d="M 13.5 2.24 A 13 13 0 0 1 23.96 4.72 L 13.5 15.18 Z"/>
@@ -591,7 +592,7 @@
               <p>{{t:bento.auditDesc}}</p>
             </div>
             <div class="home-audit-slice" id="home-audit-slice" aria-label="{{t:bento.auditAria}}">
-              <div class="home-audit-slice__cmd"><span class="home-audit-slice__prompt" aria-hidden="true">$</span> node scripts/audit-plugin.mjs ./admin --strict</div>
+              <div class="home-audit-slice__cmd"><span class="home-audit-slice__prompt" aria-hidden="true">$</span> kiln-ui audit ./admin --host web --strict</div>
               <div class="home-audit-slice__rows">
                 <div class="home-audit-slice__row"><span>{{t:bento.auditRow1}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
                 <div class="home-audit-slice__row"><span>{{t:bento.auditRow2}}</span><strong class="home-audit-ok" aria-label="{{t:bento.auditPassAria}}">✓</strong></div>
@@ -652,7 +653,7 @@
               <p>{{t:setup.cliDesc}}</p>
             </div>
             <div class="home-cmd-box">
-              <code class="home-cmd-box__code" id="home-cli-cmd">git clone --depth 1 https://github.com/limsoo0923-lab/kiln-ui.git /tmp/kiln-ui &amp;&amp; node /tmp/kiln-ui/scripts/init-project.mjs . --host web</code>
+              <code class="home-cmd-box__code" id="home-cli-cmd">npx -y github:limsoo0923-lab/kiln-ui init . --host web</code>
               <button type="button" class="home-cmd-box__btn" id="home-copy-cli">{{t:bento.copyBtn}}</button>
             </div>
           </div>
@@ -685,6 +686,7 @@
       </div>
       <div class="home-footer__links">
         <a href="./docs.html#overview">{{t:footer.docs}}</a>
+        <a href="{{ROOT}}llms.txt">llms.txt</a>
         <a href="https://github.com/limsoo0923-lab/kiln-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/limsoo0923-lab/kiln-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
         <a href="https://github.com/limsoo0923-lab/kiln-ui/releases" target="_blank" rel="noopener noreferrer">Releases</a>

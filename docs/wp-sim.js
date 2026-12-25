@@ -6,7 +6,10 @@
   const isZhDir = !isTemplate && /\/zh\/(?:docs\.html|index\.html)?$/i.test(window.location.pathname || '');
   const rootPrefix = isTemplate ? '../../' : (isZhDir ? '../' : './');
   const iconBase = `${rootPrefix}dist/icons/kiln-ui.svg`;
-  const homeIndex = isTemplate ? '../../index.html' : './index.html';
+  const isFileProtocol = window.location.protocol === 'file:';
+  const homeIndex = isTemplate
+    ? (isFileProtocol ? '../../index.html' : '../../')
+    : (isFileProtocol ? './index.html' : './');
   const docsIndex = isTemplate ? '../../docs.html' : './docs.html';
   const tplBase = isTemplate ? './' : `${rootPrefix}docs/templates/`;
   const langSwitchHref = isZhDir ? '../docs.html' : './zh/docs.html';
