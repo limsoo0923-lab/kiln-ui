@@ -2,7 +2,7 @@
 
 > Lightweight, zero-dependency admin UI component library (v2.3.0) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
 
-Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~34 KB CSS + 67 KB JS gzipped), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
+Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~35 KB CSS + 67 KB JS gzipped; ~55 KB core JS gzipped; 160 SVG icons: 152 UI + 8 brand), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
 
 ## AI Agent Quick Start
 
@@ -27,7 +27,7 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~34 KB CSS + 67 KB J
 - [Integration Guide](https://kilnui.r-66.cn/docs/INTEGRATION.md): Web Admin and WordPress mounting, TypeScript usage, dynamic DOM lifecycle, SPA, CSP, and troubleshooting
 - [Static Audit Reference](https://kilnui.r-66.cn/docs/ai/audit.md): CLI flags (`--fix`/`--dry-run`, default `--lang en` + `KILN_LANG`), deterministic auto-fix, MCP `fixPreview`, Vue/Svelte & JSX rules, exit codes, and `verify` contracts (including standalone `.js`/`.mjs`/`.cjs`/`.ts` checks: `native-dialog-in-script`, `invalid-toast-call`, `cross-origin-sprite`, cross-file `modal.open`/`drawer.open`)
 - [AI Evaluation Report](https://kilnui.r-66.cn/docs/ai/eval-report.md): Template/framework 100/100 matrix, 3-case blind-write eval, real Chromium verification, and post-eval closure (bundled in `npm pack` and offline kit `kit.json`)
-- [Framework Examples](https://kilnui.r-66.cn/docs/examples/react-orders.tsx): Official React (`react-orders.tsx`), Vue 3 (`vue-products.vue`), and Svelte (`svelte-settings.svelte`) reference components (all passing strict `audit` + `verify` at `100/100`)
+- [Framework Examples](https://github.com/limsoo0923-lab/kiln-ui/blob/main/docs/examples/react-orders.tsx): Official React (`react-orders.tsx`), Vue 3 (`vue-products.vue`), and Svelte (`svelte-settings.svelte`) reference components (all passing strict `audit` + `verify` at `100/100`)
 - [Prompt Templates](https://kilnui.r-66.cn/docs/ai/prompts.md): One-click onboarding, CLI/Skill/MCP shortcuts, and offline migration/upgrade prompts
 - [Missing Components & Private Styles](https://kilnui.r-66.cn/docs/ai/feedback.md): Rules for `.kiln/feedback.md` and `.kiln/private-styles.json`
 
@@ -35,5 +35,6 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~34 KB CSS + 67 KB J
 
 - [Kiln UI Home](https://kilnui.r-66.cn/): Live theme studio, Web/WordPress shell preview, and quick setup
 - [Component Gallery](https://kilnui.r-66.cn/docs.html): Interactive previews with copyable clean HTML markup
+- [12-Page Store Demo](https://kilnui.r-66.cn/docs/templates/dashboard.html): Interactive 12-page store admin preview with live Modern Admin / WordPress shell switching
 - [Agent Skill Definition](https://kilnui.r-66.cn/skills/kiln-ui/SKILL.md): Standard `SKILL.md` for Claude Code, Cursor, Codex, and Antigravity
 - [GitHub Repository](https://github.com/limsoo0923-lab/kiln-ui): Source code, release notes, and offline kit generator

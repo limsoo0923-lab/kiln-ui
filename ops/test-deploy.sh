@@ -60,6 +60,8 @@ curl() {
     */) cp "$KILN_SITE_ROOT/index.html" "$dest" ;;
     */docs.html) cp "$KILN_SITE_ROOT/docs.html" "$dest" ;;
     */THIRD_PARTY_NOTICES.md) cp "$KILN_SITE_ROOT/THIRD_PARTY_NOTICES.md" "$dest" ;;
+    */docs/templates/dashboard.html) cp "$KILN_SITE_ROOT/docs/templates/dashboard.html" "$dest" ;;
+    */types/kiln-ui.d.ts) cp "$KILN_SITE_ROOT/types/kiln-ui.d.ts" "$dest" ;;
     */dist/manifest.json) cp "$KILN_SITE_ROOT/dist/manifest.json" "$dest" ;;
     */dist/js/kiln-ui.min.js) cp "$KILN_SITE_ROOT/dist/js/kiln-ui.min.js" "$dest" ;;
     */cli.tgz) cp "$KILN_SITE_ROOT/cli.tgz" "$dest" ;;
@@ -111,7 +113,9 @@ for scenario in success https-redirect backup-failure bad-http; do
     test -s "$site_root/cli.tgz"
     test -s "$site_root/cli.sha256"
     [[ ! -e "$site_root/stale.txt" ]]
-    [[ ! -e "$site_root/docs/templates" ]]
+    test -s "$site_root/docs/templates/dashboard.html"
+    test -s "$site_root/types/kiln-ui.d.ts"
+    [[ ! -e "$site_root/docs/examples" ]]
     grep -qx "old-index" "$backup_root"/web-*/old/index.html
     grep -qx "old-stale" "$backup_root"/web-*/old/stale.txt
   elif [[ "$scenario" == "backup-failure" ]]; then

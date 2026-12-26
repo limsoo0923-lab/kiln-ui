@@ -10,7 +10,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress。**
 
-<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,10 +26,17 @@
 
 | 维度 | 说明 |
 | --- | --- |
-| **轻量核心** | Gzip 后约 35 KB CSS + 67 KB JS；可选轻量核 `kiln-admin-ui/core` 仅约 54 KB JS（SSR 安全）。 |
+| **轻量核心** | Gzip 后约 35 KB CSS + 67 KB JS；可选轻量核 `kiln-admin-ui/core` 仅约 55 KB JS（SSR 安全）。 |
 | **双宿主原生** | 覆盖独立 Web 后台、现有框架嵌入（React / Vue / Svelte）与 WordPress 插件后台。 |
 | **AI 原生协议** | 唯一总入口 [`AGENTS.md`](AGENTS.md)，配套按需 `spec` / `template` 查询 CLI、Agent Skill 与零依赖本地 MCP 服务。 |
 | **交付双门禁** | `audit --strict` 拦截臆造类名与结构漏写；`verify --strict` 校验运行时契约与加载顺序。 |
+
+## 适用边界与明确不做
+
+- **产品定位**：克制、浅色基线、系统字体、零运行时依赖的通用后台与 WordPress 插件 UI；构建产物可直接静态拷贝进业务仓自持，无外部依赖链锁定。
+- **明确不做**：不内置暗色模式 token 体系、不自带 Web 字体，也不做强风格化的消费级或营销页视觉。
+- **框架集成方式**：刻意不提供 React / Vue / Svelte 组件封装，统一通过原生 DOM 与 `KilnUI.init()` / `destroy()` 接入单一核心（参考 `docs/examples/`）。
+- **图表与富文本**：仅内置轻量 CSS 进度与条形原语；复杂图表（如 ECharts / Chart.js）或富文本编辑器按 [`docs/ai/feedback.md`](docs/ai/feedback.md) 规范挂入 `.kiln-card`。
 
 ---
 
@@ -81,7 +88,7 @@ node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **ESM / 打包器导入**：`import KilnUI, { toast, modal } from 'kiln-admin-ui'`（完整版约 67 KB JS gz）或 `'kiln-admin-ui/core'`（约 54 KB JS gz，剔除 `aiStage`、`aiStream`、`watermark`、`countUp`）。
+- **ESM / 打包器导入**：`import KilnUI, { toast, modal } from 'kiln-admin-ui'`（完整版约 67 KB JS gz）或 `'kiln-admin-ui/core'`（约 55 KB JS gz，剔除 `aiStage`、`aiStream`、`watermark`、`countUp`）。
 - **WordPress 元框与分类字段**：在原有 WP `<form>` 内使用 `<div class="kiln-admin kiln-admin--embedded">…</div>`；使用 `[data-kiln-media-picker]` 时需调用 `wp_enqueue_media()`。
 
 ### 自定义品牌主色
@@ -100,7 +107,7 @@ node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin
 
 ## 核心 JavaScript API
 
-完整 DOM 契约、152 个 UI 图标 + 8 个品牌图标白名单与事件签名见 [`docs/SPEC.md`](docs/SPEC.md)。
+完整 DOM 契约、160 枚 SVG 图标白名单（152 UI + 8 品牌）与事件签名见 [`docs/SPEC.md`](docs/SPEC.md)。
 
 | 接口 | 说明 |
 | --- | --- |
@@ -128,9 +135,9 @@ node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin
 
 **合计：** 首轮双过 `6/9`（`66.7%`）· 平均自愈 `0.44` 轮（均未使用 `--fix`）· 独立复跑 `9/9` 全过 · `0` 个臆造 `kiln-*` 类名（Codex 共消耗 `126,313` tokens）。
 
-- 如实记录的误报：TS 接口方法签名 `confirm(...)` 曾触发 `native-dialog`。
-- 发现的审计盲区：JS 对象字面量中的类名（如 `kiln-status--primary`）。
-- WordPress 题未查 `spec` 时偶现惯性幻觉（`.kiln-switch__track`、`.kiln-help`）。
+- **已在盲考后修复并补回归单测**（见 [`docs/ai/eval-report.md`](docs/ai/eval-report.md)）：TS 接口方法签名 `confirm(...)` 触发的 `native-dialog` 误报，以及 JS/TS 字符串字面量中显式 `kiln-*--*` BEM 修饰符（如 `kiln-status--primary`）的静态扫描漏报。
+- **静态审计真实边界**：任意运行时字符串拼接（如模板插值动态拼类名）无法在静态阶段完全证明，需配合 `verify --strict` 防护。
+- **工作流纪律仍重要**：WordPress 题跳过 `spec` 查询时偶现惯性幻觉（`.kiln-switch__track`、`.kiln-help`）。
 
 ---
 

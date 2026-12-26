@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,10 +26,17 @@ One vanilla CSS, JavaScript, and SVG core drives both standalone web consoles an
 
 | Pillar | What You Get |
 | --- | --- |
-| **Compact Core** | ~35 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~54 KB JS gzipped (SSR-safe). |
+| **Compact Core** | ~35 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~55 KB JS gzipped (SSR-safe). |
 | **Dual-Host Native** | Built for standalone Web Admin, embedded frameworks (React / Vue / Svelte), and scoped WordPress admin screens. |
 | **AI-Native Protocol** | Single entry [`AGENTS.md`](AGENTS.md), on-demand `spec` & `template` CLI lookups, Agent Skill, and a local zero-dependency MCP server. |
 | **Dual Pre-Delivery Gates** | `audit --strict` catches hallucinated classes and missing structure; `verify --strict` validates runtime contracts and load order. |
+
+## Scope & Non-Goals
+
+- **Positioning**: Restraint-first, light-baseline admin UI using system fonts and zero runtime dependencies for Web Admin and WordPress plugin screens — built assets can be vendored directly into your repository with no upstream dependency chain to break.
+- **Explicit non-goals**: No built-in dark-mode token system, no bundled Web fonts, and no highly stylized consumer or marketing layouts.
+- **Framework integration**: Intentionally ships no React / Vue / Svelte wrapper components; mount the single vanilla core via native DOM + `KilnUI.init()` / `destroy()` (see `docs/examples/`).
+- **Charts & rich text**: Ships lightweight CSS progress/bar primitives only; mount dedicated libraries (e.g., ECharts, Chart.js, or rich-text editors) inside `.kiln-card` per [`docs/ai/feedback.md`](docs/ai/feedback.md).
 
 ---
 
@@ -80,7 +87,7 @@ See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for dynamic DOM lifecycle, embe
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz) or `'kiln-admin-ui/core'` (~54 KB JS gz, omits `aiStage`, `aiStream`, `watermark`, and `countUp`).
+- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz) or `'kiln-admin-ui/core'` (~55 KB JS gz, omits `aiStage`, `aiStream`, `watermark`, and `countUp`).
 - **WordPress meta boxes & terms**: Use `<div class="kiln-admin kiln-admin--embedded">…</div>` inside the existing WP `<form>`, and call `wp_enqueue_media()` for `[data-kiln-media-picker]`.
 
 ### Brand Color Override
@@ -99,7 +106,7 @@ See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for dynamic DOM lifecycle, embe
 
 ## Core JavaScript API
 
-Full DOM contracts, 152 UI icons, 8 brand icons, and event signatures are documented in [`docs/SPEC.md`](docs/SPEC.md).
+Full DOM contracts, 160 SVG icons (152 UI + 8 brand), and event signatures are documented in [`docs/SPEC.md`](docs/SPEC.md).
 
 | API | Purpose |
 | --- | --- |
@@ -127,9 +134,9 @@ Single-run smoke benchmark across 3 tasks (`web-orders`, `react-coupons`, `wp-sy
 
 **Combined:** `6/9` (`66.7%`) first-pass both · `0.44` avg. heal rounds (`--fix` unused) · `9/9` final independent pass · `0` hallucinated `kiln-*` classes (`codex` used `126,313` total tokens).
 
-- Documented openly: a `native-dialog` false positive on a TS interface method signature.
-- Audit blind spot identified: JS object-literal class names (e.g. `kiln-status--primary`).
-- Skipping `spec` lookup on WordPress led to occasional class hallucinations (`.kiln-switch__track`, `.kiln-help`).
+- **Fixed post-benchmark** (with regression tests in [`docs/ai/eval-report.md`](docs/ai/eval-report.md)): the `native-dialog` false positive on TypeScript interface method signatures, and static scanning of explicit `kiln-*--*` BEM modifier literals (e.g., `kiln-status--primary`) inside JS/TS string literals.
+- **Remaining static-audit boundaries**: arbitrary runtime string concatenation (e.g., template-interpolated class names) cannot be proven statically, so pair `audit --strict` with `verify --strict`.
+- **Workflow discipline matters**: skipping `spec` lookup on WordPress still led to occasional class hallucinations (`.kiln-switch__track`, `.kiln-help`).
 
 ---
 
