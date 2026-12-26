@@ -1,72 +1,89 @@
-[English](README.md) · [简体中文](README.zh-CN.md)
+<div align="center">
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-mark-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-mark.svg">
-    <img src="docs/assets/logo-mark.svg" alt="Kiln UI" width="44" height="44">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-mark.svg">
+  <img src="docs/assets/logo-mark.svg" alt="Kiln UI" width="56" height="56">
+</picture>
 
 # Kiln UI
 
-**A lightweight admin dashboard UI component library built for AI agents, modern Web Admin apps, and WordPress admin dashboards** (current version `2.2.0`).
+**Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-With zero framework dependencies, a single vanilla CSS + JavaScript + SVG core (about **35 KB CSS + 67 KB JS** gzipped; optional slim core **`kiln-admin-ui/core`** is **~54 KB JS** gzipped) powers both standalone web consoles and WordPress plugin screens. WordPress adds one small optional adapter layer (`kiln-ui-wp.min.*`) only on plugin pages that need it.
+<sub>`v2.2.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; Web Admin + WordPress</sub>
 
-- **Browse components and copy markup**: Start the local preview and open `index.html` (English default landing page) or `zh/index.html` (Simplified Chinese landing page), browse `docs.html` (click **HTML** in the top-right corner of any component page to view and copy clean markup), or open the [12-page store HTML admin template](docs/templates/dashboard.html) (switch between the Modern Admin and WordPress shells from the top bar).
-- **Hand it to AI agents**: Point your coding agent at [`AGENTS.md`](AGENTS.md) (see [`docs/ai/prompts.md`](docs/ai/prompts.md) for the one-click prompt and offline templates). Initialize assets with one command, then run `node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` before shipping to catch invented classes and missing structure.
+<br>
+
+[Live Site](https://kilnui.r-66.cn/) &nbsp;·&nbsp; [Component Gallery](https://kilnui.r-66.cn/docs.html) &nbsp;·&nbsp; [12-Page Store Demo](https://kilnui.r-66.cn/docs/templates/dashboard.html) &nbsp;·&nbsp; [`AGENTS.md`](AGENTS.md) &nbsp;·&nbsp; [简体中文](README.zh-CN.md)
+
+</div>
+
+---
+
+One vanilla CSS, JavaScript, and SVG core drives both standalone web consoles and WordPress plugin screens. WordPress adds one optional adapter (`kiln-ui-wp.min.*`) only on pages that need it.
+
+## At a Glance
+
+| Pillar | What You Get |
+| --- | --- |
+| **Compact Core** | ~35 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~54 KB JS gzipped (SSR-safe). |
+| **Dual-Host Native** | Built for standalone Web Admin, embedded frameworks (React / Vue / Svelte), and scoped WordPress admin screens. |
+| **AI-Native Protocol** | Single entry [`AGENTS.md`](AGENTS.md), on-demand `spec` & `template` CLI lookups, Agent Skill, and a local zero-dependency MCP server. |
+| **Dual Pre-Delivery Gates** | `audit --strict` catches hallucinated classes and missing structure; `verify --strict` validates runtime contracts and load order. |
+
+---
 
 ## Quick Start
 
-```sh
-# 1. Preview the component gallery and 12-page store admin demo (default: http://127.0.0.1:4182/)
-npm run preview
+### A. Hand Off to an AI Agent
 
-# 2. Initialize Kiln UI in a project (copies dist/ and generates host scaffolding)
+Point your coding agent at [`AGENTS.md`](AGENTS.md) — ready-to-paste prompts and offline templates live in [`docs/ai/prompts.md`](docs/ai/prompts.md). Agents can run the unified CLI directly with no git clone or npm account:
+
+```sh
+# Verified tarball (SHA-256: https://kilnui.r-66.cn/cli.sha256)
+npx -y https://kilnui.r-66.cn/cli.tgz spec drawer
+npx -y https://kilnui.r-66.cn/cli.tgz mcp
+
+# GitHub mirror
+npx github:limsoo0923-lab/kiln-ui mcp
+```
+
+> [!TIP]
+> Before shipping, run both `audit --strict` and `verify --strict`. Together they catch invented `.kiln-*` classes, broken overlay/form structure, and WordPress asset load-order mistakes.
+
+### B. Initialize in an Existing Project
+
+```sh
+# Copy dist/ assets and generate host scaffolding
 node scripts/init-project.mjs ../my-web-admin --host web --starter
 node scripts/init-project.mjs ../my-wp-plugin --host wp --prefix my_shop
 
-# 3. Run strict static auditing before delivery (unified CLI: kiln-ui check / init / spec / audit / mcp)
+# Verify before delivery (unified CLI: kiln-ui check / init / spec / template / audit / verify / mcp)
 node scripts/audit-plugin.mjs ../my-web-admin --host web --assets ../my-web-admin/assets/kiln-ui --strict
 node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin/assets/kiln-ui --strict
-
-# 4. Or use the zero-dependency unified CLI directly (no git or npm account needed; SHA-256: https://kilnui.r-66.cn/cli.sha256)
-npx -y https://kilnui.r-66.cn/cli.tgz spec drawer
-npx -y https://kilnui.r-66.cn/cli.tgz mcp
-# GitHub mirror: npx github:limsoo0923-lab/kiln-ui mcp
-
-# 5. Rebuild dist/, run tests + zero-dependency Chromium smoke, or package the offline kit
-npm run build && npm test && npm run test:browser
-npm run kit
 ```
 
-## Manual Setup for Both Hosts
+---
 
-See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for lifecycle details, embedded views, and troubleshooting.
+## Dual-Host Setup
 
-### 1. Modern Web Admin
+See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for dynamic DOM lifecycle, embedded views, CSP, and troubleshooting.
 
-Copy `css/kiln-ui.min.css`, `js/kiln-ui.min.js`, `icons/`, and `manifest.json` from `dist/`, keeping the relative directory layout:
+| Host | Assets | Root Container | Load Order |
+| --- | --- | --- | --- |
+| **Web Admin** | `kiln-ui.min.css`, `kiln-ui.min.js`, `icons/`, `manifest.json` | `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` | Standard (or embedded `.kiln-admin > .kiln-shell`) |
+| **WordPress** | Core + `kiln-ui-wp.min.*` via [`docs/wp-helper.php`](docs/wp-helper.php) | `<div class="wrap kiln-admin"><div class="kiln-shell">…</div></div>` | CSS: core → wp &nbsp;·&nbsp; JS: wp → core → plugin |
 
 ```html
+<!-- Modern Web Admin (keep relative icons/ and manifest.json paths) -->
 <link rel="stylesheet" href="/assets/kiln-ui/css/kiln-ui.min.css">
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **Standalone admin app**: `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` (includes collapsible sidebar and mobile drawer; see [`docs/SPEC.md`](docs/SPEC.md#app-shell)).
-- **ESM / bundler import**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz, SSR-safe) or `import KilnUI, { toast, modal } from 'kiln-admin-ui/core'` (slim core ~54 KB JS gz without `aiStage`/`aiStream`/`watermark`/`countUp`).
-- **Inside an existing admin framework**: Keep the host navigation and wrap only the content area in `<div class="kiln-admin"><div class="kiln-shell">…</div></div>`.
+- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz) or `'kiln-admin-ui/core'` (~54 KB JS gz, omits `aiStage`, `aiStream`, `watermark`, and `countUp`).
+- **WordPress meta boxes & terms**: Use `<div class="kiln-admin kiln-admin--embedded">…</div>` inside the existing WP `<form>`, and call `wp_enqueue_media()` for `[data-kiln-media-picker]`.
 
-### 2. WordPress Admin Dashboard (Plugins)
-
-Use the generated `KilnAssets.php` from `init-project.mjs --host wp` (or adapt the namespace in [`docs/wp-helper.php`](docs/wp-helper.php)), and enqueue assets only on your target `$hook_suffix` in this order:
-
-1. Styles: `kiln-ui.min.css` → `kiln-ui-wp.min.css`
-2. Scripts: `kiln-ui-wp.min.js` → `kiln-ui.min.js` → your plugin script
-3. Container: Full pages use `<div class="wrap kiln-admin"><div class="kiln-shell">…</div></div>`; meta boxes and taxonomy fields use `<div class="kiln-admin kiln-admin--embedded">…</div>`.
-
-### 3. Custom Brand Color
+### Brand Color Override
 
 ```css
 .my-console.kiln-admin {
@@ -78,59 +95,94 @@ Use the generated `KilnAssets.php` from `init-project.mjs --host wp` (or adapt t
 }
 ```
 
+---
+
 ## Core JavaScript API
 
-For full DOM contracts, the whitelist of 152 UI icons + 8 brand icons, and event signatures, see [`docs/SPEC.md`](docs/SPEC.md).
+Full DOM contracts, 152 UI icons, 8 brand icons, and event signatures are documented in [`docs/SPEC.md`](docs/SPEC.md).
 
 | API | Purpose |
 | --- | --- |
-| `KilnUI.init(root = document)` / `destroy(root)` | Idempotently initializes interactive controls in a container / cleans up portals and observers before replacing DOM nodes |
-| `KilnUI.configure({ spriteUrl, toastPosition, i18n })` | Overrides SVG sprite path, toast position (`'top'` / `'bottom-right'`), or UI copy |
-| `KilnUI.syncTheme(sourceEl)` | Syncs updated primary color variables to `.kiln-portal` overlays after runtime theme changes |
-| `KilnUI.toast.show(options)` / `update` / `dismiss` / `clear` | Global toasts and in-place updates for async loading states |
-| `KilnUI.modal.open(id, trigger)` / `requestClose()` / `close()` | Opens a centered modal, requests close with unsaved-change guard, or force-closes |
-| `KilnUI.drawer.open(id, trigger)` / `requestClose()` / `close()` | Controls slide-over detail and filter drawers (380 / 540 / 640px) |
-| `KilnUI.confirm(options, trigger)` / `prompt(options, trigger)` | Promise-based confirm dialog (supports confirmation code for destructive actions) and single-field prompt |
+| `KilnUI.init(root = document)` / `destroy(root)` | Idempotently binds controls in a container, or cleans up portals and observers before DOM swaps |
+| `KilnUI.configure({ spriteUrl, toastPosition, i18n })` | Overrides SVG sprite path, toast placement (`'top'` / `'bottom-right'`), or locale copy |
+| `KilnUI.syncTheme(sourceEl)` | Syncs updated `--kiln-primary*` tokens to `.kiln-portal` overlays after theme changes |
+| `KilnUI.toast.show(options)` / `update` / `dismiss` / `clear` | Global notifications with in-place updates for async tasks |
+| `KilnUI.modal.open(id, trigger)` / `requestClose()` / `close()` | Centered modal control with unsaved-change guard support |
+| `KilnUI.drawer.open(id, trigger)` / `requestClose()` / `close()` | Slide-over detail and filter drawers (380 / 540 / 640 px) |
+| `KilnUI.confirm(options, trigger)` / `prompt(options, trigger)` | Promise-based confirmation (optional verification code) and single-field prompt |
 | `KilnUI.copy(text, options)` | Clipboard copy with automatic toast feedback |
 | `KilnUI.forms.markClean(form)` / `isDirty(form)` | Manages dirty-state tracking for `form[data-kiln-unsaved-guard]` |
 
+---
+
 ## Multi-Model AI Benchmark (v2.2.0)
 
-Single-run 3-task benchmark (`web-orders`, `react-coupons`, `wp-sync`) in isolated sandboxes with `AGENTS.md` + the `kiln-ui` CLI, locked first-draft reports, independent re-runs, and real Chromium checks on `web-orders`. Treat this as a small smoke benchmark, not a statistical leaderboard. Full protocol, findings, and caveats: [`docs/ai/eval-report.md`](docs/ai/eval-report.md).
+Single-run smoke benchmark across 3 tasks (`web-orders`, `react-coupons`, `wp-sync`) in isolated sandboxes with `AGENTS.md` + the `kiln-ui` CLI, locked first-draft reports, independent re-runs, and real Chromium checks on `web-orders`. Treat this as a toolchain smoke check, not a statistical leaderboard. Full protocol: [`docs/ai/eval-report.md`](docs/ai/eval-report.md).
 
 | Vendor / Model | First-Pass Both | Avg. Heal Rounds | Final Dual Gate | Real Chromium (`web-orders`) |
-| --- | --- | --- | --- | --- |
-| Anthropic `Claude Sonnet 5.5 (High)` | `1/3` (`33.3%`) | `0.67` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
-| Google `Gemini Helium (High)` | `3/3` (`100%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
-| OpenAI `gpt-6.2-sol` (`codex-cli 0.177.4`, `ultra`) | `2/3` (`66.7%`) | `0.33` | `3/3` (`static-pass`, `100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+| --- | :---: | :---: | :---: | --- |
+| Anthropic `Claude Sonnet 5.5 (High)` | `1/3` (`33.3%`) | `0.67` | `3/3` (`100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+| Google `Gemini Helium (High)` | `3/3` (`100%`) | `0.33` | `3/3` (`100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
+| OpenAI `gpt-6.2-sol` (`codex-cli 0.177.4`, `ultra`) | `2/3` (`66.7%`) | `0.33` | `3/3` (`100/100`) | Pass (`0` JS err, `0` biz 404, no overflow) |
 
-Combined: **`6/9` (`66.7%`)** first-pass both, **`0.44`** avg. heal rounds (`--fix` unused), **`9/9`** final independent re-run pass, **`0`** hallucinated `kiln-*` CSS classes (`codex` used `126,313` total tokens). Key findings documented openly in the report include a `native-dialog` false positive on a TS interface method signature, an audit blind spot for JS object-literal class names (`kiln-status--primary`), and WP class hallucinations when skipping `spec` lookup (`.kiln-switch__track`, `.kiln-help`).
+**Combined:** `6/9` (`66.7%`) first-pass both · `0.44` avg. heal rounds (`--fix` unused) · `9/9` final independent pass · `0` hallucinated `kiln-*` classes (`codex` used `126,313` total tokens).
 
-## Directory Layout
+- Documented openly: a `native-dialog` false positive on a TS interface method signature.
+- Audit blind spot identified: JS object-literal class names (e.g. `kiln-status--primary`).
+- Skipping `spec` lookup on WordPress led to occasional class hallucinations (`.kiln-switch__track`, `.kiln-help`).
+
+---
+
+<details>
+<summary><strong>Local Development, Testing & Offline Kit</strong></summary>
+
+<br>
+
+```sh
+# Preview component gallery and 12-page store demo (http://127.0.0.1:4182/)
+npm run preview
+
+# Rebuild dist/, compile bilingual docs, run unit tests + zero-dependency Chromium smoke
+npm run build && npm test && npm run test:browser
+
+# Package the self-contained offline AI integration kit
+npm run kit
+```
+
+Browse `index.html` (English landing page), `zh/index.html` (Simplified Chinese landing page), `docs.html` (click **HTML** top-right on any component to copy clean markup), or the [12-page store admin template](docs/templates/dashboard.html) (switch between Modern Admin and WordPress shells from the top bar).
+
+</details>
+
+<details>
+<summary><strong>Repository Layout</strong></summary>
+
+<br>
 
 ```text
 kiln-ui/
 ├── AGENTS.md                 # Single entry point for AI coding agents (onboarding, dual-host rules, 10 rules, 12-page map)
-├── llms.txt                  # AI crawler/agent discovery index following the llmstxt.org convention
+├── llms.txt                  # AI crawler/agent discovery index (llmstxt.org convention)
 ├── README.zh-CN.md           # Simplified Chinese README
-├── bin/kiln-ui.mjs           # Unified CLI entrypoint (check / init / spec / audit / mcp)
+├── bin/kiln-ui.mjs           # Unified CLI (check / init / spec / template / audit / verify / mcp)
 ├── skills/kiln-ui/SKILL.md   # Standard Agent Skill (Claude Code, Cursor, Codex, Antigravity)
-├── index.html                # English default landing page (live theme studio, dual-host view, AI setup, GitHub)
+├── index.html                # English landing page (theme studio, dual-host view, AI setup)
 ├── zh/index.html             # Simplified Chinese landing page
-├── docs.html                 # Component gallery (click "HTML" in the top-right to view and copy markup)
-├── dist/                     # Distributable runtime assets (core CSS/JS, WP adapter, SVG icons, manifest.json)
+├── docs.html                 # Component gallery (copy clean markup via top-right "HTML")
+├── dist/                     # Distributable assets (core CSS/JS, WP adapter, SVG icons, manifest.json)
 ├── docs/
-│   ├── ai/                   # Selection guide (registry.md), machine whitelist (public.json), prompts.md, audit rules
-│   ├── assets/               # Brand SVG logo and adaptive favicon (excluded from dist/)
-│   ├── templates/            # 12-page linked store HTML admin template (Modern Admin / WP shell switch)
-│   ├── SPEC.md               # Component HTML/JS reference (with top line-number slice index)
-│   ├── INTEGRATION.md        # Modern Web Admin & WordPress mounting and dynamic lifecycle guide
-│   ├── wp-helper.php         # WordPress asset integrity check and page-scoped enqueue helper
+│   ├── ai/                   # registry.md, public.json, prompts.md, audit.md, feedback.md, eval-report.md
+│   ├── assets/               # Brand SVG logos and adaptive favicon (excluded from dist/)
+│   ├── templates/            # 12-page linked store admin template (Modern Admin / WP shell switch)
+│   ├── SPEC.md               # Component HTML/JS reference with top line-number slice index
+│   ├── INTEGRATION.md        # Web Admin & WordPress mounting and dynamic lifecycle guide
+│   └── wp-helper.php         # WordPress asset integrity check and page-scoped enqueue helper
 └── scripts/
-    ├── init-project.mjs      # Copies dist/ and generates starter/helper scaffolding in one command
+    ├── init-project.mjs      # Copies dist/ and generates starter/helper scaffolding
     ├── audit-plugin.mjs      # Self-healing static auditor for consuming projects
     ├── spec-lookup.mjs       # On-demand EN/ZH SPEC.md slice lookup for AI agents
     ├── mcp-server.mjs        # Zero-dependency local stdio MCP server
     ├── build.mjs             # Zero-dependency bundler and minifier
-    └── pack-ai.mjs           # Builds the self-contained offline integration kit
+    └── pack-ai.mjs           # Self-contained offline integration kit builder
 ```
+
+</details>
