@@ -1,7 +1,7 @@
 /*! Kiln UI v2.2.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '242032e2018649f3f8ce81ce3765f3310e7206d04160459bc2f10fd23571f457';
+  const KILN_BUILD = '1b6581f5d737e9ca576dcd308a98cb2eaed26e40aebc1d5d3ab380e67a09a8f9';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -6529,8 +6529,14 @@
 
     function placePanel(trigger, el, preferred = 'top') {
       if (!trigger || !el || el.hidden) return;
-      const gap = 8;
       const vw = window.innerWidth || 1280;
+      if (vw <= 600) {
+        el.dataset.placement = 'sheet';
+        el.style.left = '';
+        el.style.top = '';
+        return;
+      }
+      const gap = 8;
       const vh = window.innerHeight || 720;
       const tr = trigger.getBoundingClientRect();
       const pr = el.getBoundingClientRect();
@@ -6642,7 +6648,7 @@
 
       const reposition = rafThrottle(() => {
         if (!active || !panel || panel.hidden) return;
-        if (!isAnchorInView(active.trigger)) {
+        if (panel.dataset.placement !== 'sheet' && !isAnchorInView(active.trigger)) {
           settle(false, { restoreFocus: false, immediate: true });
           return;
         }

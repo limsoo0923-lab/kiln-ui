@@ -6,7 +6,7 @@
   font-size: var(--kiln-text-md);
   font-weight: 400;
   line-height: var(--kiln-leading-normal);
-  font-synthesis: none;
+  font-synthesis: weight;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

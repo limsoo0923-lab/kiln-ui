@@ -82,6 +82,10 @@
   text-overflow: ellipsis;
 }
 
+.kiln-select {
+  box-shadow: var(--kiln-shadow-control);
+}
+
 .kiln-input--sm,
 .kiln-select--sm {
   height: var(--kiln-h-sm);

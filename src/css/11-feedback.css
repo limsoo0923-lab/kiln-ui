@@ -380,17 +380,25 @@
   }
 
   .kiln-toast-region {
+    top: auto;
+    bottom: max(14px, calc(12px + env(safe-area-inset-bottom, 0px)));
     left: 12px;
     right: 12px;
     width: auto;
     max-width: none;
     transform: none;
+    flex-direction: column-reverse;
+  }
+
+  body:has(.kiln-save-bar:not([hidden])) .kiln-toast-region {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
 
   .kiln-toast-region[data-position="bottom-right"] {
+    top: auto;
     left: 12px;
     right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    bottom: max(14px, calc(12px + env(safe-area-inset-bottom, 0px)));
     align-items: stretch;
   }
 
@@ -398,6 +406,7 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    transform: translateY(12px) scale(0.97);
   }
 }
 

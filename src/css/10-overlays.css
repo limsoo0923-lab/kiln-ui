@@ -745,6 +745,40 @@
   .kiln-confirm .kiln-confirm__content { padding: var(--kiln-space-4); }
   .kiln-confirm .kiln-confirm__actions { padding: var(--kiln-space-3) var(--kiln-space-4); }
   .kiln-drawer--sm .kiln-drawer__panel { width: 100vw; }
+
+  .kiln-popconfirm[data-placement="sheet"] {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    padding: var(--kiln-space-5) var(--kiln-space-4) calc(var(--kiln-space-5) + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid var(--kiln-border);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 36px -8px rgba(15, 23, 42, 0.22), 0 0 0 100vmax rgba(15, 23, 42, 0.36);
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    transition: opacity 180ms ease, transform 240ms var(--kiln-ease-out);
+  }
+  .kiln-popconfirm[data-placement="sheet"].is-open {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .kiln-popconfirm[data-placement="sheet"] .kiln-popconfirm__title {
+    font-size: var(--kiln-text-md);
+  }
+  .kiln-popconfirm[data-placement="sheet"] .kiln-popconfirm__actions {
+    margin-top: var(--kiln-space-4);
+    gap: var(--kiln-space-2_5);
+  }
+  .kiln-popconfirm[data-placement="sheet"] .kiln-popconfirm__actions .kiln-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    justify-content: center;
+    font-size: var(--kiln-text-sm);
+  }
 }
 
 /* Tables and their filter bars share the header and footer's horizontal inset. */

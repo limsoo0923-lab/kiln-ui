@@ -1148,13 +1148,27 @@
 
 @media (max-width: 600px) {
   .kiln-save-bar {
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0;
     gap: var(--kiln-space-2);
-    padding: 10px 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid var(--kiln-border);
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    color: var(--kiln-text);
+    box-shadow: 0 -6px 24px -8px rgba(15, 23, 42, 0.12);
   }
   .kiln-save-bar__info {
     flex: 1 1 100%;
+    color: var(--kiln-text-secondary);
     font-size: var(--kiln-text-xs);
+  }
+  .kiln-save-bar__dot {
+    background: var(--kiln-warning);
   }
   .kiln-save-bar__actions {
     width: 100%;
@@ -1162,6 +1176,28 @@
   .kiln-save-bar__actions .kiln-btn {
     flex: 1 1 0;
     justify-content: center;
+    min-height: 40px;
+  }
+  .kiln-save-bar .kiln-btn--ghost {
+    border-color: var(--kiln-border-control);
+    background: var(--kiln-bg-surface);
+    color: var(--kiln-text);
+  }
+  .kiln-save-bar .kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--kiln-bg-subtle);
+    color: var(--kiln-text);
+  }
+  .kiln-save-bar .kiln-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--kiln-bg-muted);
+    color: var(--kiln-text);
+  }
+  .kiln-save-bar .kiln-btn--ghost:disabled:not(.is-loading) {
+    border-color: var(--kiln-border);
+    background: var(--kiln-bg-disabled);
+    color: var(--kiln-text-disabled);
+  }
+  .kiln-admin form:has(.kiln-save-bar:not([hidden])) {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }
   .kiln-color__control {
     width: 100%;

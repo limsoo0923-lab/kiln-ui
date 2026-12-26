@@ -665,6 +665,7 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   color: var(--kiln-text-on-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
     0 1px 2px rgba(23, 33, 43, 0.12);
 }
 
@@ -676,6 +677,7 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   color: var(--kiln-text-on-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
     0 2px 5px rgba(23, 33, 43, 0.16);
 }
 
@@ -859,5 +861,21 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
   .wp-core-ui .kiln-admin select.kiln-select--sm,
   .wp-core-ui .kiln-portal select.kiln-select--sm {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:not(:disabled):not([aria-disabled="true"]) {
+    border-color: var(--kiln-border-control);
+    background-color: var(--kiln-bg-surface);
+    color: var(--kiln-text);
+  }
+  body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--kiln-bg-subtle);
+    color: var(--kiln-text);
+  }
+  body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--kiln-bg-muted);
+    color: var(--kiln-text);
   }
 }

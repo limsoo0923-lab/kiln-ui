@@ -22,8 +22,14 @@ const popconfirmApi = (() => {
 
   function placePanel(trigger, el, preferred = 'top') {
     if (!trigger || !el || el.hidden) return;
-    const gap = 8;
     const vw = window.innerWidth || 1280;
+    if (vw <= 600) {
+      el.dataset.placement = 'sheet';
+      el.style.left = '';
+      el.style.top = '';
+      return;
+    }
+    const gap = 8;
     const vh = window.innerHeight || 720;
     const tr = trigger.getBoundingClientRect();
     const pr = el.getBoundingClientRect();
@@ -135,7 +141,7 @@ const popconfirmApi = (() => {
 
     const reposition = rafThrottle(() => {
       if (!active || !panel || panel.hidden) return;
-      if (!isAnchorInView(active.trigger)) {
+      if (panel.dataset.placement !== 'sheet' && !isAnchorInView(active.trigger)) {
         settle(false, { restoreFocus: false, immediate: true });
         return;
       }

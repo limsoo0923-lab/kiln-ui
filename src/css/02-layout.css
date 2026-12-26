@@ -230,6 +230,10 @@ body.kiln-standalone > .kiln-admin {
   overflow-wrap: anywhere;
 }
 
+:lang(zh) .kiln-title {
+  letter-spacing: 0;
+}
+
 .kiln-subtitle {
   max-width: 68ch;
   margin-top: var(--kiln-space-1);
