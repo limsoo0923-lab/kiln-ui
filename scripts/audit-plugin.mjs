@@ -2405,7 +2405,9 @@ export function auditPlugin(targetPath, options = {}) {
   if (!files.length) gaps.push(tr('未扫描任何业务文件。', 'No source files were scanned.'));
   const scanned = files.map(file => toPosix(path.relative(base, file)));
   for (const expected of options.expect || []) {
-    const normExpected = toPosix(expected);
+    const normExpected = path.isAbsolute(expected)
+      ? toPosix(path.relative(base, path.resolve(expected)))
+      : toPosix(expected).replace(/^\.\//, '');
     if (!scanned.includes(normExpected)) gaps.push(tr('未覆盖指定文件 ', 'Expected file not covered: ') + expected);
   }
   if (identity.verified) {

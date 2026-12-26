@@ -1336,3 +1336,55 @@ test('audit flags bare ul.kiln-card-list > li and dl.kiln-kv > dt/dd in markup a
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('audit --expect accepts absolute and ./relative paths and still flags missing files', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-expect-abs-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    const entry = path.join(tmpDir, 'index.html');
+    fs.writeFileSync(entry, `<div class="kiln-admin"><div class="kiln-card"><div class="kiln-card__body">ok</div></div></div>`);
+
+    const absReport = auditPlugin(tmpDir, { host: 'web', assets: installed, expect: [entry], strict: true, lang: 'en' });
+    assert.equal(absReport.status, 'static-pass', JSON.stringify(absReport.gaps));
+
+    const dotRelReport = auditPlugin(tmpDir, { host: 'web', assets: installed, expect: ['./index.html'], strict: true, lang: 'en' });
+    assert.equal(dotRelReport.status, 'static-pass', JSON.stringify(dotRelReport.gaps));
+
+    const cliAbs = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/audit-plugin.mjs'), tmpDir, '--host', 'web', '--assets', installed, '--expect', entry, '--strict', '--lang', 'en'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliAbs.status, 0, cliAbs.stdout + cliAbs.stderr);
+
+    const missingAbs = path.join(tmpDir, 'missing.html');
+    const cliMissing = spawnSync(
+      process.execPath,
+      [path.join(rootDir, 'scripts/audit-plugin.mjs'), tmpDir, '--host', 'web', '--assets', installed, '--expect', missingAbs, '--strict', '--lang', 'en'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliMissing.status, 2);
+    assert.match(cliMissing.stdout + cliMissing.stderr, /Expected file not covered/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('initProject --check detects nested static/vendor/kiln duplicates while skipping root vendor/', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-vendor-dup-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    const nestedDup = path.join(tmpDir, 'static/vendor/kiln');
+    const rootVendorPkg = path.join(tmpDir, 'vendor/some-pkg/kiln');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    fs.cpSync(fixture.assets, nestedDup, { recursive: true });
+    fs.cpSync(fixture.assets, rootVendorPkg, { recursive: true });
+
+    const diag = initProject(tmpDir, { host: 'web', check: true });
+    assert.equal(diag.duplicateAssets, true, JSON.stringify(diag));
+    assert.deepEqual(diag.detectedAssetDirs.sort(), ['assets/kiln-ui', 'static/vendor/kiln']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

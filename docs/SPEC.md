@@ -1040,7 +1040,7 @@ function showSyncError() {
   }, triggerButton);
   ```
 
-Separate body paragraphs with blank lines (multi-paragraph bodies automatically sit inside a left-aligned callout). Override the semantic icon with `icon` (must be one of the 152 core UI icons), pass an impact list via `details`, or require typing a confirmation token via `verification: { label, code }`.
+Separate body paragraphs with blank lines (multi-paragraph bodies automatically sit inside a left-aligned callout). Override the semantic icon with `icon` (must be one of the 152 core UI icons), pass an impact list via `details`, or require typing a confirmation token via `verification: { label, code }`. When `danger: true`, the confirm button (`[data-confirm-submit]`) uses `.kiln-btn--danger-solid` (target `[data-confirm-submit]` in automated tests).
 
 <a id="modal-dismissal"></a>
 
@@ -1236,7 +1236,7 @@ When comparing before/after field values inside a drawer body, keep standard bod
 ```
 - Built-in features: drag-and-drop local files, `⌘/Ctrl+V` clipboard paste on focus, clicking the thumbnail opens `KilnUI.lightbox` when populated (or picks when empty), auto-reads pixel dimensions into the hint, and blocks oversized files via `data-kiln-max-mb`.
 - Modern Web Admins can listen for `kiln:media-pick`, call `event.preventDefault()` to run a custom uploader or `.kiln-modal--lg` library modal, and apply results via `event.detail.apply({ id, url, filename, meta })`. Otherwise it falls back to local preview and dispatches `kiln:media-change` (`{ id, url, filename }`).
-- In WordPress, loading `kiln-ui-wp.js` alongside `wp_enqueue_media()` automatically opens native `wp.media()`; customize via `data-kiln-modal-title`, `data-kiln-button-text`, and `data-kiln-media-type`.
+- In WordPress, loading `kiln-ui-wp.js` alongside `wp_enqueue_media()` automatically opens native `wp.media()`; customize via `data-kiln-modal-title`, `data-kiln-button-text`, and `data-kiln-media-type`. For server-rendered pre-filled values, add `.has-media` on the picker root, render the `<img>` inside `.kiln-media-picker__thumb`, remove `hidden` from `[data-kiln-media-clear]`, and populate both `[data-kiln-media-id]` and `[data-kiln-media-url]` (omit `name` on `[data-kiln-media-url]` if only the attachment ID should be posted).
 
 #### Color Input
 ```html

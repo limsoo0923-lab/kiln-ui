@@ -33,7 +33,7 @@ function toSlug(rawPrefix) {
   return slug || 'my-plugin';
 }
 
-const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', '.tmp', '.idea', '.vscode']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '.tmp', '.idea', '.vscode']);
 
 function toPosixRel(baseDir, target) {
   return path.relative(baseDir, target).split(path.sep).join('/') || '.';
@@ -79,6 +79,7 @@ function scanExistingKilnDirs(rootDirPath, maxDepth = 5) {
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       if (SKIP_DIRS.has(entry.name)) continue;
+      if (depth === 0 && entry.name === 'vendor') continue;
       walk(path.join(dir, entry.name), depth + 1);
     }
   }
