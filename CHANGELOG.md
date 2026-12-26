@@ -1,13 +1,35 @@
 # Changelog
 
-## [Unreleased]
+## 2.3.0 — 2026-12-26
 
-- **Toast 字符串入参兼容**：`KilnUI.toast.show(title, opts?)` 与 `KilnUI.toast.update(id, title, opts?)` 新增字符串首参重载（保留对象签名与 `null`/非法入参安全返回 `null`），同步更新 `types/kiln-ui.d.ts` 与 `docs/SPEC.md` §5，彻底消除字符串简写静默失效。
-- **CLI 默认语言统一与 `KILN_LANG` 支持**：`audit`、`verify` 与 MCP `kiln_audit` / `kiln_verify` 统一默认英文（`en`），支持 `--lang en|zh` 与环境变量 `KILN_LANG=en|zh`（参数优先于环境变量）。
-- **`spec "secret"` 无障碍示范补齐**：`docs/SPEC.md` §4.3 补齐 `<div class="kiln-field">` 与 `<label class="kiln-label" for="api-key">` 配对，直接拷贝即可通过 `verify` 100/100。
-- **模板输出彻底净化**：`scripts/template-lookup.mjs` 清除演示品牌词与演示域名、改写 12 套模板间 `.html` 跨页死链为中性锚点，并取消短副标题 40 字符硬截断 `…`；补齐 48 份输出（12 模板 × `web`/`wp` × 常规/`skeletonOnly`）净化与严格审计回归测试。
-- **`verify-runtime` 独立脚本扫描**：新增 `.js` / `.mjs` / `.cjs` / `.ts` 扫描（跳过 `assets/kiln-ui/` 库文件），覆盖 `native-dialog-in-script`、`invalid-toast-call`、脚本内 `cross-origin-sprite` 与跨文件 `modal.open` / `drawer.open` 目标核验。
-- **打包清单对齐**：将 `docs/ai/eval-report.md` 纳入 `package.json` `files`、`scripts/pack-ai.mjs` 及离线包 `kit.json` 校验清单。
+### 开源合规与发行分发
+- 新增根目录 [LICENSE](LICENSE)（标准 MIT License，`Copyright (c) 2026 Kiln UI Contributors (limsoo0923-lab)`），在 `package.json` 声明 `"license": "MIT"`，并将 `LICENSE` 纳入 `package.json` `files`、离线包 `scripts/pack-ai.mjs` 及站点发布清单 `ops/deploy-web.sh`。
+- 完善 `kiln-admin-ui` npm 包元数据与子路径导出（保留 `kiln-ui` / `kiln-admin-ui` 双 CLI 别名），上线免 Git 直链分发 `https://kilnui.r-66.cn/cli.tgz` 与 `cli.sha256` 校验（同步纳入 `docs/ai/eval-report.md`）。
+
+### ESM 模块包、组件体验与英文示范统一
+- 新增零依赖、SSR 安全的 ESM 产物 `dist/esm/`：完整版 `kiln-admin-ui`（约 67 KB JS gzip）与轻量核 `kiln-admin-ui/core`（约 54 KB JS gzip，剔除 `aiStage`、`aiStream`、`watermark`、`countUp`）。
+- **Toast 字符串入参兼容**：`KilnUI.toast.show(title, opts?)` 与 `KilnUI.toast.update(id, title, opts?)` 新增字符串首参重载（保留对象签名与非法入参安全返回 `null`），同步更新 `types/kiln-ui.d.ts` 与 `docs/SPEC.md`。
+- **排版、控件光影与移动端浮层打磨**：调整 `font-synthesis: weight` 优化 Windows 微软雅黑 500/600 字重，重置 `:lang(zh) .kiln-title` 字距为 `0`；对齐 Web/WP 主按钮内阴影与 `.kiln-select` 阴影；新增移动端 `popconfirm` 底部抽屉式呈现并优化 `save-bar` 与 `toast` 避让间距；优化核心 CSS、文档站壳层与官网响应式细节。
+- **12 页商城 Demo 与双语 README**：将 12 页联动商城 Demo 与外壳脚本统一为英文；重新设计中英文 `README.md` / `README.zh-CN.md` 版面并补充 MIT 许可证说明。
+
+### AI 工具链、静态审计与运行时校验
+- **Web 初始化附带类型与按需切片**：`kiln-ui init --host web` 默认拷贝 `assets/kiln-ui/types/kiln-ui.d.ts`（支持 `--ts` / `--no-types`）；`spec` 与 `template` 新增 `--compact` / `--section` / `--max-chars` 切片参数并安全闭合代码块。
+- **CLI 默认语言统一与 `KILN_LANG` 支持**：`audit`、`verify` 与 MCP `kiln_audit` / `kiln_verify` 统一默认英文（`en`），支持 `--lang en|zh` 与 `KILN_LANG=en|zh`（参数优先）。
+- **模板输出净化与评测沉淀**：`scripts/template-lookup.mjs` 清除演示品牌词与演示域名、改写跨页 `.html` 死链为中性锚点并取消短副标题截断（覆盖 48 份输出回归测试）；发布 `v2.2.0` 跨厂商多模型盲考成绩单与 Phase 5 10 场景压测报告（`docs/ai/eval-report.md`）。
+- **审计与校验加固**：`audit-plugin.mjs` 与 `verify-runtime.mjs` 跳过 `.d.ts`、校验动态类名绑定（JSX `className` / Vue `:class` / Svelte `class:` / `classList.*`）、识别 PHP helper 弹窗/抽屉 ID、扫描独立 `.js/.mjs/.cjs/.ts` 脚本（`native-dialog-in-script`、`invalid-toast-call`、`cross-origin-sprite` 与跨文件目标核验）、标记裸 `card-list`/`kv` 结构、归一化 `--expect` 路径、检测嵌套 `vendor` 重复拷贝，并修复多脚本符号链接入口判定及 2 项盲考发现的问题。
+- **规范与文档补齐**：在 `AGENTS.md` 新增非后台站点保护护栏并厘清一键接入提示词；补齐 `spec "secret"` 无障碍 `<label for>` 示范与 `confirm` / `media-picker` 文档说明。
+
+### 测试与 CI 门禁
+- 新增无外部依赖的 CDP Chromium 浏览器冒烟测试 `scripts/smoke-browser.mjs` 并扩展至 19 个场景（含 360px 兼容边界验证）；在 GitHub Actions CI 中接入 E2E 与 `tsc` 类型检查门禁。
+
+### 跨浏览器与 WordPress 边界加固
+- **CSS `vh` / `dvh` 配对回退**：为全部 26 处 `dvh` 声明（`02-layout.css`、`06-listbox.css`、`08-data-display.css`、`09b-app.css`、`09c-workbench.css`、`10-overlays.css`、`10b-command.css`、`11c-preview-frame.css`、`11d-date-range.css`、`12-wp-compat.css`）补齐前置 `vh` 回退，兼容旧版 Safari / iOS / Firefox / WebView。
+- **Safari / Firefox 兼容细节**：`11c-preview-frame.css` 统一 `-webkit-backdrop-filter` 在 `backdrop-filter` 之前；`05-forms.css` 数字框与无步进框补齐标准 `appearance: textfield` 配对 `-moz-appearance: textfield`；为移动端 `.kiln-modal--full .kiln-modal__foot`、`.kiln-lightbox`、`.kiln-command` 补齐 `env(safe-area-inset-bottom, 0px)`；为 `.kiln-popover__panel` 与桌面端 `.kiln-date-range__panel` 补齐 `max-height`、`overflow-y: auto` 与 `overscroll-behavior: contain`。
+- **WordPress 多插件共存隔离**：`12-wp-compat.css` 补齐 WP 表单控件 `box-sizing: border-box` / `margin: 0` / `font-family: var(--kiln-font-sans)`、`.kiln-btn` `margin: 0` 与 `:focus-visible` 焦点环隔离（抵消 WP `common.css`/`forms.css` 高优先级冲突），以及 `.kiln-modal__head` / `.kiln-drawer__head` / `.kiln-card__head` 内标题 `margin: 0; padding: 0;`。
+- **滚动锁与 WebKit 位置恢复**：`00-core.js` 在首次锁定时记录 `scrollX`/`scrollY`、仅在最终解锁且位置偏移时按 `behavior: 'instant'`（旧浏览器回退双参 `scrollTo`）无感恢复；`02-modal.js` 补齐独立 `Command`/`Loading` 持锁时的背景 `wheel`/`touchmove` 拦截（放行 `.kiln-command__list` 与 `[data-kiln-scrollable]`）。
+- **`aiStage` WebGL2 健壮降级**：`17-ai-stage.js` 校验创建时 `gl.isContextLost?.()`，保护 shader/program/buffer/uniform 初始化与每帧 `resize()`/`tick()`；运行时 `webglcontextlost` 或绘制抛错统一经 `fallbackToCss()` 释放资源、挂载 `.kiln-ai-stage__fallback`、更新 `ctrl.isFallback === true`，并在 `finishing` 阶段正常触发 `reveal` 回调退出。
+- **窄屏浮层防溢出与多根生命周期清理**：`00-core.js` `positionFloating()` 与 `07-tooltip.js` `positionNow()` 增加 `vw`/`vh` 回退、`matchWidth` 视口钳制与防负值反转；`01-toast.js` `destroy(scope)` 立即清理所属 `exitingItem`；`02-modal.js` 在 `registerCleanup` 中同步检测 `removed(modal)` 避免孤儿 Portal 弹窗泄漏锁/`inert`；`00-core.js` `watchSize` 与 `src/hosts/wp.js` 保护 `typeof ResizeObserver === 'function'`，并在 WP 媒体框关闭时校验 `picker.isConnected`。
+- **回归测试与 E2E 加固**：`tests/runtime-regressions.test.mjs` 新增 5 项确定性单测（共 135 项全绿），`scripts/smoke-browser.mjs` 新增 `/__smoke__/compat-edge.html` 覆盖 360px 滚动锁恢复、Popover 视口钳制、`aiStage` `webglcontextlost` 降级与多根隔离。
 
 ## 2.2.0 — 2026-12-25
 

@@ -5,7 +5,7 @@ namespace KilnUIExample;
 defined( 'ABSPATH' ) || exit;
 
 final class Kiln_UI_Helper {
-	public const VERSION = '2.2.0';
+	public const VERSION = '2.3.0';
 	public const CORE    = 'kiln-ui-core';
 	private static $ready = false;
 

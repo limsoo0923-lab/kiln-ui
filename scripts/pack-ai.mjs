@@ -13,7 +13,7 @@ export function packAI(parent) {
   if (JSON.parse(read('docs/ai/public.json')).version !== version ||
       JSON.parse(read('package.json')).version !== version) throw Error('Rebuild the matching version first.');
   const files = [
-    'README.md', 'README.zh-CN.md', 'AGENTS.md', 'llms.txt', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
+    'README.md', 'README.zh-CN.md', 'AGENTS.md', 'llms.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'index.html', 'docs.html', 'zh/index.html', 'zh/docs.html', 'dist/manifest.json',
     'bin/kiln-ui.mjs',
     'types/kiln-ui.d.ts',
     'skills/kiln-ui/SKILL.md',

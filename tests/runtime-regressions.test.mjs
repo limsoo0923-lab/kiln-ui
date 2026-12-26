@@ -2465,5 +2465,421 @@ test('KilnUI.countUp preserves format, transitions old-to-new, respects reduced 
   assert.equal(stat1.dataset.kilnCountupReady, undefined);
 });
 
+test('CSS compat invariants: vh fallbacks before dvh, backdrop-filter order, appearance: textfield, safe-area & WP guards', () => {
+  const cssDir = path.join(rootDir, 'src/css');
+  const files = fs.readdirSync(cssDir).filter((f) => f.endsWith('.css')).sort();
+
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(cssDir, file), 'utf8');
+    const lines = content.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i].trim();
+      // Every dvh declaration must be immediately preceded by a matching vh fallback declaration on the same property
+      const dvhMatch = /^([a-z-]+)\s*:\s*(.+?)\b(\d+)dvh\b/.exec(line);
+      if (dvhMatch) {
+        const prop = dvhMatch[1];
+        const prev = (lines[i - 1] || '').trim();
+        const expectedPrefix = `${prop}:`;
+        assert.ok(
+          prev.startsWith(expectedPrefix) && prev.includes('vh') && !prev.includes('dvh'),
+          `${file}:${i + 1} missing vh fallback before "${line}" (prev: "${prev}")`,
+        );
+      }
+      // Every -webkit-backdrop-filter must precede backdrop-filter (never follow it)
+      if (/^backdrop-filter\s*:/.test(line)) {
+        const prev = (lines[i - 1] || '').trim();
+        assert.ok(
+          prev.startsWith('-webkit-backdrop-filter:'),
+          `${file}:${i + 1} backdrop-filter must be immediately preceded by -webkit-backdrop-filter (prev: "${prev}")`,
+        );
+      }
+      // Every -moz-appearance: textfield must be paired with standard appearance: textfield
+      if (/^-moz-appearance\s*:\s*textfield;/.test(line)) {
+        const next = (lines[i + 1] || '').trim();
+        assert.equal(
+          next,
+          'appearance: textfield;',
+          `${file}:${i + 1} missing standard appearance: textfield after -moz-appearance: textfield`,
+        );
+      }
+    }
+  }
+
+  const overlaysCss = fs.readFileSync(path.join(cssDir, '10-overlays.css'), 'utf8');
+  assert.ok(overlaysCss.includes('.kiln-modal--full .kiln-modal__foot'), 'Missing safe-area rule for fullscreen modal footer');
+  assert.match(overlaysCss, /\.kiln-popover__panel\s*\{[\s\S]*?max-height:\s*calc\(100dvh - 24px\);[\s\S]*?overflow-y:\s*auto;/);
+  assert.ok(overlaysCss.includes('padding: var(--kiln-space-6) var(--kiln-space-6) calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));'));
+
+  const cmdCss = fs.readFileSync(path.join(cssDir, '10b-command.css'), 'utf8');
+  assert.ok(cmdCss.includes('padding-bottom: calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));'));
+
+  const drCss = fs.readFileSync(path.join(cssDir, '11d-date-range.css'), 'utf8');
+  assert.match(drCss, /\.kiln-date-range__panel\s*\{[\s\S]*?max-height:\s*calc\(100dvh - 24px\);[\s\S]*?overflow-y:\s*auto;/);
+
+  const wpCss = fs.readFileSync(path.join(cssDir, '12-wp-compat.css'), 'utf8');
+  assert.ok(wpCss.includes('min-height: calc(100dvh - var(--kiln-host-top));'));
+  assert.ok(wpCss.includes('min-height: 100dvh;'));
+  assert.ok(wpCss.includes('margin: 0;') && wpCss.includes('box-sizing: border-box;'));
+  assert.ok(wpCss.includes('.kiln-btn:focus-visible'));
+});
+
+test('Scroll lock restores WebKit scroll position on final unlock and blocks standalone Command/Loading touchmove/wheel', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  win.scrollX = 12;
+  win.scrollY = 480;
+  const scrollCalls = [];
+  win.scrollTo = (arg1, arg2) => {
+    if (typeof arg1 === 'object' && arg1) {
+      scrollCalls.push(arg1);
+      win.scrollX = arg1.left;
+      win.scrollY = arg1.top;
+    } else {
+      scrollCalls.push({ left: arg1, top: arg2 });
+      win.scrollX = arg1;
+      win.scrollY = arg2;
+    }
+  };
+  win.getComputedStyle = () => ({ paddingRight: '0px', position: 'static', getPropertyValue: () => '' });
+
+  const mk = (tag, attrs = {}) => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    return el;
+  };
+  const root = mk('div', { class: 'kiln-admin' });
+  const modal = mk('div', { class: 'kiln-modal', id: 'm-pos', 'data-kiln-modal': '' });
+  const cmd = mk('div', { class: 'kiln-command', id: 'cmd-pos', 'data-kiln-command': 'default', 'aria-hidden': 'true' });
+  cmd.hidden = true;
+  const list = mk('div', { class: 'kiln-command__list' });
+  const listItem = mk('div', { class: 'kiln-command__item' });
+  list.appendChild(listItem);
+  cmd.appendChild(list);
+  root.append(modal, cmd);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // Nested Modal -> Command -> Loading keeps scroll locked and blocks wheel on backdrop
+  api.modal.open('m-pos');
+  api.command.open('cmd-pos');
+  api.loading.show({ root, text: 'Saving…' });
+  // Simulate WebKit shifting scrollY while locked
+  win.scrollY = 0;
+
+  api.loading.hide(true);
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true);
+  assert.equal(scrollCalls.length, 0, 'Must not restore scroll before all lock owners release');
+
+  // Close Command first (closing Modal also closes floating Command)
+  api.command.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), true, 'Modal still holds lock');
+  api.modal.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(scrollCalls.length, 1);
+  assert.equal(scrollCalls[0].left, 12);
+  assert.equal(scrollCalls[0].top, 480);
+
+  // Standalone Command must still prevent background wheel/touchmove outside .kiln-command__list
+  win.scrollY = 480;
+  api.command.open('cmd-pos');
+  win.scrollY = 0;
+  const bgTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+  root.dispatchEvent(bgTouch);
+  assert.equal(bgTouch.defaultPrevented, true, 'Standalone Command must block background touchmove');
+
+  const listTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+  listItem.dispatchEvent(listTouch);
+  assert.equal(listTouch.defaultPrevented, false, 'Command list must remain scrollable');
+
+  // Closing final lock restores original scroll position
+  api.command.close();
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+  assert.equal(scrollCalls.length, 2);
+  assert.equal(scrollCalls[1].left, 12);
+  assert.equal(scrollCalls[1].top, 480);
+
+  // Standalone Loading also prevents background wheel/touchmove
+  api.loading.show({ root, text: 'Booting…' });
+  const loadWheel = new Event('wheel', { bubbles: true, cancelable: true });
+  root.dispatchEvent(loadWheel);
+  assert.equal(loadWheel.defaultPrevented, true, 'Fullscreen Loading must block background wheel');
+  api.loading.hide(true);
+});
+
+test('aiStage handles pre-lost WebGL2 context, setup throws, runtime webglcontextlost during reveal, and tick throws', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { sandbox, doc, win, flushTimers } = createRichSandbox();
+  let nextGlFactory = () => null;
+  let rafQueue = [];
+  let rafId = 0;
+  win.requestAnimationFrame = (fn) => {
+    const id = ++rafId;
+    rafQueue.push({ id, fn });
+    return id;
+  };
+  win.cancelAnimationFrame = (id) => {
+    rafQueue = rafQueue.filter((entry) => entry.id !== id);
+  };
+  win.getComputedStyle = () => ({ position: 'static', getPropertyValue: () => '' });
+
+  const origCreateElement = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (String(tag).toLowerCase() === 'canvas') {
+      el.getContext = (type) => (type === 'webgl2' ? nextGlFactory(el) : null);
+    }
+    return el;
+  };
+
+  const root = doc.createElement('div');
+  root.className = 'kiln-admin';
+  const box = doc.createElement('div');
+  root.appendChild(box);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  // 1) Pre-lost context immediately falls back
+  nextGlFactory = () => ({ isContextLost: () => true });
+  const c1 = api.aiStage.mount(box, { title: 'Lost' });
+  assert.equal(c1.isFallback, true);
+  assert.ok(c1.element.querySelector('.kiln-ai-stage__fallback'));
+  c1.destroy();
+
+  // 2) Exception thrown during shader/program setup falls back cleanly & releases GL
+  let lostReleased = 0;
+  nextGlFactory = () => ({
+    isContextLost: () => false,
+    VERTEX_SHADER: 1,
+    FRAGMENT_SHADER: 2,
+    createShader: () => { throw new Error('driver crash'); },
+    getExtension: () => ({ loseContext: () => { lostReleased += 1; } }),
+  });
+  const c2 = api.aiStage.mount(box, { title: 'Throw' });
+  assert.equal(c2.isFallback, true);
+  assert.equal(lostReleased, 1);
+  assert.ok(c2.element.querySelector('.kiln-ai-stage__fallback'));
+  c2.destroy();
+
+  // 3) Valid GL context -> runtime webglcontextlost mid-reveal flips isFallback & completes callback
+  const makeWorkingGl = (opts = {}) => ({
+    VERTEX_SHADER: 1,
+    FRAGMENT_SHADER: 2,
+    ARRAY_BUFFER: 3,
+    STATIC_DRAW: 4,
+    FLOAT: 5,
+    COLOR_BUFFER_BIT: 6,
+    TRIANGLES: 7,
+    COMPILE_STATUS: 8,
+    LINK_STATUS: 9,
+    isContextLost: () => Boolean(opts.lost),
+    createShader: () => ({}),
+    shaderSource: () => {},
+    compileShader: () => {},
+    getShaderParameter: () => true,
+    deleteShader: () => {},
+    createProgram: () => ({}),
+    attachShader: () => {},
+    linkProgram: () => {},
+    getProgramParameter: () => true,
+    deleteProgram: () => {},
+    useProgram: () => {},
+    createBuffer: () => ({}),
+    bindBuffer: () => {},
+    bufferData: () => {},
+    deleteBuffer: () => {},
+    getAttribLocation: () => 0,
+    enableVertexAttribArray: () => {},
+    vertexAttribPointer: () => {},
+    getUniformLocation: () => ({}),
+    uniform3fv: () => {},
+    uniform1i: () => {},
+    uniform1f: () => {},
+    uniform2f: () => {},
+    viewport: () => {},
+    clearColor: () => {},
+    clear: () => { if (opts.throwOnClear) throw new Error('context lost mid-frame'); },
+    drawArrays: () => {},
+    getExtension: () => ({ loseContext: () => {} }),
+  });
+
+  nextGlFactory = () => makeWorkingGl();
+  const c3 = api.aiStage.mount(box, { title: 'Live' });
+  assert.equal(c3.isFallback, false);
+  const liveCanvas = c3.element.querySelector('canvas');
+  assert.ok(liveCanvas);
+  let revealed = 0;
+  c3.reveal(() => { revealed += 1; });
+  const lossEvent = new Event('webglcontextlost', { cancelable: true });
+  liveCanvas.dispatchEvent(lossEvent);
+  assert.equal(lossEvent.defaultPrevented, true);
+  assert.equal(c3.isFallback, true);
+  assert.equal(c3.element.querySelector('canvas'), null);
+  assert.ok(c3.element.querySelector('.kiln-ai-stage__fallback'));
+  assert.equal(revealed, 1, 'reveal callback must still fire when context is lost mid-reveal');
+  flushTimers(460);
+  assert.equal(c3.element.isConnected, false);
+
+  // 4) Draw throws during tick -> graceful fallback without throwing
+  nextGlFactory = () => makeWorkingGl({ throwOnClear: true });
+  const c4 = api.aiStage.mount(box, { title: 'TickThrow' });
+  assert.equal(c4.isFallback, false);
+  const frame = rafQueue.shift();
+  assert.ok(frame);
+  frame.fn(16);
+  assert.equal(c4.isFallback, true);
+  assert.ok(c4.element.querySelector('.kiln-ai-stage__fallback'));
+  c4.destroy();
+});
+
+test('Popover and Tooltip clamp cleanly inside narrow/short viewports without overflowing past edge', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  sandbox.Node = sandbox.Element;
+  win.Node = sandbox.Element;
+  win.innerWidth = 360;
+  win.innerHeight = 400;
+  win.matchMedia = () => ({ matches: true }); // reduced motion -> synchronous open
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+  const root = mk('div', { class: 'kiln-admin' });
+  const pop = mk('div', { class: 'kiln-popover', 'data-kiln-popover': '' });
+  const trigger = mk('button', { type: 'button', 'data-kiln-popover-trigger': '', 'data-kiln-tooltip': 'Helpful tip' }, 'Open');
+  trigger.getBoundingClientRect = () => ({ left: 320, top: 360, right: 356, bottom: 392, width: 36, height: 32 });
+  const panel = mk('div', { class: 'kiln-popover__panel', 'data-kiln-popover-panel': '' });
+  panel.getBoundingClientRect = () => ({ left: 0, top: 0, right: 300, bottom: 180, width: 300, height: 180 });
+  pop.append(trigger, panel);
+  root.appendChild(pop);
+  doc.body.appendChild(root);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  const api = win.KilnUI;
+  api.init(doc);
+
+  trigger.dispatchEvent(new Event('click', { bubbles: true }));
+  const left = parseFloat(panel.style.left);
+  const top = parseFloat(panel.style.top);
+  assert.equal(panel.dataset.placement, 'top', 'Must flip above near bottom edge');
+  assert.ok(left >= 12 && left + 300 <= 360 - 12, `Popover left=${left} overflowed 360px viewport`);
+  assert.ok(top >= 12 && top + 180 <= 400 - 12, `Popover top=${top} overflowed 400px viewport`);
+
+  // Close popover & verify tooltip clamp when trigger is taller than remaining bottom space
+  doc.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Escape' }));
+  // Oversized popover (> viewport width) must still clamp left to edge=12 instead of negative
+  panel.getBoundingClientRect = () => ({ left: 0, top: 0, right: 380, bottom: 420, width: 380, height: 420 });
+  trigger.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(parseFloat(panel.style.left), 12);
+  assert.equal(parseFloat(panel.style.top), 12);
+});
+
+test('Multi-root destroy(rootA) cleans exiting toast & detached portal modal without disrupting rootB, and wp.js tolerates missing ResizeObserver', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const wpSrc = fs.readFileSync(path.join(rootDir, 'src/hosts/wp.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  delete win.ResizeObserver;
+  win.wp = {
+    media: () => {
+      const handlers = {};
+      return {
+        on(ev, fn) { handlers[ev] = fn; },
+        once(ev, fn) { handlers[ev] = fn; },
+        open() { handlers.close?.(); },
+        detach() {},
+        dispose() {},
+      };
+    },
+  };
+
+  vm.runInNewContext(wpSrc, sandbox);
+  vm.runInNewContext(bundleSrc, sandbox);
+
+  const origCreateElement = doc.createElement;
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = origCreateElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    });
+    if (text) el.textContent = text;
+    return el;
+  };
+  doc.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (String(tag).toLowerCase() === 'div') {
+      let rawHtml = '';
+      Object.defineProperty(el, 'innerHTML', {
+        get: () => rawHtml,
+        set: (val) => {
+          rawHtml = String(val || '');
+          if (rawHtml.includes('kiln-toast__title')) {
+            el.replaceChildren(
+              mk('span', { class: 'kiln-toast__icon' }),
+              mk('strong', { class: 'kiln-toast__title' }),
+              mk('span', { class: 'kiln-toast__message' }),
+              mk('button', { type: 'button', class: 'kiln-toast__action' }),
+              mk('button', { type: 'button', class: 'kiln-toast__close' }),
+              mk('span', { class: 'kiln-toast__progress' }),
+            );
+          }
+        },
+      });
+    }
+    return el;
+  };
+  const rootA = mk('div', { class: 'kiln-admin', id: 'ra' });
+  const rootB = mk('div', { class: 'kiln-admin', id: 'rb' });
+  const modalA = mk('div', { class: 'kiln-modal', id: 'ma', 'data-kiln-modal': '' });
+  const picker = mk('div', { 'data-kiln-media-picker': '' });
+  rootA.appendChild(picker);
+  doc.body.append(rootA, rootB, modalA);
+
+  const api = win.KilnUI;
+  api.init(doc);
+  // Repeated init must stay idempotent
+  api.init(doc);
+
+  // Detached WP media picker close must not throw
+  picker.remove();
+  picker.dispatchEvent(new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply() {} } }));
+
+  // Toast exiting on rootA is cleared immediately when rootA is destroyed
+  doc.body.appendChild(rootA);
+  api.init(rootA);
+  api.toast.show({ root: rootA, type: 'success', title: 'Root A' });
+  api.toast.dismiss();
+  api.destroy(rootA);
+  assert.equal(doc.querySelectorAll('.kiln-toast').length, 0);
+
+  // Modal owned by rootB stays open while rootA is destroyed; manually removed modal unwinds cleanly
+  const modalB = mk('div', { class: 'kiln-modal', id: 'mb', 'data-kiln-modal': '' });
+  rootB.appendChild(modalB);
+  api.init(rootB);
+  api.modal.open('mb', null, rootB);
+  assert.equal(api.modal.getActive(), modalB);
+  api.destroy(rootA);
+  assert.equal(api.modal.getActive(), modalB, 'Destroying rootA must not close rootB modal');
+  modalB.remove();
+  api.destroy(null);
+  assert.equal(api.modal.getActive(), null);
+  assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+});
+
+
 
 

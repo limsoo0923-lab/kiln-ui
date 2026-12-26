@@ -10,7 +10,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress。**
 
-<sub>`v2.2.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; Web Admin + WordPress</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -186,3 +186,9 @@ kiln-ui/
 ```
 
 </details>
+
+---
+
+## 开源协议
+
+基于 [MIT License](LICENSE) 开源发布。第三方图标与字体声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

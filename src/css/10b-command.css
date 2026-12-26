@@ -23,6 +23,7 @@
   flex-direction: column;
   width: min(560px, 100%);
   max-height: min(74vh, 520px);
+  max-height: min(74dvh, 520px);
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-lg);
@@ -163,6 +164,7 @@
 @media (max-width: 600px) {
   .kiln-command {
     padding-top: var(--kiln-space-4);
+    padding-bottom: calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
   }
   .kiln-command__foot {
     display: none;

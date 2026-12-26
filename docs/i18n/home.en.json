@@ -119,7 +119,7 @@
   "pub.tag1": "Stoneware",
   "pub.tag2": "Gift Box",
   "wp.title": "Looma Store Connector",
-  "wp.sub": "Status: Connected · Version 2.2.0",
+  "wp.sub": "Status: Connected · Version 2.3.0",
   "wp.badge": "Running",
   "wp.noticeTitle": "Scoped to this admin screen",
   "wp.noticeBody": "CSS and JS enqueue only on this plugin page, so the block editor and other plugins stay untouched.",

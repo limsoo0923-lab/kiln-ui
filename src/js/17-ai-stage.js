@@ -282,65 +282,78 @@ const aiStageApi = (() => {
     } catch {
       return null;
     }
-    if (!gl) return null;
+    if (!gl || gl.isContextLost?.()) return null;
 
-    const compile = (type, src) => {
-      const shader = gl.createShader(type);
-      if (!shader) return null;
-      gl.shaderSource(shader, src);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        gl.deleteShader(shader);
-        return null;
+    const releaseGl = () => {
+      try {
+        if (!gl.isContextLost?.()) gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+      } catch {
+        // ignore context-loss release errors
       }
-      return shader;
     };
 
-    const vs = compile(gl.VERTEX_SHADER, VS_SRC);
-    const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
-    const prog = vs && fs ? gl.createProgram() : null;
-    if (!vs || !fs || !prog) {
-      if (vs) gl.deleteShader(vs);
-      if (fs) gl.deleteShader(fs);
-      gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+    try {
+      const compile = (type, src) => {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      };
+
+      const vs = compile(gl.VERTEX_SHADER, VS_SRC);
+      const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
+      const prog = vs && fs ? gl.createProgram() : null;
+      if (!vs || !fs || !prog) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        releaseGl();
+        return null;
+      }
+
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        releaseGl();
+        return null;
+      }
+
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'a_pos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const uSize = gl.getUniformLocation(prog, 'uSize');
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uMode = gl.getUniformLocation(prog, 'uMode');
+      const uLight = gl.getUniformLocation(prog, 'uLight');
+      const uFin = gl.getUniformLocation(prog, 'uFin');
+      const uPal = gl.getUniformLocation(prog, 'uPal');
+      const uAhead = gl.getUniformLocation(prog, 'uAhead');
+      const uBehind = gl.getUniformLocation(prog, 'uBehind');
+
+      gl.uniform3fv(uPal, paletteData.pal);
+      gl.uniform3fv(uAhead, paletteData.ahead);
+      gl.uniform3fv(uBehind, paletteData.behind);
+      gl.uniform1i(uLight, isLight ? 1 : 0);
+
+      return { gl, prog, buf, uSize, uTime, uMode, uFin, uPal, uAhead, uBehind };
+    } catch {
+      releaseGl();
       return null;
     }
-
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      gl.deleteProgram(prog);
-      gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
-      return null;
-    }
-
-    gl.useProgram(prog);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const uSize = gl.getUniformLocation(prog, 'uSize');
-    const uTime = gl.getUniformLocation(prog, 'uTime');
-    const uMode = gl.getUniformLocation(prog, 'uMode');
-    const uLight = gl.getUniformLocation(prog, 'uLight');
-    const uFin = gl.getUniformLocation(prog, 'uFin');
-    const uPal = gl.getUniformLocation(prog, 'uPal');
-    const uAhead = gl.getUniformLocation(prog, 'uAhead');
-    const uBehind = gl.getUniformLocation(prog, 'uBehind');
-
-    gl.uniform3fv(uPal, paletteData.pal);
-    gl.uniform3fv(uAhead, paletteData.ahead);
-    gl.uniform3fv(uBehind, paletteData.behind);
-    gl.uniform1i(uLight, isLight ? 1 : 0);
-
-    return { gl, prog, buf, uSize, uTime, uMode, uFin, uPal, uAhead, uBehind };
   }
 
   function appendFallbackLayer(overlay) {
@@ -390,15 +403,7 @@ const aiStageApi = (() => {
       if (glState) {
         canvas.addEventListener('webglcontextlost', (e) => {
           e.preventDefault?.();
-          if (destroyed) return;
-          if (rafId && typeof window.cancelAnimationFrame === 'function') {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-          glState = null;
-          canvas?.remove();
-          canvas = null;
-          if (!overlay.querySelector('.kiln-ai-stage__fallback')) appendFallbackLayer(overlay);
+          fallbackToCss();
         }, { once: true });
         overlay.appendChild(canvas);
       } else {
@@ -496,15 +501,53 @@ const aiStageApi = (() => {
     let simTime = 0;
     let lastTime = nowMs();
 
+    function fallbackToCss() {
+      if (destroyed) return;
+      if (rafId && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      resizeObserver?.disconnect?.();
+      resizeObserver = null;
+      glState = null;
+      useFallback = true;
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+        canvas.remove();
+        canvas = null;
+      }
+      if (!overlay.querySelector('.kiln-ai-stage__fallback')) appendFallbackLayer(overlay);
+      if (state === 'finishing') {
+        if (!switched) {
+          switched = true;
+          overlay.classList.add('is-revealing');
+          if (typeof onMidReveal === 'function') onMidReveal();
+        }
+        if (exitTimer == null) {
+          overlay.classList.add('is-leaving');
+          exitTimer = window.setTimeout(destroy, 420);
+        }
+      }
+    }
+
     function resize() {
       if (!glState || destroyed || !canvas) return;
+      if (glState.gl.isContextLost?.()) {
+        fallbackToCss();
+        return;
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = overlay.clientWidth || 720;
       const h = overlay.clientHeight || 420;
       canvas.width = Math.max(1, Math.floor(w * dpr));
       canvas.height = Math.max(1, Math.floor(h * dpr));
-      glState.gl.viewport(0, 0, canvas.width, canvas.height);
-      glState.gl.uniform2f(glState.uSize, canvas.width, canvas.height);
+      try {
+        glState.gl.viewport(0, 0, canvas.width, canvas.height);
+        glState.gl.uniform2f(glState.uSize, canvas.width, canvas.height);
+      } catch {
+        fallbackToCss();
+      }
     }
 
     if (glState) {
@@ -546,10 +589,12 @@ const aiStageApi = (() => {
         try {
           if (glState.buf) glState.gl.deleteBuffer?.(glState.buf);
           if (glState.prog) glState.gl.deleteProgram?.(glState.prog);
+          if (!glState.gl.isContextLost?.()) {
+            glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+          }
         } catch {
           // ignore context-lost cleanup errors
         }
-        glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
         glState = null;
       }
       if (canvas) {
@@ -594,12 +639,21 @@ const aiStageApi = (() => {
       }
 
       if (glState) {
-        glState.gl.clearColor(0, 0, 0, 0);
-        glState.gl.clear(glState.gl.COLOR_BUFFER_BIT);
-        glState.gl.uniform1f(glState.uTime, simTime);
-        glState.gl.uniform1i(glState.uMode, state === 'running' ? 1 : 2);
-        glState.gl.uniform1f(glState.uFin, finP);
-        glState.gl.drawArrays(glState.gl.TRIANGLES, 0, 6);
+        if (glState.gl.isContextLost?.()) {
+          fallbackToCss();
+          return;
+        }
+        try {
+          glState.gl.clearColor(0, 0, 0, 0);
+          glState.gl.clear(glState.gl.COLOR_BUFFER_BIT);
+          glState.gl.uniform1f(glState.uTime, simTime);
+          glState.gl.uniform1i(glState.uMode, state === 'running' ? 1 : 2);
+          glState.gl.uniform1f(glState.uFin, finP);
+          glState.gl.drawArrays(glState.gl.TRIANGLES, 0, 6);
+        } catch {
+          fallbackToCss();
+          return;
+        }
       }
 
       if (typeof window.requestAnimationFrame === 'function') {
@@ -613,7 +667,9 @@ const aiStageApi = (() => {
 
     const ctrl = {
       element: overlay,
-      isFallback: useFallback,
+      get isFallback() {
+        return useFallback;
+      },
       setTitle(text) {
         if (!destroyed) titleEl.textContent = String(text ?? '');
       },

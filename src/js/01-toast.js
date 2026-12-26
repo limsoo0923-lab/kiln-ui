@@ -318,6 +318,12 @@ const toastApi = (() => {
     for (let i = queue.length - 1; i >= 0; i--) {
       if (stale(queue[i])) queue.splice(i, 1);
     }
+    if (stale(exitingItem)) {
+      window.clearTimeout(exitingItem.exitTimer);
+      exitingItem.element?.remove();
+      exitingItem = null;
+      exiting = false;
+    }
     if (stale(active)) remove(active, true);
   });
 

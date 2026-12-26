@@ -457,7 +457,9 @@
   bottom: 0;
   left: 0;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
+  min-height: 100vh;
   min-height: 100dvh;
   z-index: calc(var(--kiln-z-popover) + 30);
   display: flex;

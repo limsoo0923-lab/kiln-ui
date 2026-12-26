@@ -71,6 +71,117 @@ const VIRTUAL_PAGES = {
   </script>
 </body>
 </html>`,
+  '/__smoke__/compat-edge.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiln UI Compat Edge Smoke</title>
+  <link rel="stylesheet" href="/dist/css/kiln-ui.min.css">
+</head>
+<body class="kiln-standalone">
+  <div class="kiln-admin" id="root-a" style="min-height: 2000px;">
+    <div class="kiln-shell">
+      <h1>Compat Edge Smoke</h1>
+      <div style="height: 360px"></div>
+      <div class="kiln-popover" data-kiln-popover id="edge-pop" style="margin-left: 260px;">
+        <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-popover-trigger id="edge-pop-btn">Open Pop</button>
+        <div class="kiln-popover__panel" data-kiln-popover-panel hidden>
+          <p class="kiln-popover__title">Right-edge Popover</p>
+          <p class="kiln-popover__desc">Should clamp inside narrow 360px viewport.</p>
+        </div>
+      </div>
+      <div id="edge-stage" style="width: 300px; height: 180px;"></div>
+      <div class="kiln-modal" id="edge-modal" data-kiln-modal>
+        <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-label="Edge Modal">
+          <div class="kiln-modal__body"><p>Nested modal</p></div>
+        </div>
+      </div>
+      <div class="kiln-command" id="edge-cmd" data-kiln-command="default" aria-hidden="true" hidden>
+        <div class="kiln-command__panel">
+          <div class="kiln-command__head">
+            <input class="kiln-command__input" type="search" data-kiln-command-input aria-label="Search">
+          </div>
+          <div class="kiln-command__list">
+            <button type="button" class="kiln-command__item" data-value="a">Alpha</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="kiln-admin" id="root-b">
+    <div class="kiln-shell">
+      <div class="kiln-modal" id="edge-modal-b" data-kiln-modal>
+        <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-label="Root B Modal">
+          <div class="kiln-modal__body"><p>Root B modal</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/dist/js/kiln-ui.min.js"></script>
+  <script>
+    KilnUI.configure({ spriteUrl: '/dist/icons/kiln-ui.svg' });
+    window.__runCompatEdge = async () => {
+      const rootA = document.getElementById('root-a');
+      const rootB = document.getElementById('root-b');
+      // 1) Nested scroll lock + scrollY restoration
+      window.scrollTo(0, 320);
+      await new Promise(r => requestAnimationFrame(r));
+      const beforeY = Math.round(window.scrollY);
+      KilnUI.modal.open('edge-modal', null, rootA);
+      KilnUI.command.open('edge-cmd');
+      KilnUI.loading.show({ root: rootA, text: 'Saving...' });
+      const lockedAll = document.documentElement.classList.contains('kiln-modal-open');
+      KilnUI.loading.hide(true);
+      const lockedAfterLoad = document.documentElement.classList.contains('kiln-modal-open');
+      KilnUI.command.close();
+      const lockedAfterCmd = document.documentElement.classList.contains('kiln-modal-open');
+      KilnUI.modal.close();
+      await new Promise(r => requestAnimationFrame(r));
+      const unlocked = !document.documentElement.classList.contains('kiln-modal-open');
+      const restoredY = Math.round(window.scrollY);
+
+      // 2) Right-edge Popover clamp in narrow viewport (360px)
+      const popBtn = document.getElementById('edge-pop-btn');
+      const popPanel = document.querySelector('#edge-pop .kiln-popover__panel');
+      popBtn.click();
+      await new Promise(r => requestAnimationFrame(r));
+      const pr = popPanel.getBoundingClientRect();
+      const popInBounds = pr.left >= 0 && pr.right <= window.innerWidth + 1 && pr.top >= 0 && pr.bottom <= window.innerHeight + 1;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      // 3) aiStage webglcontextlost fallback check
+      const stageBox = document.getElementById('edge-stage');
+      const ctrl = KilnUI.aiStage.mount(stageBox, { title: 'Test Stage' });
+      const canvas = ctrl.element.querySelector('canvas');
+      if (canvas) {
+        canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      }
+      const stageFallbackOk = ctrl.isFallback === true && Boolean(ctrl.element.querySelector('.kiln-ai-stage__fallback'));
+      ctrl.destroy();
+
+      // 4) Multi-root destroy isolation
+      KilnUI.modal.open('edge-modal-b', null, rootB);
+      KilnUI.destroy(rootA);
+      const rootBAlive = KilnUI.modal.getActive()?.id === 'edge-modal-b';
+      KilnUI.modal.close();
+      const finalUnlocked = !document.documentElement.classList.contains('kiln-modal-open');
+
+      return {
+        ok: lockedAll && lockedAfterLoad && lockedAfterCmd && unlocked && restoredY === beforeY && popInBounds && stageFallbackOk && rootBAlive && finalUnlocked,
+        beforeY,
+        restoredY,
+        popBounds: { left: Math.round(pr.left), right: Math.round(pr.right), vw: window.innerWidth, top: Math.round(pr.top), bottom: Math.round(pr.bottom), vh: window.innerHeight },
+        stageFallbackOk,
+        rootBAlive,
+        finalUnlocked,
+        version: KilnUI.version,
+        hasToast: true,
+      };
+    };
+  </script>
+</body>
+</html>`,
   '/__smoke__/esm-core.html': `<!doctype html>
 <html lang="en">
 <head>
@@ -691,14 +802,17 @@ async function run() {
 
     for (const vpath of Object.keys(VIRTUAL_PAGES)) {
       resetCollectors();
-      await setViewport(cdp, 1280, 800, false);
+      const isCompatEdge = vpath === '/__smoke__/compat-edge.html';
+      await setViewport(cdp, isCompatEdge ? 360 : 1280, isCompatEdge ? 640 : 800, isCompatEdge);
       await waitForPageLoad(cdp, `${baseUrl}${vpath}`);
       await cdp.eval('new Promise(r => setTimeout(r, 80))');
-      const result = await cdp.eval('window.__esmSmoke || null');
+      const result = isCompatEdge
+        ? await cdp.eval('window.__runCompatEdge ? window.__runCompatEdge() : null')
+        : await cdp.eval('window.__esmSmoke || null');
       assert(pageErrors.length === 0, `${vpath} JS errors: ${pageErrors.join(' | ')}`);
       assert(failedRequests.length === 0, `${vpath} failed requests: ${failedRequests.join(' | ')}`);
-      assert(result && result.ok === true, `${vpath} ESM smoke failed: ${JSON.stringify(result)}`);
-      console.log(`  PASS ${vpath} (ESM ok, toast=${result.hasToast}, version=${result.version})`);
+      assert(result && result.ok === true, `${vpath} virtual smoke failed: ${JSON.stringify(result)}`);
+      console.log(`  PASS ${vpath} (${isCompatEdge ? `360px compat ok, scrollY=${result.beforeY}->${result.restoredY}` : `ESM ok, toast=${result.hasToast}`}, version=${result.version})`);
     }
 
     console.log(`[smoke-browser] All ${pagesToCheck.length + Object.keys(VIRTUAL_PAGES).length} Chromium checks passed.`);

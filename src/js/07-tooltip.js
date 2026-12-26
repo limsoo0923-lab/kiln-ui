@@ -50,12 +50,18 @@
 
   function positionNow() {
     if (!activeTrigger || !layer || layer.hidden) return;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
     const tr = activeTrigger.getBoundingClientRect();
     const tip = layer.getBoundingClientRect();
     const gap = 8;
-    const left = Math.max(gap, Math.min(window.innerWidth - tip.width - gap, tr.left + (tr.width - tip.width) / 2));
+    const maxLeft = Math.max(gap, vw - tip.width - gap);
+    const left = Math.max(gap, Math.min(maxLeft, tr.left + (tr.width - tip.width) / 2));
     const above = tr.top - tip.height - gap;
-    const top = above >= gap ? above : tr.bottom + gap;
+    const below = tr.bottom + gap;
+    const top = above >= gap
+      ? above
+      : (below + tip.height <= vh - gap ? below : Math.max(gap, Math.min(Math.max(gap, vh - tip.height - gap), below)));
     layer.style.left = `${Math.round(left)}px`;
     layer.style.top = `${Math.round(top)}px`;
   }

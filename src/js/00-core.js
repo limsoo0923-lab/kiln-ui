@@ -177,12 +177,20 @@ function formatI18n(template, vars = {}) {
 
 const scrollLockOwners = new Set();
 let savedBodyPaddingRight = null;
+let savedScrollX = null;
+let savedScrollY = null;
+
+function hasScrollLock() {
+  return scrollLockOwners.size > 0;
+}
 
 function acquireScrollLock(owner = 'modal') {
   if (scrollLockOwners.has(owner)) return;
   const shouldLock = scrollLockOwners.size === 0 && !document.documentElement.classList.contains('kiln-modal-open');
   scrollLockOwners.add(owner);
   if (!shouldLock) return;
+  savedScrollX = typeof window.scrollX === 'number' ? window.scrollX : (window.pageXOffset || 0);
+  savedScrollY = typeof window.scrollY === 'number' ? window.scrollY : (window.pageYOffset || 0);
   const root = document.documentElement;
   const canMeasure = typeof root.getBoundingClientRect === 'function';
   const beforeWidth = canMeasure ? root.getBoundingClientRect().width : 0;
@@ -209,6 +217,21 @@ function releaseScrollLock(owner = 'modal') {
   if (savedBodyPaddingRight !== null) {
     document.body.style.paddingRight = savedBodyPaddingRight;
     savedBodyPaddingRight = null;
+  }
+  const restoreX = savedScrollX;
+  const restoreY = savedScrollY;
+  savedScrollX = null;
+  savedScrollY = null;
+  if (restoreY !== null && typeof window.scrollTo === 'function') {
+    const curX = typeof window.scrollX === 'number' ? window.scrollX : (window.pageXOffset || 0);
+    const curY = typeof window.scrollY === 'number' ? window.scrollY : (window.pageYOffset || 0);
+    if (curX !== restoreX || curY !== restoreY) {
+      try {
+        window.scrollTo({ left: restoreX, top: restoreY, behavior: 'instant' });
+      } catch {
+        window.scrollTo(restoreX, restoreY);
+      }
+    }
   }
 }
 
@@ -501,23 +524,28 @@ function hideFloatingPanel(panel, immediate = false) {
 }
 
 function positionFloating(trigger, panel, { align = 'start', gap = 6, edge = 12, matchWidth = false } = {}) {
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
   const rect = trigger.getBoundingClientRect();
   if (matchWidth) {
-    panel.style.width = `${rect.width}px`;
+    const maxW = Math.max(0, vw - edge * 2);
+    panel.style.width = `${Math.max(0, Math.min(rect.width, maxW))}px`;
   }
   const panelRect = panel.getBoundingClientRect();
-  const below = Math.max(0, window.innerHeight - rect.bottom - edge);
+  const below = Math.max(0, vh - rect.bottom - edge);
   const above = Math.max(0, rect.top - edge);
   const openAbove = below < panelRect.height + gap && above > below;
   panel.dataset.placement = openAbove ? 'top' : 'bottom';
 
   let left = align === 'end' ? rect.right - panelRect.width : rect.left;
   if (align === 'center') left = rect.left + (rect.width - panelRect.width) / 2;
-  left = Math.max(edge, Math.min(left, window.innerWidth - panelRect.width - edge));
+  const maxLeft = Math.max(edge, vw - panelRect.width - edge);
+  left = Math.max(edge, Math.min(left, maxLeft));
 
+  const maxTop = Math.max(edge, vh - panelRect.height - edge);
   const top = openAbove
     ? Math.max(edge, rect.top - panelRect.height - gap)
-    : Math.min(window.innerHeight - panelRect.height - edge, rect.bottom + gap);
+    : Math.min(maxTop, rect.bottom + gap);
 
   panel.style.left = `${Math.round(left)}px`;
   panel.style.top = `${Math.round(Math.max(edge, top))}px`;
@@ -618,7 +646,7 @@ const resizeBindings = new Map();
 const resizeMounts = new WeakMap();
 function watchSize(element, measure) {
   const mount = () => {
-    if (resizeBindings.has(element)) return;
+    if (resizeBindings.has(element) || typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     resizeBindings.set(element, observer);

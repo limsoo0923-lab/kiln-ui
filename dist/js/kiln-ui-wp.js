@@ -1,4 +1,4 @@
-/*! Kiln UI v2.2.0 | Web and WordPress Admin UI */
+/*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 /* Load before the core, only on admin screens that render Kiln UI. */
 (() => {
   if (window.KilnUIHost || window.KilnUI?.__kilnLoaded) return;
@@ -17,7 +17,7 @@
       previous = height;
     };
     measure();
-    new ResizeObserver(measure).observe(bar);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(bar);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, { passive: true });
   }
@@ -78,7 +78,7 @@
       event.detail.apply({ id: file.id, url: file.url, filename: file.filename || file.title, meta });
     });
     frame.once('close', () => {
-      picker.querySelector('[data-kiln-media-pick]')?.focus({ preventScroll: true });
+      if (picker.isConnected) picker.querySelector('[data-kiln-media-pick]')?.focus({ preventScroll: true });
       // WP fires select after close in the same turn.
       queueMicrotask(() => {
         frame.detach();

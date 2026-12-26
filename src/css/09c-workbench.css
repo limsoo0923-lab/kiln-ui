@@ -66,6 +66,7 @@
   display: grid;
   align-content: center;
   width: min(420px, calc(100% - var(--kiln-space-8)));
+  min-height: 100vh;
   min-height: 100dvh;
   margin-inline: auto;
   padding-block: var(--kiln-space-8);

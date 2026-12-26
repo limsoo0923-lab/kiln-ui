@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.2.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; Web Admin + WordPress</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 54 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -186,3 +186,9 @@ kiln-ui/
 ```
 
 </details>
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Third-party icon and font notices are documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

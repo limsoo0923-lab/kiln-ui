@@ -1,4 +1,4 @@
-/*! Kiln UI v2.2.0 | Web and WordPress Admin UI */
+/*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 
 /* === 00-tokens.css === */
 /* Design Tokens — scoped to .kiln-admin and .kiln-portal so WordPress admin remains unaffected. */
@@ -433,6 +433,7 @@ body.kiln-standalone {
 }
 
 body.kiln-standalone > .kiln-admin {
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -2460,6 +2461,7 @@ body.kiln-standalone > .kiln-admin {
 .kiln-input-group > .kiln-input[type="number"],
 .kiln-input--no-spin {
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .kiln-textarea {
@@ -3747,6 +3749,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   text-align: center;
   outline: none;
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .kiln-number__input::-webkit-inner-spin-button,
@@ -4161,6 +4164,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   z-index: var(--kiln-z-popover);
   display: grid;
   gap: 2px;
+  max-height: min(320px, 42vh);
   max-height: min(320px, 42dvh);
   padding: 5px;
   overflow-y: auto;
@@ -4425,6 +4429,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   display: grid;
   gap: 2px;
   padding: 5px;
+  max-height: min(240px, 36vh);
   max-height: min(240px, 36dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -5789,7 +5794,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   bottom: 0;
   left: 0;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
+  min-height: 100vh;
   min-height: 100dvh;
   z-index: calc(var(--kiln-z-popover) + 30);
   display: flex;
@@ -7124,6 +7131,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   container: kiln-app / inline-size;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100vh;
   min-height: 100dvh;
   --kiln-app-bar-height: 64px;
 }
@@ -7197,6 +7205,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-app__dock .kiln-app__sidebar {
   position: sticky;
   top: 0;
+  height: 100vh;
   height: 100dvh;
   min-height: 0;
   overflow-y: auto;
@@ -7365,6 +7374,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: grid;
   align-content: center;
   width: min(420px, calc(100% - var(--kiln-space-8)));
+  min-height: 100vh;
   min-height: 100dvh;
   margin-inline: auto;
   padding-block: var(--kiln-space-8);
@@ -7415,6 +7425,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
+  max-height: min(760px, calc(100vh - 48px));
   max-height: min(760px, calc(100dvh - 48px));
   overflow: hidden;
   border: 1px solid var(--kiln-border);
@@ -7430,8 +7441,10 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-modal--full { padding: var(--kiln-space-3); }
 .kiln-modal--full .kiln-modal__dialog {
   width: calc(100vw - 24px);
+  height: calc(100vh - 24px);
   height: calc(100dvh - 24px);
   max-width: none;
+  max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
 }
 
@@ -7813,6 +7826,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-drawer__stage .kiln-phone {
+  height: min(820px, calc(100vh - 64px));
   height: min(820px, calc(100dvh - 64px));
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.18),
@@ -7843,6 +7857,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   gap: 2px;
   min-width: 180px;
   max-width: min(280px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -7941,6 +7956,10 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   position: fixed;
   z-index: var(--kiln-z-popover);
   width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--kiln-space-4);
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -8106,7 +8125,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-modal--full { padding: 0; }
   .kiln-modal--full .kiln-modal__dialog {
     width: 100vw;
+    height: 100vh;
     height: 100dvh;
+    max-height: 100vh;
     max-height: 100dvh;
     border: 0;
     border-radius: 0;
@@ -8118,6 +8139,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-drawer__body { padding: var(--kiln-space-4); }
 
   .kiln-modal__foot { padding: var(--kiln-space-3) var(--kiln-space-4); }
+  .kiln-modal--full .kiln-modal__foot,
   .kiln-drawer__foot {
     padding: var(--kiln-space-3) var(--kiln-space-4);
     padding-bottom: calc(var(--kiln-space-3) + env(safe-area-inset-bottom, 0px));
@@ -8268,7 +8290,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--kiln-space-6);
+  padding: var(--kiln-space-6) var(--kiln-space-6) calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
   background: rgba(15, 23, 42, 0.86);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -8289,12 +8311,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   justify-content: center;
   max-width: 92vw;
   max-height: 82vh;
+  max-height: 82dvh;
 }
 
 .kiln-lightbox__img {
   display: block;
   max-width: 92vw;
   max-height: 82vh;
+  max-height: 82dvh;
   border-radius: var(--kiln-radius-md);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xl);
@@ -8459,6 +8483,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   flex-direction: column;
   width: min(560px, 100%);
   max-height: min(74vh, 520px);
+  max-height: min(74dvh, 520px);
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-lg);
@@ -8599,6 +8624,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 @media (max-width: 600px) {
   .kiln-command {
     padding-top: var(--kiln-space-4);
+    padding-bottom: calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
   }
   .kiln-command__foot {
     display: none;
@@ -10250,6 +10276,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: calc(100vh - 160px);
   height: calc(100dvh - 160px);
   min-height: 460px;
   padding: 0;
@@ -10299,8 +10326,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-editor-bar.is-scrolled::before {
   background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-bottom-color: var(--kiln-border);
   box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
 }
@@ -10441,6 +10468,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-editor-bar ~ .kiln-split .kiln-phone,
 .kiln-editor-bar ~ .kiln-canvas-tabs ~ .kiln-split .kiln-phone {
+  height: calc(100vh - var(--kiln-host-top, 0px) - 96px);
   height: calc(100dvh - var(--kiln-host-top, 0px) - 96px);
 }
 
@@ -10698,10 +10726,13 @@ button.kiln-phone__url:hover {
 .kiln-modal--preview .kiln-split { --kiln-split-aside: min(38vw, 380px); }
 .kiln-modal--preview .kiln-sticky { top: 0; }
 .kiln-modal--preview .kiln-phone--slim {
+  height: min(700px, calc(100vh - 260px));
   height: min(700px, calc(100dvh - 260px));
+  min-height: min(320px, 60vh);
   min-height: min(320px, 60dvh);
 }
 .kiln-phone-wrap:has(+ select:not([hidden])) .kiln-phone--slim {
+  max-height: calc(100vh - 235px);
   max-height: calc(100dvh - 235px);
 }
 .kiln-phone-wrap + select.kiln-select { max-width: min(100%, 392px); margin-inline: auto; }
@@ -10902,7 +10933,11 @@ button.kiln-phone__url:hover {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   width: min(368px, calc(100vw - 24px));
-  overflow: hidden;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
   background: var(--kiln-bg-surface);
@@ -11182,6 +11217,7 @@ button.kiln-phone__url:hover {
   .kiln-date-range__panel {
     grid-template-columns: minmax(0, 1fr);
     width: min(336px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
   }

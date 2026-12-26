@@ -492,11 +492,16 @@ const overlayEngine = (() => {
   }
 
   function preventBackgroundScroll(event) {
-    if (!activeModal) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (hostAdapter.ownsOverlay?.(target)) return;
     if (target.closest('.kiln-listbox__menu, .kiln-combobox__menu, .kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel, .kiln-command__list')) return;
+    if (!activeModal) {
+      if (typeof hasScrollLock === 'function' && hasScrollLock() && !target.closest('[data-kiln-scrollable]')) {
+        event.preventDefault();
+      }
+      return;
+    }
     const scrollable = target.closest('.kiln-modal__body, .kiln-drawer__body, .kiln-phone__screen, [data-kiln-scrollable]');
     if (scrollable && activeModal.contains(scrollable)) return;
     event.preventDefault();
@@ -603,7 +608,7 @@ const overlayEngine = (() => {
   registerCleanup((scope) => {
     const removed = (node) => node && (!node.isConnected || scope?.contains(node));
     const first = modalStack.findIndex(({ modal, themeSource }) =>
-      removed(themeSource) || removed(origins.get(modal)));
+      removed(modal) || removed(themeSource) || removed(origins.get(modal)));
     if (first >= 0) while (modalStack.length > first) close();
     for (const [modal, anchor] of origins) {
       if (!removed(anchor)) continue;

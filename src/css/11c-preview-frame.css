@@ -12,6 +12,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: calc(100vh - 160px);
   height: calc(100dvh - 160px);
   min-height: 460px;
   padding: 0;
@@ -61,8 +62,8 @@
 
 .kiln-editor-bar.is-scrolled::before {
   background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-bottom-color: var(--kiln-border);
   box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
 }
@@ -203,6 +204,7 @@
 
 .kiln-editor-bar ~ .kiln-split .kiln-phone,
 .kiln-editor-bar ~ .kiln-canvas-tabs ~ .kiln-split .kiln-phone {
+  height: calc(100vh - var(--kiln-host-top, 0px) - 96px);
   height: calc(100dvh - var(--kiln-host-top, 0px) - 96px);
 }
 
@@ -460,10 +462,13 @@ button.kiln-phone__url:hover {
 .kiln-modal--preview .kiln-split { --kiln-split-aside: min(38vw, 380px); }
 .kiln-modal--preview .kiln-sticky { top: 0; }
 .kiln-modal--preview .kiln-phone--slim {
+  height: min(700px, calc(100vh - 260px));
   height: min(700px, calc(100dvh - 260px));
+  min-height: min(320px, 60vh);
   min-height: min(320px, 60dvh);
 }
 .kiln-phone-wrap:has(+ select:not([hidden])) .kiln-phone--slim {
+  max-height: calc(100vh - 235px);
   max-height: calc(100dvh - 235px);
 }
 .kiln-phone-wrap + select.kiln-select { max-width: min(100%, 392px); margin-inline: auto; }

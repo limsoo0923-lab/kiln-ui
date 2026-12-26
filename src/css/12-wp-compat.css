@@ -22,6 +22,7 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
   margin-left: -20px;
   padding: 0 20px 32px;
   min-height: calc(100vh - var(--kiln-host-top));
+  min-height: calc(100dvh - var(--kiln-host-top));
   overflow-x: clip;
 }
 
@@ -38,6 +39,7 @@ body.wp-admin .wrap.kiln-admin.kiln-admin--fullbleed {
   margin: 0;
   padding: 0 var(--kiln-space-6) var(--kiln-space-8);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Compact embedded WP Meta Box surface (post/CPT editor sidebars) */
@@ -169,10 +171,12 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
 /* Neutralize .wp-core-ui select width/background/height overrides (scoped strictly to .wp-core-ui) */
 .wp-core-ui .kiln-admin select.kiln-select,
 .wp-core-ui .kiln-portal select.kiln-select {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   height: var(--kiln-h-input);
   min-height: var(--kiln-h-input);
+  margin: 0;
   padding: 0 34px 0 var(--kiln-space-3);
   border-color: var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
@@ -182,6 +186,7 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   background-repeat: no-repeat;
   background-size: 14px 14px;
   color: var(--kiln-text);
+  font-family: var(--kiln-font-sans);
   font-size: var(--kiln-text-md);
   line-height: 1.45;
   box-shadow: var(--kiln-shadow-control);
@@ -224,9 +229,12 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
    while preserving error, readonly, disabled states and .kiln-input-group seamless corners. */
 .wp-core-ui .kiln-admin input.kiln-input,
 .wp-core-ui .kiln-portal input.kiln-input {
+  box-sizing: border-box;
   min-height: var(--kiln-h-input);
   height: var(--kiln-h-input);
+  margin: 0;
   padding: 0 var(--kiln-space-3);
+  font-family: var(--kiln-font-sans);
   line-height: 1.45;
   appearance: none;
   -webkit-appearance: none;
@@ -254,7 +262,10 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
 
 .wp-core-ui .kiln-admin textarea.kiln-textarea,
 .wp-core-ui .kiln-portal textarea.kiln-textarea {
+  box-sizing: border-box;
+  margin: 0;
   padding: var(--kiln-space-2_5) var(--kiln-space-3);
+  font-family: var(--kiln-font-sans);
   line-height: 1.45;
 }
 
@@ -409,8 +420,10 @@ body.wp-admin .kiln-admin div.error:not(.kiln-notice) {
   justify-content: center;
   height: var(--kiln-h-md);
   min-height: var(--kiln-h-md);
+  margin: 0;
   padding: 0 var(--kiln-space-3);
   border-radius: var(--kiln-radius-control);
+  font-family: var(--kiln-font-sans);
   line-height: 1;
   text-shadow: none;
 }
@@ -849,6 +862,19 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) :is(button, a, input).kiln-btn.kiln
 .wp-core-ui .kiln-admin input.kiln-quiet-input,
 .wp-core-ui .kiln-portal input.kiln-quiet-input {
   margin: 0 !important;
+}
+
+/* Neutralize WP core focus outlines & common.css link focus shadows on Kiln controls */
+body.wp-admin :is(.kiln-admin, .kiln-portal) :is(a, button).kiln-btn:focus-visible,
+.wp-core-ui :is(.kiln-admin, .kiln-portal) :is(a, button).kiln-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
+}
+
+/* Neutralize third-party plugin spacing leaks on Kiln modal/card/section controls */
+body.wp-admin .wrap.kiln-admin :is(.kiln-modal__head, .kiln-drawer__head, .kiln-card__head) :is(h1, h2, h3, h4) {
+  margin: 0;
+  padding: 0;
 }
 
 @media (max-width: 768px) {

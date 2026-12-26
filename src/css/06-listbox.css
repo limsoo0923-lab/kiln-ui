@@ -122,6 +122,7 @@
   z-index: var(--kiln-z-popover);
   display: grid;
   gap: 2px;
+  max-height: min(320px, 42vh);
   max-height: min(320px, 42dvh);
   padding: 5px;
   overflow-y: auto;
@@ -386,6 +387,7 @@
   display: grid;
   gap: 2px;
   padding: 5px;
+  max-height: min(240px, 36vh);
   max-height: min(240px, 36dvh);
   overflow-y: auto;
   overscroll-behavior: contain;

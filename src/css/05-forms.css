@@ -132,6 +132,7 @@
 .kiln-input-group > .kiln-input[type="number"],
 .kiln-input--no-spin {
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .kiln-textarea {
@@ -1419,6 +1420,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   text-align: center;
   outline: none;
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .kiln-number__input::-webkit-inner-spin-button,
