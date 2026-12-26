@@ -633,6 +633,15 @@ body.kiln-standalone > .kiln-admin {
     margin-top: var(--kiln-space-4);
   }
 
+  .kiln-page-actions {
+    width: 100%;
+    gap: var(--kiln-space-2);
+  }
+
+  .kiln-page-actions > .kiln-btn--primary {
+    order: -1;
+  }
+
   .kiln-grid,
   .kiln-grid--3,
   .kiln-grid--4,
@@ -697,8 +706,8 @@ body.kiln-standalone > .kiln-admin {
   }
 
   .kiln-stepper--compact .kiln-stepper__step:not(:last-child)::after {
-    width: 10px;
-    flex-basis: 10px;
+    width: 14px;
+    flex-basis: 14px;
   }
 
   .kiln-stepper--compact .kiln-stepper__label {
@@ -719,7 +728,7 @@ body.kiln-standalone > .kiln-admin {
     position: relative;
     flex: 0 0 auto;
     align-items: flex-start;
-    padding-bottom: var(--kiln-space-4);
+    padding-bottom: var(--kiln-space-5);
   }
 
   .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:last-child {

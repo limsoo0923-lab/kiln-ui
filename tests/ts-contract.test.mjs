@@ -140,3 +140,23 @@ test('types/kiln-ui.d.ts declares every method in docs/ai/public.json', () => {
     }
   }
 });
+
+test('types/kiln-ui.d.ts ESM default and named exports match dist/esm/kiln-ui.mjs', () => {
+  const dts = fs.readFileSync(dtsPath, 'utf8');
+  assert.match(dts, /\bexport\s+default\s+[A-Za-z_]\w*\s*;/, 'Missing default export in types/kiln-ui.d.ts');
+
+  const esmPath = path.join(repo, 'dist/esm/kiln-ui.mjs');
+  const esm = fs.readFileSync(esmPath, 'utf8');
+  const exportBlock = esm.match(/export\s+const\s*\{([^}]+)\}\s*=\s*KilnUI\s*;/);
+  assert.ok(exportBlock, 'Missing named export block in dist/esm/kiln-ui.mjs');
+
+  const names = exportBlock[1].split(',').map((s) => s.trim()).filter(Boolean);
+  assert.ok(names.length >= 20, `Expected full named exports list, got ${names.length}`);
+  for (const name of names) {
+    assert.match(
+      dts,
+      new RegExp(`\\bexport\\s+declare\\s+const\\s+${name}\\s*:\\s*KilnUI\\['${name}'\\]\\s*;`),
+      `types/kiln-ui.d.ts missing ESM named export declaration for "${name}"`,
+    );
+  }
+});

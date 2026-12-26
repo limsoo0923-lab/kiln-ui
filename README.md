@@ -12,7 +12,7 @@
 
 **A lightweight admin dashboard UI component library built for AI agents, modern Web Admin apps, and WordPress admin dashboards** (current version `2.2.0`).
 
-With zero framework dependencies, a single vanilla CSS + JavaScript + SVG core (about **33 KB CSS + 65 KB JS** gzipped) powers both standalone web consoles and WordPress plugin screens. WordPress adds one small optional adapter layer (`kiln-ui-wp.min.*`) only on plugin pages that need it.
+With zero framework dependencies, a single vanilla CSS + JavaScript + SVG core (about **35 KB CSS + 67 KB JS** gzipped; optional slim core **`kiln-admin-ui/core`** is **~54 KB JS** gzipped) powers both standalone web consoles and WordPress plugin screens. WordPress adds one small optional adapter layer (`kiln-ui-wp.min.*`) only on plugin pages that need it.
 
 - **Browse components and copy markup**: Start the local preview and open `index.html` (English default landing page) or `zh/index.html` (Simplified Chinese landing page), browse `docs.html` (click **HTML** in the top-right corner of any component page to view and copy clean markup), or open the [12-page store HTML admin template](docs/templates/dashboard.html) (switch between the Modern Admin and WordPress shells from the top bar).
 - **Hand it to AI agents**: Point your coding agent at [`AGENTS.md`](AGENTS.md) (see [`docs/ai/prompts.md`](docs/ai/prompts.md) for the one-click prompt and offline templates). Initialize assets with one command, then run `node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` before shipping to catch invented classes and missing structure.
@@ -36,8 +36,9 @@ npx -y https://kilnui.r-66.cn/cli.tgz spec drawer
 npx -y https://kilnui.r-66.cn/cli.tgz mcp
 # GitHub mirror: npx github:limsoo0923-lab/kiln-ui mcp
 
-# 5. Rebuild dist/ or package a standalone offline integration kit
-npm run build && npm run kit
+# 5. Rebuild dist/, run tests + zero-dependency Chromium smoke, or package the offline kit
+npm run build && npm test && npm run test:browser
+npm run kit
 ```
 
 ## Manual Setup for Both Hosts
@@ -54,6 +55,7 @@ Copy `css/kiln-ui.min.css`, `js/kiln-ui.min.js`, `icons/`, and `manifest.json` f
 ```
 
 - **Standalone admin app**: `body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]` (includes collapsible sidebar and mobile drawer; see [`docs/SPEC.md`](docs/SPEC.md#app-shell)).
+- **ESM / bundler import**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz, SSR-safe) or `import KilnUI, { toast, modal } from 'kiln-admin-ui/core'` (slim core ~54 KB JS gz without `aiStage`/`aiStream`/`watermark`/`countUp`).
 - **Inside an existing admin framework**: Keep the host navigation and wrap only the content area in `<div class="kiln-admin"><div class="kiln-shell">…</div></div>`.
 
 ### 2. WordPress Admin Dashboard (Plugins)

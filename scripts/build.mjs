@@ -17,6 +17,41 @@ const distDir = path.join(rootDir, 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
 
 const banner = `/*! Kiln UI v${pkg.version} | Web and WordPress Admin UI */`;
+const OPTIONAL_JS_FILES = new Set([
+  '17-ai-stage.js',
+  '18-ai-stream.js',
+  '19-watermark.js',
+  '20-countup.js',
+]);
+const CORE_NAMED_EXPORTS = [
+  'version',
+  'buildId',
+  'configure',
+  'getI18n',
+  'init',
+  'destroy',
+  'syncTheme',
+  'toast',
+  'modal',
+  'drawer',
+  'command',
+  'loading',
+  'popconfirm',
+  'confirm',
+  'prompt',
+  'lightbox',
+  'copy',
+  'aiField',
+  'forms',
+];
+const FULL_NAMED_EXPORTS = [
+  ...CORE_NAMED_EXPORTS.slice(0, 12),
+  'aiStage',
+  'aiStream',
+  'watermark',
+  'countUp',
+  ...CORE_NAMED_EXPORTS.slice(12),
+];
 
 function listFiles(dir, ext) {
   return fs
@@ -117,14 +152,70 @@ export function build() {
   fs.writeFileSync(path.join(distDir, 'css', 'kiln-ui.min.css'), cssMin, 'utf8');
 
   // 2. Bundle JS
-  const jsFiles = listFiles(jsDir, '.js');
-  const jsParts = jsFiles.map((file) => {
+  const toJsParts = (files) => files.map((file) => {
     const content = fs.readFileSync(path.join(jsDir, file), 'utf8').trim();
     return `  /* === ${file} === */\n${content
       .split('\n')
       .map((line) => (line ? `  ${line}` : ''))
       .join('\n')}`;
   });
+  const jsFiles = listFiles(jsDir, '.js');
+  const coreJsFiles = jsFiles.filter((file) => !OPTIONAL_JS_FILES.has(file));
+  const jsParts = toJsParts(jsFiles);
+  const coreJsParts = toJsParts(coreJsFiles);
+
+  const createIifeTemplate = (parts, returnOnGuard = false) => [
+    banner,
+    `(function (window, document) {`,
+    `  'use strict';`,
+    `  const KILN_BUILD = '__KILN_BUILD__';`,
+    `  if (window.KilnUI?.__kilnLoaded) {`,
+    `    if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);`,
+    returnOnGuard ? `    return window.KilnUI;` : `    return;`,
+    `  }`,
+    `  const KILN_UI_VERSION = ${JSON.stringify(pkg.version)};`,
+    '',
+    ...parts,
+    returnOnGuard ? `  return window.KilnUI;` : '',
+    `})(window, document);`,
+    '',
+  ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n');
+
+  const createEsmModule = (parts, namedExports, buildIdValue) => {
+    const body = parts.join('\n\n');
+    const destructured = namedExports.join(',\n  ');
+    const raw = [
+      banner,
+      `const KILN_UI_VERSION = ${JSON.stringify(pkg.version)};`,
+      `const KILN_BUILD = ${JSON.stringify(buildIdValue)};`,
+      `const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';`,
+      `const KilnUI = hasDom ? (function (window, document) {`,
+      `  'use strict';`,
+      `  if (window.KilnUI?.__kilnLoaded) {`,
+      `    if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);`,
+      `    return window.KilnUI;`,
+      `  }`,
+      '',
+      body,
+      `  return window.KilnUI;`,
+      `})(window, document) : {`,
+      `  __kilnLoaded: false,`,
+      `  version: KILN_UI_VERSION,`,
+      `  buildId: KILN_BUILD,`,
+      `  configure() { return this; },`,
+      `  getI18n() { return {}; },`,
+      `  init() {},`,
+      `  destroy() {},`,
+      `  syncTheme() {},`,
+      `};`,
+      `export default KilnUI;`,
+      `export const {`,
+      `  ${destructured},`,
+      `} = KilnUI;`,
+      '',
+    ].join('\n');
+    return `${banner}\n${minifyJs(raw)}\n`;
+  };
 
   const digest = (value) => createHash('sha256').update(value).digest('hex');
   const jsTemplate = [
@@ -155,6 +246,16 @@ export function build() {
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.js'), jsBundle, 'utf8');
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.min.js'), jsMin, 'utf8');
 
+  // 2b. Bundle ESM & slim Core artifacts in dist/esm/ (kept outside manifest.json so WP installs stay lean)
+  ensureDir(path.join(distDir, 'esm'));
+  const esmFull = createEsmModule(jsParts, FULL_NAMED_EXPORTS, buildId);
+  const esmCore = createEsmModule(coreJsParts, CORE_NAMED_EXPORTS, buildId);
+  const coreIife = createIifeTemplate(coreJsParts, false).replace('__KILN_BUILD__', buildId);
+  const coreMin = `${banner}\n${minifyJs(coreIife)}\n`;
+  fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui.mjs'), esmFull, 'utf8');
+  fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.mjs'), esmCore, 'utf8');
+  fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.min.js'), coreMin, 'utf8');
+
   // 3. Copy icons
   for (const file of fs.readdirSync(iconsDir)) {
     if (file.startsWith('.')) continue;
@@ -176,7 +277,10 @@ export function build() {
   console.log(`  dist/css/kiln-ui.css     ${formatSize(Buffer.from(cssBundle))}`);
   console.log(`  dist/css/kiln-ui.min.css ${formatSize(Buffer.from(cssMin))}`);
   console.log(`  dist/js/kiln-ui.js       ${formatSize(Buffer.from(jsBundle))}`);
-  console.log(`  dist/js/kiln-ui.min.js   ${formatSize(Buffer.from(jsMin))}`);
+  console.log(`  dist/js/kiln-ui.min.js        ${formatSize(Buffer.from(jsMin))}`);
+  console.log(`  dist/esm/kiln-ui.mjs          ${formatSize(Buffer.from(esmFull))}`);
+  console.log(`  dist/esm/kiln-ui-core.mjs     ${formatSize(Buffer.from(esmCore))}`);
+  console.log(`  dist/esm/kiln-ui-core.min.js  ${formatSize(Buffer.from(coreMin))}`);
   console.log(`  dist/icons/kiln-ui.svg   ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
   if (fs.existsSync(path.join(distDir, 'icons', 'kiln-brands.svg'))) {
     console.log(`  dist/icons/kiln-brands.svg ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);

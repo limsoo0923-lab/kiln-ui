@@ -328,7 +328,7 @@
 .kiln-date-range__day.is-today:not(.is-range-start):not(.is-range-end)::after {
   content: '';
   position: absolute;
-  bottom: 3px;
+  bottom: 2px;
   left: 50%;
   width: 4px;
   height: 4px;
@@ -389,7 +389,7 @@
 
 @media (hover: none), (pointer: coarse) {
   .kiln-date-range__day {
-    height: 38px;
+    height: 34px;
   }
 }
 
@@ -439,20 +439,29 @@
 
   .kiln-date-range__panel {
     grid-template-columns: minmax(0, 1fr);
-    width: min(304px, calc(100vw - 24px));
+    width: min(336px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
   }
 
   .kiln-date-range__presets {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     border-right: 0;
     border-bottom: 1px solid var(--kiln-border);
   }
 
   .kiln-date-range__preset {
-    width: auto;
-    flex: 1 1 auto;
+    width: 100%;
     justify-content: center;
+    border: 1px solid var(--kiln-border);
+    background: var(--kiln-bg-surface);
+  }
+
+  .kiln-date-range__preset.is-active {
+    border-color: var(--kiln-primary-border);
+    background: var(--kiln-primary-soft);
   }
 }
 

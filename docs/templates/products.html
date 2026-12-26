@@ -64,7 +64,7 @@
               <option value="all">全部分类</option>
             </select>
             <select class="kiln-select kiln-select--sm" id="prd-sort" aria-label="商品排序">
-              <option value="default">按最近更新排序</option>
+              <option value="default">最近更新</option>
               <option value="sales_desc">按累计销量从高到低</option>
               <option value="price_desc">按售价从高到低</option>
               <option value="stock_asc">按库存从低到高</option>
@@ -255,7 +255,7 @@
                   <span class="kiln-avatar kiln-avatar--lg kiln-avatar--square"><img src='${esc(thumb)}' alt="${esc(p.title)}"></span>
                   <div class="tpl-media-cell__copy">
                     <div class="kiln-table__cell-main"><a href="workbench.html#${esc(p.id)}">${esc(p.title)}</a></div>
-                    <span class="kiln-table__summary">${esc(p.sku)} · ${p.variants.length} 个规格</span>
+                    <span class="kiln-table__summary">${esc(p.sku)} · <span class="tpl-nowrap">${p.variants.length} 个规格</span></span>
                   </div>
                 </div>
               </th>

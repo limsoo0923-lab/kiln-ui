@@ -12,7 +12,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress**（当前版本 `2.2.0`）。
 
-零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后仅约 **33 KB CSS + 65 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量适配资源（`kiln-ui-wp.min.*`）。
+零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后约 **35 KB CSS + 67 KB JS**；可选轻量核 **`kiln-admin-ui/core`** 仅约 **54 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量适配资源（`kiln-ui-wp.min.*`）。
 
 - **看组件与抄代码**：启动预览后打开 `index.html`（英文默认官网首页）或 `zh/index.html`（简体中文官网首页，含真实可交互后台画布、Agent 协议与 GitHub 入口），也可以打开 `docs.html`（组件画廊，每个组件页右上角点击「HTML」即可在侧栏查看并复制干净代码），或体验 [12 页完整商城后台 Demo（岚物生活商城）](docs/templates/dashboard.html)（顶栏一键切换「现代后台 / WordPress 后台」外壳）。
 - **让 AI 极速开发**：直接把 [`AGENTS.md`](AGENTS.md) 交给编码助手（整项目改造 / 新建 / 局部接入 3 套标准派活词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)），一行命令初始化项目资源，交付前由 `node <KILN_DIR>/scripts/audit-plugin.mjs <后台目录> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` 自动拦截越界类名与结构漏写。
@@ -37,8 +37,9 @@ npx -y https://kilnui.r-66.cn/cli.tgz mcp
 npx skills add limsoo0923-lab/kiln-ui
 # GitHub 备用源：npx github:limsoo0923-lab/kiln-ui mcp
 
-# 5. 重新构建或打包可独立分发的离线接入包
-npm run build && npm run kit
+# 5. 重新构建、运行单测与零依赖真机 Chromium 冒烟测试，或打包离线接入包
+npm run build && npm test && npm run test:browser
+npm run kit
 ```
 
 ## Web 后台与 WordPress 挂载速查
@@ -55,6 +56,7 @@ npm run build && npm run kit
 ```
 
 - **从零搭建独立后台**：`body.kiln-standalone > .kiln-admin > .kiln-app[data-kiln-app]`（自带折叠侧栏与移动抽屉，详见 [`docs/SPEC.md`](docs/SPEC.md#app-shell)）。
+- **ESM / 打包器按需导入**：`import KilnUI, { toast, modal } from 'kiln-admin-ui'`（完整版约 67 KB JS gz，SSR 安全）或 `import KilnUI, { toast, modal } from 'kiln-admin-ui/core'`（轻量核约 54 KB JS gz，剔除 `aiStage`/`aiStream`/`watermark`/`countUp`）。
 - **接入已有后台框架**：保留原有导航，仅在业务内容区包裹 `<div class="kiln-admin"><div class="kiln-shell">…</div></div>`。
 
 ### 2. WordPress 插件后台

@@ -327,3 +327,30 @@ declare global {
   interface HTMLElementEventMap extends KilnCustomEventMap {}
   const KilnUI: KilnUI;
 }
+
+export declare const version: KilnUI['version'];
+export declare const buildId: KilnUI['buildId'];
+export declare const configure: KilnUI['configure'];
+export declare const getI18n: KilnUI['getI18n'];
+export declare const init: KilnUI['init'];
+export declare const destroy: KilnUI['destroy'];
+export declare const syncTheme: KilnUI['syncTheme'];
+export declare const toast: KilnUI['toast'];
+export declare const modal: KilnUI['modal'];
+export declare const drawer: KilnUI['drawer'];
+export declare const command: KilnUI['command'];
+export declare const loading: KilnUI['loading'];
+export declare const aiStage: KilnUI['aiStage'];
+export declare const aiStream: KilnUI['aiStream'];
+export declare const watermark: KilnUI['watermark'];
+export declare const countUp: KilnUI['countUp'];
+export declare const popconfirm: KilnUI['popconfirm'];
+export declare const confirm: KilnUI['confirm'];
+export declare const prompt: KilnUI['prompt'];
+export declare const lightbox: KilnUI['lightbox'];
+export declare const copy: KilnUI['copy'];
+export declare const aiField: KilnUI['aiField'];
+export declare const forms: KilnUI['forms'];
+
+declare const _default: KilnUI;
+export default _default;

@@ -151,6 +151,14 @@
   box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
 }
 
+.kiln-admin :is(h1, h2, h3, main, section)[tabindex="-1"]:focus,
+.kiln-admin :is(h1, h2, h3, main, section)[tabindex="-1"]:focus-visible,
+.kiln-portal :is(h1, h2, h3, main, section)[tabindex="-1"]:focus,
+.kiln-portal :is(h1, h2, h3, main, section)[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* Scroll lock when modal or drawer is open (lock root only to avoid breaking body margin collapsing) */
 html.kiln-modal-open {
   overflow: hidden;

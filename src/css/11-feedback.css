@@ -378,6 +378,27 @@
     width: 100%;
     justify-content: flex-start;
   }
+
+  .kiln-toast-region {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+
+  .kiln-toast-region[data-position="bottom-right"] {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    align-items: stretch;
+  }
+
+  .kiln-toast {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

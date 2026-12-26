@@ -2508,6 +2508,16 @@ html[data-doc-booting] .kiln-docs__container {
     width: 100%;
   }
 
+  .docs-card-code-btn {
+    margin-left: auto;
+  }
+
+  #docs-code-drawer pre,
+  .kiln-code-block pre {
+    font-size: 12px;
+    scrollbar-width: thin;
+  }
+
   .docs-ai-head .kiln-cluster {
     width: 100%;
     gap: 8px;

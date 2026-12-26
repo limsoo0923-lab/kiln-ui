@@ -586,8 +586,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   }
 
   .kiln-pagination__page {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 36px;
+    min-height: 36px;
   }
 
   .kiln-quiet-group {
@@ -632,6 +632,37 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-filter-bar__controls .kiln-date-range {
     width: 100%;
     min-width: 0;
+  }
+
+  .kiln-pagination {
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .kiln-pagination--simple {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .kiln-pagination-bar {
+    justify-content: center;
+  }
+
+  .kiln-pagination-bar__total {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+
+  .kiln-pagination-bar__controls {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+    gap: var(--kiln-space-2);
+  }
+
+  .kiln-pagination-bar__controls :is(.kiln-select, .kiln-select--sm, .kiln-listbox__trigger, .kiln-input, .kiln-input--sm) {
+    height: 36px;
+    min-height: 36px;
   }
 
   .kiln-table th:first-child,

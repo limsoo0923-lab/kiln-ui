@@ -1,7 +1,7 @@
 /*! Kiln UI v2.2.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '24d37ca52102a345c24546a175ce57d0ed2b08c739fda4af417129d4ac2442ac';
+  const KILN_BUILD = '242032e2018649f3f8ce81ce3765f3310e7206d04160459bc2f10fd23571f457';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -8668,6 +8668,11 @@
   })();
   /* === 99-bootstrap.js === */
   /* Public API Exposure & Auto Bootstrap (with multi-plugin double-load guard) */
+  const _aiStage = typeof aiStageApi !== 'undefined' ? aiStageApi : undefined;
+  const _aiStream = typeof aiStreamApi !== 'undefined' ? aiStreamApi : undefined;
+  const _watermark = typeof watermarkApi !== 'undefined' ? watermarkApi : undefined;
+  const _countUp = typeof countUpApi !== 'undefined' ? countUpApi : undefined;
+
   const KilnUI = {
     __kilnLoaded: true,
     version: KILN_UI_VERSION,
@@ -8717,7 +8722,7 @@
     destroy: destroyScope,
     syncTheme(source) {
       syncPortalTheme(source);
-      aiStageApi?.syncTheme?.();
+      _aiStage?.syncTheme?.();
     },
     toast: {
       show: toastApi.show,
@@ -8729,10 +8734,6 @@
     drawer: overlayEngine.drawer,
     command: commandApi,
     loading: loadingApi,
-    aiStage: aiStageApi,
-    aiStream: aiStreamApi,
-    watermark: watermarkApi,
-    countUp: countUpApi,
     popconfirm: popconfirmApi,
     confirm: overlayEngine.confirm,
     prompt: overlayEngine.prompt,
@@ -8744,6 +8745,11 @@
       isDirty: formsApi.isDirty,
     },
   };
+
+  if (_aiStage) KilnUI.aiStage = _aiStage;
+  if (_aiStream) KilnUI.aiStream = _aiStream;
+  if (_watermark) KilnUI.watermark = _watermark;
+  if (_countUp) KilnUI.countUp = _countUp;
 
   window.KilnUI = KilnUI;
 

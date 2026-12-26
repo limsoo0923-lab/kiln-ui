@@ -1688,6 +1688,9 @@ input[type="checkbox"].kiln-switch:disabled:checked {
     min-height: 28px;
     padding: 0 10px;
   }
+  .kiln-textarea {
+    resize: none;
+  }
   .kiln-number {
     height: auto;
   }

@@ -1,4 +1,9 @@
 /* Public API Exposure & Auto Bootstrap (with multi-plugin double-load guard) */
+const _aiStage = typeof aiStageApi !== 'undefined' ? aiStageApi : undefined;
+const _aiStream = typeof aiStreamApi !== 'undefined' ? aiStreamApi : undefined;
+const _watermark = typeof watermarkApi !== 'undefined' ? watermarkApi : undefined;
+const _countUp = typeof countUpApi !== 'undefined' ? countUpApi : undefined;
+
 const KilnUI = {
   __kilnLoaded: true,
   version: KILN_UI_VERSION,
@@ -48,7 +53,7 @@ const KilnUI = {
   destroy: destroyScope,
   syncTheme(source) {
     syncPortalTheme(source);
-    aiStageApi?.syncTheme?.();
+    _aiStage?.syncTheme?.();
   },
   toast: {
     show: toastApi.show,
@@ -60,10 +65,6 @@ const KilnUI = {
   drawer: overlayEngine.drawer,
   command: commandApi,
   loading: loadingApi,
-  aiStage: aiStageApi,
-  aiStream: aiStreamApi,
-  watermark: watermarkApi,
-  countUp: countUpApi,
   popconfirm: popconfirmApi,
   confirm: overlayEngine.confirm,
   prompt: overlayEngine.prompt,
@@ -75,6 +76,11 @@ const KilnUI = {
     isDirty: formsApi.isDirty,
   },
 };
+
+if (_aiStage) KilnUI.aiStage = _aiStage;
+if (_aiStream) KilnUI.aiStream = _aiStream;
+if (_watermark) KilnUI.watermark = _watermark;
+if (_countUp) KilnUI.countUp = _countUp;
 
 window.KilnUI = KilnUI;
 

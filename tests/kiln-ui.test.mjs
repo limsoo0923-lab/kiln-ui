@@ -465,3 +465,52 @@ test('all source and docs CSS files have balanced braces', () => {
     assert.equal(depth, 0, `Unclosed brace(s) in ${rel}`);
   }
 });
+
+test('ESM full and slim core bundles build, stay outside manifest.json, and are SSR-safe', async () => {
+  const fullPath = path.join(rootDir, 'dist/esm/kiln-ui.mjs');
+  const corePath = path.join(rootDir, 'dist/esm/kiln-ui-core.mjs');
+  const coreMinPath = path.join(rootDir, 'dist/esm/kiln-ui-core.min.js');
+  for (const file of [fullPath, corePath, coreMinPath]) {
+    assert.ok(fs.existsSync(file), `Missing ESM/core artifact: ${file}`);
+    assert.ok(fs.statSync(file).size > 0, `Empty ESM/core artifact: ${file}`);
+  }
+
+  const fullSize = fs.statSync(fullPath).size;
+  const coreSize = fs.statSync(corePath).size;
+  assert.ok(coreSize < fullSize - 15000, `Expected slim core (${coreSize}B) to be significantly smaller than full ESM (${fullSize}B)`);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
+  for (const key of Object.keys(manifest.assets)) {
+    assert.ok(!key.startsWith('esm/'), `manifest.json must not include dist/esm/ asset: ${key}`);
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const { pathToFileURL } = await import('node:url');
+  const fullMod = await import(pathToFileURL(fullPath).href);
+  const coreMod = await import(pathToFileURL(corePath).href);
+
+  assert.equal(fullMod.default.version, pkg.version);
+  assert.equal(fullMod.default.__kilnLoaded, false);
+  assert.equal(typeof fullMod.default.configure, 'function');
+  assert.equal(fullMod.default.configure({ locale: 'en' }), fullMod.default);
+  assert.deepEqual(fullMod.default.getI18n(), {});
+  assert.doesNotThrow(() => {
+    fullMod.default.init();
+    fullMod.default.destroy();
+    fullMod.default.syncTheme();
+  });
+  for (const name of [
+    'version', 'buildId', 'configure', 'getI18n', 'init', 'destroy', 'syncTheme',
+    'toast', 'modal', 'drawer', 'command', 'loading', 'aiStage', 'aiStream',
+    'watermark', 'countUp', 'popconfirm', 'confirm', 'prompt', 'lightbox',
+    'copy', 'aiField', 'forms',
+  ]) {
+    assert.ok(Object.hasOwn(fullMod, name), `Full ESM missing named export: ${name}`);
+  }
+
+  assert.equal(coreMod.default.version, pkg.version);
+  assert.equal(coreMod.default.__kilnLoaded, false);
+  for (const opt of ['aiStage', 'aiStream', 'watermark', 'countUp']) {
+    assert.ok(!Object.hasOwn(coreMod, opt), `Core ESM must exclude optional export: ${opt}`);
+  }
+});

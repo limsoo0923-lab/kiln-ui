@@ -28,8 +28,16 @@
   "exports": {
     ".": {
       "types": "./types/kiln-ui.d.ts",
-      "default": "./dist/js/kiln-ui.min.js"
+      "import": "./dist/esm/kiln-ui.mjs",
+      "default": "./dist/esm/kiln-ui.mjs"
     },
+    "./core": {
+      "types": "./types/kiln-ui.d.ts",
+      "import": "./dist/esm/kiln-ui-core.mjs",
+      "default": "./dist/esm/kiln-ui-core.mjs"
+    },
+    "./core.js": "./dist/esm/kiln-ui-core.min.js",
+    "./browser": "./dist/js/kiln-ui.min.js",
     "./css": "./dist/css/kiln-ui.min.css",
     "./wp.css": "./dist/css/kiln-ui-wp.min.css",
     "./wp.js": "./dist/js/kiln-ui-wp.min.js",
@@ -77,7 +85,8 @@
     "audit": "node scripts/audit-plugin.mjs",
     "preview": "python3 -m http.server 4182 --bind 127.0.0.1",
     "preview:app": "php -d display_errors=0 -S 127.0.0.1:18917 docs/examples/web.php",
-    "check": "node --check bin/kiln-ui.mjs && node --check scripts/build.mjs && node --check scripts/build-docs.mjs && node --check scripts/init-project.mjs && node --check scripts/audit-plugin.mjs && node --check scripts/audit-policy.mjs && node --check scripts/spec-lookup.mjs && node --check scripts/template-lookup.mjs && node --check scripts/verify-runtime.mjs && node --check scripts/mcp-server.mjs && node --check scripts/pack-ai.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/home.js && node --check docs/playground.js && node --check docs/templates/suite-store.js && node --check docs/templates/list-page.js && node --check docs/wp-sim.js",
-    "test": "node --experimental-global-customevent --test --test-concurrency=1 tests/*.test.mjs"
+    "check": "node --check bin/kiln-ui.mjs && node --check scripts/build.mjs && node --check scripts/build-docs.mjs && node --check scripts/init-project.mjs && node --check scripts/audit-plugin.mjs && node --check scripts/audit-policy.mjs && node --check scripts/spec-lookup.mjs && node --check scripts/template-lookup.mjs && node --check scripts/verify-runtime.mjs && node --check scripts/mcp-server.mjs && node --check scripts/pack-ai.mjs && node --check scripts/smoke-browser.mjs && node --check dist/js/kiln-ui.js && node --check dist/js/kiln-ui-wp.js && node --check dist/esm/kiln-ui.mjs && node --check dist/esm/kiln-ui-core.mjs && node --check dist/esm/kiln-ui-core.min.js && node --check docs/examples/orders.js && node --check docs/examples/log-settings.js && node --check docs/docs.js && node --check docs/home.js && node --check docs/playground.js && node --check docs/templates/suite-store.js && node --check docs/templates/list-page.js && node --check docs/wp-sim.js",
+    "test": "node --experimental-global-customevent --test --test-concurrency=1 tests/*.test.mjs",
+    "test:browser": "node scripts/smoke-browser.mjs"
   }
 }

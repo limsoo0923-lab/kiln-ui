@@ -31,6 +31,11 @@ const KILN_ASSET_NAMES = new Set([
   'kiln-ui-wp.js',
   'kiln-ui-wp.min.js',
 ]);
+const KILN_ESM_ASSET_NAMES = new Set([
+  'kiln-ui.mjs',
+  'kiln-ui-core.mjs',
+  'kiln-ui-core.min.js',
+]);
 
 const SCAN_EXTS = new Set(['.php', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.css', '.vue', '.svelte']);
 const MARKUP_EXTS = new Set(['.php', '.html', '.htm']);
@@ -528,6 +533,7 @@ function collectFiles(targets, base, installed, skipped, gaps, filter, lang = re
       reason = underInstalled ? 'library asset' : 'type declaration';
     }
     else if (KILN_ASSET_NAMES.has(name) && installed && resolved === path.join(installed, path.extname(name).slice(1), name)) reason = 'library asset';
+    else if (KILN_ESM_ASSET_NAMES.has(name) && installed && resolved === path.join(installed, 'esm', name)) reason = 'library asset';
     else if (!SCAN_EXTS.has(path.extname(name).toLowerCase())) reason = 'unsupported extension';
     if (!reason) results.push(resolved);
     else {

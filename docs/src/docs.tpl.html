@@ -3652,7 +3652,7 @@ verify_tls: true</div>
                 <h1>{{t:page.popconfirm.h1}}</h1>
               </div>
             </div>
-            <section class="kiln-card" id="popconfirm-example" aria-labelledby="popconfirm-demo-title">
+            <section class="kiln-card" id="popconfirm-example" data-kiln-table="adaptive" aria-labelledby="popconfirm-demo-title">
               <header class="kiln-card__head">
                 <h2 class="kiln-card__title" id="popconfirm-demo-title">{{t:card.84}}</h2>
                 <div class="kiln-card__actions">
@@ -3664,14 +3664,14 @@ verify_tls: true</div>
                   <thead><tr><th scope="col">Endpoint</th><th scope="col">Event scope</th><th scope="col" class="is-actions">Actions</th></tr></thead>
                   <tbody>
                     <tr>
-                      <td>Order payment webhook</td>
+                      <th scope="row" class="kiln-table__primary">Order payment webhook</th>
                       <td class="kiln-mono">order.paid</td>
                       <td class="is-actions">
                         <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" data-item-name="Order payment webhook" data-kiln-popconfirm="Delete this webhook endpoint?" data-kiln-popconfirm-desc="Order payment events will no longer be delivered here." data-kiln-popconfirm-confirm="Delete" data-kiln-popconfirm-danger>Delete</button>
                       </td>
                     </tr>
                     <tr>
-                      <td>Inventory update webhook</td>
+                      <th scope="row" class="kiln-table__primary">Inventory update webhook</th>
                       <td class="kiln-mono">inventory.updated</td>
                       <td class="is-actions">
                         <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-item-name="Inventory update webhook" data-kiln-popconfirm="Pause deliveries to this endpoint?" data-kiln-popconfirm-confirm="Pause" data-kiln-popconfirm-cancel="Keep">Pause</button>
@@ -4207,7 +4207,7 @@ verify_tls: true</div>
             <div class="kiln-filter-bar__controls">
               <div class="kiln-search">
                 <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#search"></use></svg>
-                <input type="search" class="kiln-input kiln-input--sm" id="delivery-search" data-kiln-initial-focus aria-label="Search event or status code" placeholder="Search event name or HTTP status...">
+                <input type="search" class="kiln-input kiln-input--sm" id="delivery-search" data-kiln-initial-focus aria-label="Search event or status code" placeholder="Search event or HTTP status…">
                 <button type="button" class="kiln-search__clear" aria-label="Clear search" hidden><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#x"></use></svg></button>
               </div>
             </div>
