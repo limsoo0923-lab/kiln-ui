@@ -401,7 +401,17 @@ export function buildDocs() {
   return generated;
 }
 
-const isCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+function isMainEntry(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
+
+const isCli = isMainEntry(import.meta.url);
 if (isCli) {
   buildDocs();
 }

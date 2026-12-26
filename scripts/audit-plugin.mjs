@@ -172,6 +172,16 @@ const RULE_GUIDANCE = {
     hintEn: 'Wrap Kiln UI components inside a .kiln-admin root container (.wrap.kiln-admin on WordPress) in full HTML documents.',
     spec: 'docs/SPEC.md#L26-L69',
   },
+  'bare-card-list-item': {
+    hint: 'ul.kiln-card-list 下的每个 <li> 必须带 .kiln-card-list__row（内容包在 .kiln-card-list__body 内）。',
+    hintEn: 'Each <li> inside ul.kiln-card-list must include .kiln-card-list__row (with content wrapped in .kiln-card-list__body).',
+    spec: 'docs/SPEC.md#L621-L675',
+  },
+  'bare-kv-item': {
+    hint: 'dl.kiln-kv 下的每组 <dt>/<dd> 必须用 <div class="kiln-kv__row"> 包裹。',
+    hintEn: 'Wrap each <dt>/<dd> pair inside dl.kiln-kv with <div class="kiln-kv__row">.',
+    spec: 'docs/SPEC.md#L621-L675',
+  },
   'subpixel-font-size': {
     hint: '改为整数 Token 字号（var(--kiln-text-xs/sm/md/lg/xl/2xl)，即 12/13/14/15/18/22px）。',
     hintEn: 'Use integer token font sizes (var(--kiln-text-xs/sm/md/lg/xl/2xl), i.e., 12/13/14/15/18/22px).',
@@ -1097,9 +1107,50 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
       }
     }
 
+    // 4b. bare-card-list-item & bare-kv-item: direct child structural checks
+    const parentFrame = stack[stack.length - 1];
+    if (parentFrame) {
+      if (
+        tag === 'li' &&
+        parentFrame.tag === 'ul' &&
+        parentFrame.classes.has('kiln-card-list') &&
+        !parentFrame.reportedBareCardList &&
+        !classes.has('kiln-card-list__row') &&
+        !/\s(?::class|v-bind:class|className\s*=\s*\{|class:)/i.test(raw)
+      ) {
+        parentFrame.reportedBareCardList = true;
+        push(
+          'warn',
+          'bare-card-list-item',
+          line,
+          tr(
+            '"ul.kiln-card-list" 下的 <li> 缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
+            '<li> directly inside "ul.kiln-card-list" is missing ".kiln-card-list__row" and loses row dividers/padding.'
+          )
+        );
+      }
+      if (
+        (tag === 'dt' || tag === 'dd') &&
+        parentFrame.tag === 'dl' &&
+        parentFrame.classes.has('kiln-kv') &&
+        !parentFrame.reportedBareKv
+      ) {
+        parentFrame.reportedBareKv = true;
+        push(
+          'warn',
+          'bare-kv-item',
+          line,
+          tr(
+            '"dl.kiln-kv" 下的 <dt>/<dd> 缺少 ".kiln-kv__row" 包裹，将丢失分隔线并退化为默认缩进。',
+            '<dt>/<dd> directly inside "dl.kiln-kv" must be wrapped in <div class="kiln-kv__row">.'
+          )
+        );
+      }
+    }
+
     if (!selfClosing) {
       const isActionContainer = [...classes].some(c => ACTION_CONTAINERS.has(c));
-      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null });
+      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, reportedBareCardList: false, reportedBareKv: false });
     }
     i = end;
   }
@@ -2145,6 +2196,28 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
     if (/\$\{|\b(?:style\.\w+|setAttribute)\s*(?:=|\()/.test(seg.code)) {
       gap(tr('检查模板表达式和动态属性', 'Review template expressions and dynamic attributes'));
     }
+    for (const m of seg.code.matchAll(/<ul\b[^>]*\bclass\s*=\s*["'][^"']*\bkiln-card-list\b[^"']*["'][^>]*>(?:\s|['"`+])*<li(?![^>]*\bkiln-card-list__row\b)(?=[\s>])/gi)) {
+      push(
+        'warn',
+        'bare-card-list-item',
+        lineNumberAt(content, seg.offset + m.index),
+        tr(
+          '脚本模板中的 "ul.kiln-card-list" 下的 <li> 缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
+          '<li> directly inside "ul.kiln-card-list" in script markup is missing ".kiln-card-list__row" and loses row dividers/padding.'
+        )
+      );
+    }
+    for (const m of seg.code.matchAll(/<dl\b[^>]*\bclass\s*=\s*["'][^"']*\bkiln-kv\b[^"']*["'][^>]*>(?:\s|['"`+])*<d[td](?=[\s>])/gi)) {
+      push(
+        'warn',
+        'bare-kv-item',
+        lineNumberAt(content, seg.offset + m.index),
+        tr(
+          '脚本模板中的 "dl.kiln-kv" 下的 <dt>/<dd> 缺少 ".kiln-kv__row" 包裹，将丢失分隔线并退化为默认缩进。',
+          '<dt>/<dd> directly inside "dl.kiln-kv" in script markup must be wrapped in <div class="kiln-kv__row">.'
+        )
+      );
+    }
     const cleanJs = maskJsLiterals(seg.code);
     for (const m of cleanJs.matchAll(/\bKilnUI(?:\?)?\.([\w$]+(?:\.[\w$]+)?)\s*\(/g)) {
       if (!registry.policy.methods.includes(m[1])) {
@@ -2521,7 +2594,17 @@ export function runCli(argv = process.argv.slice(2)) {
   }
   process.exitCode = report.gaps.length ? 2 : report.errors.length || (options.strict && report.warnings.length) ? 1 : 0;
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainEntry(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
+
+if (isMainEntry(import.meta.url)) {
   try { runCli(); }
   catch (err) {
     if (process.argv.includes('--json')) console.log(JSON.stringify({ status: 'uncovered', gaps: [err.message] }));

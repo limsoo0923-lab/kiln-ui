@@ -556,7 +556,17 @@ export function runSpecCli(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainEntry(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
+
+if (isMainEntry(import.meta.url)) {
   try {
     runSpecCli();
   } catch (err) {

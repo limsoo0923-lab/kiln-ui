@@ -1248,3 +1248,91 @@ const ok = true;
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('CLI scripts execute normally when invoked via symlinked paths (e.g. macOS /tmp)', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-symlink-cli-'));
+  try {
+    const linkDir = path.join(tmpDir, 'scripts-link');
+    fs.symlinkSync(path.join(rootDir, 'scripts'), linkDir, 'dir');
+
+    for (const [script, expectedRe] of [
+      ['init-project.mjs', /init-project|Usage/i],
+      ['audit-plugin.mjs', /audit-plugin|Usage/i],
+      ['verify-runtime.mjs', /verify-runtime|Usage/i],
+    ]) {
+      const res = spawnSync(process.execPath, [path.join(linkDir, script), '--help'], { encoding: 'utf8' });
+      const combined = `${res.stdout}${res.stderr}`;
+      assert.ok(combined.trim().length > 0, `${script} produced empty output via symlink`);
+      assert.match(combined, expectedRe);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('audit flags bare ul.kiln-card-list > li and dl.kiln-kv > dt/dd in markup and script strings without false positives', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-bare-struct-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const badMarkup = path.join(tmpDir, 'bad-markup.html');
+    fs.writeFileSync(badMarkup, `<div class="kiln-admin">
+  <div class="kiln-card">
+    <ul class="kiln-card-list">
+      <li>Bare item 1</li>
+      <li>Bare item 2</li>
+    </ul>
+    <div class="kiln-card__body">
+      <dl class="kiln-kv kiln-kv--stacked">
+        <dt>Host</dt><dd>example.com</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+`);
+    const markupReport = auditPlugin(badMarkup, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(markupReport.passed, false);
+    assert.equal(markupReport.warnings.filter(w => w.rule === 'bare-card-list-item').length, 1);
+    assert.equal(markupReport.warnings.filter(w => w.rule === 'bare-kv-item').length, 1);
+
+    const badScript = path.join(tmpDir, 'bad-script.html');
+    fs.writeFileSync(badScript, `<div class="kiln-admin">
+  <div id="out"></div>
+  <script>
+    const html = '<ul class="kiln-card-list">' + '<li>Notice</li></ul>' +
+      '<dl class="kiln-kv kiln-kv--stacked"><dt>OS</dt><dd>Linux</dd></dl>';
+    document.getElementById('out').innerHTML = html;
+  </script>
+</div>
+`);
+    const scriptReport = auditPlugin(badScript, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(scriptReport.passed, false);
+    assert.equal(scriptReport.warnings.filter(w => w.rule === 'bare-card-list-item').length, 1);
+    assert.equal(scriptReport.warnings.filter(w => w.rule === 'bare-kv-item').length, 1);
+
+    const goodFile = path.join(tmpDir, 'good.html');
+    fs.writeFileSync(goodFile, `<div class="kiln-admin">
+  <div class="kiln-card">
+    <ul class="kiln-card-list">
+      <li class="kiln-card-list__row"><div class="kiln-card-list__body">Valid row</div></li>
+    </ul>
+    <ul class="kiln-card-list"></ul>
+    <div class="kiln-card__body">
+      <dl class="kiln-kv kiln-kv--stacked">
+        <div class="kiln-kv__row"><dt>Host</dt><dd>example.com</dd></div>
+      </dl>
+    </div>
+  </div>
+  <script>
+    const valid = '<ul class="kiln-card-list"><li class="kiln-card-list__row">ok</li></ul>' +
+      '<dl class="kiln-kv"><div class="kiln-kv__row"><dt>A</dt><dd>B</dd></div></dl>';
+  </script>
+</div>
+`);
+    const goodReport = auditPlugin(goodFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(goodReport.warnings.filter(w => w.rule === 'bare-card-list-item' || w.rule === 'bare-kv-item').length, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

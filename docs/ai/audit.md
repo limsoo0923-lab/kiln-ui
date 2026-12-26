@@ -127,6 +127,8 @@ All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 | `nested-self-bordered` | Self-bordered block (`.kiln-notice`, `.kiln-stat-grid`, `.kiln-code-block`, `.kiln-disclosure-group`, or `.kiln-serp`) nested anywhere inside `.kiln-card`. No exemptions (`workbench.html` places `.kiln-serp` outside `.kiln-card`). |
 | `multiple-primary-buttons` | Two or more `.kiln-btn--primary` buttons inside the same action container (`.kiln-page-actions`, `.kiln-card__actions`, `.kiln-modal__foot`, `.kiln-drawer__foot`, `.kiln-editor-bar`, or `.kiln-save-bar`). |
 | `missing-admin-root` | Full HTML document containing `<body>` that uses Kiln components (`.kiln-shell`, `.kiln-card`, `.kiln-table`, `.kiln-page-header`, `.kiln-btn`, etc.) without a `.kiln-admin` root wrapper. |
+| `bare-card-list-item` | `<li>` directly inside `ul.kiln-card-list` without `.kiln-card-list__row` (checked in markup and script HTML literals). |
+| `bare-kv-item` | `<dt>`/`<dd>` directly inside `dl.kiln-kv` without a `<div class="kiln-kv__row">` wrapper (checked in markup and script HTML literals). |
 | `subpixel-font-size` | Half-pixel `font-size: X.5px` in `.css`. |
 | `hardcoded-color` | `#hex`, `rgb(a)`, or `hsl(a)` color value in custom CSS (outside allowed root variable overrides). |
 | `hardcoded-ui-size` | `margin`/`padding`/`gap`/`border-radius`/`font-size`/`box-shadow` with `px` units in custom CSS. |

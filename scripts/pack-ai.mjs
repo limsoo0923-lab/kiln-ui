@@ -56,7 +56,17 @@ export function packAI(parent) {
   return kit;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainEntry(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
+
+if (isMainEntry(import.meta.url)) {
   const dir = path.join(root, '.tmp');
   fs.mkdirSync(dir, { recursive: true });
   console.log(packAI(fs.mkdtempSync(path.join(dir, 'kit-'))));
