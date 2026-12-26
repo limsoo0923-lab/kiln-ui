@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>发布与编辑商品 · 岚物生活商城 — Kiln UI</title>
+  <title>Add &amp; Edit Product · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -19,79 +19,79 @@
       <form id="prd-edit-form" class="kiln-stack kiln-stack--lg" data-kiln-unsaved-guard>
         <header class="kiln-editor-bar">
           <div class="kiln-editor-bar__left">
-            <a class="kiln-editor-bar__back" href="products.html" aria-label="返回商品管理列表">
+            <a class="kiln-editor-bar__back" href="products.html" aria-label="Back to products">
               <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#arrow-left"></use></svg>
             </a>
             <div class="kiln-editor-bar__crumb">
-              <span class="kiln-editor-bar__parent">商品中心</span>
+              <span class="kiln-editor-bar__parent">Catalog</span>
               <span class="kiln-editor-bar__sep" aria-hidden="true">/</span>
-              <h1 class="kiln-editor-bar__title" id="wb-head-title">编辑商品</h1>
+              <h1 class="kiln-editor-bar__title" id="wb-head-title">Edit product</h1>
             </div>
-            <span class="kiln-badge kiln-badge--success" id="wb-status-badge">出售中</span>
+            <span class="kiln-badge kiln-badge--success" id="wb-status-badge">Active</span>
           </div>
           <div class="kiln-editor-bar__actions">
-            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-preview-toggle data-kiln-preview-label="预览手机商品页" data-kiln-edit-label="返回编辑" data-kiln-hide-label="收起手机预览" aria-controls="wb-phone-pane">
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-preview-toggle data-kiln-preview-label="Preview mobile page" data-kiln-edit-label="Back to editor" data-kiln-hide-label="Hide mobile preview" aria-controls="wb-phone-pane">
               <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#eye"></use></svg>
-              <span data-kiln-preview-label>收起手机预览</span>
+              <span data-kiln-preview-label>Hide mobile preview</span>
             </button>
-            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="wb-new-mode-btn">+ 新建空白商品</button>
-            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-submit-btn">保存并发布商品</button>
+            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="wb-new-mode-btn">+ New blank product</button>
+            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="wb-submit-btn">Save &amp; publish</button>
           </div>
         </header>
 
         <div class="kiln-card">
           <div class="kiln-card__body kiln-grid">
             <label class="kiln-field">
-              <span class="kiln-label">切换编辑店内已有商品（或选择新建）</span>
+              <span class="kiln-label">Switch to another store product (or create new)</span>
               <select class="kiln-select" id="wb-product-picker"></select>
             </label>
             <div class="kiln-field">
-              <span class="kiln-label">多规格库存与起售价实时汇总</span>
-              <strong id="wb-live-summary">最低起售价 ¥1,280 · 总库存 46 件</strong>
+              <span class="kiln-label">Live variant pricing &amp; inventory summary</span>
+              <strong id="wb-live-summary">Starting at $1,280 · 46 total units</strong>
             </div>
           </div>
         </div>
 
         <div class="kiln-workbench__panes">
-          <div class="kiln-stack kiln-stack--lg" data-kiln-edit tabindex="-1" aria-label="商品图文与规格编辑区">
+          <div class="kiln-stack kiln-stack--lg" data-kiln-edit tabindex="-1" aria-label="Product content and variant editor">
             <section class="kiln-card">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">基础图文与分类信息</h2>
-                  <p class="kiln-card__desc">修改商品标题、分类或主图顺序时，消费者手机端详情页将同步刷新。</p>
+                  <h2 class="kiln-card__title">Basic details &amp; category</h2>
+                  <p class="kiln-card__desc">Changes to title, category, or lead photo update the mobile product preview immediately.</p>
                 </div>
               </header>
               <div class="kiln-card__body kiln-field-group">
                 <label class="kiln-field">
-                  <span class="kiln-label">商品主标题 <span class="kiln-label__required">*</span></span>
-                  <input class="kiln-input" id="wb-title" name="title" required placeholder="例如：Kanso 纯钛真空保温随行杯 420ml">
+                  <span class="kiln-label">Product title <span class="kiln-label__required">*</span></span>
+                  <input class="kiln-input" id="wb-title" name="title" required placeholder="e.g., Kanso Pure Titanium Insulated Tumbler 420ml">
                 </label>
 
                 <label class="kiln-field">
-                  <span class="kiln-label">卖点副标题</span>
-                  <input class="kiln-input" id="wb-subtitle" name="subtitle" placeholder="一句话提炼核心材质、工艺或质保承诺">
+                  <span class="kiln-label">Subtitle / key selling point</span>
+                  <input class="kiln-input" id="wb-subtitle" name="subtitle" placeholder="Summarize core materials, craft, or warranty in one line">
                 </label>
 
                 <div class="kiln-grid">
                   <label class="kiln-field">
-                    <span class="kiln-label">所属商品类目</span>
+                    <span class="kiln-label">Category</span>
                     <select class="kiln-select" id="wb-category" name="categoryId"></select>
                   </label>
                   <label class="kiln-field">
-                    <span class="kiln-label">上架状态</span>
+                    <span class="kiln-label">Publish status</span>
                     <select class="kiln-select" id="wb-status" name="status">
-                      <option value="active">立即上架出售</option>
-                      <option value="draft">暂存仓库草稿箱</option>
+                      <option value="active">Active (published)</option>
+                      <option value="draft">Save as draft</option>
                     </select>
                   </label>
                 </div>
 
                 <div class="kiln-field">
-                  <span class="kiln-label">商品营销标签（输入后按 Enter 添加）</span>
+                  <span class="kiln-label">Marketing tags (press Enter to add)</span>
                   <div class="kiln-tag-input" id="wb-tag-widget" data-kiln-tag-input>
                     <div class="kiln-tag-input__list"></div>
-                    <input type="text" class="kiln-tag-input__entry" placeholder="例如：顺丰包邮、新品首发、礼盒装…" aria-label="商品营销标签">
-                    <input type="hidden" name="tags" id="wb-tags" data-kiln-tag-value value="镇店爆款,顺丰包邮">
+                    <input type="text" class="kiln-tag-input__entry" placeholder="e.g., Free express, New arrival, Gift box…" aria-label="Marketing tags">
+                    <input type="hidden" name="tags" id="wb-tags" data-kiln-tag-value value="Best seller,Free express">
                   </div>
                 </div>
               </div>
@@ -100,17 +100,17 @@
             <section class="kiln-card">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">商品主图与配色相册</h2>
-                  <p class="kiln-card__desc">首张图片为封面主图，支持上传本机真实图片或从摄影图库添加，点击缩略图进入全屏灯箱。</p>
+                  <h2 class="kiln-card__title">Product photos &amp; colorways</h2>
+                  <p class="kiln-card__desc">The first image is the cover photo. Upload from your device or add from the gallery pool; click any thumbnail for lightbox preview.</p>
                 </div>
                 <div class="kiln-cluster">
                   <input type="file" id="wb-local-photo-input" accept="image/*" hidden>
                   <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="wb-local-photo-btn">
                     <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#upload"></use></svg>
-                    <span>上传本地图</span>
+                    <span>Upload local photo</span>
                   </button>
-                  <select class="kiln-select kiln-select--sm" id="wb-add-photo-select" aria-label="从素材库添加商品图">
-                    <option value="">+ 从图库选配色…</option>
+                  <select class="kiln-select kiln-select--sm" id="wb-add-photo-select" aria-label="Add photo from gallery pool">
+                    <option value="">+ Add from gallery…</option>
                   </select>
                 </div>
               </header>
@@ -122,49 +122,49 @@
             <section class="kiln-card">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">多规格 SKU 定价与库存矩阵</h2>
-                  <p class="kiln-card__desc">点击底部「添加新规格 SKU」即可增加颜色/容量款式，自动计算起售价并汇总总库存。</p>
+                  <h2 class="kiln-card__title">SKU variant pricing &amp; inventory</h2>
+                  <p class="kiln-card__desc">Click "Add SKU variant" below to add color or capacity options. Starting price and total stock recalculate automatically.</p>
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-grid">
                   <label class="kiln-field">
-                    <span class="kiln-label">主货号编码 (SPU)</span>
+                    <span class="kiln-label">Primary SPU code</span>
                     <input class="kiln-input kiln-input--mono" id="wb-spu" name="sku" required>
                   </label>
                   <label class="kiln-field">
-                    <span class="kiln-label">市场划线原价 (¥)</span>
+                    <span class="kiln-label">Compare-at price ($)</span>
                     <input class="kiln-input kiln-num" type="number" id="wb-compare-price" name="comparePrice" min="1" required>
                   </label>
                 </div>
 
                 <div class="kiln-repeater kiln-repeater--3col" id="wb-sku-repeater" data-kiln-repeater data-min-rows="1">
                   <div class="kiln-repeater__head">
-                    <span>规格名称（如颜色/容量）</span>
-                    <span>售价 (¥)</span>
-                    <span>现货库存</span>
+                    <span>Variant (color / size)</span>
+                    <span>Price ($)</span>
+                    <span>On-hand stock</span>
                     <span></span>
                   </div>
                   <div class="kiln-repeater__list" id="wb-sku-list">
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="标准款" aria-label="规格名称" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="售价" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="现货库存" required>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="Standard" aria-label="Variant name" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="Price" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="On-hand stock" required>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </div>
                   <template data-kiln-repeater-template>
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="新配色礼盒款" aria-label="规格名称" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" aria-label="售价" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" aria-label="现货库存" required>
-                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="New colorway gift box" aria-label="Variant name" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" aria-label="Price" required>
+                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" aria-label="On-hand stock" required>
+                      <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </template>
                   <div>
                     <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-repeater-add>
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-                      <span>添加新规格 SKU</span>
+                      <span>Add SKU variant</span>
                     </button>
                   </div>
                 </div>
@@ -173,78 +173,78 @@
 
             <section class="kiln-card">
               <header class="kiln-card__head">
-                <h2 class="kiln-card__title">物流运费、服务承诺与 SEO 独立站摘要</h2>
+                <h2 class="kiln-card__title">Shipping, policies &amp; SEO snippet</h2>
               </header>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-grid">
                   <label class="kiln-field">
-                    <span class="kiln-label">运费计费方式</span>
+                    <span class="kiln-label">Shipping rate</span>
                     <select class="kiln-select" id="wb-shipping-type" name="shippingType">
-                      <option value="free">商家承担运费（全场包邮）</option>
-                      <option value="template">按店铺阶梯运费模板计费</option>
+                      <option value="free">Free shipping (merchant pays)</option>
+                      <option value="template">Calculated by store shipping template</option>
                     </select>
                   </label>
                   <label class="kiln-field">
-                    <span class="kiln-label">商品详情页 URL 路径</span>
+                    <span class="kiln-label">Product URL slug</span>
                     <input class="kiln-input kiln-input--mono" id="wb-slug" name="slug" placeholder="aura-shower-set">
                   </label>
                 </div>
 
                 <div class="kiln-setting-row">
                   <div class="kiln-setting-row__copy">
-                    <span class="kiln-setting-row__title">支持 7 天无理由退换货服务标识</span>
-                    <span class="kiln-hint">开启后将在手机商品详情页展示安心退换服务保障徽章。</span>
+                    <span class="kiln-setting-row__title">Display 7-day no-questions return badge</span>
+                    <span class="kiln-hint">When enabled, a return-guarantee badge appears on the mobile product page.</span>
                   </div>
-                  <input class="kiln-switch" id="wb-return7d" type="checkbox" role="switch" checked aria-label="支持 7 天无理由退换货">
+                  <input class="kiln-switch" id="wb-return7d" type="checkbox" role="switch" checked aria-label="Display 7-day return badge">
                 </div>
               </div>
             </section>
 
             <div class="kiln-serp">
               <div class="kiln-serp__site">
-                <span class="kiln-serp__favicon">岚</span>
+                <span class="kiln-serp__favicon">L</span>
                 <div class="kiln-serp__site-copy">
-                  <span class="kiln-serp__site-name" id="wb-serp-store">岚物生活商城</span>
+                  <span class="kiln-serp__site-name" id="wb-serp-store">Looma Living</span>
                   <span class="kiln-serp__url" id="wb-serp-url">https://shop.looma.example/products/aura</span>
                 </div>
               </div>
-              <h3 class="kiln-serp__title" id="wb-serp-title">商品标题</h3>
-              <p class="kiln-serp__desc" id="wb-serp-desc">商品卖点描述</p>
+              <h3 class="kiln-serp__title" id="wb-serp-title">Product title</h3>
+              <p class="kiln-serp__desc" id="wb-serp-desc">Product selling point summary</p>
             </div>
           </div>
 
-          <aside id="wb-phone-pane" data-kiln-preview tabindex="-1" aria-label="消费者手机端实时预览" hidden>
+          <aside id="wb-phone-pane" data-kiln-preview tabindex="-1" aria-label="Live mobile storefront preview" hidden>
             <div class="kiln-phone-wrap">
               <div class="kiln-phone">
                 <div class="kiln-phone__bezel">
                   <div class="kiln-phone__chrome">
                     <div class="kiln-phone__url"><span id="ph-url">shop.looma.example/products/aura</span></div>
-                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" aria-label="刷新预览画面" onclick="this.classList.remove('is-spinning');void this.offsetWidth;this.classList.add('is-spinning')">
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-btn--icon" aria-label="Refresh preview" onclick="this.classList.remove('is-spinning');void this.offsetWidth;this.classList.add('is-spinning')">
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#refresh-cw"></use></svg>
                     </button>
                   </div>
                   <div class="kiln-phone__screen">
                     <div class="kiln-phone-gallery">
                       <div class="kiln-phone-gallery__stage" id="ph-main-stage">
-                        <img class="kiln-phone-gallery__img" id="ph-main-img" src="" alt="商品预览图">
-                        <span class="kiln-phone-gallery__tag" id="ph-img-tag">主图预览</span>
+                        <img class="kiln-phone-gallery__img" id="ph-main-img" src="" alt="Product preview image">
+                        <span class="kiln-phone-gallery__tag" id="ph-img-tag">Main preview</span>
                       </div>
                       <div class="kiln-phone-gallery__thumbs" id="ph-thumbs"></div>
                     </div>
                     <div class="kiln-stack kiln-stack--sm">
                       <div class="kiln-cluster" id="ph-tags-row"></div>
-                      <strong id="ph-title">商品标题</strong>
-                      <p class="kiln-hint" id="ph-subtitle">商品卖点副标题</p>
+                      <strong id="ph-title">Product title</strong>
+                      <p class="kiln-hint" id="ph-subtitle">Product subtitle</p>
                       <div class="kiln-cluster" id="ph-sku-pills"></div>
-                      <p class="kiln-hint" id="ph-service-note">顺丰包邮 · 支持 7 天无理由退换</p>
+                      <p class="kiln-hint" id="ph-service-note">Free express shipping · 7-day returns</p>
                     </div>
                   </div>
                   <div class="kiln-phone__dock">
                     <div class="kiln-phone__dock-meta">
-                      <span class="kiln-phone__dock-label" id="ph-stock-label">现货充足</span>
-                      <span class="kiln-phone__dock-price" id="ph-price">¥1,280</span>
+                      <span class="kiln-phone__dock-label" id="ph-stock-label">In stock</span>
+                      <span class="kiln-phone__dock-price" id="ph-price">$1,280</span>
                     </div>
-                    <button type="button" class="kiln-phone__dock-cta" id="ph-buy-btn">立即购买</button>
+                    <button type="button" class="kiln-phone__dock-cta" id="ph-buy-btn">Buy now</button>
                   </div>
                 </div>
               </div>
@@ -276,14 +276,14 @@
       let activePhotoIdx = 0;
       let activeVariantIdx = 0;
 
-      addPhotoSelect.innerHTML = '<option value="">+ 从图库选配色…</option>'
+      addPhotoSelect.innerHTML = '<option value="">+ Add from gallery…</option>'
         + store.PRESET_GALLERY_POOL.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join('');
 
       function populateSelectors() {
         const db = store.getState();
         catSelect.innerHTML = db.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-        picker.innerHTML = '<option value="__new__">+ 新建空白商品</option>'
-          + db.products.map((p) => `<option value="${esc(p.id)}">${esc(p.id)} · ${esc(p.title)}（¥${p.price} / 库存 ${p.stock}）</option>`).join('');
+        picker.innerHTML = '<option value="__new__">+ New blank product</option>'
+          + db.products.map((p) => `<option value="${esc(p.id)}">${esc(p.id)} · ${esc(p.title)} ($${p.price} / ${p.stock} left)</option>`).join('');
       }
 
       function renderGalleryEditor() {
@@ -293,10 +293,10 @@
         activePhotoIdx = Math.min(activePhotoIdx, gallery.length - 1);
         galleryGrid.innerHTML = gallery.map((img, idx) => `
           <div class="kiln-gallery-tile" data-gidx="${idx}">
-            ${idx === 0 ? '<span class="kiln-gallery-tile__badge">封面主图</span>' : ''}
+            ${idx === 0 ? '<span class="kiln-gallery-tile__badge">Cover</span>' : ''}
             <img src='${esc(img.url)}' alt="${esc(img.label)}" data-gview="${idx}">
-            ${idx > 0 ? `<button type="button" class="kiln-gallery-tile__action" data-gprimary="${idx}">主图</button>` : ''}
-            ${gallery.length > 1 ? `<button type="button" class="kiln-gallery-tile__del" data-gdel="${idx}" aria-label="移除图片"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>` : ''}
+            ${idx > 0 ? `<button type="button" class="kiln-gallery-tile__action" data-gprimary="${idx}">Set cover</button>` : ''}
+            ${gallery.length > 1 ? `<button type="button" class="kiln-gallery-tile__del" data-gdel="${idx}" aria-label="Remove photo"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>` : ''}
           </div>`).join('');
       }
 
@@ -306,7 +306,7 @@
           const inputs = row.querySelectorAll('input');
           const preservedSku = (inputs[0]?.dataset?.sku || '').trim();
           return {
-            name: (inputs[0]?.value || `规格 ${idx + 1}`).trim(),
+            name: (inputs[0]?.value || `Variant ${idx + 1}`).trim(),
             sku: preservedSku || `${spu}-${idx + 1}`,
             price: Math.max(1, Number(inputs[1]?.value) || 199),
             stock: Math.max(0, Number(inputs[2]?.value) || 0),
@@ -316,8 +316,8 @@
 
       function syncLivePreview() {
         const db = store.getState();
-        const title = document.getElementById('wb-title').value.trim() || '未命名商城新品';
-        const subtitle = document.getElementById('wb-subtitle').value.trim() || '品质严选 · 现货直发';
+        const title = document.getElementById('wb-title').value.trim() || 'Untitled new product';
+        const subtitle = document.getElementById('wb-subtitle').value.trim() || 'Curated quality · Ready to ship';
         const slug = (document.getElementById('wb-slug').value.trim() || 'new-item').replace(/^\/+/, '');
         const shipFree = document.getElementById('wb-shipping-type').value === 'free';
         const ret7d = document.getElementById('wb-return7d').checked;
@@ -326,27 +326,27 @@
         const variants = readVariantsFromDom();
 
         activeVariantIdx = Math.min(activeVariantIdx, Math.max(0, variants.length - 1));
-        const activeVar = variants[activeVariantIdx] || { name: '标准款', price: 199, stock: 0 };
+        const activeVar = variants[activeVariantIdx] || { name: 'Standard', price: 199, stock: 0 };
         const minPrice = variants.length ? Math.min(...variants.map((v) => v.price)) : 199;
         const totalStock = variants.reduce((s, v) => s + v.stock, 0);
 
-        document.getElementById('wb-live-summary').textContent = `最低起售价 ¥${minPrice.toLocaleString()} · ${variants.length} 个规格共 ${totalStock} 件库存`;
+        document.getElementById('wb-live-summary').textContent = `Starting at $${minPrice.toLocaleString()} · ${variants.length} variants, ${totalStock} units total`;
 
         const badge = document.getElementById('wb-status-badge');
-        badge.textContent = editingId ? (status === 'active' ? '出售中' : '仓库草稿') : '新建草稿';
+        badge.textContent = editingId ? (status === 'active' ? 'Active' : 'Draft') : 'New draft';
         badge.className = status === 'active' ? 'kiln-badge kiln-badge--success' : 'kiln-badge kiln-badge--warning';
 
         document.getElementById('wb-serp-store').textContent = db.settings.storeName;
         document.getElementById('wb-serp-url').textContent = `https://shop.looma.example/products/${slug}`;
-        document.getElementById('wb-serp-title').textContent = `${title} — ¥${minPrice} | ${db.settings.storeName}`;
-        document.getElementById('wb-serp-desc').textContent = `${subtitle}。${shipFree ? '全场顺丰包邮，' : ''}当前现货库存 ${totalStock} 件。`;
+        document.getElementById('wb-serp-title').textContent = `${title} — $${minPrice} | ${db.settings.storeName}`;
+        document.getElementById('wb-serp-desc').textContent = `${subtitle}. ${shipFree ? 'Free express shipping. ' : ''}${totalStock} units currently in stock.`;
 
         document.getElementById('ph-url').textContent = `shop.looma.example/products/${slug}`;
         const currentPhoto = gallery[activePhotoIdx] || gallery[0] || store.PRESET_GALLERY_POOL[0];
         const mainImg = document.getElementById('ph-main-img');
         mainImg.src = currentPhoto.url;
         mainImg.alt = currentPhoto.label;
-        document.getElementById('ph-img-tag').textContent = `${currentPhoto.label} · ¥${activeVar.price.toLocaleString()}`;
+        document.getElementById('ph-img-tag').textContent = `${currentPhoto.label} · $${activeVar.price.toLocaleString()}`;
 
         document.getElementById('ph-thumbs').innerHTML = gallery.map((g, i) => `
           <button type="button" class="kiln-phone-gallery__thumb${i === activePhotoIdx ? ' is-active' : ''}" data-phthumb="${i}" aria-label="${esc(g.label)}">
@@ -364,11 +364,11 @@
             ${esc(v.name)}
           </button>`).join('');
 
-        document.getElementById('ph-service-note').textContent = `${shipFree ? '全场包邮' : '按地区计运费'} · ${ret7d ? '支持 7 天无理由退换' : '特殊商品不支持无理由退换'}`;
-        document.getElementById('ph-stock-label').textContent = activeVar.stock > 0 ? `库存 ${activeVar.stock} 件` : '暂时缺货';
-        document.getElementById('ph-price').textContent = `¥${activeVar.price.toLocaleString()}`;
+        document.getElementById('ph-service-note').textContent = `${shipFree ? 'Free shipping' : 'Calculated shipping'} · ${ret7d ? '7-day free returns' : 'Final sale item'}`;
+        document.getElementById('ph-stock-label').textContent = activeVar.stock > 0 ? `${activeVar.stock} in stock` : 'Out of stock';
+        document.getElementById('ph-price').textContent = `$${activeVar.price.toLocaleString()}`;
         const buyBtn = document.getElementById('ph-buy-btn');
-        buyBtn.textContent = activeVar.stock > 0 ? '立即购买' : '到货提醒';
+        buyBtn.textContent = activeVar.stock > 0 ? 'Buy now' : 'Notify me';
       }
 
       function loadForm(targetId) {
@@ -379,8 +379,8 @@
         if (!prod) {
           editingId = null;
           picker.value = '__new__';
-          document.getElementById('wb-head-title').textContent = '发布新商品';
-          document.getElementById('wb-submit-btn').textContent = '确认发布上架';
+          document.getElementById('wb-head-title').textContent = 'Add new product';
+          document.getElementById('wb-submit-btn').textContent = 'Publish product';
           document.getElementById('wb-title').value = '';
           document.getElementById('wb-subtitle').value = '';
           document.getElementById('wb-spu').value = 'NEW-SKU-' + store.getState().seq.product;
@@ -394,25 +394,25 @@
 
           const tagWidget = document.getElementById('wb-tag-widget');
           KilnUI.destroy(tagWidget);
-          document.getElementById('wb-tags').value = '新品首发,顺丰包邮';
+          document.getElementById('wb-tags').value = 'New arrival,Free express';
           tagWidget.querySelector('.kiln-tag-input__list').replaceChildren();
           KilnUI.init(tagWidget.parentElement);
 
           KilnUI.destroy(skuRepeater);
           skuList.innerHTML = `
             <div class="kiln-repeater__row">
-              <input class="kiln-input" name="variants[0][name]" value="胡桃木标准版" required>
+              <input class="kiln-input" name="variants[0][name]" value="Walnut standard edition" required>
               <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" required>
               <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" required>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
             </div>`;
           KilnUI.init(skuRepeater.parentElement);
         } else {
           editingId = prod.id;
           store.setLastProduct(prod.id);
           picker.value = prod.id;
-          document.getElementById('wb-head-title').textContent = `编辑 · ${prod.title}`;
-          document.getElementById('wb-submit-btn').textContent = '保存商品修改';
+          document.getElementById('wb-head-title').textContent = `Edit · ${prod.title}`;
+          document.getElementById('wb-submit-btn').textContent = 'Save changes';
           document.getElementById('wb-title').value = prod.title;
           document.getElementById('wb-subtitle').value = prod.subtitle || '';
           catSelect.value = prod.categoryId;
@@ -437,7 +437,7 @@
               <input class="kiln-input" name="variants[${i}][name]" data-sku="${esc(v.sku || '')}" value="${esc(v.name)}" required>
               <input class="kiln-input kiln-num" type="number" name="variants[${i}][price]" value="${v.price}" min="1" required>
               <input class="kiln-input kiln-num" type="number" name="variants[${i}][stock]" value="${v.stock}" min="0" required>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除规格"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
             </div>`).join('');
           KilnUI.init(skuRepeater.parentElement);
         }
@@ -450,9 +450,9 @@
       picker.addEventListener('change', async () => {
         if (KilnUI.forms.isDirty(form)) {
           const ok = await KilnUI.confirm({
-            title: '放弃当前未保存的商品修改？',
-            body: '切换编辑其他商品将丢失刚才未提交的表单改动。',
-            confirmLabel: '放弃并切换',
+            title: 'Discard unsaved product changes?',
+            body: 'Switching to another product will lose your unsubmitted edits.',
+            confirmLabel: 'Discard & switch',
             danger: true,
           }, picker);
           if (!ok) {
@@ -467,8 +467,8 @@
       document.getElementById('wb-new-mode-btn').addEventListener('click', async (e) => {
         if (KilnUI.forms.isDirty(form)) {
           const ok = await KilnUI.confirm({
-            title: '放弃未保存改动并新建空白商品？',
-            confirmLabel: '确认新建',
+            title: 'Discard unsaved changes and start a new product?',
+            confirmLabel: 'Create new',
             danger: true,
           }, e.currentTarget);
           if (!ok) return;
@@ -487,7 +487,7 @@
           activePhotoIdx = gallery.length - 1;
           renderGalleryEditor();
           syncLivePreview();
-          KilnUI.toast.show({ type: 'success', title: `已导入本地图片「${file.name}」` });
+          KilnUI.toast.show({ type: 'success', title: `Uploaded photo "${file.name}"` });
         };
         reader.readAsDataURL(file);
         localPhotoInput.value = '';
@@ -550,7 +550,7 @@
       });
 
       document.getElementById('ph-buy-btn').addEventListener('click', () => {
-        KilnUI.toast.show({ type: 'info', title: '手机端购买预览交互已触发' });
+        KilnUI.toast.show({ type: 'info', title: 'Mobile checkout preview triggered' });
       });
 
       form.addEventListener('input', syncLivePreview);
@@ -580,8 +580,8 @@
           loadForm(saved.id);
           KilnUI.toast.show({
             type: 'success',
-            title: `商品「${saved.title}」已保存落库`,
-            message: `总库存 ${saved.stock} 件，可在商品管理或代客下单中立即使用。`,
+            title: `Saved "${saved.title}"`,
+            message: `${saved.stock} units in stock. Ready to use in catalog and manual orders.`,
           });
         }
       });

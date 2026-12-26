@@ -514,3 +514,18 @@ test('ESM full and slim core bundles build, stay outside manifest.json, and are 
     assert.ok(!Object.hasOwn(coreMod, opt), `Core ESM must exclude optional export: ${opt}`);
   }
 });
+
+test('all 12 store admin templates and companion JS are single-language English with zero CJK characters', () => {
+  const tplDir = path.join(rootDir, 'docs/templates');
+  const files = fs.readdirSync(tplDir).sort();
+  const htmlFiles = files.filter((f) => f.endsWith('.html'));
+  assert.equal(htmlFiles.length, 12, `Expected 12 template HTML files, found ${htmlFiles.length}`);
+  for (const name of files) {
+    const content = fs.readFileSync(path.join(tplDir, name), 'utf8');
+    if (name.endsWith('.html')) {
+      assert.match(content, /<html\s+lang="en">/i, `${name} must declare <html lang="en">`);
+    }
+    const cjkMatch = content.match(/[\u4e00-\u9fff]/);
+    assert.equal(cjkMatch, null, `${name} must not contain CJK characters (found "${cjkMatch?.[0]}")`);
+  }
+});

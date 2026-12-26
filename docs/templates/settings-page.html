@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>店铺与支付物流设置 · 岚物生活商城 — Kiln UI</title>
+  <title>Payments &amp; Shipping · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -17,35 +17,35 @@
   <main class="kiln-admin wp-sim__content">
     <div class="kiln-shell">
       <ol class="kiln-breadcrumb">
-        <li><a href="dashboard.html">岚物生活商城</a></li>
-        <li aria-current="page">店铺与支付物流设置</li>
+        <li><a href="dashboard.html">Looma Living</a></li>
+        <li aria-current="page">Payments &amp; Shipping</li>
       </ol>
 
       <header class="kiln-page-header">
         <div class="kiln-page-header__copy">
-          <h1 class="kiln-title">店铺基础、支付收款与物流模板</h1>
-          <p class="kiln-subtitle">配置店铺基础信息、收款渠道、满额包邮门槛与分区域运费规则。</p>
+          <h1 class="kiln-title">Store, Payments &amp; Shipping Settings</h1>
+          <p class="kiln-subtitle">Configure brand details, accepted payment gateways, free-shipping thresholds, and regional rate tables.</p>
         </div>
       </header>
 
       <form id="tpl-settings-form" data-kiln-unsaved-guard>
         <div class="kiln-tabs kiln-tabs--vertical kiln-tabs--pills" data-kiln-tabs data-kiln-tabs-hash>
-          <div class="kiln-tabs__list" role="tablist" aria-orientation="vertical" aria-label="店铺设置分组">
+          <div class="kiln-tabs__list" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
             <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="store">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#store"></use></svg>
-              <span>店铺基础信息</span>
+              <span>Store details</span>
             </button>
             <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="pay">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#credit-card"></use></svg>
-              <span>支付收款渠道</span>
+              <span>Payment methods</span>
             </button>
             <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="ship">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#truck"></use></svg>
-              <span>物流与运费模板</span>
+              <span>Shipping &amp; rates</span>
             </button>
             <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="reset">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#triangle-alert"></use></svg>
-              <span>通知与数据重置</span>
+              <span>Alerts &amp; data reset</span>
             </button>
           </div>
 
@@ -54,45 +54,45 @@
               <div class="kiln-card">
                 <header class="kiln-card__head">
                   <div>
-                    <h2 class="kiln-card__title">商城品牌与客服联系方式</h2>
-                    <p class="kiln-card__desc">修改「商城名称」并保存后，左上角顶栏品牌名与商品 SEO 标题将即时更新。</p>
+                    <h2 class="kiln-card__title">Brand Identity &amp; Support Contact</h2>
+                    <p class="kiln-card__desc">Saving a new store name updates the top navigation label and product SEO titles right away.</p>
                   </div>
                 </header>
                 <div class="kiln-card__body kiln-field-group">
                   <div class="kiln-grid">
                     <label class="kiln-field">
-                      <span class="kiln-label">商城名称 <span class="kiln-label__required">*</span></span>
+                      <span class="kiln-label">Store name <span class="kiln-label__required">*</span></span>
                       <input class="kiln-input" id="set-store-name" name="storeName" required>
                     </label>
                     <label class="kiln-field">
-                      <span class="kiln-label">默认结算币种</span>
+                      <span class="kiln-label">Default currency</span>
                       <select class="kiln-select" id="set-currency" name="currency">
-                        <option value="CNY">人民币 (CNY ¥)</option>
-                        <option value="USD">美元 (USD $)</option>
-                        <option value="JPY">日元 (JPY ¥)</option>
+                        <option value="USD">US Dollar (USD $)</option>
+                        <option value="CNY">Chinese Yuan (CNY ¥)</option>
+                        <option value="JPY">Japanese Yen (JPY ¥)</option>
                       </select>
                     </label>
                   </div>
                   <label class="kiln-field">
-                    <span class="kiln-label">品牌定位副标题 / 标语</span>
+                    <span class="kiln-label">Brand tagline</span>
                     <input class="kiln-input" id="set-slogan" name="slogan">
                   </label>
                   <div class="kiln-grid">
                     <label class="kiln-field">
-                      <span class="kiln-label">售后客服邮箱</span>
+                      <span class="kiln-label">Support email</span>
                       <input class="kiln-input" type="email" id="set-email" name="supportEmail">
                     </label>
                     <label class="kiln-field">
-                      <span class="kiln-label">400 客服热线</span>
+                      <span class="kiln-label">Support hotline</span>
                       <input class="kiln-input kiln-input--mono" id="set-phone" name="supportPhone">
                     </label>
                   </div>
                   <div class="kiln-setting-row">
                     <div class="kiln-setting-row__copy">
-                      <span class="kiln-setting-row__title">商城营业与打烊维护状态</span>
-                      <span class="kiln-hint" id="set-maint-status">当前状态：正常营业中</span>
+                      <span class="kiln-setting-row__title">Storefront availability</span>
+                      <span class="kiln-hint" id="set-maint-status">Status: Open for orders</span>
                     </div>
-                    <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="entry-states.html#503">前往维护开关</a>
+                    <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" href="entry-states.html#503">Manage maintenance</a>
                   </div>
                 </div>
               </div>
@@ -102,47 +102,47 @@
               <div class="kiln-card">
                 <header class="kiln-card__head">
                   <div>
-                    <h2 class="kiln-card__title">收银台支付渠道开关与密钥</h2>
-                    <p class="kiln-card__desc">支持国内微信/支付宝与跨境 Stripe 信用卡收款。</p>
+                    <h2 class="kiln-card__title">Checkout Gateways &amp; API Keys</h2>
+                    <p class="kiln-card__desc">Toggle domestic wallets and global card payments accepted at checkout.</p>
                   </div>
                 </header>
                 <div class="kiln-card__body kiln-stack">
                   <div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">微信支付（小程序 / JSAPI / Native 扫码）</span>
-                        <span class="kiln-hint">费率 0.6%，结算周期 T+1 自动入账。</span>
+                        <span class="kiln-setting-row__title">WeChat Pay (Mini Program / JSAPI / QR)</span>
+                        <span class="kiln-hint">0.6% processing fee with automatic T+1 settlement.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-wechat" name="payWechat" checked aria-label="启用微信支付">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-wechat" name="payWechat" checked aria-label="Enable WeChat Pay">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">支付宝当面付与手机网站支付</span>
-                        <span class="kiln-hint">支持花呗分期与企业收银台付款。</span>
+                        <span class="kiln-setting-row__title">Alipay (In-person &amp; Mobile Web)</span>
+                        <span class="kiln-hint">Supports installment plans and corporate checkout accounts.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-alipay" name="payAlipay" checked aria-label="启用支付宝">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-alipay" name="payAlipay" checked aria-label="Enable Alipay">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">Stripe 国际信用卡 (Visa / Mastercard / Amex)</span>
-                        <span class="kiln-hint">服务独立站海外订单，开启 3DS 反欺诈风控保护。</span>
+                        <span class="kiln-setting-row__title">Stripe Cards (Visa / Mastercard / Amex)</span>
+                        <span class="kiln-hint">Powers international orders with 3DS fraud protection enabled.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-stripe" name="payStripe" checked aria-label="启用 Stripe">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-stripe" name="payStripe" checked aria-label="Enable Stripe">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">Apple Pay 一键快捷支付</span>
-                        <span class="kiln-hint">适用于 iOS App 与 Safari 移动端免输卡号结账。</span>
+                        <span class="kiln-setting-row__title">Apple Pay Express Checkout</span>
+                        <span class="kiln-hint">One-tap checkout across iOS apps and Safari mobile browsers.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-apple" name="payApple" checked aria-label="启用 Apple Pay">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="pay-apple" name="payApple" checked aria-label="Enable Apple Pay">
                     </div>
                   </div>
 
                   <label class="kiln-field">
-                    <span class="kiln-label">Stripe 生产环境签名密钥</span>
+                    <span class="kiln-label">Stripe live signing key</span>
                     <div class="kiln-secret">
                       <input class="kiln-input kiln-input--mono" type="password" id="pay-stripe-key" name="stripeKey">
-                      <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="显示密钥">
+                      <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="Show key">
                         <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#eye"></use></svg>
                       </button>
                     </div>
@@ -155,62 +155,62 @@
               <div class="kiln-card">
                 <header class="kiln-card__head">
                   <div>
-                    <h2 class="kiln-card__title">包邮门槛、退货仓地址与地区运费模板</h2>
-                    <p class="kiln-card__desc">包邮门槛会直接影响「代客下单」时的自动运费减免计算；退货地址将同步展示在售后审批单与装箱单上。</p>
+                    <h2 class="kiln-card__title">Free Shipping, Returns &amp; Zone Rates</h2>
+                    <p class="kiln-card__desc">The free-shipping threshold updates Manual Order shipping calculations automatically. The return address prints on RMAs and packing slips.</p>
                   </div>
                 </header>
                 <div class="kiln-card__body kiln-stack">
                   <div class="kiln-grid">
                     <label class="kiln-field">
-                      <span class="kiln-label">全场满额包邮门槛 (¥)</span>
+                      <span class="kiln-label">Free shipping threshold ($)</span>
                       <div class="kiln-input-group">
                         <input class="kiln-input kiln-num" type="number" id="ship-free-min" name="freeShippingThreshold" min="0" value="199">
-                        <span class="kiln-input-group__addon">元包邮</span>
+                        <span class="kiln-input-group__addon">min order</span>
                       </div>
                     </label>
                     <label class="kiln-field">
-                      <span class="kiln-label">未满额默认基础运费 (¥)</span>
+                      <span class="kiln-label">Standard flat shipping ($)</span>
                       <div class="kiln-input-group">
                         <input class="kiln-input kiln-num" type="number" id="ship-default-fee" name="defaultShippingFee" min="0" value="15">
-                        <span class="kiln-input-group__addon">元 / 单</span>
+                        <span class="kiln-input-group__addon">per order</span>
                       </div>
                     </label>
                   </div>
 
                   <label class="kiln-field">
-                    <span class="kiln-label">默认售后退货收件地址</span>
+                    <span class="kiln-label">Default return warehouse address</span>
                     <input class="kiln-input" id="ship-return-addr" name="returnAddress">
                   </label>
 
                   <div class="kiln-field">
-                    <span class="kiln-label">分区域阶梯运费模板</span>
+                    <span class="kiln-label">Regional weight-based rate table</span>
                     <div class="kiln-repeater kiln-repeater--3col" id="ship-repeater" data-kiln-repeater data-min-rows="1">
                       <div class="kiln-repeater__head">
-                        <span>配送区域范围</span>
-                        <span>首重运费 (¥)</span>
-                        <span>续重每 kg (¥)</span>
+                        <span>Delivery zone</span>
+                        <span>First kg ($)</span>
+                        <span>Each extra kg ($)</span>
                         <span></span>
                       </div>
                       <div class="kiln-repeater__list" id="ship-rule-list">
                         <div class="kiln-repeater__row">
-                          <input class="kiln-input" name="rules[0][region]" value="江浙沪皖核心区" aria-label="配送区域范围">
-                          <input class="kiln-input kiln-num" name="rules[0][firstFee]" value="8" aria-label="首重运费">
-                          <input class="kiln-input kiln-num" name="rules[0][extraFee]" value="2" aria-label="续重每 kg">
-                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+                          <input class="kiln-input" name="rules[0][region]" value="Northeast Core Metro" aria-label="Delivery zone">
+                          <input class="kiln-input kiln-num" name="rules[0][firstFee]" value="8" aria-label="First kg fee">
+                          <input class="kiln-input kiln-num" name="rules[0][extraFee]" value="2" aria-label="Extra kg fee">
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove zone"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                         </div>
                       </div>
                       <template data-kiln-repeater-template>
                         <div class="kiln-repeater__row">
-                          <input class="kiln-input" name="rules[__INDEX__][region]" value="新增配送区域（如：港澳台专线）" placeholder="输入配送省份或区域" aria-label="配送区域范围">
-                          <input class="kiln-input kiln-num" name="rules[__INDEX__][firstFee]" value="18" placeholder="首重运费" aria-label="首重运费">
-                          <input class="kiln-input kiln-num" name="rules[__INDEX__][extraFee]" value="6" placeholder="续重每kg" aria-label="续重每 kg">
-                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+                          <input class="kiln-input" name="rules[__INDEX__][region]" value="New shipping zone (e.g. Pacific Express)" placeholder="Enter state or region" aria-label="Delivery zone">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][firstFee]" value="18" placeholder="First kg" aria-label="First kg fee">
+                          <input class="kiln-input kiln-num" name="rules[__INDEX__][extraFee]" value="6" placeholder="Extra kg" aria-label="Extra kg fee">
+                          <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove zone"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                         </div>
                       </template>
                       <div>
                         <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-repeater-add>
                           <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-                          <span>新增区域运费行</span>
+                          <span>Add shipping zone</span>
                         </button>
                       </div>
                     </div>
@@ -221,31 +221,31 @@
 
             <div class="kiln-tabs__panel kiln-stack kiln-stack--lg" role="tabpanel" data-kiln-panel="reset" hidden>
               <div class="kiln-card">
-                <header class="kiln-card__head"><h2 class="kiln-card__title">自动化提醒与演示数据重置</h2></header>
+                <header class="kiln-card__head"><h2 class="kiln-card__title">Automated Alerts &amp; Demo Data Reset</h2></header>
                 <div class="kiln-card__body kiln-stack">
                   <div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">订单发货后自动发送微信/邮件查件通知</span>
-                        <span class="kiln-hint">录入快递单号后即时推送承运商与单号给买家。</span>
+                        <span class="kiln-setting-row__title">Send tracking updates automatically on fulfillment</span>
+                        <span class="kiln-hint">Email and SMS customers as soon as a carrier tracking number is saved.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-ship" name="notifyShip" checked aria-label="发货自动通知">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-ship" name="notifyShip" checked aria-label="Auto-send shipment notifications">
                     </div>
                     <div class="kiln-setting-row">
                       <div class="kiln-setting-row__copy">
-                        <span class="kiln-setting-row__title">商品库存低于 8 件时向商品运营推送补货预警</span>
-                        <span class="kiln-hint">同步点亮左侧菜单「商品管理」低库存提醒角标。</span>
+                        <span class="kiln-setting-row__title">Alert catalog team when stock drops below 8 units</span>
+                        <span class="kiln-hint">Displays a low-stock badge next to Products in the sidebar navigation.</span>
                       </div>
-                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-stock" name="notifyLowStock" checked aria-label="低库存补货预警">
+                      <input class="kiln-switch" type="checkbox" role="switch" id="noti-stock" name="notifyLowStock" checked aria-label="Low stock alerts">
                     </div>
                   </div>
 
                   <div class="kiln-cluster kiln-cluster--between">
                     <div>
-                      <strong>恢复全店出厂演示数据</strong>
-                      <p class="kiln-hint">输入大写 <code>RESET</code> 确认后，将全店商品、库存、订单、售后、会员、优惠券与财务账本重置为初始状态。</p>
+                      <strong>Restore factory demo dataset</strong>
+                      <p class="kiln-hint">Type uppercase <code>RESET</code> to restore all products, inventory, orders, refunds, customers, coupons, and ledger entries to defaults.</p>
                     </div>
-                    <button type="button" class="kiln-btn kiln-btn--danger" id="set-reset-all">重置全店数据</button>
+                    <button type="button" class="kiln-btn kiln-btn--danger" id="set-reset-all">Reset store data</button>
                   </div>
                 </div>
               </div>
@@ -256,11 +256,11 @@
         <div class="kiln-save-bar" data-kiln-save-bar hidden>
           <div class="kiln-save-bar__info">
             <span class="kiln-save-bar__dot" aria-hidden="true"></span>
-            <span>存在未保存的店铺设置修改</span>
+            <span>You have unsaved store setting changes</span>
           </div>
           <div class="kiln-save-bar__actions">
-            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="set-discard-btn">放弃修改</button>
-            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--sm">保存店铺设置</button>
+            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="set-discard-btn">Discard</button>
+            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--sm">Save settings</button>
           </div>
         </div>
       </form>
@@ -285,7 +285,7 @@
         document.getElementById('set-email').value = s.supportEmail;
         document.getElementById('set-phone').value = s.supportPhone;
         const maintStatus = document.getElementById('set-maint-status');
-        if (maintStatus) maintStatus.textContent = s.maintenance ? '当前状态：打烊维护中（前台已暂停新单支付）' : '当前状态：正常营业中';
+        if (maintStatus) maintStatus.textContent = s.maintenance ? 'Status: Maintenance mode (new checkouts paused)' : 'Status: Open for orders';
 
         document.getElementById('pay-wechat').checked = Boolean(s.payments.wechat);
         document.getElementById('pay-alipay').checked = Boolean(s.payments.alipay);
@@ -300,10 +300,10 @@
         KilnUI.destroy(rep);
         ruleList.innerHTML = (s.shippingRules || []).map((r, i) => `
           <div class="kiln-repeater__row">
-            <input class="kiln-input" name="rules[${i}][region]" value="${esc(r.region)}">
-            <input class="kiln-input kiln-num" name="rules[${i}][firstFee]" value="${esc(r.firstFee)}">
-            <input class="kiln-input kiln-num" name="rules[${i}][extraFee]" value="${esc(r.extraFee)}">
-            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="删除区域"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
+            <input class="kiln-input" name="rules[${i}][region]" value="${esc(r.region)}" aria-label="Delivery zone">
+            <input class="kiln-input kiln-num" name="rules[${i}][firstFee]" value="${esc(r.firstFee)}" aria-label="First kg fee">
+            <input class="kiln-input kiln-num" name="rules[${i}][extraFee]" value="${esc(r.extraFee)}" aria-label="Extra kg fee">
+            <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove zone"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
           </div>`).join('');
         KilnUI.init(rep.parentElement);
 
@@ -319,7 +319,7 @@
 
       document.getElementById('set-discard-btn').addEventListener('click', () => {
         hydrate();
-        KilnUI.toast.show({ type: 'info', title: '已放弃未保存更改' });
+        KilnUI.toast.show({ type: 'info', title: 'Unsaved changes discarded' });
       });
 
       form.addEventListener('submit', (e) => {
@@ -327,14 +327,14 @@
         const rules = [...ruleList.querySelectorAll('.kiln-repeater__row')].map((row) => {
           const ins = row.querySelectorAll('input');
           return {
-            region: (ins[0]?.value || '默认区域').trim(),
+            region: (ins[0]?.value || 'Default zone').trim(),
             firstFee: (ins[1]?.value || '10').trim(),
             extraFee: (ins[2]?.value || '2').trim(),
           };
         });
 
         const saved = store.updateStoreSettings({
-          storeName: document.getElementById('set-store-name').value.trim() || '岚物生活商城',
+          storeName: document.getElementById('set-store-name').value.trim() || 'Looma Living',
           currency: document.getElementById('set-currency').value,
           slogan: document.getElementById('set-slogan').value.trim(),
           supportEmail: document.getElementById('set-email').value.trim(),
@@ -355,23 +355,23 @@
         });
         if (saved) {
           hydrate();
-          KilnUI.toast.show({ type: 'success', title: '店铺设置已保存并全站生效' });
+          KilnUI.toast.show({ type: 'success', title: 'Store settings saved and applied' });
         }
       });
 
       document.getElementById('set-reset-all').addEventListener('click', async (e) => {
         if (!store.requirePerm('settings')) return;
         const ok = await KilnUI.confirm({
-          title: '恢复全店初始演示数据？',
-          description: '此操作将清除所有手工新增的商品、订单、退款与提现记录。',
-          verification: { label: '请输入大写确认码 RESET 继续', code: 'RESET' },
-          confirmLabel: '确认重置全店数据',
+          title: 'Restore default demo data?',
+          description: 'This clears all custom products, orders, refunds, and payouts you added.',
+          verification: { label: 'Type uppercase RESET to continue', code: 'RESET' },
+          confirmLabel: 'Reset store data',
           danger: true,
         }, e.currentTarget);
         if (ok) {
           store.resetAll();
           hydrate();
-          KilnUI.toast.show({ type: 'success', title: '商城全部演示数据已恢复至初始状态' });
+          KilnUI.toast.show({ type: 'success', title: 'Demo store data restored to defaults' });
         }
       });
 

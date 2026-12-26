@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>订单详情与物流 · 岚物生活商城 — Kiln UI</title>
+  <title>Order Details &amp; Shipping · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -18,40 +18,40 @@
     <div class="kiln-shell kiln-stack kiln-stack--lg">
       <div>
         <div class="kiln-breadcrumb--entity">
-          <a class="kiln-breadcrumb__back" href="list-page.html" aria-label="返回订单管理">
+          <a class="kiln-breadcrumb__back" href="list-page.html" aria-label="Back to Orders">
             <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#arrow-left"></use></svg>
           </a>
           <ol class="kiln-breadcrumb">
-            <li><a href="dashboard.html">岚物生活商城</a></li>
-            <li><a href="list-page.html">订单管理</a></li>
-            <li aria-current="page"><h1 class="kiln-breadcrumb__title" id="od-title">订单详情</h1></li>
+            <li><a href="dashboard.html">Looma Living</a></li>
+            <li><a href="list-page.html">Orders</a></li>
+            <li aria-current="page"><h1 class="kiln-breadcrumb__title" id="od-title">Order Details</h1></li>
           </ol>
           <div class="kiln-cluster" id="od-badges"></div>
         </div>
 
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <p class="kiln-subtitle" id="od-sub">下单与支付流水摘要</p>
+            <p class="kiln-subtitle" id="od-sub">Order placement and payment summary</p>
           </div>
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-print-btn">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#printer"></use></svg>
-              <span>打印装箱单</span>
+              <span>Print Packing Slip</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="edit-drawer">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#pencil"></use></svg>
-              <span>修改地址与备注</span>
+              <span>Edit Address &amp; Notes</span>
             </button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-reprice-btn" hidden>后台改价</button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-edit-track-btn" hidden>更正运单号</button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-refund-btn">登记售后退款</button>
-            <button type="button" class="kiln-btn kiln-btn--danger" id="od-close-btn" hidden>关闭订单</button>
-            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">立即发货</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-reprice-btn" hidden>Adjust Price</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-edit-track-btn" hidden>Update Tracking</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-refund-btn">Log Refund</button>
+            <button type="button" class="kiln-btn kiln-btn--danger" id="od-close-btn" hidden>Close Order</button>
+            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">Ship Now</button>
           </div>
         </header>
       </div>
 
-      <section class="kiln-card" aria-label="电商交易四步进度">
+      <section class="kiln-card" aria-label="Order fulfillment progress">
         <div class="kiln-card__body">
           <ol class="kiln-stepper" id="od-stepper"></ol>
         </div>
@@ -61,43 +61,43 @@
         <div class="kiln-stack kiln-stack--lg">
           <section class="kiln-card" data-kiln-table="adaptive" aria-labelledby="od-items-head">
             <header class="kiln-card__head">
-              <h2 class="kiln-card__title" id="od-items-head">购买商品清单与结算明细</h2>
+              <h2 class="kiln-card__title" id="od-items-head">Items &amp; Payment Breakdown</h2>
               <span class="kiln-hint" id="od-pay-channel"></span>
             </header>
             <div class="kiln-table-wrap">
-              <table class="kiln-table" aria-label="订单商品明细">
+              <table class="kiln-table" aria-label="Order line items">
                 <thead>
                   <tr>
-                    <th scope="col">商品与规格 SKU</th>
-                    <th scope="col" class="is-numeric">单价</th>
-                    <th scope="col" class="is-numeric">数量</th>
-                    <th scope="col" class="is-numeric">小计</th>
+                    <th scope="col">Product &amp; SKU</th>
+                    <th scope="col" class="is-numeric">Unit Price</th>
+                    <th scope="col" class="is-numeric">Qty</th>
+                    <th scope="col" class="is-numeric">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody id="od-items-tbody"></tbody>
               </table>
             </div>
             <footer class="kiln-card__foot">
-              <span class="kiln-hint" id="od-coupon-note">无优惠券抵扣</span>
-              <strong class="kiln-num" id="od-total-line">实付合计：¥0</strong>
+              <span class="kiln-hint" id="od-coupon-note">No coupon applied</span>
+              <strong class="kiln-num" id="od-total-line">Total Paid: $0</strong>
             </footer>
           </section>
 
           <div class="kiln-diff" id="od-addr-diff" hidden>
             <div class="kiln-diff__pane kiln-diff__pane--removed">
-              <div class="kiln-diff__head"><span>修改前 · 原始收货地址</span><span>历史记录</span></div>
+              <div class="kiln-diff__head"><span>Before · Original Address</span><span>Previous Record</span></div>
               <div class="kiln-diff__body"><del class="kiln-diff__del" id="od-diff-old"></del></div>
             </div>
             <div class="kiln-diff__pane kiln-diff__pane--added">
-              <div class="kiln-diff__head"><span>修改后 · 最新收货地址</span><span>当前派送</span></div>
+              <div class="kiln-diff__head"><span>After · Updated Address</span><span>Current Destination</span></div>
               <div class="kiln-diff__body"><ins class="kiln-diff__ins" id="od-diff-new"></ins></div>
             </div>
           </div>
 
           <section class="kiln-card" aria-labelledby="od-log-head">
             <header class="kiln-card__head">
-              <h2 class="kiln-card__title" id="od-log-head">订单付款与包裹物流轨迹</h2>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="od-copy-track" hidden>复制运单号</button>
+              <h2 class="kiln-card__title" id="od-log-head">Payment &amp; Shipping Timeline</h2>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="od-copy-track" hidden>Copy Tracking</button>
             </header>
             <div class="kiln-card__body">
               <ul class="kiln-timeline" id="od-timeline"></ul>
@@ -107,118 +107,118 @@
 
         <aside class="kiln-stack">
           <div class="kiln-card">
-            <header class="kiln-card__head"><h2 class="kiln-card__title">切换订单与买家档案</h2></header>
+            <header class="kiln-card__head"><h2 class="kiln-card__title">Order Switcher &amp; Customer</h2></header>
             <div class="kiln-card__body kiln-stack">
               <label class="kiln-field">
-                <span class="kiln-label">快速切换查看订单</span>
+                <span class="kiln-label">Switch Order</span>
                 <select class="kiln-select" id="od-switcher"></select>
               </label>
               <dl class="kiln-kv kiln-kv--stacked">
-                <div class="kiln-kv__row"><dt>收件人信息</dt><dd id="od-kv-buyer"></dd></div>
-                <div class="kiln-kv__row"><dt>收货详细地址</dt><dd id="od-kv-addr"></dd></div>
-                <div class="kiln-kv__row"><dt>快递承运信息</dt><dd class="kiln-mono" id="od-kv-ship"></dd></div>
-                <div class="kiln-kv__row"><dt>买家下单留言</dt><dd id="od-kv-buyer-memo"></dd></div>
-                <div class="kiln-kv__row"><dt>商家内部备注</dt><dd id="od-kv-seller-note"></dd></div>
+                <div class="kiln-kv__row"><dt>Recipient</dt><dd id="od-kv-buyer"></dd></div>
+                <div class="kiln-kv__row"><dt>Shipping Address</dt><dd id="od-kv-addr"></dd></div>
+                <div class="kiln-kv__row"><dt>Carrier &amp; Tracking</dt><dd class="kiln-mono" id="od-kv-ship"></dd></div>
+                <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="od-kv-buyer-memo"></dd></div>
+                <div class="kiln-kv__row"><dt>Internal Staff Note</dt><dd id="od-kv-seller-note"></dd></div>
               </dl>
-              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="od-customer-link" href="compare.html">查看该买家会员档案 →</a>
+              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="od-customer-link" href="compare.html">View Customer Profile →</a>
             </div>
           </div>
         </aside>
       </div>
     </div>
 
-    <!-- 1. 修改收货地址与卖家备注抽屉 -->
+    <!-- 1. Edit shipping address & internal notes drawer -->
     <div class="kiln-drawer" id="edit-drawer" data-kiln-drawer aria-hidden="true" inert>
       <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="edit-drawer-title">
         <header class="kiln-drawer__head">
           <div>
-            <h2 class="kiln-drawer__title" id="edit-drawer-title">修改收货地址与卖家备注</h2>
-            <p class="kiln-drawer__desc">保存后自动记录地址修改前后对比快照，未保存关闭将自动提醒。</p>
+            <h2 class="kiln-drawer__title" id="edit-drawer-title">Edit Address &amp; Internal Notes</h2>
+            <p class="kiln-drawer__desc">Saving captures a before/after snapshot of the shipping address. Closing with unsaved changes triggers a prompt.</p>
           </div>
-          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <form id="od-edit-form" class="kiln-drawer__body kiln-field-group" data-kiln-unsaved-guard>
           <label class="kiln-field">
-            <span class="kiln-label">收件人姓名</span>
+            <span class="kiln-label">Recipient Name</span>
             <input class="kiln-input" name="buyerName" required>
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">联系电话</span>
+            <span class="kiln-label">Phone Number</span>
             <input class="kiln-input kiln-input--mono" name="buyerPhone" required>
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">收货详细地址</span>
+            <span class="kiln-label">Shipping Address</span>
             <textarea class="kiln-textarea" name="address" rows="3" required></textarea>
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">商家内部打单备注（仅店员可见）</span>
+            <span class="kiln-label">Internal Staff Note (visible to team only)</span>
             <textarea class="kiln-textarea" name="sellerNote" rows="3"></textarea>
           </label>
         </form>
         <footer class="kiln-drawer__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>取消</button>
-          <button type="submit" form="od-edit-form" class="kiln-btn kiln-btn--primary">保存修改</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Cancel</button>
+          <button type="submit" form="od-edit-form" class="kiln-btn kiln-btn--primary">Save Changes</button>
         </footer>
       </div>
     </div>
 
-    <!-- 2. 详情页直接发货 / 更正快递单号抽屉 -->
+    <!-- 2. Ship order / update tracking drawer -->
     <div class="kiln-drawer" id="ship-drawer" data-kiln-drawer aria-hidden="true" inert>
       <div class="kiln-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="ship-drawer-title">
         <header class="kiln-drawer__head">
-          <h2 class="kiln-drawer__title" id="ship-drawer-title">录入快递单号发货</h2>
-          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <h2 class="kiln-drawer__title" id="ship-drawer-title">Enter Tracking to Ship</h2>
+          <button type="button" class="kiln-drawer__close" data-kiln-drawer-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <form id="od-ship-form" class="kiln-drawer__body kiln-field-group">
           <label class="kiln-field">
-            <span class="kiln-label">选择快递承运商</span>
+            <span class="kiln-label">Carrier</span>
             <select class="kiln-select" name="courier">
-              <option value="顺丰速运">顺丰速运</option>
-              <option value="京东物流">京东物流</option>
-              <option value="顺丰冷运">顺丰冷运</option>
-              <option value="中通标快">中通标快</option>
-              <option value="DHL 国际快递">DHL 国际快递</option>
+              <option value="SF Express">SF Express</option>
+              <option value="FedEx Express">FedEx Express</option>
+              <option value="UPS Cold Chain">UPS Cold Chain</option>
+              <option value="UPS Ground">UPS Ground</option>
+              <option value="DHL Express">DHL Express</option>
             </select>
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">物流运单号（首次发货留空则自动生成电子面单）</span>
-            <input class="kiln-input kiln-input--mono" name="trackingNo" placeholder="例如：SF1689552019">
+            <span class="kiln-label">Tracking Number (leave blank to auto-generate on first shipment)</span>
+            <input class="kiln-input kiln-input--mono" name="trackingNo" placeholder="e.g. SF1689552019">
           </label>
         </form>
         <footer class="kiln-drawer__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>取消</button>
-          <button type="submit" form="od-ship-form" class="kiln-btn kiln-btn--primary" id="ship-drawer-submit">确认出库发货</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Cancel</button>
+          <button type="submit" form="od-ship-form" class="kiln-btn kiln-btn--primary" id="ship-drawer-submit">Confirm Shipment</button>
         </footer>
       </div>
     </div>
 
-    <!-- 3. 仓库拣货装箱发货单预览与打印弹窗 -->
+    <!-- 3. Warehouse packing slip preview & print modal -->
     <div class="kiln-modal kiln-modal--lg" id="od-print-modal" data-kiln-modal aria-hidden="true" inert>
       <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="od-print-title">
         <header class="kiln-modal__head">
           <div>
-            <h2 class="kiln-modal__title" id="od-print-title">随箱发货装箱单预览</h2>
-            <p class="kiln-modal__desc" id="od-print-sub">仓库拣货复核与随箱售后服务凭证</p>
+            <h2 class="kiln-modal__title" id="od-print-title">Packing Slip Preview</h2>
+            <p class="kiln-modal__desc" id="od-print-sub">Warehouse pick check and included customer receipt</p>
           </div>
-          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <div class="kiln-modal__body kiln-stack">
           <dl class="kiln-kv">
-            <div class="kiln-kv__row"><dt>发货店铺</dt><dd id="prt-store"></dd></div>
-            <div class="kiln-kv__row"><dt>订单号与时间</dt><dd class="kiln-mono" id="prt-order"></dd></div>
-            <div class="kiln-kv__row"><dt>收件客户</dt><dd id="prt-buyer"></dd></div>
-            <div class="kiln-kv__row"><dt>派送地址</dt><dd id="prt-addr"></dd></div>
-            <div class="kiln-kv__row"><dt>买家随单嘱咐</dt><dd id="prt-memo"></dd></div>
+            <div class="kiln-kv__row"><dt>Store</dt><dd id="prt-store"></dd></div>
+            <div class="kiln-kv__row"><dt>Order &amp; Date</dt><dd class="kiln-mono" id="prt-order"></dd></div>
+            <div class="kiln-kv__row"><dt>Recipient</dt><dd id="prt-buyer"></dd></div>
+            <div class="kiln-kv__row"><dt>Shipping Address</dt><dd id="prt-addr"></dd></div>
+            <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="prt-memo"></dd></div>
           </dl>
           <div class="kiln-table-wrap kiln-table-wrap--framed" data-kiln-table="adaptive">
-            <table class="kiln-table" data-density="compact" aria-label="拣货核对表">
+            <table class="kiln-table" data-density="compact" aria-label="Pick check table">
               <thead>
                 <tr>
-                  <th scope="col">复核</th>
-                  <th scope="col">商品名称与规格</th>
-                  <th scope="col">SKU 货号</th>
-                  <th scope="col" class="is-numeric">打包数量</th>
-                  <th scope="col" class="is-numeric">金额小计</th>
+                  <th scope="col">Check</th>
+                  <th scope="col">Product &amp; Variant</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col" class="is-numeric">Qty</th>
+                  <th scope="col" class="is-numeric">Subtotal</th>
                 </tr>
               </thead>
               <tbody id="prt-tbody"></tbody>
@@ -230,10 +230,10 @@
           </div>
         </div>
         <footer class="kiln-modal__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>关闭</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Close</button>
           <button type="button" class="kiln-btn kiln-btn--primary" id="od-do-print">
             <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#printer"></use></svg>
-            <span>立即打印装箱单</span>
+            <span>Print Packing Slip</span>
           </button>
         </footer>
       </div>
@@ -256,7 +256,7 @@
       const refundBtn = document.getElementById('od-refund-btn');
       const copyTrackBtn = document.getElementById('od-copy-track');
 
-      const STEPS = ['买家拍下订单', '买家完成付款', '商家打包发货', '确认收货完成'];
+      const STEPS = ['Order Placed', 'Payment Confirmed', 'Package Shipped', 'Delivered'];
       let hydratedOrderId = '';
 
       function currentOrder() {
@@ -274,13 +274,13 @@
 
         const crumbEl = document.getElementById('od-crumb');
         if (crumbEl) crumbEl.textContent = `#${o.id}`;
-        document.getElementById('od-title').textContent = `订单 #${o.id} · ${o.buyerName}`;
-        document.getElementById('od-sub').textContent = `下单时间：${o.createdAt}${o.paidAt ? ` · 付款时间：${o.paidAt}` : ''} · 渠道：${o.channel}`;
+        document.getElementById('od-title').textContent = `Order #${o.id} · ${o.buyerName}`;
+        document.getElementById('od-sub').textContent = `Placed: ${o.createdAt}${o.paidAt ? ` · Paid: ${o.paidAt}` : ''} · Channel: ${o.channel}`;
 
         document.getElementById('od-badges').innerHTML = `
           <span class="kiln-status kiln-status--${esc(st.tone)}">${esc(st.label)}</span>
           <span class="kiln-badge kiln-badge--info">${esc(o.payMethod)}</span>
-          ${o.couponCode ? `<span class="kiln-badge kiln-badge--success">优惠码 ${esc(o.couponCode)}</span>` : ''}`;
+          ${o.couponCode ? `<span class="kiln-badge kiln-badge--success">Coupon ${esc(o.couponCode)}</span>` : ''}`;
 
         repriceBtn.hidden = o.status !== 'unpaid';
         closeBtn.hidden = o.status !== 'unpaid';
@@ -288,16 +288,16 @@
         refundBtn.hidden = o.status === 'unpaid' || o.status === 'closed';
 
         if (o.status === 'unpaid') {
-          primaryBtn.textContent = '确认买家已线下付款';
+          primaryBtn.textContent = 'Mark Offline Payment Received';
           primaryBtn.disabled = false;
         } else if (o.status === 'unshipped') {
-          primaryBtn.textContent = '录入快递单号发货';
+          primaryBtn.textContent = 'Enter Tracking to Ship';
           primaryBtn.disabled = false;
         } else if (o.status === 'shipped') {
-          primaryBtn.textContent = '代确认买家已签收';
+          primaryBtn.textContent = 'Confirm Delivery';
           primaryBtn.disabled = false;
         } else {
-          primaryBtn.textContent = o.status === 'completed' ? '交易已完成' : '交易已关闭';
+          primaryBtn.textContent = o.status === 'completed' ? 'Completed' : 'Closed';
           primaryBtn.disabled = true;
         }
 
@@ -313,7 +313,7 @@
           return `<li class="${cls}"><span class="kiln-stepper__badge">${icon}</span><span class="kiln-stepper__label">${esc(label)}</span></li>`;
         }).join('');
 
-        document.getElementById('od-pay-channel').textContent = `支付方式：${o.payMethod}`;
+        document.getElementById('od-pay-channel').textContent = `Payment method: ${o.payMethod}`;
         document.getElementById('od-items-tbody').innerHTML = o.items.map((it) => `
           <tr>
             <th scope="row">
@@ -325,13 +325,13 @@
                 </div>
               </div>
             </th>
-            <td class="is-numeric kiln-num">¥${it.price.toLocaleString()}</td>
+            <td class="is-numeric kiln-num">$${it.price.toLocaleString()}</td>
             <td class="is-numeric kiln-num">× ${it.qty}</td>
-            <td class="is-numeric kiln-num"><strong>¥${(it.price * it.qty).toLocaleString()}</strong></td>
+            <td class="is-numeric kiln-num"><strong>$${(it.price * it.qty).toLocaleString()}</strong></td>
           </tr>`).join('');
 
-        document.getElementById('od-coupon-note').textContent = `商品合计 ¥${o.goodsAmount.toLocaleString()} － 优惠抵扣 ¥${o.discountAmount.toLocaleString()} ＋ 运费 ¥${o.shippingFee}`;
-        document.getElementById('od-total-line').textContent = `${o.status === 'unpaid' ? '应付合计' : '买家实付'}：¥${o.paidAmount.toLocaleString()}`;
+        document.getElementById('od-coupon-note').textContent = `Items $${o.goodsAmount.toLocaleString()} - Discount $${o.discountAmount.toLocaleString()} + Shipping $${o.shippingFee}`;
+        document.getElementById('od-total-line').textContent = `${o.status === 'unpaid' ? 'Amount Due' : 'Total Paid'}: $${o.paidAmount.toLocaleString()}`;
 
         const diffBox = document.getElementById('od-addr-diff');
         diffBox.hidden = !o.addressDiff;
@@ -355,14 +355,14 @@
 
         switcher.innerHTML = db.orders.map((ord) => {
           const lb = store.ORDER_STATUS[ord.status]?.label || ord.status;
-          return `<option value="${esc(ord.id)}"${ord.id === o.id ? ' selected' : ''}>#${esc(ord.id)} · ${esc(ord.buyerName)}（${esc(lb)} · ¥${ord.paidAmount}）</option>`;
+          return `<option value="${esc(ord.id)}"${ord.id === o.id ? ' selected' : ''}>#${esc(ord.id)} · ${esc(ord.buyerName)} (${esc(lb)} · $${ord.paidAmount})</option>`;
         }).join('');
 
-        document.getElementById('od-kv-buyer').textContent = `${o.buyerName}（${o.buyerPhone}）`;
+        document.getElementById('od-kv-buyer').textContent = `${o.buyerName} (${o.buyerPhone})`;
         document.getElementById('od-kv-addr').textContent = o.address;
-        document.getElementById('od-kv-ship').textContent = o.trackingNo ? `${o.courier} · ${o.trackingNo}` : '待发货';
-        document.getElementById('od-kv-buyer-memo').textContent = o.buyerMemo || '无买家留言';
-        document.getElementById('od-kv-seller-note').textContent = o.sellerNote || '暂无内部备注';
+        document.getElementById('od-kv-ship').textContent = o.trackingNo ? `${o.courier} · ${o.trackingNo}` : 'To Ship';
+        document.getElementById('od-kv-buyer-memo').textContent = o.buyerMemo || 'No customer note';
+        document.getElementById('od-kv-seller-note').textContent = o.sellerNote || 'No internal note';
         document.getElementById('od-customer-link').href = `compare.html#${o.customerId}`;
 
         if (hydratedOrderId !== o.id || !KilnUI.forms.isDirty(editForm)) {
@@ -382,16 +382,16 @@
         if (!o) return;
         if (o.status === 'unpaid') {
           if (store.markUnpaidOrderPaid(o.id)) {
-            KilnUI.toast.show({ type: 'success', title: '已确认收款，订单进入待发货状态' });
+            KilnUI.toast.show({ type: 'success', title: 'Payment confirmed — order moved to To Ship' });
           }
         } else if (o.status === 'unshipped') {
-          document.getElementById('ship-drawer-title').textContent = '录入快递单号发货';
-          document.getElementById('ship-drawer-submit').textContent = '确认出库发货';
+          document.getElementById('ship-drawer-title').textContent = 'Enter Tracking to Ship';
+          document.getElementById('ship-drawer-submit').textContent = 'Confirm Shipment';
           shipForm.reset();
           KilnUI.drawer.open('ship-drawer', e.currentTarget);
         } else if (o.status === 'shipped') {
           if (store.markOrderCompleted(o.id)) {
-            KilnUI.toast.show({ type: 'success', title: '订单已签收完成，结算款项已解冻' });
+            KilnUI.toast.show({ type: 'success', title: 'Delivery confirmed and payout released' });
           }
         }
       });
@@ -399,9 +399,9 @@
       editTrackBtn.addEventListener('click', (e) => {
         const o = currentOrder();
         if (!o) return;
-        document.getElementById('ship-drawer-title').textContent = '更正包裹快递单号';
-        document.getElementById('ship-drawer-submit').textContent = '保存新运单号';
-        shipForm.elements.courier.value = o.courier || '顺丰速运';
+        document.getElementById('ship-drawer-title').textContent = 'Update Tracking Number';
+        document.getElementById('ship-drawer-submit').textContent = 'Save Tracking Number';
+        shipForm.elements.courier.value = o.courier || 'SF Express';
         shipForm.elements.trackingNo.value = o.trackingNo || '';
         KilnUI.drawer.open('ship-drawer', e.currentTarget);
       });
@@ -410,20 +410,20 @@
         const o = currentOrder();
         if (!o || o.status !== 'unpaid') return;
         const cut = await KilnUI.prompt({
-          title: `调整待付款订单 #${o.id} 整单优惠额`,
-          description: `商品总价 ¥${o.goodsAmount}，当前优惠立减 ¥${o.discountAmount}（应付 ¥${o.paidAmount}）。`,
-          label: '新的整单立减优惠金额 (¥)',
+          title: `Adjust discount for unpaid order #${o.id}`,
+          description: `Items total $${o.goodsAmount}, current discount $${o.discountAmount} (amount due $${o.paidAmount}).`,
+          label: 'New order discount amount ($)',
           defaultValue: String(o.discountAmount + 30),
-          confirmLabel: '保存改价',
+          confirmLabel: 'Save Price',
           validate: (v) => {
             const trimmed = String(v ?? '').trim();
-            if (!trimmed) return '请输入小于商品总价的有效金额';
+            if (!trimmed) return 'Enter a valid amount lower than the items total';
             const n = Number(trimmed);
-            return (!Number.isNaN(n) && n >= 0 && n < o.goodsAmount) || '请输入小于商品总价的有效金额';
+            return (!Number.isNaN(n) && n >= 0 && n < o.goodsAmount) || 'Enter a valid amount lower than the items total';
           },
         }, e.currentTarget);
-        if (cut !== null && store.adjustUnpaidOrderPrice(o.id, Number(cut), '详情页客服手工改价促单')) {
-          KilnUI.toast.show({ type: 'success', title: `订单应付金额已更新为 ¥${o.paidAmount}` });
+        if (cut !== null && store.adjustUnpaidOrderPrice(o.id, Number(cut), 'Manual discount adjusted on order details page')) {
+          KilnUI.toast.show({ type: 'success', title: `Amount due updated to $${o.paidAmount}` });
         }
       });
 
@@ -431,13 +431,13 @@
         const o = currentOrder();
         if (!o || o.status !== 'unpaid') return;
         const ok = await KilnUI.confirm({
-          title: `关闭未付款订单 #${o.id}？`,
-          body: '关闭后买家将无法继续支付该订单。',
-          confirmLabel: '确认关闭订单',
+          title: `Close unpaid order #${o.id}?`,
+          body: 'The customer will no longer be able to pay for this order after it is closed.',
+          confirmLabel: 'Close Order',
           danger: true,
         }, e.currentTarget);
-        if (ok && store.closeOrder(o.id, '买家取消或超时未支付')) {
-          KilnUI.toast.show({ type: 'warning', title: `订单 #${o.id} 已关闭` });
+        if (ok && store.closeOrder(o.id, 'Cancelled by customer or payment expired')) {
+          KilnUI.toast.show({ type: 'warning', title: `Order #${o.id} closed` });
         }
       });
 
@@ -447,20 +447,20 @@
         if (!o) return;
         if (o.status === 'shipped') {
           if (!shipForm.elements.trackingNo.value.trim()) {
-            KilnUI.toast.show({ type: 'warning', title: '更正运单时请填写有效运单号' });
+            KilnUI.toast.show({ type: 'warning', title: 'Please enter a valid tracking number to update' });
             return;
           }
           const updated = store.updateOrderTracking(o.id, shipForm.elements.courier.value, shipForm.elements.trackingNo.value);
           if (updated) {
             KilnUI.drawer.close();
-            KilnUI.toast.show({ type: 'success', title: `运单号已更新为 ${updated.courier} ${updated.trackingNo}` });
+            KilnUI.toast.show({ type: 'success', title: `Tracking updated to ${updated.courier} ${updated.trackingNo}` });
           }
           return;
         }
         const shipped = store.shipOrder(o.id, shipForm.elements.courier.value, shipForm.elements.trackingNo.value);
         if (shipped) {
           KilnUI.drawer.close();
-          KilnUI.toast.show({ type: 'success', title: `包裹已发出（${shipped.courier} ${shipped.trackingNo}）` });
+          KilnUI.toast.show({ type: 'success', title: `Package shipped (${shipped.courier} ${shipped.trackingNo})` });
         }
       });
 
@@ -477,7 +477,7 @@
         if (saved) {
           KilnUI.forms.markClean(editForm);
           KilnUI.drawer.close();
-          KilnUI.toast.show({ type: 'success', title: '收货地址与内部备注已更新' });
+          KilnUI.toast.show({ type: 'success', title: 'Shipping address and internal notes updated' });
         }
       });
 
@@ -485,21 +485,21 @@
         const o = currentOrder();
         if (!o) return;
         const reason = await KilnUI.prompt({
-          title: `为订单 #${o.id} 登记售后退款单`,
-          description: `买家 ${o.buyerName}，最大可退实付金额 ¥${o.paidAmount}。创建后可在「售后退款维权」页审核退款。`,
-          label: '买家退款原因说明',
-          defaultValue: '买家联系客服申请部分商品退货退款',
-          confirmLabel: '创建售后单',
-          validate: (v) => v.trim().length >= 3 || '请填写退款原因',
+          title: `Log refund request for order #${o.id}`,
+          description: `Customer ${o.buyerName}, max refundable amount $${o.paidAmount}. Review and process it in Refunds & Returns.`,
+          label: 'Refund reason',
+          defaultValue: 'Customer requested partial return and refund via support',
+          confirmLabel: 'Create Refund Ticket',
+          validate: (v) => v.trim().length >= 3 || 'Please enter a refund reason',
         }, e.currentTarget);
         if (reason) {
           const defaultRefund = o.items[0] ? Math.min(o.paidAmount, o.items[0].price * o.items[0].qty) : o.paidAmount;
-          const rfd = store.createRefundFromOrder(o.id, { amount: defaultRefund, type: o.status === 'unshipped' ? '仅退款' : '退货退款', reason });
+          const rfd = store.createRefundFromOrder(o.id, { amount: defaultRefund, type: o.status === 'unshipped' ? 'Refund Only' : 'Return & Refund', reason });
           if (rfd) {
             KilnUI.toast.show({
               type: 'warning',
-              title: `售后单 #${rfd.id} 已登记`,
-              action: { label: '去审核退款', onClick: () => { window.location.href = `refunds.html#${rfd.id}`; } },
+              title: `Refund ticket #${rfd.id} created`,
+              action: { label: 'Review Refund', onClick: () => { window.location.href = `refunds.html#${rfd.id}`; } },
             });
           }
         }
@@ -510,23 +510,23 @@
         const o = currentOrder();
         if (!o) return;
         const totalQty = o.items.reduce((s, i) => s + i.qty, 0);
-        document.getElementById('od-print-title').textContent = `${db.settings.storeName} · 发货装箱单 (#${o.id})`;
-        document.getElementById('od-print-sub').textContent = `共 ${o.items.length} 款 ${totalQty} 件商品 · 客服热线 ${db.settings.supportPhone}`;
-        document.getElementById('prt-store').textContent = `${db.settings.storeName}（${db.settings.slogan}）`;
-        document.getElementById('prt-order').textContent = `#${o.id} · 下单 ${o.createdAt}${o.trackingNo ? ` · ${o.courier} ${o.trackingNo}` : ''}`;
-        document.getElementById('prt-buyer').textContent = `${o.buyerName}（${o.buyerPhone}）`;
+        document.getElementById('od-print-title').textContent = `${db.settings.storeName} · Packing Slip (#${o.id})`;
+        document.getElementById('od-print-sub').textContent = `${o.items.length} SKUs, ${totalQty} items · Support: ${db.settings.supportPhone}`;
+        document.getElementById('prt-store').textContent = `${db.settings.storeName} (${db.settings.slogan})`;
+        document.getElementById('prt-order').textContent = `#${o.id} · Placed ${o.createdAt}${o.trackingNo ? ` · ${o.courier} ${o.trackingNo}` : ''}`;
+        document.getElementById('prt-buyer').textContent = `${o.buyerName} (${o.buyerPhone})`;
         document.getElementById('prt-addr').textContent = o.address;
-        document.getElementById('prt-memo').textContent = o.buyerMemo || '无特殊随单要求';
+        document.getElementById('prt-memo').textContent = o.buyerMemo || 'No special delivery instructions';
         document.getElementById('prt-tbody').innerHTML = o.items.map((it) => `
           <tr>
-            <td><input type="checkbox" class="kiln-checkbox" checked aria-label="已核对 ${esc(it.title)}"></td>
+            <td><input type="checkbox" class="kiln-checkbox" checked aria-label="Checked ${esc(it.title)}"></td>
             <td><strong>${esc(it.title)}</strong><div class="kiln-hint">${esc(it.spec)}</div></td>
             <td class="kiln-mono">${esc(it.sku)}</td>
             <td class="is-numeric kiln-num">× ${it.qty}</td>
-            <td class="is-numeric kiln-num">¥${(it.price * it.qty).toLocaleString()}</td>
+            <td class="is-numeric kiln-num">$${(it.price * it.qty).toLocaleString()}</td>
           </tr>`).join('');
-        document.getElementById('prt-return-addr').textContent = `售后退换寄回：${db.settings.returnAddress}`;
-        document.getElementById('prt-total').textContent = `实付总额：¥${o.paidAmount.toLocaleString()}（优惠 -¥${o.discountAmount}）`;
+        document.getElementById('prt-return-addr').textContent = `Return address: ${db.settings.returnAddress}`;
+        document.getElementById('prt-total').textContent = `Total Paid: $${o.paidAmount.toLocaleString()} (Discount -$${o.discountAmount})`;
         KilnUI.modal.open('od-print-modal', e.currentTarget);
       });
 
@@ -536,7 +536,7 @@
 
       copyTrackBtn.addEventListener('click', () => {
         const o = currentOrder();
-        if (o?.trackingNo) KilnUI.copy(`${o.courier} ${o.trackingNo}`, { successMessage: '已复制快递单号' });
+        if (o?.trackingNo) KilnUI.copy(`${o.courier} ${o.trackingNo}`, { successMessage: 'Tracking number copied' });
       });
 
       window.addEventListener('hashchange', render);

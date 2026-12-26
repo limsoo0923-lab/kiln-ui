@@ -2,7 +2,7 @@
 (() => {
   const isTemplate = Boolean(document.body.dataset.wpTemplate);
   const currentTemplate = document.body.dataset.wpTemplate || '';
-  const isZh = isTemplate ? true : /^zh/i.test(document.documentElement.lang || '');
+  const isZh = /^zh/i.test(document.documentElement.lang || '');
   const isZhDir = !isTemplate && /\/zh\/(?:docs\.html|index\.html)?$/i.test(window.location.pathname || '');
   const rootPrefix = isTemplate ? '../../' : (isZhDir ? '../' : './');
   const iconBase = `${rootPrefix}dist/icons/kiln-ui.svg`;
@@ -160,61 +160,61 @@
   const ADMIN_SUITE_GROUPS = [
     {
       id: 'overview',
-      label: '经营概览',
+      label: 'Overview',
       icon: 'layout-dashboard',
       items: [
-        { template: 'dashboard', label: '店铺经营概览', href: `${tplBase}dashboard.html`, keywords: '首页 营收 gmv 热销 待办 概览 dashboard' },
+        { template: 'dashboard', label: 'Store Overview', href: `${tplBase}dashboard.html`, keywords: 'home revenue gmv bestseller todo overview dashboard' },
       ],
     },
     {
       id: 'catalog',
-      label: '商品与库存',
+      label: 'Catalog & Stock',
       icon: 'shopping-bag',
       sepBefore: true,
       items: [
-        { template: 'products', label: '商品管理', href: `${tplBase}products.html`, badgeKey: 'lowStockCount', keywords: '商品 sku 上架 下架 价格 库存 products' },
-        { template: 'workbench', label: '发布 / 编辑商品', href: `${tplBase}workbench.html`, keywords: '发布 新建 多规格 相册 手机预览 商品编辑' },
-        { template: 'categories', label: '分类与库存盘点', href: `${tplBase}categories.html`, keywords: '类目 分类 补货 入库 盘点 库存预警' },
+        { template: 'products', label: 'Products', href: `${tplBase}products.html`, badgeKey: 'lowStockCount', keywords: 'product sku publish unpublish price stock catalog products' },
+        { template: 'workbench', label: 'Product Workbench', href: `${tplBase}workbench.html`, keywords: 'create edit variants gallery mobile preview workbench product editor' },
+        { template: 'categories', label: 'Categories & Inventory', href: `${tplBase}categories.html`, keywords: 'category restock inbound stock count low stock inventory' },
       ],
     },
     {
       id: 'orders',
-      label: '订单与售后',
+      label: 'Orders & Returns',
       icon: 'package',
       sepBefore: true,
       items: [
-        { template: 'list', label: '订单管理', href: `${tplBase}list-page.html`, badgeKey: 'unshippedCount', keywords: '订单 发货 改价 物流 代客下单 orders' },
-        { template: 'detail', label: '订单详情与物流', href: `${tplBase}detail-drawer.html`, keywords: '订单详情 包裹 轨迹 收货地址 备注' },
-        { template: 'refunds', label: '售后退款维权', href: `${tplBase}refunds.html`, badgeKey: 'pendingRefundCount', keywords: '退款 退货 售后 维权 审批 refunds' },
+        { template: 'list', label: 'Orders', href: `${tplBase}list-page.html`, badgeKey: 'unshippedCount', keywords: 'orders fulfill ship adjust price tracking manual order' },
+        { template: 'detail', label: 'Order Detail', href: `${tplBase}detail-drawer.html`, keywords: 'order detail parcel tracking shipping address notes' },
+        { template: 'refunds', label: 'Refunds & Disputes', href: `${tplBase}refunds.html`, badgeKey: 'pendingRefundCount', keywords: 'refund return dispute approve after-sales refunds' },
       ],
     },
     {
       id: 'crm',
-      label: '客户与营销',
+      label: 'Customers & Promos',
       icon: 'users',
       sepBefore: true,
       items: [
-        { template: 'compare', label: '客户与会员等级', href: `${tplBase}compare.html`, keywords: '会员 客户 vip 黑金 积分 等级 权益 customers' },
-        { template: 'marketing', label: '优惠券与促销', href: `${tplBase}marketing.html`, keywords: '优惠券 满减 折扣码 活动 公告 marketing' },
+        { template: 'compare', label: 'Customers & VIP', href: `${tplBase}compare.html`, keywords: 'member customer vip black points tier benefits customers' },
+        { template: 'marketing', label: 'Coupons & Campaigns', href: `${tplBase}marketing.html`, keywords: 'coupon discount promo code campaign banner marketing' },
       ],
     },
     {
       id: 'finance',
-      label: '财务与资金',
+      label: 'Finance',
       icon: 'wallet',
       sepBefore: true,
       items: [
-        { template: 'finance', label: '资金对账与提现', href: `${tplBase}finance.html`, keywords: '财务 余额 提现 对账 流水 收入 结算 finance' },
+        { template: 'finance', label: 'Ledger & Payouts', href: `${tplBase}finance.html`, keywords: 'finance balance payout withdraw ledger revenue settlement' },
       ],
     },
     {
       id: 'settings',
-      label: '店铺设置',
+      label: 'Settings',
       icon: 'settings',
       sepBefore: true,
       items: [
-        { template: 'settings', label: '店铺与支付物流', href: `${tplBase}settings-page.html`, keywords: '设置 店铺名 支付 微信 支付宝 运费模板 包邮' },
-        { template: 'entry', label: '员工权限与登录', href: `${tplBase}entry-states.html`, keywords: '员工 店长 客服 权限 登录 打烊 维护 staff' },
+        { template: 'settings', label: 'Store & Payments', href: `${tplBase}settings-page.html`, keywords: 'settings store name payments stripe shipping rules free shipping' },
+        { template: 'entry', label: 'Staff & Access', href: `${tplBase}entry-states.html`, keywords: 'staff owner support roles login maintenance auth access' },
       ],
     },
   ];
@@ -314,14 +314,14 @@
         <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#menu"></use></svg>
         <span>${tr('菜单', 'Menu')}</span>
       </button>
-      <a class="wp-sim__brand" href="${isTemplate ? `${tplBase}dashboard.html` : homeIndex}" title="${isTemplate ? '返回商城经营概览' : tr('返回 Kiln UI 官网首页', 'Back to Kiln UI home')}">
-        <span class="wp-sim__wp-logo">岚</span>
-        <strong id="wp-sim-brand-name">${isTemplate ? '岚物生活商城' : 'Kiln UI'}</strong>
+      <a class="wp-sim__brand" href="${isTemplate ? `${tplBase}dashboard.html` : homeIndex}" title="${isTemplate ? 'Back to Store Overview' : tr('返回 Kiln UI 官网首页', 'Back to Kiln UI home')}">
+        <span class="wp-sim__wp-logo">L</span>
+        <strong id="wp-sim-brand-name">${isTemplate ? 'Looma Living' : 'Kiln UI'}</strong>
         <span class="wp-sim__ver" id="wp-sim-live-ver"></span>
       </a>
       ${isTemplate
-        ? `<a class="wp-sim__back-link" href="${docsIndex}#overview" title="返回组件文档"><span aria-hidden="true">←</span><span class="wp-sim__back-full">组件文档</span><span class="wp-sim__back-short">文档</span></a>
-        <a class="wp-sim__back-link wp-sim__back-home" href="${homeIndex}" title="返回 Kiln UI 官网首页"><span class="wp-sim__back-full">官网首页</span><span class="wp-sim__back-short">首页</span></a>`
+        ? `<a class="wp-sim__back-link" href="${docsIndex}#overview" title="Back to Component Docs"><span aria-hidden="true">←</span><span class="wp-sim__back-full">Docs</span><span class="wp-sim__back-short">Docs</span></a>
+        <a class="wp-sim__back-link wp-sim__back-home" href="${homeIndex}" title="Back to Kiln UI Home"><span class="wp-sim__back-full">Home</span><span class="wp-sim__back-short">Home</span></a>`
         : `<nav class="docs-top-nav" aria-label="${tr('文档频道', 'Docs channels')}">
         <a class="docs-top-nav__link" href="#overview" data-doc-channel="guide">${tr('指南', 'Guide')}</a>
         <a class="docs-top-nav__link" href="#button" data-doc-channel="components">${tr('组件', 'Components')}</a>
@@ -330,17 +330,17 @@
     </div>
     <div class="wp-sim__bar-right">
       ${isTemplate ? `
-      <a class="wp-sim__role-chip" id="wp-sim-role-chip" href="${tplBase}entry-states.html" title="点击管理员工权限或切换登录岗位">
+      <a class="wp-sim__role-chip" id="wp-sim-role-chip" href="${tplBase}entry-states.html" title="Manage staff roles or switch account">
         <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#user"></use></svg>
-        <span id="wp-sim-role-text">林溪 · 店长</span>
+        <span id="wp-sim-role-text">Hannah Lin · Owner</span>
       </a>
-      <button type="button" class="wp-sim__reset-btn" id="wp-sim-reset-demo" title="一键恢复全店初始商品、订单与财务数据">
+      <button type="button" class="wp-sim__reset-btn" id="wp-sim-reset-demo" title="Reset all products, orders, and ledger demo data">
         <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#rotate-ccw"></use></svg>
-        <span>重置数据</span>
+        <span>Reset Data</span>
       </button>
-      <div class="wp-sim__host-switch" role="group" aria-label="切换后台模式">
-        <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
-        <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WordPress 后台</button>
+      <div class="wp-sim__host-switch" role="group" aria-label="Switch admin shell">
+        <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">Modern Admin</button>
+        <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WordPress Shell</button>
       </div>` : ''}
       <div class="wp-sim__search" id="wp-bar-search-box">
         <svg class="kiln-icon kiln-icon--sm wp-sim__search-icon" aria-hidden="true"><use href="${iconBase}#search"></use></svg>
@@ -383,7 +383,7 @@
       '</svg>';
     topbar.querySelector('#wp-sim-live-ver').textContent = window.KilnUI?.version || '2.0';
   } else {
-    topbar.querySelector('#wp-sim-live-ver').textContent = '营业中';
+    topbar.querySelector('#wp-sim-live-ver').textContent = 'Live';
   }
 
   const menuBack = document.createElement('div');
@@ -393,7 +393,7 @@
   const sidebar = document.createElement('aside');
   sidebar.className = 'kiln-docs__sidebar';
   sidebar.id = 'docs-sidebar';
-  sidebar.setAttribute('aria-label', isTemplate ? '商城主导航' : tr('文档导航', 'Docs navigation'));
+  sidebar.setAttribute('aria-label', isTemplate ? 'Store navigation' : tr('文档导航', 'Docs navigation'));
 
   const groupsHtml = NAV_GROUPS.map((group) => {
     const sep = group.sepBefore ? '<li class="kiln-wp-sep" aria-hidden="true"></li>' : '';
@@ -437,12 +437,12 @@
       </li>`;
   }).join('');
 
-  const sidebarHeadHtml = `<li class="wp-sim__sidebar-head"><span class="wp-sim__sidebar-title">${isTemplate ? '岚物生活商城' : tr('文档导航', 'Docs Menu')}</span><button type="button" class="wp-sim__sidebar-close" id="docs-drawer-close" aria-label="${tr('关闭菜单', 'Close menu')}"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#x"></use></svg></button></li>`;
+  const sidebarHeadHtml = `<li class="wp-sim__sidebar-head"><span class="wp-sim__sidebar-title">${isTemplate ? 'Looma Living' : tr('文档导航', 'Docs Menu')}</span><button type="button" class="wp-sim__sidebar-close" id="docs-drawer-close" aria-label="${tr('关闭菜单', 'Close menu')}"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#x"></use></svg></button></li>`;
 
   const sidebarBackHtml = isTemplate
     ? `${sidebarHeadHtml}
-       <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← 返回组件文档</span></a></li>
-       <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${homeIndex}"><span>← 返回官网首页</span></a></li>`
+       <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${docsIndex}#overview"><span>← Component Docs</span></a></li>
+       <li class="wp-sim__sidebar-back"><a class="kiln-docs__nav-link" href="${homeIndex}"><span>← Kiln UI Home</span></a></li>`
     : `${sidebarHeadHtml}
        <li class="wp-sim__sidebar-back">
         <div class="docs-mobile-channels" role="tablist" aria-label="${tr('切换文档频道', 'Switch docs channel')}">
@@ -470,13 +470,13 @@
   const sidebarToolsHtml = isTemplate
     ? `<li class="wp-sim__sidebar-tools">
         ${mobileSwatchesHtml}
-        <div class="wp-sim__host-switch" role="group" aria-label="切换后台模式">
-          <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">现代后台</button>
-          <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WP 后台</button>
+        <div class="wp-sim__host-switch" role="group" aria-label="Switch admin shell">
+          <button type="button" class="wp-sim__host-btn${hostMode === 'modern' ? ' is-active' : ''}" data-host-mode="modern" aria-pressed="${hostMode === 'modern'}">Modern Admin</button>
+          <button type="button" class="wp-sim__host-btn${hostMode === 'wp' ? ' is-active' : ''}" data-host-mode="wp" aria-pressed="${hostMode === 'wp'}">WP Shell</button>
         </div>
-        <button type="button" class="wp-sim__reset-btn" data-wp-sim-reset title="一键恢复全店初始商品、订单与财务数据">
+        <button type="button" class="wp-sim__reset-btn" data-wp-sim-reset title="Reset all products, orders, and ledger demo data">
           <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#rotate-ccw"></use></svg>
-          <span>重置演示数据</span>
+          <span>Reset Demo Data</span>
         </button>
         ${sidebarGithubHtml}
       </li>`
@@ -526,21 +526,21 @@
     const db = window.StoreDB.getState();
     const dash = window.StoreDB.computeDashboard('30d');
     const staff = window.StoreDB.currentStaff();
-    const roleShort = window.StoreDB.ROLE_META[staff.role]?.short || '店长';
+    const roleShort = window.StoreDB.ROLE_META[staff.role]?.short || 'Owner';
 
     const brandNameEl = topbar.querySelector('#wp-sim-brand-name');
-    if (brandNameEl) brandNameEl.textContent = db.settings.storeName || '岚物生活商城';
+    if (brandNameEl) brandNameEl.textContent = db.settings.storeName || 'Looma Living';
     const logoEl = topbar.querySelector('.wp-sim__wp-logo');
-    if (logoEl) logoEl.textContent = (db.settings.storeName || '岚').slice(0, 1);
+    if (logoEl) logoEl.textContent = (db.settings.storeName || 'L').slice(0, 1);
 
     const verEl = topbar.querySelector('#wp-sim-live-ver');
     if (verEl) {
-      verEl.textContent = db.settings.maintenance ? '打烊维护中' : `营业中 · ${dash.activeProductCount} 款在售`;
+      verEl.textContent = db.settings.maintenance ? 'Maintenance' : `Live · ${dash.activeProductCount} active`;
     }
 
     const roleEl = topbar.querySelector('#wp-sim-role-text');
     if (roleEl) {
-      roleEl.textContent = db.session.authenticated ? `${staff.name} · ${roleShort}` : '未登录会话';
+      roleEl.textContent = db.session.authenticated ? `${staff.name} · ${roleShort}` : 'Signed out';
     }
 
     sidebar.querySelectorAll('[data-nav-badge]').forEach((el) => {
@@ -557,14 +557,14 @@
     const handleReset = async (e) => {
       if (!window.StoreDB || !window.KilnUI) return;
       const ok = await window.KilnUI.confirm({
-        title: '恢复全店初始演示数据？',
-        body: '将重置全部 10 款商品库存、12 笔订单、5 笔售后单、8 位会员客户、6 张优惠券与财务账户流水。',
-        confirmLabel: '确认重置',
+        title: 'Reset all demo data?',
+        body: 'This will restore all 10 products, 12 orders, 5 refund requests, 8 customers, 6 coupons, and the finance ledger to their initial state.',
+        confirmLabel: 'Reset Data',
         danger: true,
       }, e.currentTarget);
       if (ok) {
         window.StoreDB.resetAll();
-        window.KilnUI.toast.show({ type: 'success', title: '商城全部演示数据已恢复至初始状态' });
+        window.KilnUI.toast.show({ type: 'success', title: 'Store demo data restored to initial state' });
       }
     };
     topbar.querySelector('#wp-sim-reset-demo')?.addEventListener('click', handleReset);
@@ -772,8 +772,8 @@
         .slice(0, 3)
         .forEach((p) => {
           liveEntityMatches.push({
-            label: `${p.title} (¥${p.price})`,
-            groupLabel: '商品编辑',
+            label: `${p.title} ($${p.price})`,
+            groupLabel: 'Product',
             href: `${tplBase}workbench.html#${p.id}`,
             slug: '',
           });
@@ -784,7 +784,7 @@
         .forEach((o) => {
           liveEntityMatches.push({
             label: `#${o.id} · ${o.buyerName}`,
-            groupLabel: window.StoreDB.ORDER_STATUS[o.status]?.label || '订单',
+            groupLabel: window.StoreDB.ORDER_STATUS[o.status]?.label || 'Order',
             href: `${tplBase}detail-drawer.html#${o.id}`,
             slug: '',
           });
@@ -795,7 +795,7 @@
         .forEach((c) => {
           liveEntityMatches.push({
             label: `${c.name} (${c.city})`,
-            groupLabel: '客户档案',
+            groupLabel: 'Customer',
             href: `${tplBase}compare.html#${c.id}`,
             slug: '',
           });
@@ -820,15 +820,15 @@
     const sections = [];
     if (isTemplate) {
       if (liveEntityMatches.length) {
-        sections.push({ title: '业务记录', items: liveEntityMatches });
+        sections.push({ title: 'Records', items: liveEntityMatches });
       }
       const suiteHits = rankMatches(suiteSearchItems, 6);
       if (suiteHits.length) {
-        sections.push({ title: '商城模块', items: suiteHits });
+        sections.push({ title: 'Store Modules', items: suiteHits });
       }
       const docHits = rankMatches(docSearchItems, 3);
       if (docHits.length) {
-        sections.push({ title: '组件文档 ↗', items: docHits });
+        sections.push({ title: 'Component Docs ↗', items: docHits });
       }
     } else {
       const docHits = rankMatches(docSearchItems, 8);
@@ -837,8 +837,8 @@
       }
     }
 
-    const emptyTitle = isTemplate ? '未找到匹配结果' : tr('未找到匹配组件', 'No matching components');
-    const emptyHints = isTemplate ? ['花洒', '许知夏', '优惠券'] : (isZh ? ['按钮', '表格', '抽屉'] : ['Button', 'Table', 'Drawer']);
+    const emptyTitle = isTemplate ? 'No matching results' : tr('未找到匹配组件', 'No matching components');
+    const emptyHints = isTemplate ? ['Aura', 'VIP', 'Coupon'] : (isZh ? ['按钮', '表格', '抽屉'] : ['Button', 'Table', 'Drawer']);
     const emptyHintLabel = tr('试试搜', 'Try');
 
     searchResults.innerHTML = sections.length

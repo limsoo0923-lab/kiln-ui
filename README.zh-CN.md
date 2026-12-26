@@ -14,7 +14,7 @@
 
 零前端框架依赖，一套纯原生 CSS + JavaScript + SVG 核心（Gzip 后约 **35 KB CSS + 67 KB JS**；可选轻量核 **`kiln-admin-ui/core`** 仅约 **54 KB JS**）同时驱动独立现代管理后台与 WordPress 插件后台；WordPress 仅按需叠加一层轻量适配资源（`kiln-ui-wp.min.*`）。
 
-- **看组件与抄代码**：启动预览后打开 `index.html`（英文默认官网首页）或 `zh/index.html`（简体中文官网首页，含真实可交互后台画布、Agent 协议与 GitHub 入口），也可以打开 `docs.html`（组件画廊，每个组件页右上角点击「HTML」即可在侧栏查看并复制干净代码），或体验 [12 页完整商城后台 Demo（岚物生活商城）](docs/templates/dashboard.html)（顶栏一键切换「现代后台 / WordPress 后台」外壳）。
+- **看组件与抄代码**：启动预览后打开 `index.html`（英文默认官网首页）或 `zh/index.html`（简体中文官网首页，含真实可交互后台画布、Agent 协议与 GitHub 入口），也可以打开 `docs.html`（组件画廊，每个组件页右上角点击「HTML」即可在侧栏查看并复制干净代码），或体验 [12 页完整商城后台 Demo（Looma Living，英文版）](docs/templates/dashboard.html)（顶栏一键切换「Modern Admin / WordPress Shell」外壳）。
 - **让 AI 极速开发**：直接把 [`AGENTS.md`](AGENTS.md) 交给编码助手（整项目改造 / 新建 / 局部接入 3 套标准派活词见 [`docs/ai/prompts.md`](docs/ai/prompts.md)），一行命令初始化项目资源，交付前由 `node <KILN_DIR>/scripts/audit-plugin.mjs <后台目录> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` 自动拦截越界类名与结构漏写。
 
 ## 快速上手
@@ -122,7 +122,7 @@ kiln-ui/
 ├── docs/
 │   ├── ai/                   # AI 选型表 registry.md、机器白名单 public.json、提示词 prompts.md 与审计规则
 │   ├── assets/               # 品牌矢量 Logo 与自适应 Favicon（不进入 dist/ 核心产物）
-│   ├── templates/            # 12 页全模块联动商城后台 Demo（「岚物生活商城」，支持现代 / WP 外壳切换）
+│   ├── templates/            # 12 页全模块联动商城后台 Demo（Looma Living 英文版，支持现代 / WP 外壳切换）
 │   ├── SPEC.md               # 全组件 HTML/JS 字典（顶部含行号切片导航目录）
 │   ├── INTEGRATION.md        # 现代 Web Admin 与 WordPress 挂载与动态生命周期指南
 │   ├── wp-helper.php         # WordPress 资源完整性校验与按页入队 PHP 助手

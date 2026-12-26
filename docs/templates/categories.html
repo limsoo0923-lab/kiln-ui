@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>分类与库存盘点 · 岚物生活商城 — Kiln UI</title>
+  <title>Categories &amp; Inventory · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -18,32 +18,32 @@
     <div class="kiln-shell kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
-          <li><a href="dashboard.html">岚物生活商城</a></li>
-          <li><a href="products.html">商品管理</a></li>
-          <li aria-current="page">分类与库存盘点</li>
+          <li><a href="dashboard.html">Looma Living</a></li>
+          <li><a href="products.html">Products</a></li>
+          <li aria-current="page">Categories &amp; Inventory</li>
         </ol>
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <h1 class="kiln-title">商品分类与库存盘点</h1>
-            <p class="kiln-subtitle">维护前台导航商品类目（非空分类自动受防误删保护），集中排查缺货 SKU 并导出出入库变动账本。</p>
+            <h1 class="kiln-title">Categories &amp; Inventory</h1>
+            <p class="kiln-subtitle">Manage storefront navigation categories (non-empty categories are protected from deletion), resolve low-stock SKUs, and export stock movement logs.</p>
           </div>
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="stock-export-csv">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-              <span>导出库存流水 CSV</span>
+              <span>Export stock log CSV</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--primary" id="cat-open-create">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-              <span>新建商品分类</span>
+              <span>New category</span>
             </button>
           </div>
         </header>
       </div>
 
       <div class="kiln-tabs" data-kiln-tabs data-kiln-tabs-hash>
-        <div class="kiln-tabs__list" role="tablist" aria-label="类目与库存页签">
-          <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="cat">商品类目管理</button>
-          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="stock">库存预警与出入库流水</button>
+        <div class="kiln-tabs__list" role="tablist" aria-label="Categories and inventory tabs">
+          <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="cat">Categories</button>
+          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="stock">Low stock &amp; movement log</button>
         </div>
 
         <div class="kiln-tabs__panels">
@@ -51,21 +51,21 @@
             <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">全店商品分类目录</h2>
-                  <p class="kiln-card__desc">新增或修改的分类将实时同步至商品列表筛选器与商品发布页；仅无关联商品的空分类允许删除。</p>
+                  <h2 class="kiln-card__title">Store categories</h2>
+                  <p class="kiln-card__desc">Changes sync immediately to product filters and the product editor. Only empty categories can be deleted.</p>
                 </div>
               </header>
               <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="商品分类列表">
+                <table class="kiln-table" aria-label="Product categories">
                   <thead>
                     <tr>
-                      <th scope="col">排序</th>
-                      <th scope="col">分类名称 / 别名</th>
-                      <th scope="col">定位说明</th>
-                      <th scope="col" class="is-numeric">关联商品数</th>
-                      <th scope="col" class="is-numeric">在库总件数</th>
-                      <th scope="col">前台显示</th>
-                      <th scope="col" class="is-actions">操作</th>
+                      <th scope="col">Order</th>
+                      <th scope="col">Category / Slug</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" class="is-numeric">Products</th>
+                      <th scope="col" class="is-numeric">On-hand units</th>
+                      <th scope="col">Visible</th>
+                      <th scope="col" class="is-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="cat-tbody"></tbody>
@@ -78,19 +78,19 @@
             <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">低库存与断货预警商品（库存 ≤ 20 件）</h2>
-                  <p class="kiln-card__desc">支持一键采购补货或输入盘点盈亏修正值，立即解除售罄预警。</p>
+                  <h2 class="kiln-card__title">Low-stock &amp; out-of-stock alerts (≤ 20 units)</h2>
+                  <p class="kiln-card__desc">Trigger a quick restock or record a manual cycle-count adjustment to clear stockout alerts.</p>
                 </div>
               </header>
               <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="库存预警表">
+                <table class="kiln-table" aria-label="Low stock alerts">
                   <thead>
                     <tr>
-                      <th scope="col">商品与 SKU</th>
-                      <th scope="col" class="is-numeric">当前现货</th>
-                      <th scope="col" class="is-numeric">累计已售</th>
-                      <th scope="col">预警级别</th>
-                      <th scope="col" class="is-actions">补货与盘点操作</th>
+                      <th scope="col">Product &amp; SKU</th>
+                      <th scope="col" class="is-numeric">On hand</th>
+                      <th scope="col" class="is-numeric">Units sold</th>
+                      <th scope="col">Alert level</th>
+                      <th scope="col" class="is-actions">Restock &amp; count</th>
                     </tr>
                   </thead>
                   <tbody id="stock-alert-tbody"></tbody>
@@ -101,31 +101,31 @@
             <section class="kiln-card" data-kiln-table="adaptive">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title">全店库存出入库变动流水账</h2>
-                  <p class="kiln-card__desc">自动记录每笔下单扣减、新品入库、采购补货与售后退货回库明细。</p>
+                  <h2 class="kiln-card__title">Inventory movement ledger</h2>
+                  <p class="kiln-card__desc">Automatically logs order deductions, new product receipts, purchase restocks, and refund returns.</p>
                 </div>
               </header>
               <div class="kiln-filter-bar">
                 <div class="kiln-filter-bar__controls">
                   <div class="kiln-search">
                     <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
-                    <input class="kiln-input kiln-input--sm" id="stock-log-search" type="search" placeholder="搜商品名称、出入库类型或经办人…" aria-label="搜索库存变动明细">
-                    <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
+                    <input class="kiln-input kiln-input--sm" id="stock-log-search" type="search" placeholder="Search by product, type, or staff…" aria-label="Search inventory movements">
+                    <button type="button" class="kiln-search__clear" aria-label="Clear" hidden>
                       <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
                     </button>
                   </div>
                 </div>
               </div>
               <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="库存变动明细">
+                <table class="kiln-table" aria-label="Inventory movement log">
                   <thead>
                     <tr>
-                      <th scope="col">变动时间</th>
-                      <th scope="col">商品名称</th>
-                      <th scope="col">业务类型</th>
-                      <th scope="col" class="is-numeric">变动数量</th>
-                      <th scope="col" class="is-numeric">结余库存</th>
-                      <th scope="col">经办人</th>
+                      <th scope="col">Timestamp</th>
+                      <th scope="col">Product</th>
+                      <th scope="col">Type</th>
+                      <th scope="col" class="is-numeric">Delta</th>
+                      <th scope="col" class="is-numeric">Balance</th>
+                      <th scope="col">Staff</th>
                     </tr>
                   </thead>
                   <tbody id="stock-log-tbody"></tbody>
@@ -140,33 +140,33 @@
     <div class="kiln-modal" id="cat-modal" data-kiln-modal aria-hidden="true" inert>
       <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
         <header class="kiln-modal__head">
-          <h2 class="kiln-modal__title" id="cat-modal-title">新建商品分类</h2>
-          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <h2 class="kiln-modal__title" id="cat-modal-title">New category</h2>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <form id="cat-form" class="kiln-modal__body kiln-field-group">
           <input type="hidden" name="id">
           <div class="kiln-grid">
             <label class="kiln-field">
-              <span class="kiln-label">分类名称 <span class="kiln-label__required">*</span></span>
-              <input class="kiln-input" name="name" required placeholder="例如：户外露营">
+              <span class="kiln-label">Category name <span class="kiln-label__required">*</span></span>
+              <input class="kiln-input" name="name" required placeholder="e.g., Outdoor Living">
             </label>
             <label class="kiln-field">
-              <span class="kiln-label">URL 编码别名</span>
+              <span class="kiln-label">URL slug</span>
               <input class="kiln-input kiln-input--mono" name="code" required placeholder="outdoor-living">
             </label>
           </div>
           <label class="kiln-field">
-            <span class="kiln-label">排序权重（数字越小越靠前）</span>
+            <span class="kiln-label">Sort order (lower appears first)</span>
             <input class="kiln-input kiln-num" type="number" name="sort" value="5" min="1">
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">分类选品描述</span>
-            <textarea class="kiln-textarea" name="desc" rows="3" placeholder="简述该分类包含的主打商品线"></textarea>
+            <span class="kiln-label">Description</span>
+            <textarea class="kiln-textarea" name="desc" rows="3" placeholder="Briefly describe the product lines in this category"></textarea>
           </label>
         </form>
         <footer class="kiln-modal__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
-          <button type="submit" form="cat-form" class="kiln-btn kiln-btn--primary">保存分类</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
+          <button type="submit" form="cat-form" class="kiln-btn kiln-btn--primary">Save category</button>
         </footer>
       </div>
     </div>
@@ -194,15 +194,15 @@
               <div class="kiln-hint kiln-mono">/${esc(c.code)}</div>
             </th>
             <td>${esc(c.desc)}</td>
-            <td class="is-numeric kiln-num">${c.productCount} 款</td>
-            <td class="is-numeric kiln-num">${c.stockSum} 件</td>
+            <td class="is-numeric kiln-num">${c.productCount}</td>
+            <td class="is-numeric kiln-num">${c.stockSum}</td>
             <td>
-              <input type="checkbox" class="kiln-switch" role="switch" data-cat-vis="${esc(c.id)}" ${c.visible ? 'checked' : ''} aria-label="切换 ${esc(c.name)} 前台显示">
+              <input type="checkbox" class="kiln-switch" role="switch" data-cat-vis="${esc(c.id)}" ${c.visible ? 'checked' : ''} aria-label="Toggle visibility for ${esc(c.name)}">
             </td>
             <td class="is-actions">
               <div class="kiln-table__row-actions">
-                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cat-edit="${esc(c.id)}">编辑</button>
-                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cat-del="${esc(c.id)}">删除</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cat-edit="${esc(c.id)}">Edit</button>
+                <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cat-del="${esc(c.id)}">Delete</button>
               </div>
             </td>
           </tr>`).join('');
@@ -210,23 +210,23 @@
         const lowList = [...db.products].filter((p) => p.stock <= 20).sort((a, b) => a.stock - b.stock);
         document.getElementById('stock-alert-tbody').innerHTML = lowList.map((p) => {
           const level = p.stock === 0
-            ? '<span class="kiln-status kiln-status--danger">断货售罄</span>'
+            ? '<span class="kiln-status kiln-status--danger">Out of stock</span>'
             : (p.stock <= 8
-              ? '<span class="kiln-status kiln-status--warning">紧急缺货</span>'
-              : '<span class="kiln-status kiln-status--info">建议备货</span>');
+              ? '<span class="kiln-status kiln-status--warning">Critical low</span>'
+              : '<span class="kiln-status kiln-status--info">Plan restock</span>');
           return `
             <tr>
               <th scope="row">
                 <a href="workbench.html#${esc(p.id)}"><strong>${esc(p.title)}</strong></a>
                 <div class="kiln-hint kiln-mono">${esc(p.sku)}</div>
               </th>
-              <td class="is-numeric kiln-num"><strong>${p.stock} 件</strong></td>
-              <td class="is-numeric kiln-num">${p.sales} 件</td>
+              <td class="is-numeric kiln-num"><strong>${p.stock}</strong></td>
+              <td class="is-numeric kiln-num">${p.sales}</td>
               <td>${level}</td>
               <td class="is-actions">
                 <div class="kiln-table__row-actions">
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-add30="${esc(p.id)}">采购入库 +30</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-custom="${esc(p.id)}">盘点修正…</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-add30="${esc(p.id)}">Restock +30</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stock-custom="${esc(p.id)}">Adjust…</button>
                 </div>
               </td>
             </tr>`;
@@ -243,7 +243,7 @@
               <th scope="row"><a href="workbench.html#${esc(log.productId)}">${esc(log.productTitle)}</a></th>
               <td><span class="kiln-status kiln-status--${tone}">${esc(log.type)}</span></td>
               <td class="is-numeric kiln-num"><strong>${sign}</strong></td>
-              <td class="is-numeric kiln-num">${log.balance} 件</td>
+              <td class="is-numeric kiln-num">${log.balance}</td>
               <td>${esc(log.actor)}</td>
             </tr>`;
         }).join('');
@@ -254,7 +254,7 @@
       document.getElementById('stock-export-csv').addEventListener('click', () => {
         store.downloadCsv(
           'looma-stock-logs.csv',
-          ['变动时间', '商品ID', '商品名称', '变动类型', '增减件数', '结余库存', '经办人'],
+          ['Timestamp', 'Product ID', 'Product Name', 'Type', 'Delta', 'Balance', 'Staff'],
           store.getState().stockLogs.map((l) => [l.time, l.productId, l.productTitle, l.type, l.delta, l.balance, l.actor])
         );
       });
@@ -263,7 +263,7 @@
         catForm.reset();
         catForm.elements.id.value = '';
         catForm.elements.sort.value = String(store.getState().categories.length + 1);
-        document.getElementById('cat-modal-title').textContent = '新建商品分类';
+        document.getElementById('cat-modal-title').textContent = 'New category';
         KilnUI.modal.open('cat-modal', e.currentTarget);
       });
 
@@ -272,7 +272,7 @@
         if (!sw) return;
         const saved = store.saveCategory({ id: sw.dataset.catVis, visible: sw.checked });
         if (saved) {
-          KilnUI.toast.show({ type: 'info', title: sw.checked ? '该分类已在商城导航显示' : '该分类已从前台隐藏' });
+          KilnUI.toast.show({ type: 'info', title: sw.checked ? 'Category shown in navigation' : 'Category hidden from storefront' });
         } else {
           render();
         }
@@ -290,12 +290,12 @@
             return;
           }
           const ok = await KilnUI.confirm({
-            title: `删除空分类「${cat.name}」？`,
-            confirmLabel: '确认删除',
+            title: `Delete empty category "${cat.name}"?`,
+            confirmLabel: 'Delete',
             danger: true,
           }, delBtn);
           if (ok && store.deleteCategory(cid)) {
-            KilnUI.toast.show({ type: 'warning', title: `分类「${cat.name}」已删除` });
+            KilnUI.toast.show({ type: 'warning', title: `Category "${cat.name}" deleted` });
           }
           return;
         }
@@ -309,7 +309,7 @@
         catForm.elements.code.value = c.code;
         catForm.elements.sort.value = String(c.sort);
         catForm.elements.desc.value = c.desc;
-        document.getElementById('cat-modal-title').textContent = `编辑分类 · ${c.name}`;
+        document.getElementById('cat-modal-title').textContent = `Edit category · ${c.name}`;
         KilnUI.modal.open('cat-modal', btn);
       });
 
@@ -324,15 +324,15 @@
         });
         if (saved) {
           KilnUI.modal.close();
-          KilnUI.toast.show({ type: 'success', title: `商品分类「${saved.name}」已保存` });
+          KilnUI.toast.show({ type: 'success', title: `Category "${saved.name}" saved` });
         }
       });
 
       document.getElementById('stock-alert-tbody').addEventListener('click', async (e) => {
         const addBtn = e.target.closest('[data-stock-add30]');
         if (addBtn) {
-          const p = store.adjustProductStock(addBtn.dataset.stockAdd30, 30, '采购补货入库');
-          if (p) KilnUI.toast.show({ type: 'success', title: `「${p.title}」已入库 +30 件`, message: `结余库存 ${p.stock} 件。` });
+          const p = store.adjustProductStock(addBtn.dataset.stockAdd30, 30, 'Purchase restock');
+          if (p) KilnUI.toast.show({ type: 'success', title: `Restocked "${p.title}" (+30 units)`, message: `New balance: ${p.stock} units.` });
           return;
         }
         const customBtn = e.target.closest('[data-stock-custom]');
@@ -340,20 +340,20 @@
           const p = store.findProduct(customBtn.dataset.stockCustom);
           if (!p) return;
           const val = await KilnUI.prompt({
-            title: `库存盘点修正 · ${p.title}`,
-            description: `当前账面库存 ${p.stock} 件。输入正数表示盘盈入库（如 15），负数表示盘亏核减（如 -3）。`,
-            label: '库存增减数量',
+            title: `Inventory count adjustment · ${p.title}`,
+            description: `Current stock on hand: ${p.stock}. Enter a positive number to add (e.g., 15) or a negative number to deduct (e.g., -3).`,
+            label: 'Adjustment quantity',
             defaultValue: '25',
-            confirmLabel: '确认登记盘点',
+            confirmLabel: 'Save adjustment',
             validate: (v) => {
               const trimmed = String(v ?? '').trim();
-              if (!trimmed) return '请输入库存增减整数';
+              if (!trimmed) return 'Enter a whole number adjustment';
               const n = Number(trimmed);
-              return (Number.isInteger(n) && n !== 0) || '请输入非零整数';
+              return (Number.isInteger(n) && n !== 0) || 'Enter a non-zero integer';
             },
           }, customBtn);
-          if (val && store.adjustProductStock(p.id, Number(val), '人工盘点修正')) {
-            KilnUI.toast.show({ type: 'success', title: '库存盘点记录已入账' });
+          if (val && store.adjustProductStock(p.id, Number(val), 'Manual cycle count')) {
+            KilnUI.toast.show({ type: 'success', title: 'Inventory adjustment recorded' });
           }
         }
       });

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>员工权限与登录 · 岚物生活商城 — Kiln UI</title>
+  <title>Staff Roles &amp; Entry · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -18,32 +18,32 @@
     <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
-          <li><a href="dashboard.html">岚物生活商城</a></li>
-          <li aria-current="page">员工权限与登录</li>
+          <li><a href="dashboard.html">Looma Living</a></li>
+          <li aria-current="page">Staff Roles &amp; Entry</li>
         </ol>
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <h1 class="kiln-title">店铺员工权限、店员登录与营业状态</h1>
-            <p class="kiln-subtitle">支持一键切换店长、商品运营、客服发货或财务对账岗位体验权限隔离，支持停用离职员工账号与验证动态口令登录。</p>
+            <h1 class="kiln-title">Staff Access, Sign-In &amp; Store Status</h1>
+            <p class="kiln-subtitle">Switch between Owner, Catalog, Fulfillment, and Finance accounts to test role boundaries, deactivate departing staff, or preview passcode sign-in.</p>
           </div>
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="stf-logout-btn">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#log-out"></use></svg>
-              <span>退出当前店员会话</span>
+              <span>Sign out session</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--primary" id="stf-open-add">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-              <span>邀请新店员</span>
+              <span>Invite staff</span>
             </button>
           </div>
         </header>
       </div>
 
       <div class="kiln-tabs" data-kiln-tabs data-kiln-tabs-hash>
-        <div class="kiln-tabs__list" role="tablist" aria-label="员工与安全页签">
-          <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="staff">员工账号与岗位权限</button>
-          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="login">店员登录中心</button>
-          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="503">店铺打烊维护开关</button>
+        <div class="kiln-tabs__list" role="tablist" aria-label="Staff and security tabs">
+          <button type="button" class="kiln-tabs__tab is-active" role="tab" aria-selected="true" data-kiln-tab="staff">Staff &amp; permissions</button>
+          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="login">Staff sign-in</button>
+          <button type="button" class="kiln-tabs__tab" role="tab" aria-selected="false" tabindex="-1" data-kiln-tab="503">Maintenance mode</button>
         </div>
 
         <div class="kiln-tabs__panels">
@@ -51,20 +51,20 @@
             <section class="kiln-card" data-kiln-table="adaptive" aria-labelledby="stf-list-head">
               <header class="kiln-card__head">
                 <div>
-                  <h2 class="kiln-card__title" id="stf-list-head">店员账号与权限矩阵（点击可即时切换当前登录身份）</h2>
-                  <p class="kiln-card__desc">例如切换为「赵敏 · 客服发货」后可正常发货退货，但去修改商品或申请余额提现将触发 403 越权拦截；停用后的员工账号将禁止登录。</p>
+                  <h2 class="kiln-card__title" id="stf-list-head">Team Accounts &amp; Role Matrix</h2>
+                  <p class="kiln-card__desc">Switch to Maya Zhao (Fulfillment) to keep shipping and refund access while product edits and payouts trigger a 403 guard. Disabled accounts cannot sign in.</p>
                 </div>
               </header>
               <div class="kiln-table-wrap">
-                <table class="kiln-table" aria-label="店员列表">
+                <table class="kiln-table" aria-label="Staff directory">
                   <thead>
                     <tr>
-                      <th scope="col">店员姓名 / 登录邮箱</th>
-                      <th scope="col">所属岗位角色</th>
-                      <th scope="col" data-priority="2">开放模块权限范围</th>
-                      <th scope="col">最近活跃</th>
-                      <th scope="col">在职启用</th>
-                      <th scope="col" class="is-actions">切换体验</th>
+                      <th scope="col">Staff member / Email</th>
+                      <th scope="col">Role</th>
+                      <th scope="col" data-priority="2">Permitted modules</th>
+                      <th scope="col">Last active</th>
+                      <th scope="col">Active</th>
+                      <th scope="col" class="is-actions">Impersonate</th>
                     </tr>
                   </thead>
                   <tbody id="stf-tbody"></tbody>
@@ -75,33 +75,33 @@
 
           <div class="kiln-tabs__panel kiln-stack" role="tabpanel" data-kiln-panel="login" hidden>
             <div class="kiln-cluster kiln-cluster--between">
-              <span class="kiln-hint">下方预览独立登录页面效果，点击右侧按钮可切换为全屏无壳模式。</span>
-              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-entry-fullscreen="login">全屏预览独立登录页</button>
+              <span class="kiln-hint">Preview the standalone sign-in screen below, or launch it full screen without the admin shell.</span>
+              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-entry-fullscreen="login">Preview full screen</button>
             </div>
             <div class="docs-entry-stage">
               <div class="kiln-entry">
                 <section class="kiln-card">
                   <div class="kiln-card__body kiln-stack">
                     <div class="kiln-app__brand">
-                      <span class="kiln-app__mark" aria-hidden="true">岚</span>
-                      <span id="login-brand-title">岚物生活商城商家后台</span>
+                      <span class="kiln-app__mark" aria-hidden="true">L</span>
+                      <span id="login-brand-title">Looma Living Admin</span>
                     </div>
                     <div>
-                      <h2 class="kiln-title">店员账号登录验证</h2>
-                      <p class="kiln-subtitle">选择启用中的在职店员账号并输入 4 位动态口令（演示口令：<code>2468</code>）即可进入商城首页概览。</p>
+                      <h2 class="kiln-title">Verify staff session</h2>
+                      <p class="kiln-subtitle">Choose an active staff account and enter the 4-digit passcode (demo code: <code>2468</code>) to open the dashboard.</p>
                     </div>
                     <form id="tpl-login-form" class="kiln-stack" autocomplete="off" novalidate>
                       <label class="kiln-field">
-                        <span class="kiln-label">选择登录店员</span>
+                        <span class="kiln-label">Staff account</span>
                         <select class="kiln-select" id="login-staff-select"></select>
                       </label>
                       <label class="kiln-field">
-                        <span class="kiln-label">4 位动态口令 <span class="kiln-label__required">*</span></span>
+                        <span class="kiln-label">4-digit passcode <span class="kiln-label__required">*</span></span>
                         <input class="kiln-input kiln-input--mono" id="tpl-login-code" value="2468" maxlength="4" required>
-                        <span class="kiln-error" id="tpl-login-error" role="alert" hidden>口令错误，请输入演示口令 2468。</span>
+                        <span class="kiln-error" id="tpl-login-error" role="alert" hidden>Invalid passcode. Enter the demo code 2468.</span>
                       </label>
-                      <button type="submit" class="kiln-btn kiln-btn--primary">验证并进入经营概览</button>
-                      <a class="kiln-btn kiln-btn--secondary" href="dashboard.html">返回首页看板</a>
+                      <button type="submit" class="kiln-btn kiln-btn--primary">Verify and continue</button>
+                      <a class="kiln-btn kiln-btn--secondary" href="dashboard.html">Back to dashboard</a>
                     </form>
                   </div>
                 </section>
@@ -114,15 +114,15 @@
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-cluster kiln-cluster--between">
                   <div>
-                    <h2 class="kiln-title">店铺打烊与盘点维护状态控制</h2>
-                    <p class="kiln-subtitle">年末盘点或大促改价期间可临时开启打烊模式，全站顶部将挂出醒目提示，随时可一键恢复营业。</p>
+                    <h2 class="kiln-title">Storefront Maintenance Controls</h2>
+                    <p class="kiln-subtitle">Pause storefront checkout during inventory counts or campaign pricing updates. A banner appears across all admin pages until reopened.</p>
                   </div>
-                  <span class="kiln-status kiln-status--success" id="stf-maint-badge">正常营业中</span>
+                  <span class="kiln-status kiln-status--success" id="stf-maint-badge">Open for orders</span>
                 </div>
                 <div class="kiln-cluster">
-                  <button type="button" class="kiln-btn kiln-btn--danger" id="stf-maint-on">开启打烊维护模式</button>
-                  <button type="button" class="kiln-btn kiln-btn--primary" id="stf-maint-off">恢复正常开门营业</button>
-                  <button type="button" class="kiln-btn kiln-btn--secondary" data-entry-fullscreen="503">全屏预览 503 打烊页</button>
+                  <button type="button" class="kiln-btn kiln-btn--danger" id="stf-maint-on">Enable maintenance mode</button>
+                  <button type="button" class="kiln-btn kiln-btn--primary" id="stf-maint-off">Reopen storefront</button>
+                  <button type="button" class="kiln-btn kiln-btn--secondary" data-entry-fullscreen="503">Preview 503 page</button>
                 </div>
               </div>
             </section>
@@ -132,14 +132,14 @@
                 <section class="kiln-card">
                   <div class="kiln-card__body kiln-stack">
                     <div class="kiln-app__brand">
-                      <span class="kiln-app__mark" aria-hidden="true">岚</span>
-                      <span id="maint-brand-title">岚物生活商城</span>
+                      <span class="kiln-app__mark" aria-hidden="true">L</span>
+                      <span id="maint-brand-title">Looma Living</span>
                     </div>
                     <div>
-                      <h2 class="kiln-title">店铺盘点打烊中</h2>
-                      <p class="kiln-subtitle">我们正在更新库存与活动价格，预计 15 分钟内恢复下单服务；已付款订单发货不受影响。</p>
+                      <h2 class="kiln-title">Store temporarily paused</h2>
+                      <p class="kiln-subtitle">We are updating inventory and campaign pricing. Ordering will resume in about 15 minutes; existing shipments are unaffected.</p>
                     </div>
-                    <button type="button" class="kiln-btn kiln-btn--primary" id="stf-maint-preview-restore">一键恢复正常营业</button>
+                    <button type="button" class="kiln-btn kiln-btn--primary" id="stf-maint-preview-restore">Reopen storefront</button>
                   </div>
                 </section>
               </div>
@@ -149,30 +149,30 @@
       </div>
     </div>
 
-    <!-- 全屏独立入口态预览视图（.kiln-entry） -->
+    <!-- Full-screen entry state previews (.kiln-entry) -->
     <div class="kiln-entry" id="entry-fullscreen-login" hidden>
       <section class="kiln-card">
         <div class="kiln-card__body kiln-stack">
           <div class="kiln-app__brand">
-            <span class="kiln-app__mark" aria-hidden="true">岚</span>
-            <span id="fs-login-brand">岚物生活商城商家后台</span>
+            <span class="kiln-app__mark" aria-hidden="true">L</span>
+            <span id="fs-login-brand">Looma Living Admin</span>
           </div>
           <div>
-            <h1 class="kiln-title">店员账号登录</h1>
-            <p class="kiln-subtitle">请输入启用中的在职店员企业邮箱与 4 位动态口令登录商城后台。</p>
+            <h1 class="kiln-title">Staff sign in</h1>
+            <p class="kiln-subtitle">Enter an active staff email and the 4-digit passcode to access the store admin.</p>
           </div>
           <form id="fs-login-form" class="kiln-stack" autocomplete="off" novalidate>
             <label class="kiln-field">
-              <span class="kiln-label">企业邮箱</span>
-              <input class="kiln-input" id="fs-login-email" type="email" value="linxi@looma-store.example" required>
+              <span class="kiln-label">Work email</span>
+              <input class="kiln-input" id="fs-login-email" type="email" value="hannah@looma-store.example" required>
             </label>
             <label class="kiln-field">
-              <span class="kiln-label">4 位动态口令 <span class="kiln-label__required">*</span></span>
+              <span class="kiln-label">4-digit passcode <span class="kiln-label__required">*</span></span>
               <input class="kiln-input kiln-input--mono" id="fs-login-code" value="2468" maxlength="4" required>
-              <span class="kiln-error" id="fs-login-error" role="alert" hidden>口令错误，请输入演示口令 2468。</span>
+              <span class="kiln-error" id="fs-login-error" role="alert" hidden>Invalid passcode. Enter the demo code 2468.</span>
             </label>
-            <button type="submit" class="kiln-btn kiln-btn--primary">登录商家后台</button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" data-entry-exit>退出全屏预览，返回管理页</button>
+            <button type="submit" class="kiln-btn kiln-btn--primary">Sign in to admin</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" data-entry-exit>Exit full-screen preview</button>
           </form>
         </div>
       </section>
@@ -182,15 +182,15 @@
       <section class="kiln-card">
         <div class="kiln-card__body kiln-stack">
           <div class="kiln-app__brand">
-            <span class="kiln-app__mark" aria-hidden="true">岚</span>
-            <span id="fs-maint-brand">岚物生活商城</span>
+            <span class="kiln-app__mark" aria-hidden="true">L</span>
+            <span id="fs-maint-brand">Looma Living</span>
           </div>
           <div>
             <p class="kiln-kicker">503 · SERVICE UNAVAILABLE</p>
-            <h1 class="kiln-title">店铺打烊盘点中</h1>
-            <p class="kiln-subtitle">正在同步大促库存与运费模板，预计 15 分钟内恢复访问。如需紧急查询订单，请联系值班客服。</p>
+            <h1 class="kiln-title">Scheduled maintenance</h1>
+            <p class="kiln-subtitle">We are syncing campaign inventory and shipping rates. Access will resume in about 15 minutes. Contact support for urgent order lookups.</p>
           </div>
-          <button type="button" class="kiln-btn kiln-btn--primary" data-entry-exit>退出全屏预览，返回管理页</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" data-entry-exit>Exit full-screen preview</button>
         </div>
       </section>
     </div>
@@ -198,31 +198,31 @@
     <div class="kiln-modal" id="stf-add-modal" data-kiln-modal aria-hidden="true" inert>
       <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="stf-add-title">
         <header class="kiln-modal__head">
-          <h2 class="kiln-modal__title" id="stf-add-title">邀请添加新店员</h2>
-          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <h2 class="kiln-modal__title" id="stf-add-title">Invite staff member</h2>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <form id="stf-add-form" class="kiln-modal__body kiln-field-group">
           <label class="kiln-field">
-            <span class="kiln-label">员工姓名 <span class="kiln-label__required">*</span></span>
-            <input class="kiln-input" name="name" required placeholder="例如：江逾白">
+            <span class="kiln-label">Full name <span class="kiln-label__required">*</span></span>
+            <input class="kiln-input" name="name" required placeholder="e.g. Alex Rivera">
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">企业邮箱 <span class="kiln-label__required">*</span></span>
-            <input class="kiln-input" type="email" name="email" required placeholder="yubai@looma-store.example">
+            <span class="kiln-label">Work email <span class="kiln-label__required">*</span></span>
+            <input class="kiln-input" type="email" name="email" required placeholder="alex@looma-store.example">
           </label>
           <label class="kiln-field">
-            <span class="kiln-label">分配岗位角色</span>
+            <span class="kiln-label">Assigned role</span>
             <select class="kiln-select" name="role">
-              <option value="service">客服与发货专员（仅订单与售后权限）</option>
-              <option value="catalog">商品运营（商品、库存与优惠券权限）</option>
-              <option value="finance">财务对账员（余额提现与对账，业务只读）</option>
-              <option value="owner">联合店长（全店最高权限）</option>
+              <option value="service">Fulfillment &amp; Support (orders and refunds only)</option>
+              <option value="catalog">Catalog (products, inventory, and coupons)</option>
+              <option value="finance">Finance (ledger and payouts, catalog read-only)</option>
+              <option value="owner">Co-owner (full store access)</option>
             </select>
           </label>
         </form>
         <footer class="kiln-modal__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
-          <button type="submit" form="stf-add-form" class="kiln-btn kiln-btn--primary">添加并授权</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
+          <button type="submit" form="stf-add-form" class="kiln-btn kiln-btn--primary">Add &amp; grant access</button>
         </footer>
       </div>
     </div>
@@ -235,10 +235,10 @@
       const esc = store.esc;
 
       const PERM_DESC = {
-        owner: '商品 / 订单 / 售后 / 营销 / 财务提现 / 店铺设置全权限',
-        catalog: '商品上下架、多规格库存、分类盘点、优惠券与促销配置',
-        service: '订单发货、后台改价、售后退款审批、客户资料维护',
-        finance: '查阅全部经营报表、对账流水与发起企业账户提现',
+        owner: 'Full access to products, orders, refunds, marketing, payouts, and settings',
+        catalog: 'Products, variants, inventory counts, categories, coupons, and promotions',
+        service: 'Order fulfillment, manual adjustments, refunds, and customer profiles',
+        finance: 'Reports, financial ledger exports, and corporate bank payouts',
       };
 
       const tbody = document.getElementById('stf-tbody');
@@ -250,16 +250,16 @@
         const cur = store.currentStaff();
         const isMaint = Boolean(db.settings.maintenance);
 
-        document.getElementById('login-brand-title').textContent = `${db.settings.storeName} · 商家后台`;
+        document.getElementById('login-brand-title').textContent = `${db.settings.storeName} Admin`;
         document.getElementById('maint-brand-title').textContent = db.settings.storeName;
-        document.getElementById('fs-login-brand').textContent = `${db.settings.storeName} · 商家后台`;
+        document.getElementById('fs-login-brand').textContent = `${db.settings.storeName} Admin`;
         document.getElementById('fs-maint-brand').textContent = db.settings.storeName;
         document.getElementById('stf-maint-preview-restore').disabled = !isMaint;
         document.getElementById('stf-logout-btn').disabled = !db.session.authenticated;
         document.getElementById('stf-maint-on').disabled = isMaint;
         document.getElementById('stf-maint-off').disabled = !isMaint;
         const maintBadge = document.getElementById('stf-maint-badge');
-        maintBadge.textContent = isMaint ? '打烊维护中' : '正常营业中';
+        maintBadge.textContent = isMaint ? 'Maintenance mode' : 'Open for orders';
         maintBadge.className = isMaint ? 'kiln-status kiln-status--danger' : 'kiln-status kiln-status--success';
 
         tbody.innerHTML = db.staff.map((s) => {
@@ -267,11 +267,11 @@
           const isActive = s.active !== false;
           const isMe = db.session.authenticated && cur.id === s.id;
           const isPrimaryOwner = s.id === 'STF-01';
-          let actionHtml = `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stf-switch="${esc(s.id)}">切换为此人</button>`;
+          let actionHtml = `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-stf-switch="${esc(s.id)}">Switch user</button>`;
           if (isMe) {
-            actionHtml = '<span class="kiln-badge kiln-badge--success kiln-badge--sm">当前登录中</span>';
+            actionHtml = '<span class="kiln-badge kiln-badge--success kiln-badge--sm">Current user</span>';
           } else if (!isActive) {
-            actionHtml = '<span class="kiln-badge kiln-badge--sm">账号已停用</span>';
+            actionHtml = '<span class="kiln-badge kiln-badge--sm">Disabled</span>';
           }
 
           return `
@@ -280,7 +280,7 @@
                 <div class="kiln-cluster">
                   <span class="kiln-avatar">${esc(s.name.slice(0, 1))}</span>
                   <div>
-                    <strong>${esc(s.name)}</strong>${!isActive ? ' <span class="kiln-badge kiln-badge--sm">已停用</span>' : ''}
+                    <strong>${esc(s.name)}</strong>${!isActive ? ' <span class="kiln-badge kiln-badge--sm">Disabled</span>' : ''}
                     <div class="kiln-hint">${esc(s.email)}</div>
                   </div>
                 </div>
@@ -289,7 +289,7 @@
               <td data-priority="2">${esc(PERM_DESC[s.role] || '')}</td>
               <td class="kiln-num tpl-nowrap">${esc(s.lastLogin)}</td>
               <td>
-                <input type="checkbox" class="kiln-switch" role="switch" data-stf-active="${esc(s.id)}" ${isActive ? 'checked' : ''} ${isPrimaryOwner ? 'disabled' : ''} aria-label="启用员工 ${esc(s.name)}">
+                <input type="checkbox" class="kiln-switch" role="switch" data-stf-active="${esc(s.id)}" ${isActive ? 'checked' : ''} ${isPrimaryOwner ? 'disabled' : ''} aria-label="Enable account for ${esc(s.name)}">
               </td>
               <td class="is-actions">${actionHtml}</td>
             </tr>`;
@@ -298,7 +298,7 @@
         const activeStaff = db.staff.filter((s) => s.active !== false);
         staffSelect.innerHTML = activeStaff.map((s) => {
           const r = store.ROLE_META[s.role]?.short || s.role;
-          return `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(s.name)}（${esc(r)}）</option>`;
+          return `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(s.name)} (${esc(r)})</option>`;
         }).join('');
       }
 
@@ -309,8 +309,8 @@
         if (s) {
           KilnUI.toast.show({
             type: 'success',
-            title: `已切换为「${s.name} · ${store.ROLE_META[s.role].short}」`,
-            message: s.role === 'owner' ? '已拥有商城完整管理权限。' : '现在可尝试越权操作以体验岗位权限保护。',
+            title: `Switched to ${s.name} · ${store.ROLE_META[s.role].short}`,
+            message: s.role === 'owner' ? 'Full store permissions are active.' : 'Try a restricted action to preview role protection.',
           });
         }
       });
@@ -319,7 +319,7 @@
         const sw = e.target.closest('[data-stf-active]');
         if (!sw) return;
         if (store.toggleStaffActive(sw.dataset.stfActive)) {
-          KilnUI.toast.show({ type: 'info', title: sw.checked ? '店员账号已恢复启用' : '店员账号已停用并限制登录' });
+          KilnUI.toast.show({ type: 'info', title: sw.checked ? 'Staff account re-enabled' : 'Staff account disabled' });
         } else {
           render();
         }
@@ -327,7 +327,7 @@
 
       document.getElementById('stf-logout-btn').addEventListener('click', () => {
         store.logout();
-        KilnUI.toast.show({ type: 'warning', title: '已退出店员登录会话' });
+        KilnUI.toast.show({ type: 'warning', title: 'Signed out of staff session' });
       });
 
       document.getElementById('tpl-login-form').addEventListener('submit', (e) => {
@@ -341,7 +341,7 @@
           return;
         }
         store.login(staffSelect.value);
-        KilnUI.toast.show({ type: 'success', title: '登录验证通过，正在进入店铺概览…' });
+        KilnUI.toast.show({ type: 'success', title: 'Verified — opening dashboard…' });
         window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
       });
 
@@ -359,21 +359,21 @@
         });
         if (created) {
           KilnUI.modal.close();
-          KilnUI.toast.show({ type: 'success', title: `新店员「${created.name}」已添加` });
+          KilnUI.toast.show({ type: 'success', title: `${created.name} added to team` });
         }
       });
 
       document.getElementById('stf-maint-on').addEventListener('click', () => {
         store.setMaintenance(true);
-        KilnUI.toast.show({ type: 'warning', title: '商城已切换至打烊维护状态' });
+        KilnUI.toast.show({ type: 'warning', title: 'Maintenance mode enabled' });
       });
       document.getElementById('stf-maint-off').addEventListener('click', () => {
         store.setMaintenance(false);
-        KilnUI.toast.show({ type: 'success', title: '商城已恢复正常营业' });
+        KilnUI.toast.show({ type: 'success', title: 'Storefront reopened' });
       });
       document.getElementById('stf-maint-preview-restore').addEventListener('click', () => {
         store.setMaintenance(false);
-        KilnUI.toast.show({ type: 'success', title: '商城已恢复正常营业' });
+        KilnUI.toast.show({ type: 'success', title: 'Storefront reopened' });
       });
 
       const adminShell = document.querySelector('main.kiln-admin > .kiln-shell');
@@ -401,7 +401,7 @@
         const err = document.getElementById('fs-login-error');
         const staffHit = store.getState().staff.find((s) => s.email.toLowerCase() === emailVal && s.active !== false);
         const ok = Boolean(staffHit) && code.value.trim() === '2468';
-        err.textContent = !staffHit ? '未找到匹配的启用中店员邮箱。' : '口令错误，请输入演示口令 2468。';
+        err.textContent = !staffHit ? 'No active staff account matches that email.' : 'Invalid passcode. Enter the demo code 2468.';
         err.hidden = ok;
         if (!ok) {
           (!staffHit ? document.getElementById('fs-login-email') : code).focus();
@@ -409,7 +409,7 @@
         }
         store.login(staffHit.id);
         setEntryFullscreen('');
-        KilnUI.toast.show({ type: 'success', title: `欢迎回来，${staffHit.name}` });
+        KilnUI.toast.show({ type: 'success', title: `Welcome back, ${staffHit.name}` });
       });
 
       window.addEventListener('storedb:change', render);

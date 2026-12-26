@@ -1,6 +1,6 @@
-/* Looma Store Admin — Complete Simulated E-Commerce Database & Transactional Engine */
+/* Looma Living Admin — Complete Simulated E-Commerce Database & Transactional Engine */
 (() => {
-  const STORAGE_KEY = 'kiln_looma_store_db_v6';
+  const STORAGE_KEY = 'kiln_looma_store_db_v7';
 
   function artSvg(bg1, bg2, accent, shape, label) {
     let motif = '';
@@ -24,41 +24,41 @@
   }
 
   const PRESET_GALLERY_POOL = [
-    { label: '哑光曜石黑', url: artSvg('#1e293b', '#0f172a', '#e2e8f0', 'ring', 'Matte Obsidian') },
-    { label: '拉丝香槟金', url: artSvg('#785a28', '#422f11', '#fde68a', 'arch', 'Brushed Gold') },
-    { label: '极地冰川银', url: artSvg('#334155', '#1e293b', '#bae6fd', 'vessel', 'Glacier Silver') },
-    { label: '胡桃原木色', url: artSvg('#5c3a21', '#3b2313', '#fed7aa', 'lamp', 'Walnut Edition') },
-    { label: '雾凇苔藓绿', url: artSvg('#14532d', '#052e16', '#bbf7d0', 'vessel', 'Moss Ceramic') },
-    { label: '暖砂亚麻白', url: artSvg('#e7e5e4', '#d6d3d1', '#44403c', 'arch', 'Warm Linen') },
+    { label: 'Matte Obsidian', url: artSvg('#1e293b', '#0f172a', '#e2e8f0', 'ring', 'Matte Obsidian') },
+    { label: 'Brushed Gold', url: artSvg('#785a28', '#422f11', '#fde68a', 'arch', 'Brushed Gold') },
+    { label: 'Glacier Silver', url: artSvg('#334155', '#1e293b', '#bae6fd', 'vessel', 'Glacier Silver') },
+    { label: 'Walnut Edition', url: artSvg('#5c3a21', '#3b2313', '#fed7aa', 'lamp', 'Walnut Edition') },
+    { label: 'Moss Ceramic', url: artSvg('#14532d', '#052e16', '#bbf7d0', 'vessel', 'Moss Ceramic') },
+    { label: 'Warm Linen', url: artSvg('#e7e5e4', '#d6d3d1', '#44403c', 'arch', 'Warm Linen') },
   ];
 
   const ROLE_META = {
-    owner: { label: '店长（全权限）', short: '店长', badge: 'success', perms: ['catalog', 'orders', 'marketing', 'finance', 'settings'] },
-    catalog: { label: '商品运营', short: '商品运营', badge: 'info', perms: ['catalog', 'marketing'] },
-    service: { label: '客服与发货专员', short: '客服发货', badge: 'info', perms: ['orders'] },
-    finance: { label: '财务对账员（业务只读）', short: '财务对账', badge: 'warning', perms: ['finance'] },
+    owner: { label: 'Owner (Full Access)', short: 'Owner', badge: 'success', perms: ['catalog', 'orders', 'marketing', 'finance', 'settings'] },
+    catalog: { label: 'Catalog Manager', short: 'Catalog', badge: 'info', perms: ['catalog', 'marketing'] },
+    service: { label: 'Support & Fulfillment', short: 'Fulfillment', badge: 'info', perms: ['orders'] },
+    finance: { label: 'Finance Auditor (Read-only)', short: 'Finance', badge: 'warning', perms: ['finance'] },
   };
 
   const ORDER_STATUS = {
-    unpaid: { label: '待付款', tone: 'warning', step: 1 },
-    unshipped: { label: '待发货', tone: 'info', step: 2 },
-    shipped: { label: '已发货', tone: 'info', step: 3 },
-    completed: { label: '已完成', tone: 'success', step: 4 },
-    closed: { label: '已关闭', tone: 'neutral', step: 1 },
+    unpaid: { label: 'Pending Payment', tone: 'warning', step: 1 },
+    unshipped: { label: 'To Ship', tone: 'info', step: 2 },
+    shipped: { label: 'Shipped', tone: 'info', step: 3 },
+    completed: { label: 'Completed', tone: 'success', step: 4 },
+    closed: { label: 'Closed', tone: 'neutral', step: 1 },
   };
 
   const REFUND_STATUS = {
-    pending: { label: '待商家审核', tone: 'warning' },
-    returning: { label: '待退货验收', tone: 'info' },
-    refunded: { label: '已退款完成', tone: 'success' },
-    rejected: { label: '已拒绝申请', tone: 'neutral' },
+    pending: { label: 'Pending Review', tone: 'warning' },
+    returning: { label: 'Awaiting Return', tone: 'info' },
+    refunded: { label: 'Refunded', tone: 'success' },
+    rejected: { label: 'Rejected', tone: 'neutral' },
   };
 
   const VIP_META = {
-    member: { label: '普通会员', badge: 'neutral' },
-    silver: { label: '银卡会员', badge: 'info' },
-    gold: { label: '金卡会员', badge: 'warning' },
-    black: { label: '黑金 VIP', badge: 'success' },
+    member: { label: 'Member', badge: 'neutral' },
+    silver: { label: 'Silver VIP', badge: 'info' },
+    gold: { label: 'Gold VIP', badge: 'warning' },
+    black: { label: 'Black VIP', badge: 'success' },
   };
 
   function esc(val) {
@@ -88,7 +88,7 @@
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      window.KilnUI?.toast.show({ type: 'success', title: `已导出 ${filename}（共 ${rows.length} 条记录）` });
+      window.KilnUI?.toast.show({ type: 'success', title: `Exported ${filename} (${rows.length} rows)` });
       return true;
     } catch {
       return false;
@@ -98,7 +98,7 @@
   function shortTime() {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
-    return `今天 ${p(d.getHours())}:${p(d.getMinutes())}`;
+    return `Today ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
 
   function createSeedDB() {
@@ -123,14 +123,14 @@
         lastOrderId: 'SN2026121901',
       },
       settings: {
-        storeName: '岚物生活商城',
-        slogan: '器物有魂 · 现代家居与生活美学自营店',
+        storeName: 'Looma Living',
+        slogan: 'Thoughtful objects for modern homes and everyday rituals',
         supportEmail: 'service@looma-store.example',
-        supportPhone: '400-820-6690',
-        currency: 'CNY',
+        supportPhone: '+1 (800) 555-0194',
+        currency: 'USD',
         freeShippingThreshold: 199,
         defaultShippingFee: 15,
-        returnAddress: '浙江省杭州市滨江区岚物电商智造园 B 栋 104 退货仓（赵敏 收）',
+        returnAddress: 'Looma Fulfillment Hub, Bldg B-104, 480 Harbor Blvd, Portland, OR 97209 (Attn: Maya Zhao)',
         maintenance: false,
         payments: {
           wechat: true,
@@ -140,38 +140,38 @@
           stripeKey: 'rk_live_98a7c601be42d091f3a2',
         },
         shippingRules: [
-          { region: '江浙沪皖核心区', firstFee: '8', extraFee: '2' },
-          { region: '京津冀 / 珠三角地区', firstFee: '12', extraFee: '4' },
-          { region: '港澳台及海外跨境直发', firstFee: '48', extraFee: '18' },
+          { region: 'US West Coast & Pacific NW', firstFee: '8', extraFee: '2' },
+          { region: 'US East Coast & Midwest', firstFee: '12', extraFee: '4' },
+          { region: 'Canada & International Express', firstFee: '48', extraFee: '18' },
         ],
         notifyOrderPaid: true,
         notifyOrderShipped: true,
         notifyLowStock: true,
-        updatedAt: '今天 09:00',
+        updatedAt: 'Today 09:00',
       },
       promoBanner: {
         enabled: true,
-        badge: '年末礼遇季',
-        text: '全场满 ¥199 顺丰包邮 · 输入优惠码 WELCOME50 立减 ¥50，黑金会员享 88 折叠加礼遇',
+        badge: 'Winter Event',
+        text: 'Free express shipping on orders over $199 · Use code WELCOME50 for $50 off · Black VIP members stack an extra 12% off',
         linkSlug: '/collections/winter-gift',
       },
       staff: [
-        { id: 'STF-01', name: '林溪', email: 'linxi@looma-store.example', role: 'owner', active: true, lastLogin: '今天 09:10' },
-        { id: 'STF-02', name: '苏航', email: 'suhang@looma-store.example', role: 'catalog', active: true, lastLogin: '今天 08:45' },
-        { id: 'STF-03', name: '赵敏', email: 'zhaomin@looma-store.example', role: 'service', active: true, lastLogin: '今天 09:32' },
-        { id: 'STF-04', name: '陈默', email: 'chenmo@looma-store.example', role: 'finance', active: true, lastLogin: '昨天 18:20' },
+        { id: 'STF-01', name: 'Hannah Lin', email: 'hannah@looma-store.example', role: 'owner', active: true, lastLogin: 'Today 09:10' },
+        { id: 'STF-02', name: 'Owen Su', email: 'owen@looma-store.example', role: 'catalog', active: true, lastLogin: 'Today 08:45' },
+        { id: 'STF-03', name: 'Maya Zhao', email: 'maya@looma-store.example', role: 'service', active: true, lastLogin: 'Today 09:32' },
+        { id: 'STF-04', name: 'Daniel Chen', email: 'daniel@looma-store.example', role: 'finance', active: true, lastLogin: 'Yesterday 18:20' },
       ],
       categories: [
-        { id: 'cat-bath', name: '智能厨卫', code: 'smart-bath', sort: 1, visible: true, desc: '恒温淋浴、感应洁具与浴室五金' },
-        { id: 'cat-living', name: '家居美学', code: 'home-living', sort: 2, visible: true, desc: '桌面照明、空气护理与原木书房器物' },
-        { id: 'cat-aroma', name: '香氛个护', code: 'aroma-care', sort: 3, visible: true, desc: '植物精油扩香、手工蜡烛与亲肤织物' },
-        { id: 'cat-tea', name: '茶咖生活', code: 'tea-coffee', sort: 4, visible: true, desc: '意式咖啡设备、纯钛手冲壶与产地茶饮' },
+        { id: 'cat-bath', name: 'Smart Bath', code: 'smart-bath', sort: 1, visible: true, desc: 'Thermostatic showers, touchless fixtures, and bath hardware' },
+        { id: 'cat-living', name: 'Home Living', code: 'home-living', sort: 2, visible: true, desc: 'Desk lighting, air care, and walnut study essentials' },
+        { id: 'cat-aroma', name: 'Aroma & Care', code: 'aroma-care', sort: 3, visible: true, desc: 'Botanical diffusers, hand-poured candles, and organic textiles' },
+        { id: 'cat-tea', name: 'Tea & Coffee', code: 'tea-coffee', sort: 4, visible: true, desc: 'Espresso machines, titanium kettles, and single-origin teas' },
       ],
       products: [
         {
           id: 'PRD-101',
-          title: 'Aura 智能恒温暗装淋浴花洒套装',
-          subtitle: '38℃ 精密陶瓷恒温阀芯 · 增压空气注入顶喷',
+          title: 'Aura Thermostatic Concealed Shower System',
+          subtitle: '38°C precision ceramic valve · Air-infused rain head',
           sku: 'AURA-SHW-01',
           categoryId: 'cat-bath',
           price: 1280,
@@ -182,22 +182,22 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '镇店爆款,顺丰包邮,五年质保',
+          tags: 'Bestseller,Free Express,5-Year Warranty',
           slug: 'aura-thermostatic-shower',
           gallery: [
-            { label: '哑光曜石黑', url: p1Img1 },
-            { label: '拉丝香槟金', url: p1Img2 },
+            { label: 'Matte Obsidian', url: p1Img1 },
+            { label: 'Brushed Gold', url: p1Img2 },
           ],
           variants: [
-            { name: '哑光曜石黑 · 标准套装', sku: 'AURA-BLK-STD', price: 1280, stock: 34 },
-            { name: '拉丝香槟金 · 礼盒套装', sku: 'AURA-GLD-PRO', price: 1560, stock: 12 },
+            { name: 'Matte Obsidian · Standard Set', sku: 'AURA-BLK-STD', price: 1280, stock: 34 },
+            { name: 'Brushed Gold · Gift Edition', sku: 'AURA-GLD-PRO', price: 1560, stock: 12 },
           ],
-          updatedAt: '今天 09:20',
+          updatedAt: 'Today 09:20',
         },
         {
           id: 'PRD-102',
-          title: 'Nordic 极简无雾静音加湿器 Pro',
-          subtitle: '22dB 睡眠级低噪 · 银离子抑菌水箱 4.5L',
+          title: 'Nordic Mistless Quiet Humidifier Pro',
+          subtitle: '22dB sleep-grade silence · 4.5L silver-ion tank',
           sku: 'NRD-HUM-02',
           categoryId: 'cat-living',
           price: 699,
@@ -208,18 +208,18 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '冬季热销,库存预警,顺丰包邮',
+          tags: 'Winter Favorite,Low Stock,Free Express',
           slug: 'nordic-mistless-humidifier',
-          gallery: [{ label: '云母极简白', url: p2Img1 }],
+          gallery: [{ label: 'Cloud White', url: p2Img1 }],
           variants: [
-            { name: '云母白 · 4.5L 抑菌版', sku: 'NRD-WHT-45', price: 699, stock: 5 },
+            { name: 'Cloud White · 4.5L Tank', sku: 'NRD-WHT-45', price: 699, stock: 5 },
           ],
-          updatedAt: '今天 10:05',
+          updatedAt: 'Today 10:05',
         },
         {
           id: 'PRD-103',
-          title: 'Kanso 手工锤纹纯钛细口手冲壶',
-          subtitle: '99.8% 纯钛无涂层 · 天鹅颈精准控流 600ml',
+          title: 'Kanso Hand-Hammered Titanium Gooseneck Kettle',
+          subtitle: '99.8% uncoated titanium · Precision pour spout 600ml',
           sku: 'KNS-TIT-03',
           categoryId: 'cat-tea',
           price: 880,
@@ -230,19 +230,19 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '匠人手作,礼盒装',
+          tags: 'Artisan Made,Gift Box',
           slug: 'kanso-titanium-kettle',
-          gallery: [{ label: '原色锤纹钛', url: p3Img1 }],
+          gallery: [{ label: 'Raw Hammered Titanium', url: p3Img1 }],
           variants: [
-            { name: '600ml 胡桃木柄款', sku: 'KNS-600-WLN', price: 880, stock: 18 },
-            { name: '600ml 黑檀木柄款', sku: 'KNS-600-EBN', price: 920, stock: 10 },
+            { name: '600ml Walnut Handle', sku: 'KNS-600-WLN', price: 880, stock: 18 },
+            { name: '600ml Ebony Handle', sku: 'KNS-600-EBN', price: 920, stock: 10 },
           ],
-          updatedAt: '昨天 18:40',
+          updatedAt: 'Yesterday 18:40',
         },
         {
           id: 'PRD-104',
-          title: 'Lumen 悬浮磁吸无线充电阅读台灯',
-          subtitle: 'Ra97 全光谱护眼 · 无极触控调光',
+          title: 'Lumen Floating Magnetic Charging Desk Lamp',
+          subtitle: 'Ra97 full-spectrum LED · Stepless touch dimmer',
           sku: 'LMN-LMP-04',
           categoryId: 'cat-living',
           price: 520,
@@ -253,19 +253,19 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '书房美学,新品首发',
+          tags: 'Studio Lighting,New Arrival',
           slug: 'lumen-magnetic-desk-lamp',
-          gallery: [{ label: '北美黑胡桃', url: p4Img1 }],
+          gallery: [{ label: 'American Black Walnut', url: p4Img1 }],
           variants: [
-            { name: '北美黑胡桃底座', sku: 'LMN-WLN-01', price: 520, stock: 40 },
-            { name: '阳极深空灰底座', sku: 'LMN-GRY-02', price: 490, stock: 24 },
+            { name: 'Walnut Base', sku: 'LMN-WLN-01', price: 520, stock: 40 },
+            { name: 'Space Gray Base', sku: 'LMN-GRY-02', price: 490, stock: 24 },
           ],
-          updatedAt: '昨天 15:10',
+          updatedAt: 'Yesterday 15:10',
         },
         {
           id: 'PRD-105',
-          title: 'Brev 紧凑型双锅炉意式半自动咖啡机',
-          subtitle: 'PID 独立双温控 · 58mm 商用冲煮头',
+          title: 'Brev Compact Dual-Boiler Espresso Machine',
+          subtitle: 'Dual PID temperature control · 58mm commercial grouphead',
           sku: 'BRV-ESP-05',
           categoryId: 'cat-tea',
           price: 4680,
@@ -276,18 +276,18 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '高客单,库存预警,含上门延保',
+          tags: 'High Ticket,Low Stock,Extended Warranty',
           slug: 'brev-dual-boiler-espresso',
-          gallery: [{ label: '拉丝不锈钢黑', url: p5Img1 }],
+          gallery: [{ label: 'Brushed Obsidian Steel', url: p5Img1 }],
           variants: [
-            { name: '曜石黑商用标准版', sku: 'BRV-BLK-PRO', price: 4680, stock: 4 },
+            { name: 'Obsidian Pro Standard', sku: 'BRV-BLK-PRO', price: 4680, stock: 4 },
           ],
-          updatedAt: '今天 08:50',
+          updatedAt: 'Today 08:50',
         },
         {
           id: 'PRD-106',
-          title: '森屿 · 雪松琥珀天然火山石无火扩香礼盒',
-          subtitle: '法国格拉斯进口精油 · 持续留香 90 天',
+          title: 'Sylva Cedar & Amber Lava Stone Diffuser Set',
+          subtitle: 'Grasse botanical oils · Up to 90 days continuous scent',
           sku: 'SEN-ARO-06',
           categoryId: 'cat-aroma',
           price: 268,
@@ -298,19 +298,19 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '高复购,伴手礼首选',
+          tags: 'High Repeat,Gift Ready',
           slug: 'cedar-amber-stone-diffuser',
-          gallery: [{ label: '苔藓绿陶罐装', url: p6Img1 }],
+          gallery: [{ label: 'Moss Ceramic Vessel', url: p6Img1 }],
           variants: [
-            { name: '雪松琥珀 · 200ml 礼盒', sku: 'SEN-CED-200', price: 268, stock: 72 },
-            { name: '雨后无花果 · 200ml 礼盒', sku: 'SEN-FIG-200', price: 268, stock: 40 },
+            { name: 'Cedar & Amber · 200ml Set', sku: 'SEN-CED-200', price: 268, stock: 72 },
+            { name: 'Rain & Fig · 200ml Set', sku: 'SEN-FIG-200', price: 268, stock: 40 },
           ],
-          updatedAt: '3 天前',
+          updatedAt: '3 days ago',
         },
         {
           id: 'PRD-107',
-          title: 'ProDock 雷电 5 全铝合金桌面扩展坞',
-          subtitle: '140W PD 反向快充 · 双 8K 显示输出 · 2.5G 网口',
+          title: 'ProDock Thunderbolt 5 Aluminum Desk Hub',
+          subtitle: '140W PD charging · Dual 8K display · 2.5G Ethernet',
           sku: 'PDK-TB5-07',
           categoryId: 'cat-living',
           price: 1690,
@@ -321,18 +321,18 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '断货待补,数码极客',
+          tags: 'Restock Needed,Tech Desk',
           slug: 'prodock-thunderbolt-5-dock',
-          gallery: [{ label: '深空蓝铝机身', url: p7Img1 }],
+          gallery: [{ label: 'Deep Slate Aluminum', url: p7Img1 }],
           variants: [
-            { name: '国标 + 美规双电源版', sku: 'PDK-TB5-STD', price: 1690, stock: 0 },
+            { name: 'US + EU Dual Power Edition', sku: 'PDK-TB5-STD', price: 1690, stock: 0 },
           ],
-          updatedAt: '昨天 20:15',
+          updatedAt: 'Yesterday 20:15',
         },
         {
           id: 'PRD-108',
-          title: '宇治山政小山园 · 一番茶冷藏抹茶双罐装',
-          subtitle: '石臼慢磨 40g×2 · 氮气保鲜冷链直达',
+          title: 'Uji Ceremonial First-Harvest Matcha Duo',
+          subtitle: 'Stone-milled 40g x2 · Nitrogen-sealed cold chain delivery',
           sku: 'UJI-MTC-08',
           categoryId: 'cat-tea',
           price: 360,
@@ -343,18 +343,18 @@
           status: 'active',
           shippingType: 'template',
           return7d: false,
-          tags: '冷链直发,食品不退换',
+          tags: 'Cold Chain,Final Sale',
           slug: 'uji-ceremonial-matcha-duo',
-          gallery: [{ label: '宇治青绿双罐礼盒', url: p8Img1 }],
+          gallery: [{ label: 'Uji Green Twin Tin', url: p8Img1 }],
           variants: [
-            { name: '松风 + 小仓山 40g×2', sku: 'UJI-DUO-80', price: 360, stock: 52 },
+            { name: 'Matsukaze + Ogurayama 40g x2', sku: 'UJI-DUO-80', price: 360, stock: 52 },
           ],
-          updatedAt: '2 天前',
+          updatedAt: '2 days ago',
         },
         {
           id: 'PRD-109',
-          title: '云朵 A 类有机长绒棉四季恒温分腿睡袋',
-          subtitle: 'GOTS 认证有机棉 · 双向防夹拉链',
+          title: 'Cloud Organic Cotton All-Season Sleep Sack',
+          subtitle: 'GOTS-certified long-staple cotton · Two-way pinch-free zip',
           sku: 'CLD-SLP-09',
           categoryId: 'cat-aroma',
           price: 398,
@@ -365,19 +365,19 @@
           status: 'active',
           shippingType: 'free',
           return7d: true,
-          tags: '母婴严选,亲肤A类',
+          tags: 'Baby Care,Organic Cotton',
           slug: 'organic-cotton-sleep-sack',
-          gallery: [{ label: '暖砂燕麦色', url: p9Img1 }],
+          gallery: [{ label: 'Warm Oat Linen', url: p9Img1 }],
           variants: [
-            { name: 'M 码（身高 80-95cm）', sku: 'CLD-SLP-M', price: 398, stock: 21 },
-            { name: 'L 码（身高 95-110cm）', sku: 'CLD-SLP-L', price: 398, stock: 18 },
+            { name: 'Size M (80-95 cm)', sku: 'CLD-SLP-M', price: 398, stock: 21 },
+            { name: 'Size L (95-110 cm)', sku: 'CLD-SLP-L', price: 398, stock: 18 },
           ],
-          updatedAt: '4 天前',
+          updatedAt: '4 days ago',
         },
         {
           id: 'PRD-110',
-          title: '实心黄铜书签与黑胡桃木桌面阅读架套装',
-          subtitle: '五档倾角调节 · 手工植物木蜡油涂装',
+          title: 'Solid Brass Bookmark & Walnut Reading Stand Set',
+          subtitle: '5-angle adjustment · Hand-rubbed plant hardwax oil',
           sku: 'WLN-STD-10',
           categoryId: 'cat-living',
           price: 298,
@@ -388,181 +388,181 @@
           status: 'draft',
           shippingType: 'template',
           return7d: true,
-          tags: '春季预售草稿,文创联名',
+          tags: 'Spring Preview Draft,Collab',
           slug: 'walnut-reading-stand-brass',
-          gallery: [{ label: '黑胡桃配实心黄铜', url: p10Img1 }],
+          gallery: [{ label: 'Walnut & Solid Brass', url: p10Img1 }],
           variants: [
-            { name: '阅读架 + 银杏叶黄铜书签', sku: 'WLN-STD-SET', price: 298, stock: 18 },
+            { name: 'Reading Stand + Ginkgo Brass Mark', sku: 'WLN-STD-SET', price: 298, stock: 18 },
           ],
-          updatedAt: '昨天 11:20',
+          updatedAt: 'Yesterday 11:20',
         },
       ],
       stockLogs: [
-        { id: 'STK-1', time: '今天 10:05', productId: 'PRD-102', productTitle: 'Nordic 极简无雾静音加湿器 Pro', type: '订单扣减', delta: -2, balance: 5, actor: '系统自动' },
-        { id: 'STK-2', time: '今天 09:20', productId: 'PRD-101', productTitle: 'Aura 智能恒温暗装淋浴花洒套装', type: '采购入库', delta: 20, balance: 46, actor: '苏航' },
-        { id: 'STK-3', time: '昨天 20:15', productId: 'PRD-107', productTitle: 'ProDock 雷电 5 全铝合金桌面扩展坞', type: '订单扣减', delta: -3, balance: 0, actor: '系统自动' },
-        { id: 'STK-4', time: '昨天 16:30', productId: 'PRD-106', productTitle: '森屿 · 雪松琥珀天然火山石无火扩香礼盒', type: '退货回库', delta: 1, balance: 112, actor: '赵敏' },
+        { id: 'STK-1', time: 'Today 10:05', productId: 'PRD-102', productTitle: 'Nordic Mistless Quiet Humidifier Pro', type: 'Order Deduction', delta: -2, balance: 5, actor: 'System' },
+        { id: 'STK-2', time: 'Today 09:20', productId: 'PRD-101', productTitle: 'Aura Thermostatic Concealed Shower System', type: 'Purchase Replenishment', delta: 20, balance: 46, actor: 'Owen Su' },
+        { id: 'STK-3', time: 'Yesterday 20:15', productId: 'PRD-107', productTitle: 'ProDock Thunderbolt 5 Aluminum Desk Hub', type: 'Order Deduction', delta: -3, balance: 0, actor: 'System' },
+        { id: 'STK-4', time: 'Yesterday 16:30', productId: 'PRD-106', productTitle: 'Sylva Cedar & Amber Lava Stone Diffuser Set', type: 'Return Restock', delta: 1, balance: 112, actor: 'Maya Zhao' },
       ],
       customers: [
-        { id: 'CUS-101', name: '许知夏', phone: '138-1192-4088', email: 'zhixia.xu@example.com', tier: 'black', points: 4820, city: '上海市静安区', address: '上海市静安区南京西路 1266 号恒隆广场 28 楼', tags: '高复购,香氛控,企业礼品', note: '偏好顺丰派送，礼盒订单需附空白手写贺卡。', joinedAt: '2025-06-12', baseOrders: 8, baseSpent: 14680 },
-        { id: 'CUS-102', name: '顾言', phone: '139-2840-7712', email: 'guyan.lab@example.com', tier: 'black', points: 6290, city: '深圳市南山区', address: '深圳市南山区粤海街道科技南十二路 18 号', tags: '咖啡发烧友,VIP黑金', note: '独立精品咖啡馆主理人，多次复购茶咖设备。', joinedAt: '2025-04-03', baseOrders: 6, baseSpent: 19200 },
-        { id: 'CUS-103', name: '周野', phone: '136-5501-9234', email: 'zhouye.design@example.com', tier: 'gold', points: 2350, city: '杭州市西湖区', address: '杭州市西湖区留和路 139 号东信和创园 31 栋', tags: '家居设计师,软装集采', note: '经常采购台灯与卫浴五金用于样板间。', joinedAt: '2025-09-19', baseOrders: 4, baseSpent: 7840 },
-        { id: 'CUS-104', name: '唐棠', phone: '186-0193-6650', email: 'tangtang@example.com', tier: 'gold', points: 1890, city: '北京市朝阳区', address: '北京市朝阳区酒仙桥路 4 号 798 艺术区 D 区', tags: '冬季保暖,老客推荐', note: '对包装洁净度要求较高。', joinedAt: '2025-11-02', baseOrders: 3, baseSpent: 5120 },
-        { id: 'CUS-105', name: '沈括', phone: '135-8872-1094', email: 'shenkuo.dev@example.com', tier: 'silver', points: 1120, city: '苏州市工业园区', address: '苏州市工业园区诚品生活居所 1203 室', tags: '数码极客,桌面美学', note: '关注雷电 5 扩展坞补货通知。', joinedAt: '2026-02-14', baseOrders: 2, baseSpent: 3280 },
-        { id: 'CUS-106', name: '宋佳宁', phone: '159-2108-3349', email: 'jianing.song@example.com', tier: 'silver', points: 960, city: '成都市锦江区', address: '成都市锦江区中纱帽街 8 号太古里东里', tags: '母婴严选,有机棉', note: '宝妈客户，偏好上午 10 点后派件。', joinedAt: '2026-05-20', baseOrders: 2, baseSpent: 1980 },
-        { id: 'CUS-107', name: '陆川', phone: '137-6429-8810', email: 'luchuan@example.com', tier: 'member', points: 420, city: '广州市天河区', address: '广州市天河区天河路 383 号太古汇一座 15 楼', tags: '新客首单', note: '通过微信小程序领券下单。', joinedAt: '2026-11-28', baseOrders: 1, baseSpent: 699 },
-        { id: 'CUS-108', name: '何夕', phone: '150-9931-4502', email: 'hexi.book@example.com', tier: 'member', points: 310, city: '南京市鼓楼区', address: '南京市鼓楼区广州路 173 号先锋书店旁文创楼', tags: '书房器物', note: '', joinedAt: '2026-12-10', baseOrders: 0, baseSpent: 0 },
+        { id: 'CUS-101', name: 'Claire Xu', phone: '+1 212-555-0188', email: 'claire.xu@example.com', tier: 'black', points: 4820, city: 'New York, NY', address: '450 Mercer St, Suite 28, New York, NY 10012', tags: 'Repeat Buyer,Fragrance,Corporate Gifts', note: 'Prefers express delivery; include blank foil gift card for gift orders.', joinedAt: '2025-06-12', baseOrders: 8, baseSpent: 14680 },
+        { id: 'CUS-102', name: 'Liam Gu', phone: '+1 415-555-0112', email: 'liam.gu@example.com', tier: 'black', points: 6290, city: 'San Francisco, CA', address: '188 Townsend St, Lab 4, San Francisco, CA 94107', tags: 'Espresso Enthusiast,Black VIP', note: 'Independent cafe founder; frequently orders coffee and tea gear.', joinedAt: '2025-04-03', baseOrders: 6, baseSpent: 19200 },
+        { id: 'CUS-103', name: 'Noah Zhou', phone: '+1 206-555-0134', email: 'noah.zhou@example.com', tier: 'gold', points: 2350, city: 'Seattle, WA', address: '139 Alaskan Way, Studio 31, Seattle, WA 98104', tags: 'Interior Designer,Trade Buyer', note: 'Often sources lighting and bath hardware for model apartments.', joinedAt: '2025-09-19', baseOrders: 4, baseSpent: 7840 },
+        { id: 'CUS-104', name: 'Tessa Tang', phone: '+1 310-555-0150', email: 'tessa.tang@example.com', tier: 'gold', points: 1890, city: 'Los Angeles, CA', address: '798 Abbot Kinney Blvd, Unit D, Venice, CA 90291', tags: 'Winter Home,Referral', note: 'Prefers minimalist outer packaging.', joinedAt: '2025-11-02', baseOrders: 3, baseSpent: 5120 },
+        { id: 'CUS-105', name: 'Ethan Shen', phone: '+1 512-555-0194', email: 'ethan.shen@example.com', tier: 'silver', points: 1120, city: 'Austin, TX', address: '1203 Congress Ave, Apt 9B, Austin, TX 78701', tags: 'Tech Desk,Workspace', note: 'Waiting on Thunderbolt 5 dock restock notification.', joinedAt: '2026-02-14', baseOrders: 2, baseSpent: 3280 },
+        { id: 'CUS-106', name: 'Grace Song', phone: '+1 312-555-0149', email: 'grace.song@example.com', tier: 'silver', points: 960, city: 'Chicago, IL', address: '842 N Michigan Ave, Fl 6, Chicago, IL 60611', tags: 'Baby Care,Organic Cotton', note: 'Prefers morning delivery after 10 AM.', joinedAt: '2026-05-20', baseOrders: 2, baseSpent: 1980 },
+        { id: 'CUS-107', name: 'Lucas Lu', phone: '+1 617-555-0110', email: 'lucas.lu@example.com', tier: 'member', points: 420, city: 'Boston, MA', address: '383 Newbury St, Apt 15, Boston, MA 02115', tags: 'First Order', note: 'Joined via mobile app promo coupon.', joinedAt: '2026-11-28', baseOrders: 1, baseSpent: 699 },
+        { id: 'CUS-108', name: 'Chloe He', phone: '+1 503-555-0102', email: 'chloe.he@example.com', tier: 'member', points: 310, city: 'Portland, OR', address: '173 NW 11th Ave, Ste 302, Portland, OR 97209', tags: 'Study Objects', note: '', joinedAt: '2026-12-10', baseOrders: 0, baseSpent: 0 },
       ],
       vipTiers: [
-        { key: 'member', name: '普通会员', minSpend: 0, discount: 100, freeShip: false, pointsRate: '1.0x', perks: '注册即享积分抵现与生日月满减券' },
-        { key: 'silver', name: '银卡会员', minSpend: 2000, discount: 98, freeShip: true, pointsRate: '1.2x', perks: '全场正价 98 折 + 无门槛顺丰包邮' },
-        { key: 'gold', name: '金卡会员', minSpend: 6000, discount: 95, freeShip: true, pointsRate: '1.5x', perks: '全场正价 95 折 + 免费礼品包装 + 优先发货' },
-        { key: 'black', name: '黑金 VIP', minSpend: 15000, discount: 88, freeShip: true, pointsRate: '2.0x', perks: '全场 88 折 + 1 对 1 专属管家 + 30 天无忧退换' },
+        { key: 'member', name: 'Member', minSpend: 0, discount: 100, freeShip: false, pointsRate: '1.0x', perks: 'Points redemption and birthday month coupon upon signup' },
+        { key: 'silver', name: 'Silver VIP', minSpend: 2000, discount: 98, freeShip: true, pointsRate: '1.2x', perks: '2% off regular items + free express shipping on all orders' },
+        { key: 'gold', name: 'Gold VIP', minSpend: 6000, discount: 95, freeShip: true, pointsRate: '1.5x', perks: '5% off regular items + complimentary gift wrap + priority fulfillment' },
+        { key: 'black', name: 'Black VIP', minSpend: 15000, discount: 88, freeShip: true, pointsRate: '2.0x', perks: '12% off storewide + dedicated concierge + 30-day easy returns' },
       ],
       coupons: [
-        { id: 'CPN-01', code: 'WELCOME50', title: '新客首单满 500 减 50', type: 'amount', value: 50, minSpend: 500, totalQuota: 500, claimed: 342, used: 186, active: true, expireAt: '2027-01-31' },
-        { id: 'CPN-02', code: 'WINTER120', title: '冬季居家礼遇满 1200 减 120', type: 'amount', value: 120, minSpend: 1200, totalQuota: 300, claimed: 218, used: 129, active: true, expireAt: '2027-01-15' },
-        { id: 'CPN-03', code: 'VIP88', title: '黑金会员专享 88 折券', type: 'percent', value: 88, minSpend: 800, totalQuota: 200, claimed: 94, used: 67, active: true, expireAt: '2027-03-31' },
-        { id: 'CPN-04', code: 'TEA30', title: '茶咖器物专区满 300 减 30', type: 'amount', value: 30, minSpend: 300, totalQuota: 400, claimed: 175, used: 88, active: true, expireAt: '2027-02-28' },
-        { id: 'CPN-05', code: 'FREESHIP', title: '全场无门槛免运费券', type: 'shipping', value: 15, minSpend: 0, totalQuota: 1000, claimed: 610, used: 405, active: true, expireAt: '2027-06-30' },
-        { id: 'CPN-06', code: 'DOUBLE11', title: '双十一返场满 2000 减 300', type: 'amount', value: 300, minSpend: 2000, totalQuota: 150, claimed: 150, used: 142, active: false, expireAt: '2026-11-15' },
+        { id: 'CPN-01', code: 'WELCOME50', title: '$50 off first order over $500', type: 'amount', value: 50, minSpend: 500, totalQuota: 500, claimed: 342, used: 186, active: true, expireAt: '2027-01-31' },
+        { id: 'CPN-02', code: 'WINTER120', title: '$120 off winter orders over $1,200', type: 'amount', value: 120, minSpend: 1200, totalQuota: 300, claimed: 218, used: 129, active: true, expireAt: '2027-01-15' },
+        { id: 'CPN-03', code: 'VIP88', title: 'Black VIP 12% off exclusive', type: 'percent', value: 88, minSpend: 800, totalQuota: 200, claimed: 94, used: 67, active: true, expireAt: '2027-03-31' },
+        { id: 'CPN-04', code: 'TEA30', title: '$30 off Tea & Coffee over $300', type: 'amount', value: 30, minSpend: 300, totalQuota: 400, claimed: 175, used: 88, active: true, expireAt: '2027-02-28' },
+        { id: 'CPN-05', code: 'FREESHIP', title: 'Free shipping with no minimum', type: 'shipping', value: 15, minSpend: 0, totalQuota: 1000, claimed: 610, used: 405, active: true, expireAt: '2027-06-30' },
+        { id: 'CPN-06', code: 'DOUBLE11', title: 'Autumn encore $300 off $2,000+', type: 'amount', value: 300, minSpend: 2000, totalQuota: 150, claimed: 150, used: 142, active: false, expireAt: '2026-11-15' },
       ],
       orders: [
         {
           id: 'SN2026121901',
           customerId: 'CUS-101',
-          buyerName: '许知夏',
-          buyerPhone: '138-1192-4088',
-          city: '上海市',
-          address: '上海市静安区南京西路 1266 号恒隆广场 28 楼',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Claire Xu',
+          buyerPhone: '+1 212-555-0188',
+          city: 'New York, NY',
+          address: '450 Mercer St, Suite 28, New York, NY 10012',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'unshipped',
           items: [
-            { productId: 'PRD-101', title: 'Aura 智能恒温暗装淋浴花洒套装', spec: '拉丝香槟金 · 礼盒套装', sku: 'AURA-GLD-PRO', price: 1560, qty: 1, thumb: p1Img2 },
-            { productId: 'PRD-106', title: '森屿 · 雪松琥珀天然火山石无火扩香礼盒', spec: '雪松琥珀 · 200ml 礼盒', sku: 'SEN-CED-200', price: 268, qty: 2, thumb: p6Img1 },
+            { productId: 'PRD-101', title: 'Aura Thermostatic Concealed Shower System', spec: 'Brushed Gold · Gift Edition', sku: 'AURA-GLD-PRO', price: 1560, qty: 1, thumb: p1Img2 },
+            { productId: 'PRD-106', title: 'Sylva Cedar & Amber Lava Stone Diffuser Set', spec: 'Cedar & Amber · 200ml Set', sku: 'SEN-CED-200', price: 268, qty: 2, thumb: p6Img1 },
           ],
           goodsAmount: 2096,
           discountAmount: 120,
           couponCode: 'WINTER120',
           shippingFee: 0,
           paidAmount: 1976,
-          buyerMemo: '麻烦附两张空白烫金贺卡，送客户用，谢谢！',
-          sellerNote: 'VIP 黑金老客，仓库打包时记得放烫金贺卡。',
+          buyerMemo: 'Please include two blank foil gift cards for client gifting. Thanks!',
+          sellerNote: 'Black VIP repeat buyer. Include foil gift cards when packing.',
           courier: '',
           trackingNo: '',
-          createdAt: '今天 10:28',
-          paidAt: '今天 10:29',
+          createdAt: 'Today 10:28',
+          paidAt: 'Today 10:29',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '今天 10:29', level: 'success', title: '买家已完成微信支付（实付 ¥1,976.00）', desc: '已自动核销优惠码 WINTER120（立减 ¥120），订单进入待发货队列。' },
-            { time: '今天 10:28', level: 'primary', title: '买家提交订单并锁定商品库存', desc: '共 2 款 3 件商品库存已预扣减。' },
+            { time: 'Today 10:29', level: 'success', title: 'Payment received via WeChat Pay ($1,976.00)', desc: 'Promo code WINTER120 applied (-$120). Order moved to To Ship queue.' },
+            { time: 'Today 10:28', level: 'primary', title: 'Order placed and inventory reserved', desc: 'Reserved stock for 2 products (3 units total).' },
           ],
         },
         {
           id: 'SN2026121902',
           customerId: 'CUS-103',
-          buyerName: '周野',
-          buyerPhone: '136-5501-9234',
-          city: '杭州市',
-          address: '杭州市西湖区留和路 139 号东信和创园 31 栋',
-          channel: '品牌独立站 Web',
-          payMethod: '支付宝',
+          buyerName: 'Noah Zhou',
+          buyerPhone: '+1 206-555-0134',
+          city: 'Seattle, WA',
+          address: '139 Alaskan Way, Studio 31, Seattle, WA 98104',
+          channel: 'Web Storefront',
+          payMethod: 'Alipay',
           status: 'unshipped',
           items: [
-            { productId: 'PRD-102', title: 'Nordic 极简无雾静音加湿器 Pro', spec: '云母白 · 4.5L 抑菌版', sku: 'NRD-WHT-45', price: 699, qty: 2, thumb: p2Img1 },
+            { productId: 'PRD-102', title: 'Nordic Mistless Quiet Humidifier Pro', spec: 'Cloud White · 4.5L Tank', sku: 'NRD-WHT-45', price: 699, qty: 2, thumb: p2Img1 },
           ],
           goodsAmount: 1398,
           discountAmount: 120,
           couponCode: 'WINTER120',
           shippingFee: 0,
           paidAmount: 1278,
-          buyerMemo: '工作室急用，烦请今天下午顺丰发出。',
-          sellerNote: '杭州同城顺丰次晨可达。',
+          buyerMemo: 'Needed urgently for our studio shoot — please ship today via express.',
+          sellerNote: 'Overnight regional express available.',
           courier: '',
           trackingNo: '',
-          createdAt: '今天 10:05',
-          paidAt: '今天 10:05',
+          createdAt: 'Today 10:05',
+          paidAt: 'Today 10:05',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '今天 10:05', level: 'success', title: '买家通过支付宝完成付款（¥1,278.00）', desc: '触发加湿器库存低水位预警（剩余 5 台）。' },
+            { time: 'Today 10:05', level: 'success', title: 'Payment completed via Alipay ($1,278.00)', desc: 'Triggered low-stock alert for Humidifier Pro (5 units left).' },
           ],
         },
         {
           id: 'SN2026121903',
           customerId: 'CUS-102',
-          buyerName: '顾言',
-          buyerPhone: '139-2840-7712',
-          city: '深圳市',
-          address: '深圳市南山区粤海街道科技南十二路 18 号云端咖啡实验室',
-          channel: '品牌独立站 Web',
-          payMethod: 'Stripe 信用卡',
+          buyerName: 'Liam Gu',
+          buyerPhone: '+1 415-555-0112',
+          city: 'San Francisco, CA',
+          address: '188 Townsend St, Lab 4, San Francisco, CA 94107',
+          channel: 'Web Storefront',
+          payMethod: 'Stripe Card',
           status: 'unshipped',
           items: [
-            { productId: 'PRD-105', title: 'Brev 紧凑型双锅炉意式半自动咖啡机', spec: '曜石黑商用标准版', sku: 'BRV-BLK-PRO', price: 4680, qty: 1, thumb: p5Img1 },
-            { productId: 'PRD-103', title: 'Kanso 手工锤纹纯钛细口手冲壶', spec: '600ml 胡桃木柄款', sku: 'KNS-600-WLN', price: 880, qty: 1, thumb: p3Img1 },
+            { productId: 'PRD-105', title: 'Brev Compact Dual-Boiler Espresso Machine', spec: 'Obsidian Pro Standard', sku: 'BRV-BLK-PRO', price: 4680, qty: 1, thumb: p5Img1 },
+            { productId: 'PRD-103', title: 'Kanso Hand-Hammered Titanium Gooseneck Kettle', spec: '600ml Walnut Handle', sku: 'KNS-600-WLN', price: 880, qty: 1, thumb: p3Img1 },
           ],
           goodsAmount: 5560,
           discountAmount: 667,
           couponCode: 'VIP88',
           shippingFee: 0,
           paidAmount: 4893,
-          buyerMemo: '咖啡机需要开增值税专用发票，税号已发客服。',
-          sellerNote: '高值设备请打防倾倒木架并全额保价发顺丰或京东大件。',
+          buyerMemo: 'Please send a business tax invoice; tax ID sent to support.',
+          sellerNote: 'High-value espresso machine: pack in upright wood crate with full insurance.',
           courier: '',
           trackingNo: '',
-          createdAt: '今天 09:42',
-          paidAt: '今天 09:43',
+          createdAt: 'Today 09:42',
+          paidAt: 'Today 09:43',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '今天 09:43', level: 'success', title: 'Stripe 信用卡预授权扣款成功（¥4,893.00）', desc: '黑金 VIP 88 折优惠券 VIP88 已抵扣 ¥667。' },
+            { time: 'Today 09:43', level: 'success', title: 'Stripe Card payment captured ($4,893.00)', desc: 'Black VIP promo code VIP88 applied (-$667).' },
           ],
         },
         {
           id: 'SN2026121904',
           customerId: 'CUS-108',
-          buyerName: '何夕',
-          buyerPhone: '150-9931-4502',
-          city: '南京市',
-          address: '南京市鼓楼区广州路 173 号文创楼 302',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Chloe He',
+          buyerPhone: '+1 503-555-0102',
+          city: 'Portland, OR',
+          address: '173 NW 11th Ave, Ste 302, Portland, OR 97209',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'unpaid',
           items: [
-            { productId: 'PRD-104', title: 'Lumen 悬浮磁吸无线充电阅读台灯', spec: '北美黑胡桃底座', sku: 'LMN-WLN-01', price: 520, qty: 2, thumb: p4Img1 },
+            { productId: 'PRD-104', title: 'Lumen Floating Magnetic Charging Desk Lamp', spec: 'Walnut Base', sku: 'LMN-WLN-01', price: 520, qty: 2, thumb: p4Img1 },
           ],
           goodsAmount: 1040,
           discountAmount: 50,
           couponCode: 'WELCOME50',
           shippingFee: 0,
           paidAmount: 990,
-          buyerMemo: '正在和财务确认报销金额，稍后付款。',
-          sellerNote: '客户咨询两盏能否再抹零优惠 ¥30，可在后台改价。',
+          buyerMemo: 'Confirming reimbursement limit with finance, will pay shortly.',
+          sellerNote: 'Customer asked if we can round off $30 for ordering two lamps.',
           courier: '',
           trackingNo: '',
-          createdAt: '今天 09:15',
+          createdAt: 'Today 09:15',
           paidAt: '',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '今天 09:15', level: 'warning', title: '买家已拍下订单，等待付款（应付 ¥990.00）', desc: '30 分钟内未支付可提醒买家或由商家手工改价优惠。' },
+            { time: 'Today 09:15', level: 'warning', title: 'Order created, awaiting payment ($990.00 due)', desc: 'Send a reminder or apply a manual adjustment if needed within 30 minutes.' },
           ],
         },
         {
           id: 'SN2026121805',
           customerId: 'CUS-104',
-          buyerName: '唐棠',
-          buyerPhone: '186-0193-6650',
-          city: '北京市',
-          address: '北京市朝阳区酒仙桥路 4 号 798 艺术区 D 区白昼空间',
-          channel: 'iOS App 商城',
+          buyerName: 'Tessa Tang',
+          buyerPhone: '+1 310-555-0150',
+          city: 'Los Angeles, CA',
+          address: '798 Abbot Kinney Blvd, Unit D, Venice, CA 90291',
+          channel: 'iOS App Store',
           payMethod: 'Apple Pay',
           status: 'shipped',
           items: [
-            { productId: 'PRD-101', title: 'Aura 智能恒温暗装淋浴花洒套装', spec: '哑光曜石黑 · 标准套装', sku: 'AURA-BLK-STD', price: 1280, qty: 2, thumb: p1Img1 },
+            { productId: 'PRD-101', title: 'Aura Thermostatic Concealed Shower System', spec: 'Matte Obsidian · Standard Set', sku: 'AURA-BLK-STD', price: 1280, qty: 2, thumb: p1Img1 },
           ],
           goodsAmount: 2560,
           discountAmount: 120,
@@ -570,34 +570,34 @@
           shippingFee: 0,
           paidAmount: 2440,
           buyerMemo: '',
-          sellerNote: '已发顺丰航空特快。',
-          courier: '顺丰速运',
+          sellerNote: 'Dispatched via SF Express air priority.',
+          courier: 'SF Express',
           trackingNo: 'SF1689204418',
-          createdAt: '昨天 16:10',
-          paidAt: '昨天 16:11',
-          shippedAt: '昨天 17:45',
+          createdAt: 'Yesterday 16:10',
+          paidAt: 'Yesterday 16:11',
+          shippedAt: 'Yesterday 17:45',
           addressDiff: {
-            before: '北京市朝阳区望京 SOHO T2 1105',
-            after: '北京市朝阳区酒仙桥路 4 号 798 艺术区 D 区白昼空间（发货前买家申请改址）',
+            before: '412 Wilshire Blvd, Apt 1105, Santa Monica, CA 90401',
+            after: '798 Abbot Kinney Blvd, Unit D, Venice, CA 90291 (updated before dispatch)',
           },
           timeline: [
-            { time: '今天 08:20', level: 'primary', title: '快件已到达【北京顺义集散中心】，正发往酒仙桥营业部', desc: '顺丰速运 SF1689204418 预计今日 15:00 前派送。' },
-            { time: '昨天 17:45', level: 'success', title: '商家已发货 · 顺丰速运 SF1689204418', desc: '发货人：赵敏 · 包裹出库称重 9.2 kg。' },
-            { time: '昨天 16:11', level: 'success', title: 'Apple Pay 支付成功（¥2,440.00）', desc: '订单付款核验通过。' },
+            { time: 'Today 08:20', level: 'primary', title: 'Arrived at Los Angeles regional hub, in transit to local depot', desc: 'SF Express SF1689204418 estimated delivery today by 3:00 PM.' },
+            { time: 'Yesterday 17:45', level: 'success', title: 'Shipped via SF Express SF1689204418', desc: 'Packed by Maya Zhao · Parcel weight 9.2 kg.' },
+            { time: 'Yesterday 16:11', level: 'success', title: 'Apple Pay payment confirmed ($2,440.00)', desc: 'Payment verification passed.' },
           ],
         },
         {
           id: 'SN2026121806',
           customerId: 'CUS-105',
-          buyerName: '沈括',
-          buyerPhone: '135-8872-1094',
-          city: '苏州市',
-          address: '苏州市工业园区诚品生活居所 1203 室',
-          channel: '品牌独立站 Web',
-          payMethod: 'Stripe 信用卡',
+          buyerName: 'Ethan Shen',
+          buyerPhone: '+1 512-555-0194',
+          city: 'Austin, TX',
+          address: '1203 Congress Ave, Apt 9B, Austin, TX 78701',
+          channel: 'Web Storefront',
+          payMethod: 'Stripe Card',
           status: 'shipped',
           items: [
-            { productId: 'PRD-107', title: 'ProDock 雷电 5 全铝合金桌面扩展坞', spec: '国标 + 美规双电源版', sku: 'PDK-TB5-STD', price: 1690, qty: 2, thumb: p7Img1 },
+            { productId: 'PRD-107', title: 'ProDock Thunderbolt 5 Aluminum Desk Hub', spec: 'US + EU Dual Power Edition', sku: 'PDK-TB5-STD', price: 1690, qty: 2, thumb: p7Img1 },
           ],
           goodsAmount: 3380,
           discountAmount: 50,
@@ -605,60 +605,60 @@
           shippingFee: 0,
           paidAmount: 3330,
           buyerMemo: '',
-          sellerNote: '最后 2 台现货发出后该 SKU 已售罄，需跟进工厂补货。',
-          courier: '京东物流',
-          trackingNo: 'JDVA88310294',
-          createdAt: '昨天 19:50',
-          paidAt: '昨天 19:52',
-          shippedAt: '昨天 20:30',
+          sellerNote: 'Last 2 units shipped; SKU is now out of stock pending factory restock.',
+          courier: 'FedEx Express',
+          trackingNo: 'FX88310294',
+          createdAt: 'Yesterday 19:50',
+          paidAt: 'Yesterday 19:52',
+          shippedAt: 'Yesterday 20:30',
           addressDiff: null,
           timeline: [
-            { time: '今天 07:40', level: 'primary', title: '京东快递员【周师傅 138****2210】正在苏州园区派件中', desc: '运单号 JDVA88310294。' },
-            { time: '昨天 20:30', level: 'success', title: '商家已发货 · 京东物流 JDVA88310294', desc: '防静电塑封完好出库。' },
+            { time: 'Today 07:40', level: 'primary', title: 'Out for delivery in downtown Austin', desc: 'FedEx Express tracking FX88310294.' },
+            { time: 'Yesterday 20:30', level: 'success', title: 'Shipped via FedEx Express FX88310294', desc: 'Anti-static seal checked before dispatch.' },
           ],
         },
         {
           id: 'SN2026121807',
           customerId: 'CUS-106',
-          buyerName: '宋佳宁',
-          buyerPhone: '159-2108-3349',
-          city: '成都市',
-          address: '成都市锦江区中纱帽街 8 号太古里东里',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Grace Song',
+          buyerPhone: '+1 312-555-0149',
+          city: 'Chicago, IL',
+          address: '842 N Michigan Ave, Fl 6, Chicago, IL 60611',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'unshipped',
           items: [
-            { productId: 'PRD-109', title: '云朵 A 类有机长绒棉四季恒温分腿睡袋', spec: 'M 码（身高 80-95cm）', sku: 'CLD-SLP-M', price: 398, qty: 2, thumb: p9Img1 },
+            { productId: 'PRD-109', title: 'Cloud Organic Cotton All-Season Sleep Sack', spec: 'Size M (80-95 cm)', sku: 'CLD-SLP-M', price: 398, qty: 2, thumb: p9Img1 },
           ],
           goodsAmount: 796,
           discountAmount: 50,
           couponCode: 'WELCOME50',
           shippingFee: 0,
           paidAmount: 746,
-          buyerMemo: '宝宝皮肤敏感，请发最新生产批次。',
-          sellerNote: '质检合格证复印件随箱寄出。',
+          buyerMemo: 'Baby has sensitive skin — please send the freshest production batch.',
+          sellerNote: 'Include QC certificate copy inside the box.',
           courier: '',
           trackingNo: '',
-          createdAt: '今天 08:35',
-          paidAt: '今天 08:36',
+          createdAt: 'Today 08:35',
+          paidAt: 'Today 08:36',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '今天 08:36', level: 'success', title: '微信支付完成（¥746.00）', desc: '等待仓库拣货打单。' },
+            { time: 'Today 08:36', level: 'success', title: 'WeChat Pay payment completed ($746.00)', desc: 'Awaiting warehouse pick and pack.' },
           ],
         },
         {
           id: 'SN2026121708',
           customerId: 'CUS-107',
-          buyerName: '陆川',
-          buyerPhone: '137-6429-8810',
-          city: '广州市',
-          address: '广州市天河区天河路 383 号太古汇一座 15 楼',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Lucas Lu',
+          buyerPhone: '+1 617-555-0110',
+          city: 'Boston, MA',
+          address: '383 Newbury St, Apt 15, Boston, MA 02115',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'shipped',
           items: [
-            { productId: 'PRD-108', title: '宇治山政小山园 · 一番茶冷藏抹茶双罐装', spec: '松风 + 小仓山 40g×2', sku: 'UJI-DUO-80', price: 360, qty: 2, thumb: p8Img1 },
+            { productId: 'PRD-108', title: 'Uji Ceremonial First-Harvest Matcha Duo', spec: 'Matsukaze + Ogurayama 40g x2', sku: 'UJI-DUO-80', price: 360, qty: 2, thumb: p8Img1 },
           ],
           goodsAmount: 720,
           discountAmount: 30,
@@ -666,29 +666,29 @@
           shippingFee: 0,
           paidAmount: 690,
           buyerMemo: '',
-          sellerNote: '顺丰冷链冰袋包装。',
-          courier: '顺丰冷运',
-          trackingNo: 'SF1689100329',
-          createdAt: '2 天前 14:20',
-          paidAt: '2 天前 14:21',
-          shippedAt: '2 天前 16:00',
+          sellerNote: 'Packed with chilled gel packs.',
+          courier: 'UPS Cold Chain',
+          trackingNo: '1Z1689100329',
+          createdAt: '2 days ago 14:20',
+          paidAt: '2 days ago 14:21',
+          shippedAt: '2 days ago 16:00',
           addressDiff: null,
           timeline: [
-            { time: '昨天 11:30', level: 'primary', title: '广州天河冷链站点派送途中（温控 4.8℃）', desc: '运单号 SF1689100329。' },
+            { time: 'Yesterday 11:30', level: 'primary', title: 'In transit via Boston cold-chain facility (4.8°C)', desc: 'Tracking 1Z1689100329.' },
           ],
         },
         {
           id: 'SN2026121609',
           customerId: 'CUS-101',
-          buyerName: '许知夏',
-          buyerPhone: '138-1192-4088',
-          city: '上海市',
-          address: '上海市静安区南京西路 1266 号恒隆广场 28 楼',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Claire Xu',
+          buyerPhone: '+1 212-555-0188',
+          city: 'New York, NY',
+          address: '450 Mercer St, Suite 28, New York, NY 10012',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'completed',
           items: [
-            { productId: 'PRD-106', title: '森屿 · 雪松琥珀天然火山石无火扩香礼盒', spec: '雨后无花果 · 200ml 礼盒', sku: 'SEN-FIG-200', price: 268, qty: 4, thumb: p6Img1 },
+            { productId: 'PRD-106', title: 'Sylva Cedar & Amber Lava Stone Diffuser Set', spec: 'Rain & Fig · 200ml Set', sku: 'SEN-FIG-200', price: 268, qty: 4, thumb: p6Img1 },
           ],
           goodsAmount: 1072,
           discountAmount: 50,
@@ -696,29 +696,29 @@
           shippingFee: 0,
           paidAmount: 1022,
           buyerMemo: '',
-          sellerNote: '已签收好评。',
-          courier: '顺丰速运',
+          sellerNote: 'Delivered with 5-star review.',
+          courier: 'SF Express',
           trackingNo: 'SF1688721904',
-          createdAt: '3 天前 11:00',
-          paidAt: '3 天前 11:01',
-          shippedAt: '3 天前 15:10',
+          createdAt: '3 days ago 11:00',
+          paidAt: '3 days ago 11:01',
+          shippedAt: '3 days ago 15:10',
           addressDiff: null,
           timeline: [
-            { time: '昨天 10:15', level: 'success', title: '买家已确认收货，订单资金结算入账', desc: '交易圆满完成，累计发放 1,022 商城积分。' },
+            { time: 'Yesterday 10:15', level: 'success', title: 'Delivery confirmed and funds settled', desc: 'Order completed. Issued 1,022 loyalty points.' },
           ],
         },
         {
           id: 'SN2026121510',
           customerId: 'CUS-102',
-          buyerName: '顾言',
-          buyerPhone: '139-2840-7712',
-          city: '深圳市',
-          address: '深圳市南山区粤海街道科技南十二路 18 号',
-          channel: '品牌独立站 Web',
-          payMethod: '支付宝',
+          buyerName: 'Liam Gu',
+          buyerPhone: '+1 415-555-0112',
+          city: 'San Francisco, CA',
+          address: '188 Townsend St, Lab 4, San Francisco, CA 94107',
+          channel: 'Web Storefront',
+          payMethod: 'Alipay',
           status: 'completed',
           items: [
-            { productId: 'PRD-103', title: 'Kanso 手工锤纹纯钛细口手冲壶', spec: '600ml 黑檀木柄款', sku: 'KNS-600-EBN', price: 920, qty: 2, thumb: p3Img1 },
+            { productId: 'PRD-103', title: 'Kanso Hand-Hammered Titanium Gooseneck Kettle', spec: '600ml Ebony Handle', sku: 'KNS-600-EBN', price: 920, qty: 2, thumb: p3Img1 },
           ],
           goodsAmount: 1840,
           discountAmount: 120,
@@ -727,28 +727,28 @@
           paidAmount: 1720,
           buyerMemo: '',
           sellerNote: '',
-          courier: '顺丰速运',
+          courier: 'SF Express',
           trackingNo: 'SF1688500291',
-          createdAt: '4 天前 15:30',
-          paidAt: '4 天前 15:31',
-          shippedAt: '4 天前 18:00',
+          createdAt: '4 days ago 15:30',
+          paidAt: '4 days ago 15:31',
+          shippedAt: '4 days ago 18:00',
           addressDiff: null,
           timeline: [
-            { time: '2 天前 14:00', level: 'success', title: '客户前台签收并确认完成', desc: '运单 SF1688500291 已归档。' },
+            { time: '2 days ago 14:00', level: 'success', title: 'Signed at front desk and marked completed', desc: 'Tracking SF1688500291 archived.' },
           ],
         },
         {
           id: 'SN2026121411',
           customerId: 'CUS-103',
-          buyerName: '周野',
-          buyerPhone: '136-5501-9234',
-          city: '杭州市',
-          address: '杭州市西湖区留和路 139 号东信和创园 31 栋',
-          channel: '品牌独立站 Web',
-          payMethod: '支付宝',
+          buyerName: 'Noah Zhou',
+          buyerPhone: '+1 206-555-0134',
+          city: 'Seattle, WA',
+          address: '139 Alaskan Way, Studio 31, Seattle, WA 98104',
+          channel: 'Web Storefront',
+          payMethod: 'Alipay',
           status: 'completed',
           items: [
-            { productId: 'PRD-104', title: 'Lumen 悬浮磁吸无线充电阅读台灯', spec: '阳极深空灰底座', sku: 'LMN-GRY-02', price: 490, qty: 3, thumb: p4Img1 },
+            { productId: 'PRD-104', title: 'Lumen Floating Magnetic Charging Desk Lamp', spec: 'Space Gray Base', sku: 'LMN-GRY-02', price: 490, qty: 3, thumb: p4Img1 },
           ],
           goodsAmount: 1470,
           discountAmount: 120,
@@ -757,44 +757,44 @@
           paidAmount: 1350,
           buyerMemo: '',
           sellerNote: '',
-          courier: '中通标快',
-          trackingNo: 'ZT7829104432',
-          createdAt: '5 天前 09:40',
-          paidAt: '5 天前 09:42',
-          shippedAt: '5 天前 13:20',
+          courier: 'UPS Ground',
+          trackingNo: '1Z7829104432',
+          createdAt: '5 days ago 09:40',
+          paidAt: '5 days ago 09:42',
+          shippedAt: '5 days ago 13:20',
           addressDiff: null,
           timeline: [
-            { time: '3 天前 16:40', level: 'success', title: '订单签收完成并完成结算', desc: '实付 ¥1,350.00 已转入可提现余额。' },
+            { time: '3 days ago 16:40', level: 'success', title: 'Delivered and settled to balance', desc: 'Net amount $1,350.00 moved to available balance.' },
           ],
         },
         {
           id: 'SN2026121412',
           customerId: 'CUS-107',
-          buyerName: '陆川',
-          buyerPhone: '137-6429-8810',
-          city: '广州市',
-          address: '广州市天河区太古汇一座 15 楼',
-          channel: '微信小程序商城',
-          payMethod: '微信支付',
+          buyerName: 'Lucas Lu',
+          buyerPhone: '+1 617-555-0110',
+          city: 'Boston, MA',
+          address: '383 Newbury St, Apt 15, Boston, MA 02115',
+          channel: 'WeChat Mini Program',
+          payMethod: 'WeChat Pay',
           status: 'closed',
           items: [
-            { productId: 'PRD-106', title: '森屿 · 雪松琥珀天然火山石无火扩香礼盒', spec: '雪松琥珀 · 200ml 礼盒', sku: 'SEN-CED-200', price: 268, qty: 1, thumb: p6Img1 },
+            { productId: 'PRD-106', title: 'Sylva Cedar & Amber Lava Stone Diffuser Set', spec: 'Cedar & Amber · 200ml Set', sku: 'SEN-CED-200', price: 268, qty: 1, thumb: p6Img1 },
           ],
           goodsAmount: 268,
           discountAmount: 0,
           couponCode: '',
           shippingFee: 0,
           paidAmount: 268,
-          buyerMemo: '选错香型了，重拍无花果味。',
-          sellerNote: '买家未拆封申请仅退款，已原路退回并关闭原单。',
+          buyerMemo: 'Picked the wrong scent; reordering Rain & Fig.',
+          sellerNote: 'Unopened refund-only request approved and original order closed.',
           courier: '',
           trackingNo: '',
-          createdAt: '5 天前 10:10',
-          paidAt: '5 天前 10:11',
+          createdAt: '5 days ago 10:10',
+          paidAt: '5 days ago 10:11',
           shippedAt: '',
           addressDiff: null,
           timeline: [
-            { time: '5 天前 10:25', level: 'warning', title: '全额退款完成（¥268.00），交易关闭', desc: '库存 +1 已自动回滚至商品库。' },
+            { time: '5 days ago 10:25', level: 'warning', title: 'Full refund issued ($268.00), order closed', desc: 'Inventory (+1) automatically returned to stock.' },
           ],
         },
       ],
@@ -803,102 +803,102 @@
           id: 'RFD-901',
           orderId: 'SN2026121805',
           customerId: 'CUS-104',
-          buyerName: '唐棠',
+          buyerName: 'Tessa Tang',
           productId: 'PRD-101',
-          productTitle: 'Aura 智能恒温暗装淋浴花洒套装',
-          spec: '哑光曜石黑 · 标准套装',
+          productTitle: 'Aura Thermostatic Concealed Shower System',
+          spec: 'Matte Obsidian · Standard Set',
           qty: 1,
-          type: '退货退款',
+          type: 'Return & Refund',
           amount: 1220,
-          reason: '家里主卫水电改造改为明装管路，其中一套暗装花洒无法安装，申请退回 1 套（未拆封）。',
+          reason: 'Bathroom remodel switched to exposed plumbing; returning 1 unopened concealed shower set.',
           status: 'pending',
           rejectReason: '',
-          createdAt: '今天 09:50',
+          createdAt: 'Today 09:50',
           handledAt: '',
         },
         {
           id: 'RFD-902',
           orderId: 'SN2026121901',
           customerId: 'CUS-101',
-          buyerName: '许知夏',
+          buyerName: 'Claire Xu',
           productId: 'PRD-106',
-          productTitle: '森屿 · 雪松琥珀天然火山石无火扩香礼盒',
-          spec: '雪松琥珀 · 200ml 礼盒',
+          productTitle: 'Sylva Cedar & Amber Lava Stone Diffuser Set',
+          spec: 'Cedar & Amber · 200ml Set',
           qty: 1,
-          type: '仅退款',
+          type: 'Refund Only',
           amount: 268,
-          reason: '还没发货，朋友临时改送茶叶礼盒了，麻烦帮我退掉其中 1 盒扩香，花洒和另 1 盒正常发。',
+          reason: 'Not shipped yet — friend switched gift choice to tea. Please refund 1 diffuser and ship the rest.',
           status: 'pending',
           rejectReason: '',
-          createdAt: '今天 10:36',
+          createdAt: 'Today 10:36',
           handledAt: '',
         },
         {
           id: 'RFD-903',
           orderId: 'SN2026121411',
           customerId: 'CUS-103',
-          buyerName: '周野',
+          buyerName: 'Noah Zhou',
           productId: 'PRD-104',
-          productTitle: 'Lumen 悬浮磁吸无线充电阅读台灯',
-          spec: '阳极深空灰底座',
+          productTitle: 'Lumen Floating Magnetic Charging Desk Lamp',
+          spec: 'Space Gray Base',
           qty: 1,
-          type: '退货退款',
+          type: 'Return & Refund',
           amount: 450,
-          reason: '样板间多买了一盏深空灰，顺丰寄回单号 SF1680099123，请收货验收后退款。',
+          reason: 'Ordered one extra Space Gray lamp for the model room. Return tracking: SF1680099123.',
           status: 'returning',
           rejectReason: '',
-          createdAt: '昨天 14:15',
+          createdAt: 'Yesterday 14:15',
           handledAt: '',
         },
         {
           id: 'RFD-904',
           orderId: 'SN2026121412',
           customerId: 'CUS-107',
-          buyerName: '陆川',
+          buyerName: 'Lucas Lu',
           productId: 'PRD-106',
-          productTitle: '森屿 · 雪松琥珀天然火山石无火扩香礼盒',
-          spec: '雪松琥珀 · 200ml 礼盒',
+          productTitle: 'Sylva Cedar & Amber Lava Stone Diffuser Set',
+          spec: 'Cedar & Amber · 200ml Set',
           qty: 1,
-          type: '仅退款',
+          type: 'Refund Only',
           amount: 268,
-          reason: '拍错香型重拍。',
+          reason: 'Selected wrong scent; reordering.',
           status: 'refunded',
           rejectReason: '',
-          createdAt: '5 天前 10:20',
-          handledAt: '5 天前 10:25',
+          createdAt: '5 days ago 10:20',
+          handledAt: '5 days ago 10:25',
         },
         {
           id: 'RFD-905',
           orderId: 'SN2026121708',
           customerId: 'CUS-107',
-          buyerName: '陆川',
+          buyerName: 'Lucas Lu',
           productId: 'PRD-108',
-          productTitle: '宇治山政小山园 · 一番茶冷藏抹茶双罐装',
-          spec: '松风 + 小仓山 40g×2',
+          productTitle: 'Uji Ceremonial First-Harvest Matcha Duo',
+          spec: 'Matsukaze + Ogurayama 40g x2',
           qty: 1,
-          type: '仅退款',
+          type: 'Refund Only',
           amount: 345,
-          reason: '不想要了申请无理由退。',
+          reason: 'Changed mind and requesting a no-reason return.',
           status: 'rejected',
-          rejectReason: '冷藏生鲜茶品已冷链发出且商品页明示不支持无理由退换，如有破损请补传照片。',
-          createdAt: '昨天 12:00',
-          handledAt: '昨天 12:35',
+          rejectReason: 'Cold-chain perishable food is already in transit and marked final sale. Please share photos if damaged on arrival.',
+          createdAt: 'Yesterday 12:00',
+          handledAt: 'Yesterday 12:35',
         },
       ],
       transactions: [
-        { id: 'TRX-5008', time: '今天 10:29', type: 'income', channel: '微信支付', orderId: 'SN2026121901', title: '商品销售入账 · 许知夏（Aura 花洒等 3 件）', amount: 1976 },
-        { id: 'TRX-5007', time: '今天 10:05', type: 'income', channel: '支付宝', orderId: 'SN2026121902', title: '商品销售入账 · 周野（Nordic 加湿器 ×2）', amount: 1278 },
-        { id: 'TRX-5006', time: '今天 09:43', type: 'income', channel: 'Stripe 信用卡', orderId: 'SN2026121903', title: '商品销售入账 · 顾言（Brev 双锅炉咖啡机等）', amount: 4893 },
-        { id: 'TRX-5005', time: '今天 08:36', type: 'income', channel: '微信支付', orderId: 'SN2026121807', title: '商品销售入账 · 宋佳宁（有机棉恒温睡袋 ×2）', amount: 746 },
-        { id: 'TRX-5004', time: '昨天 19:52', type: 'income', channel: 'Stripe 信用卡', orderId: 'SN2026121806', title: '商品销售入账 · 沈括（ProDock 雷电 5 扩展坞 ×2）', amount: 3330 },
-        { id: 'TRX-5003', time: '昨天 16:11', type: 'income', channel: 'Apple Pay', orderId: 'SN2026121805', title: '商品销售入账 · 唐棠（Aura 恒温花洒 ×2）', amount: 2440 },
-        { id: 'TRX-5002B', time: '2 天前 14:21', type: 'income', channel: '微信支付', orderId: 'SN2026121708', title: '商品销售入账 · 陆川（一番茶冷藏抹茶双罐装 ×2）', amount: 690 },
-        { id: 'TRX-5002', time: '3 天前 18:00', type: 'withdraw', channel: '招商银行企业户 (8821)', orderId: '', title: '商家账户余额提现结算（批次 #WD-20261216）', amount: -5000 },
-        { id: 'TRX-5001', time: '3 天前 11:01', type: 'income', channel: '微信支付', orderId: 'SN2026121609', title: '商品销售入账 · 许知夏（森屿扩香礼盒 ×4）', amount: 1022 },
-        { id: 'TRX-5000', time: '4 天前 15:31', type: 'income', channel: '支付宝', orderId: 'SN2026121510', title: '商品销售入账 · 顾言（Kanso 纯钛手冲壶 ×2）', amount: 1720 },
-        { id: 'TRX-4999A', time: '5 天前 10:11', type: 'income', channel: '微信支付', orderId: 'SN2026121412', title: '商品销售入账 · 陆川（森屿扩香礼盒 ×1）', amount: 268 },
-        { id: 'TRX-4999', time: '5 天前 10:25', type: 'refund', channel: '微信支付原路退回', orderId: 'SN2026121412', title: '售后退款支出 · 售后单 #RFD-904（陆川）', amount: -268 },
-        { id: 'TRX-4998', time: '5 天前 09:42', type: 'income', channel: '支付宝', orderId: 'SN2026121411', title: '商品销售入账 · 周野（Lumen 阅读台灯 ×3）', amount: 1350 },
+        { id: 'TRX-5008', time: 'Today 10:29', type: 'income', channel: 'WeChat Pay', orderId: 'SN2026121901', title: 'Sale · Claire Xu (Aura Shower & 2 more)', amount: 1976 },
+        { id: 'TRX-5007', time: 'Today 10:05', type: 'income', channel: 'Alipay', orderId: 'SN2026121902', title: 'Sale · Noah Zhou (Nordic Humidifier x2)', amount: 1278 },
+        { id: 'TRX-5006', time: 'Today 09:43', type: 'income', channel: 'Stripe Card', orderId: 'SN2026121903', title: 'Sale · Liam Gu (Brev Espresso Machine & Kettle)', amount: 4893 },
+        { id: 'TRX-5005', time: 'Today 08:36', type: 'income', channel: 'WeChat Pay', orderId: 'SN2026121807', title: 'Sale · Grace Song (Organic Sleep Sack x2)', amount: 746 },
+        { id: 'TRX-5004', time: 'Yesterday 19:52', type: 'income', channel: 'Stripe Card', orderId: 'SN2026121806', title: 'Sale · Ethan Shen (ProDock TB5 Hub x2)', amount: 3330 },
+        { id: 'TRX-5003', time: 'Yesterday 16:11', type: 'income', channel: 'Apple Pay', orderId: 'SN2026121805', title: 'Sale · Tessa Tang (Aura Shower System x2)', amount: 2440 },
+        { id: 'TRX-5002B', time: '2 days ago 14:21', type: 'income', channel: 'WeChat Pay', orderId: 'SN2026121708', title: 'Sale · Lucas Lu (Uji Matcha Duo x2)', amount: 690 },
+        { id: 'TRX-5002', time: '3 days ago 18:00', type: 'withdraw', channel: 'Mercury Checking (8821)', orderId: '', title: 'Merchant balance payout (#WD-20261216)', amount: -5000 },
+        { id: 'TRX-5001', time: '3 days ago 11:01', type: 'income', channel: 'WeChat Pay', orderId: 'SN2026121609', title: 'Sale · Claire Xu (Sylva Diffuser Set x4)', amount: 1022 },
+        { id: 'TRX-5000', time: '4 days ago 15:31', type: 'income', channel: 'Alipay', orderId: 'SN2026121510', title: 'Sale · Liam Gu (Kanso Titanium Kettle x2)', amount: 1720 },
+        { id: 'TRX-4999A', time: '5 days ago 10:11', type: 'income', channel: 'WeChat Pay', orderId: 'SN2026121412', title: 'Sale · Lucas Lu (Sylva Diffuser Set x1)', amount: 268 },
+        { id: 'TRX-4999', time: '5 days ago 10:25', type: 'refund', channel: 'WeChat Pay Refund', orderId: 'SN2026121412', title: 'Refund · #RFD-904 (Lucas Lu)', amount: -268 },
+        { id: 'TRX-4998', time: '5 days ago 09:42', type: 'income', channel: 'Alipay', orderId: 'SN2026121411', title: 'Sale · Noah Zhou (Lumen Desk Lamp x3)', amount: 1350 },
       ],
     };
   }
@@ -957,21 +957,27 @@
     if (!db.session.authenticated) {
       window.KilnUI?.toast.show({
         type: 'warning',
-        title: '店员会话未登录',
-        message: '请先前往登录页输入验证码 2468 登录商城后台。',
-        action: { label: '去登录', onClick: () => { window.location.href = 'entry-states.html#login'; } },
+        title: 'Staff session signed out',
+        message: 'Go to the sign-in page and enter code 2468 to resume admin actions.',
+        action: { label: 'Sign in', onClick: () => { window.location.href = 'entry-states.html#login'; } },
       });
       return false;
     }
     const staff = currentStaff();
     const role = ROLE_META[staff.role] || ROLE_META.owner;
     if (domain && !role.perms.includes(domain)) {
-      const domainNames = { catalog: '商品与库存写入', orders: '订单发货与售后处理', marketing: '营销优惠券管理', finance: '资金提现审批', settings: '店铺核心设置与员工管理' };
+      const domainNames = {
+        catalog: 'Catalog & Inventory Writes',
+        orders: 'Order Fulfillment & Refunds',
+        marketing: 'Promotions & Coupons',
+        finance: 'Payout Approvals',
+        settings: 'Store Settings & Staff',
+      };
       window.KilnUI?.toast.show({
         type: 'error',
-        title: '角色权限受限（HTTP 403）',
-        message: `当前登录身份为「${staff.name} · ${role.short}」，无「${domainNames[domain] || domain}」权限。`,
-        action: { label: '切回店长', onClick: () => { switchStaff('STF-01'); } },
+        title: 'Permission denied (HTTP 403)',
+        message: `Signed in as "${staff.name} · ${role.short}", which lacks "${domainNames[domain] || domain}" access.`,
+        action: { label: 'Switch to Owner', onClick: () => { switchStaff('STF-01'); } },
       });
       return false;
     }
@@ -1060,12 +1066,12 @@
     const staff = currentStaff();
     const variants = Array.isArray(payload.variants) && payload.variants.length
       ? payload.variants.map((v) => ({
-          name: (v.name || '默认规格').trim(),
+          name: (v.name || 'Default Variant').trim(),
           sku: (v.sku || 'SKU-STD').trim(),
           price: Math.max(1, Number(v.price) || Number(payload.price) || 199),
           stock: Math.max(0, Number(v.stock) || 0),
         }))
-      : [{ name: '标准规格', sku: payload.sku || 'SKU-01', price: Math.max(1, Number(payload.price) || 199), stock: Math.max(0, Number(payload.stock) || 20) }];
+      : [{ name: 'Standard Variant', sku: payload.sku || 'SKU-01', price: Math.max(1, Number(payload.price) || 199), stock: Math.max(0, Number(payload.stock) || 20) }];
 
     const minPrice = Math.min(...variants.map((v) => v.price));
     const totalStock = variants.reduce((s, v) => s + v.stock, 0);
@@ -1099,7 +1105,7 @@
           time: shortTime(),
           productId: target.id,
           productTitle: target.title,
-          type: '商品编辑调库',
+          type: 'Manual Edit Adjustment',
           delta: totalStock - prevStock,
           balance: totalStock,
           actor: staff.name,
@@ -1109,8 +1115,8 @@
       const newId = 'PRD-' + db.seq.product++;
       target = {
         id: newId,
-        title: (payload.title || '新上架商城选品').trim(),
-        subtitle: (payload.subtitle || '品质严选现货直发').trim(),
+        title: (payload.title || 'New Store Product').trim(),
+        subtitle: (payload.subtitle || 'Curated stock, ships direct').trim(),
         sku: (payload.sku || variants[0].sku || newId).trim(),
         categoryId: payload.categoryId || db.categories[0].id,
         price: minPrice,
@@ -1121,7 +1127,7 @@
         status: payload.status || 'active',
         shippingType: payload.shippingType || 'free',
         return7d: payload.return7d !== undefined ? Boolean(payload.return7d) : true,
-        tags: payload.tags || '新品上架',
+        tags: payload.tags || 'New Arrival',
         slug: (payload.slug || newId.toLowerCase()).trim(),
         gallery,
         variants,
@@ -1133,7 +1139,7 @@
         time: shortTime(),
         productId: target.id,
         productTitle: target.title,
-        type: '新品建档入库',
+        type: 'Initial Stock Intake',
         delta: totalStock,
         balance: totalStock,
         actor: staff.name,
@@ -1158,8 +1164,9 @@
     return count;
   }
 
-  function adjustProductStock(productId, delta, typeLabel = '采购补货入库', specName = '') {
-    if (!typeLabel.includes('退货') && !typeLabel.includes('关闭回补') && !requirePerm('catalog')) return null;
+  function adjustProductStock(productId, delta, typeLabel = 'Purchase Replenishment', specName = '') {
+    const lowerType = String(typeLabel || '').toLowerCase();
+    if (!lowerType.includes('return') && !lowerType.includes('closed') && !requirePerm('catalog')) return null;
     const prod = db.products.find((p) => p.id === productId);
     if (!prod) return null;
     const num = Number(delta) || 0;
@@ -1212,11 +1219,11 @@
     const id = 'cat-' + db.seq.cat++;
     const created = {
       id,
-      name: (payload.name || '新商品分类').trim(),
+      name: (payload.name || 'New Category').trim(),
       code: (payload.code || id).trim(),
       sort: Number(payload.sort) || (db.categories.length + 1),
       visible: payload.visible !== undefined ? Boolean(payload.visible) : true,
-      desc: (payload.desc || '商城自定义选品分类').trim(),
+      desc: (payload.desc || 'Custom storefront category').trim(),
     };
     db.categories.push(created);
     save('category-created');
@@ -1227,25 +1234,25 @@
     const clean = String(code || '').trim().toUpperCase();
     if (!clean) return { valid: false, discount: 0, shippingDiscount: 0, msg: '' };
     const cpn = db.coupons.find((c) => c.code.toUpperCase() === clean);
-    if (!cpn || !cpn.active) return { valid: false, discount: 0, shippingDiscount: 0, msg: '优惠码不存在或已停用' };
+    if (!cpn || !cpn.active) return { valid: false, discount: 0, shippingDiscount: 0, msg: 'Promo code not found or inactive' };
     const today = new Date().toISOString().slice(0, 10);
     if (cpn.expireAt && cpn.expireAt < today) {
-      return { valid: false, discount: 0, shippingDiscount: 0, msg: `优惠码已于 ${cpn.expireAt} 过期` };
+      return { valid: false, discount: 0, shippingDiscount: 0, msg: `Promo code expired on ${cpn.expireAt}` };
     }
     if (Number(cpn.used || 0) >= Number(cpn.totalQuota || 0)) {
-      return { valid: false, discount: 0, shippingDiscount: 0, msg: '该优惠码核销名额已抢光' };
+      return { valid: false, discount: 0, shippingDiscount: 0, msg: 'Promo code usage limit reached' };
     }
     if (goodsSubtotal < cpn.minSpend) {
-      return { valid: false, discount: 0, shippingDiscount: 0, msg: `未满最低消费门槛 ¥${cpn.minSpend}` };
+      return { valid: false, discount: 0, shippingDiscount: 0, msg: `Minimum spend of $${cpn.minSpend} not met` };
     }
     if (cpn.type === 'shipping') {
-      return { valid: true, coupon: cpn, discount: 0, shippingDiscount: shippingFee, msg: `已免除运费 ¥${shippingFee}` };
+      return { valid: true, coupon: cpn, discount: 0, shippingDiscount: shippingFee, msg: `Free shipping applied (-$${shippingFee})` };
     }
     if (cpn.type === 'percent') {
       const cut = Math.round(goodsSubtotal * ((100 - cpn.value) / 100));
-      return { valid: true, coupon: cpn, discount: cut, shippingDiscount: 0, msg: `已享 ${cpn.value / 10} 折立减 ¥${cut}` };
+      return { valid: true, coupon: cpn, discount: cut, shippingDiscount: 0, msg: `Applied ${100 - cpn.value}% off (-$${cut})` };
     }
-    return { valid: true, coupon: cpn, discount: Math.min(goodsSubtotal, cpn.value), shippingDiscount: 0, msg: `已抵扣 ¥${cpn.value}` };
+    return { valid: true, coupon: cpn, discount: Math.min(goodsSubtotal, cpn.value), shippingDiscount: 0, msg: `Saved $${cpn.value}` };
   }
 
   function createManualOrder(payload) {
@@ -1256,12 +1263,12 @@
 
     const qty = Math.max(1, Number(payload.qty) || 1);
     const vIdx = Math.max(0, Math.min((prod.variants?.length || 1) - 1, Number(payload.variantIndex) || 0));
-    const variant = prod.variants[vIdx] || prod.variants[0] || { name: '标准规格', sku: prod.sku, price: prod.price, stock: prod.stock };
+    const variant = prod.variants[vIdx] || prod.variants[0] || { name: 'Standard Variant', sku: prod.sku, price: prod.price, stock: prod.stock };
     if (variant.stock < qty) {
       window.KilnUI?.toast.show({
         type: 'error',
-        title: '所选规格库存不足',
-        message: `「${variant.name}」当前仅剩 ${variant.stock} 件，请调整数量或先补货。`,
+        title: 'Insufficient variant stock',
+        message: `"${variant.name}" only has ${variant.stock} left. Reduce quantity or restock first.`,
       });
       return null;
     }
@@ -1283,7 +1290,7 @@
         time: shortTime(),
         productId: prod.id,
         productTitle: prod.title,
-        type: '下单扣减库存',
+        type: 'Order Deduction',
         delta: -deduct,
         balance: prod.stock,
         actor: currentStaff().name,
@@ -1305,8 +1312,8 @@
       buyerPhone: cust.phone,
       city: cust.city,
       address: (payload.address || cust.address).trim(),
-      channel: payload.channel || '商家后台代客下单',
-      payMethod: payload.payMethod || '微信支付',
+      channel: payload.channel || 'Admin Manual Order',
+      payMethod: payload.payMethod || 'WeChat Pay',
       status: isPaid ? 'unshipped' : 'unpaid',
       items: [{
         productId: prod.id,
@@ -1323,7 +1330,7 @@
       shippingFee,
       paidAmount,
       buyerMemo: (payload.buyerMemo || '').trim(),
-      sellerNote: (payload.sellerNote || '后台手工创建订单').trim(),
+      sellerNote: (payload.sellerNote || 'Created manually in admin').trim(),
       courier: '',
       trackingNo: '',
       createdAt: shortTime(),
@@ -1334,8 +1341,8 @@
         {
           time: shortTime(),
           level: isPaid ? 'success' : 'warning',
-          title: isPaid ? `代客建单并收款成功（实付 ¥${paidAmount.toLocaleString()}）` : `代客建单成功，等待买家支付（应付 ¥${paidAmount.toLocaleString()}）`,
-          desc: `商品：${prod.title} × ${qty}${couponCheck.valid ? ` · 已核销优惠码 ${couponCheck.coupon.code}` : ''}`,
+          title: isPaid ? `Manual order created & paid ($${paidAmount.toLocaleString()})` : `Manual order created, awaiting payment ($${paidAmount.toLocaleString()} due)`,
+          desc: `Item: ${prod.title} x ${qty}${couponCheck.valid ? ` · Applied promo ${couponCheck.coupon.code}` : ''}`,
         },
       ],
     };
@@ -1350,7 +1357,7 @@
         type: 'income',
         channel: order.payMethod,
         orderId: id,
-        title: `商品销售入账 · ${cust.name}（${prod.title} ×${qty}）`,
+        title: `Sale · ${cust.name} (${prod.title} x${qty})`,
         amount: paidAmount,
       });
     }
@@ -1362,8 +1369,9 @@
     if (!requirePerm('orders')) return null;
     const order = db.orders.find((o) => o.id === orderId);
     if (!order || order.status !== 'unshipped') return null;
-    const finalCourier = (courier || '顺丰速运').trim();
-    const prefix = finalCourier.includes('京东') ? 'JDVA' : (finalCourier.includes('中通') ? 'ZT78' : 'SF1689');
+    const finalCourier = (courier || 'SF Express').trim();
+    const courierLower = finalCourier.toLowerCase();
+    const prefix = courierLower.includes('ups') ? '1Z' : (courierLower.includes('fedex') ? 'FX' : (courierLower.includes('dhl') ? 'DHL' : 'SF1689'));
     const finalTrack = (trackingNo || '').trim() || (prefix + Math.floor(100000 + Math.random() * 899999));
 
     order.status = 'shipped';
@@ -1373,14 +1381,14 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'success',
-      title: `商家已发货 · ${finalCourier} ${finalTrack}`,
-      desc: `发货操作人：${currentStaff().name} · 已向买家发送发货通知。`,
+      title: `Shipped via ${finalCourier} ${finalTrack}`,
+      desc: `Fulfilled by ${currentStaff().name} · Shipment notification sent to buyer.`,
     });
     save('order-shipped');
     return order;
   }
 
-  function batchShipUnshipped(ids, courier = '顺丰速运') {
+  function batchShipUnshipped(ids, courier = 'SF Express') {
     if (!requirePerm('orders')) return 0;
     let count = 0;
     ids.forEach((id) => {
@@ -1397,8 +1405,8 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'success',
-      title: '订单确认签收，交易完成并解冻结算资金',
-      desc: `经办人：${currentStaff().name} · 积分已自动发放至买家账户。`,
+      title: 'Delivery confirmed, order completed and funds released',
+      desc: `Updated by ${currentStaff().name} · Loyalty points credited to customer.`,
     });
     save('order-completed');
     return true;
@@ -1416,8 +1424,8 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'primary',
-      title: `${currentStaff().name} 调整了待付款订单金额（¥${prevPaid} → ¥${order.paidAmount}）`,
-      desc: note || '商家后台手工改价优惠。',
+      title: `${currentStaff().name} adjusted pending order total ($${prevPaid} -> $${order.paidAmount})`,
+      desc: note || 'Manual discount applied in admin.',
     });
     save('order-repriced');
     return order;
@@ -1432,8 +1440,8 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'success',
-      title: `确认收到买家线下/扫码付款（¥${order.paidAmount.toLocaleString()}）`,
-      desc: '订单已转入待发货队列。',
+      title: `Offline/manual payment recorded ($${order.paidAmount.toLocaleString()})`,
+      desc: 'Order moved to To Ship queue.',
     });
     db.transactions.unshift({
       id: 'TRX-' + db.seq.tx++,
@@ -1441,7 +1449,7 @@
       type: 'income',
       channel: order.payMethod,
       orderId: order.id,
-      title: `订单收款入账 · ${order.buyerName}（#${order.id}）`,
+      title: `Order payment · ${order.buyerName} (#${order.id})`,
       amount: order.paidAmount,
     });
     save('order-paid');
@@ -1465,14 +1473,14 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'primary',
-      title: `${currentStaff().name} 更新了订单收货信息与商家备注`,
-      desc: `${order.buyerName} · ${order.address}${order.sellerNote ? '（备注：' + order.sellerNote + '）' : ''}`,
+      title: `${currentStaff().name} updated shipping address and seller note`,
+      desc: `${order.buyerName} · ${order.address}${order.sellerNote ? ' (Note: ' + order.sellerNote + ')' : ''}`,
     });
     save('order-address-updated');
     return order;
   }
 
-  function closeOrder(orderId, reason = '超时未支付或买家取消') {
+  function closeOrder(orderId, reason = 'Payment timed out or canceled by buyer') {
     if (!requirePerm('orders')) return false;
     const order = db.orders.find((o) => o.id === orderId);
     if (!order || order.status !== 'unpaid') return false;
@@ -1480,7 +1488,7 @@
     if (Array.isArray(order.items)) {
       order.items.forEach((it) => {
         if (it.productId && it.qty > 0) {
-          const prod = adjustProductStock(it.productId, it.qty, `订单关闭回补 (#${order.id})`, it.sku || it.spec || '');
+          const prod = adjustProductStock(it.productId, it.qty, `Order Closed Restock (#${order.id})`, it.sku || it.spec || '');
           if (prod) prod.sales = Math.max(0, Number(prod.sales || 0) - Number(it.qty || 0));
         }
       });
@@ -1492,8 +1500,8 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'warning',
-      title: `订单已关闭：${reason}`,
-      desc: `操作人：${currentStaff().name}`,
+      title: `Order closed: ${reason}`,
+      desc: `Closed by ${currentStaff().name}`,
     });
     save('order-closed');
     return true;
@@ -1510,8 +1518,8 @@
     if (order && alreadyRefunded + Math.abs(Number(rfd.amount || 0)) > Number(order.paidAmount || 0)) {
       window.KilnUI?.toast.show({
         type: 'error',
-        title: '累计退款超过订单实付金额',
-        message: `该订单实付 ¥${order.paidAmount.toLocaleString()}，已退 ¥${alreadyRefunded.toLocaleString()}，不可超额退款。`,
+        title: 'Total refunds exceed order payment',
+        message: `Order paid $${order.paidAmount.toLocaleString()}, already refunded $${alreadyRefunded.toLocaleString()}. Cannot over-refund.`,
       });
       return null;
     }
@@ -1519,15 +1527,15 @@
     rfd.handledAt = shortTime();
 
     if (restock && rfd.productId) {
-      adjustProductStock(rfd.productId, rfd.qty, `售后退货回库 (#${rfd.id})`, rfd.spec || '');
+      adjustProductStock(rfd.productId, rfd.qty, `Return Restock (#${rfd.id})`, rfd.spec || '');
     }
 
     if (order) {
       order.timeline.unshift({
         time: shortTime(),
         level: 'warning',
-        title: `售后单 #${rfd.id} 已同意退款（原路退回 ¥${rfd.amount.toLocaleString()}）`,
-        desc: `${rfd.productTitle} × ${rfd.qty}${restock ? ' · 库存已自动回补' : ''}`,
+        title: `Refund #${rfd.id} approved ($${rfd.amount.toLocaleString()} returned to original method)`,
+        desc: `${rfd.productTitle} x ${rfd.qty}${restock ? ' · Stock automatically restored' : ''}`,
       });
       if (alreadyRefunded + Math.abs(Number(rfd.amount || 0)) >= Number(order.paidAmount || 0)) {
         order.status = 'closed';
@@ -1538,9 +1546,9 @@
       id: 'TRX-' + db.seq.tx++,
       time: shortTime(),
       type: 'refund',
-      channel: '原支付渠道退回',
+      channel: 'Original payment method',
       orderId: rfd.orderId,
-      title: `售后退款支出 · 售后单 #${rfd.id}（${rfd.buyerName}）`,
+      title: `Refund · #${rfd.id} (${rfd.buyerName})`,
       amount: -Math.abs(rfd.amount),
     });
     save('refund-approved');
@@ -1552,15 +1560,15 @@
     const rfd = db.refunds.find((r) => r.id === refundId);
     if (!rfd || (rfd.status !== 'pending' && rfd.status !== 'returning')) return null;
     rfd.status = 'rejected';
-    rfd.rejectReason = (reason || '不符合无理由售后条件').trim();
+    rfd.rejectReason = (reason || 'Does not meet return policy criteria').trim();
     rfd.handledAt = shortTime();
     const order = db.orders.find((o) => o.id === rfd.orderId);
     if (order) {
       order.timeline.unshift({
         time: shortTime(),
         level: 'primary',
-        title: `售后单 #${rfd.id} 已被驳回`,
-        desc: `驳回原因：${rfd.rejectReason}`,
+        title: `Refund #${rfd.id} rejected`,
+        desc: `Reason: ${rfd.rejectReason}`,
       });
     }
     save('refund-rejected');
@@ -1578,12 +1586,12 @@
       customerId: order.customerId,
       buyerName: order.buyerName,
       productId: firstItem?.productId || '',
-      productTitle: firstItem?.title || '订单商品',
-      spec: firstItem?.spec || '默认规格',
+      productTitle: firstItem?.title || 'Order item',
+      spec: firstItem?.spec || 'Default Variant',
       qty: firstItem?.qty || 1,
-      type: type || '仅退款',
+      type: type || 'Refund Only',
       amount: Math.min(order.paidAmount, Math.max(1, Number(amount) || order.paidAmount)),
-      reason: (reason || '客服代客登记售后申请').trim(),
+      reason: (reason || 'Refund logged by support team').trim(),
       status: 'pending',
       rejectReason: '',
       createdAt: shortTime(),
@@ -1593,7 +1601,7 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'warning',
-      title: `已登记售后退款单 #${rfd.id}（申请金额 ¥${rfd.amount}）`,
+      title: `Created refund request #${rfd.id} ($${rfd.amount})`,
       desc: rfd.reason,
     });
     save('refund-created');
@@ -1639,14 +1647,14 @@
     const id = 'CUS-' + db.seq.customer++;
     const created = {
       id,
-      name: (payload.name || '新会员客户').trim(),
-      phone: (payload.phone || '138-0000-0000').trim(),
+      name: (payload.name || 'New Customer').trim(),
+      phone: (payload.phone || '+1 555-0100').trim(),
       email: (payload.email || 'member@example.com').trim(),
       tier: payload.tier || 'member',
       points: Number(payload.points) || 100,
-      city: (payload.city || '上海市').trim(),
-      address: (payload.address || '上海市徐汇区淮海中路 999 号').trim(),
-      tags: payload.tags || '门店登记',
+      city: (payload.city || 'New York, NY').trim(),
+      address: (payload.address || '200 Broadway, Suite 400, New York, NY 10007').trim(),
+      tags: payload.tags || 'In-Store Signup',
       note: (payload.note || '').trim(),
       joinedAt: '2026-12-19',
       baseOrders: 0,
@@ -1672,7 +1680,7 @@
     const created = {
       id: 'CPN-' + Date.now(),
       code,
-      title: (payload.title || '限时专享优惠券').trim(),
+      title: (payload.title || 'Limited-time promo coupon').trim(),
       type: payload.type || 'amount',
       value: Math.max(1, Number(payload.value) || 50),
       minSpend: Math.max(0, Number(payload.minSpend) || 0),
@@ -1712,9 +1720,9 @@
       id: 'TRX-' + db.seq.tx++,
       time: shortTime(),
       type: 'withdraw',
-      channel: bankLabel || '招商银行企业户 (8821)',
+      channel: bankLabel || 'Mercury Checking (8821)',
       orderId: '',
-      title: `商家余额提现申请（经办人：${currentStaff().name}）`,
+      title: `Payout requested by ${currentStaff().name}`,
       amount: -num,
     };
     db.transactions.unshift(tx);
@@ -1733,7 +1741,7 @@
     const s = db.staff.find((x) => x.id === staffId);
     if (!s) return null;
     if (s.active === false) {
-      window.KilnUI?.toast.show({ type: 'error', title: '该店员账号已停用，请先启用后再切换登录' });
+      window.KilnUI?.toast.show({ type: 'error', title: 'This staff account is deactivated. Enable it before switching.' });
       return null;
     }
     db.session.staffId = s.id;
@@ -1747,11 +1755,11 @@
     if (!requirePerm('settings')) return null;
     const created = {
       id: 'STF-0' + (db.staff.length + 1),
-      name: (name || '新店员').trim(),
+      name: (name || 'New Staff').trim(),
       email: (email || 'staff@looma-store.example').trim(),
       role: ROLE_META[role] ? role : 'service',
       active: true,
-      lastLogin: '尚未登录',
+      lastLogin: 'Never',
     };
     db.staff.push(created);
     save('staff-added');
@@ -1789,7 +1797,7 @@
     const src = findProduct(productId);
     if (!src) return null;
     return saveProduct({
-      title: `${src.title}（副本）`,
+      title: `${src.title} (Copy)`,
       subtitle: src.subtitle,
       categoryId: src.categoryId,
       sku: `${src.sku}-COPY`,
@@ -1810,8 +1818,8 @@
     if (linked > 0) {
       window.KilnUI?.toast.show({
         type: 'warning',
-        title: '无法删除非空分类',
-        message: `该分类下仍关联 ${linked} 款商品，请先转移商品类目后再删除。`,
+        title: 'Cannot delete non-empty category',
+        message: `${linked} product${linked === 1 ? ' is' : 's are'} assigned here. Reassign them first.`,
       });
       return false;
     }
@@ -1827,7 +1835,7 @@
     const order = db.orders.find((o) => o.id === orderId);
     if (!order) return null;
     if (order.status === 'unshipped') return shipOrder(orderId, courier, trackingNo);
-    const finalCourier = (courier || order.courier || '顺丰速运').trim();
+    const finalCourier = (courier || order.courier || 'SF Express').trim();
     const finalTrack = (trackingNo || order.trackingNo || '').trim();
     if (!finalTrack) return null;
     const prev = `${order.courier} ${order.trackingNo}`.trim();
@@ -1836,8 +1844,8 @@
     order.timeline.unshift({
       time: shortTime(),
       level: 'primary',
-      title: `${currentStaff().name} 更正了包裹物流运单号`,
-      desc: `原单号：${prev || '无'} → 新单号：${finalCourier} ${finalTrack}`,
+      title: `${currentStaff().name} updated tracking details`,
+      desc: `Previous: ${prev || 'None'} -> New: ${finalCourier} ${finalTrack}`,
     });
     save('order-tracking-updated');
     return order;
@@ -1877,7 +1885,7 @@
     const s = db.staff.find((x) => x.id === staffId);
     if (!s) return false;
     if (s.id === 'STF-01') {
-      window.KilnUI?.toast.show({ type: 'warning', title: '主店长账号受系统保护，不可停用' });
+      window.KilnUI?.toast.show({ type: 'warning', title: 'Primary owner account is protected and cannot be disabled.' });
       return false;
     }
     s.active = !s.active;
@@ -1906,11 +1914,11 @@
         <div class="kiln-notice kiln-notice--warning">
           <svg class="kiln-icon kiln-notice__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#lock"></use></svg>
           <div class="kiln-notice__content">
-            <strong class="kiln-notice__title">当前处于「店员已退出登录」锁定状态</strong>
-            <p class="kiln-notice__desc">前往登录页选择店员账号并输入口令 <code>2468</code> 即可恢复商城运营操作。</p>
+            <strong class="kiln-notice__title">Staff session is signed out</strong>
+            <p class="kiln-notice__desc">Go to the sign-in page, choose a staff account, and enter code <code>2468</code> to resume admin operations.</p>
           </div>
           <div class="kiln-notice__actions">
-            <a class="kiln-btn kiln-btn--primary kiln-btn--sm" href="entry-states.html#login">前往店员登录</a>
+            <a class="kiln-btn kiln-btn--primary kiln-btn--sm" href="entry-states.html#login">Sign in</a>
           </div>
         </div>`);
     }
@@ -1920,11 +1928,11 @@
         <div class="kiln-notice kiln-notice--danger">
           <svg class="kiln-icon kiln-notice__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#store"></use></svg>
           <div class="kiln-notice__content">
-            <strong class="kiln-notice__title">店铺当前处于「打烊维护模式」</strong>
-            <p class="kiln-notice__desc">消费者前台已展示打烊公告并暂停新订单结算，后台仍可正常盘点商品与处理订单。</p>
+            <strong class="kiln-notice__title">Store is in Maintenance Mode</strong>
+            <p class="kiln-notice__desc">Customer storefront displays a maintenance banner and pauses new checkouts. Admin workflows remain accessible.</p>
           </div>
           <div class="kiln-notice__actions">
-            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-store-reopen>恢复正常营业</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-store-reopen>Reopen store</button>
           </div>
         </div>`);
     }
@@ -1936,11 +1944,11 @@
         <div class="kiln-notice kiln-notice--info kiln-notice--soft">
           <svg class="kiln-icon kiln-notice__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#user"></use></svg>
           <div class="kiln-notice__content">
-            <strong class="kiln-notice__title">当前登录店员：${esc(staff.name)}（${esc(r.label)}）</strong>
-            <p class="kiln-notice__desc">不同岗位仅开放职责内模块写入权限，越权操作将实时触发 403 权限保护。</p>
+            <strong class="kiln-notice__title">Signed in as: ${esc(staff.name)} (${esc(r.label)})</strong>
+            <p class="kiln-notice__desc">Write actions are restricted to modules assigned to this role. Unauthorized actions trigger a 403 notice.</p>
           </div>
           <div class="kiln-notice__actions">
-            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-store-owner>一键切回店长（全权限）</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-store-owner>Switch to Owner</button>
           </div>
         </div>`);
     }
@@ -1952,11 +1960,11 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-store-reopen]')) {
       setMaintenance(false);
-      window.KilnUI?.toast.show({ type: 'success', title: '商城已恢复正常营业' });
+      window.KilnUI?.toast.show({ type: 'success', title: 'Store reopened for orders' });
     }
     if (e.target.closest('[data-store-owner]')) {
       switchStaff('STF-01');
-      window.KilnUI?.toast.show({ type: 'success', title: '已切回店长（林溪）全权限账号' });
+      window.KilnUI?.toast.show({ type: 'success', title: 'Switched back to Owner (Hannah Lin)' });
     }
   });
 

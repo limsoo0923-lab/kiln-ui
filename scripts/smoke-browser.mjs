@@ -419,9 +419,9 @@ async function run() {
     const pagesToCheck = [
       { path: '/index.html', requireKiln: false, requireSprite: false },
       { path: '/docs.html', requireKiln: true, requireSprite: true },
-      { path: '/docs/templates/dashboard.html', requireKiln: true, requireSprite: true },
-      { path: '/docs/templates/list-page.html', requireKiln: true, requireSprite: true, interact: true },
-      { path: '/docs/templates/workbench.html', requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/dashboard.html', requireKiln: true, requireSprite: true, expectLang: 'en' },
+      { path: '/docs/templates/list-page.html', requireKiln: true, requireSprite: true, expectLang: 'en', interact: true },
+      { path: '/docs/templates/workbench.html', requireKiln: true, requireSprite: true, expectLang: 'en' },
     ];
 
     for (const spec of pagesToCheck) {
@@ -433,6 +433,8 @@ async function run() {
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
         kilnVersion: window.KilnUI?.version || null,
+        lang: document.documentElement.lang || '',
+        hasCjk: /[\\u4e00-\\u9fff]/.test(document.body?.innerText || ''),
       })`);
       assert(pageErrors.length === 0, `${spec.path} desktop JS errors: ${pageErrors.join(' | ')}`);
       assert(failedRequests.length === 0, `${spec.path} failed requests: ${failedRequests.join(' | ')}`);
@@ -445,6 +447,10 @@ async function run() {
           desktop.kilnVersion === pkg.version,
           `${spec.path} expected KilnUI.version=${pkg.version}, got ${desktop.kilnVersion}`,
         );
+      }
+      if (spec.expectLang) {
+        assert(desktop.lang === spec.expectLang, `${spec.path} expected lang="${spec.expectLang}", got "${desktop.lang}"`);
+        assert(desktop.hasCjk === false, `${spec.path} rendered unexpected CJK text in English-only template`);
       }
       if (spec.requireSprite) {
         const spriteOk = responses.some((r) => r.url.includes('kiln-ui.svg') && r.status === 200);

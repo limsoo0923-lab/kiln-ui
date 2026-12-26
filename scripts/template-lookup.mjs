@@ -153,6 +153,11 @@ function sanitizeBrandAndLinks(html) {
     .replace(/岚物生活商城/g, 'Acme Store')
     .replace(/岚物商城/g, 'Acme Store')
     .replace(/岚物/g, 'Acme')
+    .replace(/Looma Living Admin/gi, 'Acme Store Admin')
+    .replace(/Looma Living/gi, 'Acme Store')
+    .replace(/Looma Store Admin/gi, 'Acme Store Admin')
+    .replace(/Looma Store/gi, 'Acme Store')
+    .replace(/\bLooma\b/gi, 'Acme')
     .replace(/https:\/\/shop\.looma\.example/gi, 'https://store.example.com')
     .replace(/shop\.looma\.example/gi, 'store.example.com')
     .replace(/looma-store\.example/gi, 'store.example.com')
@@ -341,7 +346,7 @@ function buildSkeleton(cleanedHtml, meta, host) {
 
   // Keep only the minimal head shell (doctype + title + standard Kiln assets).
   const titleMatch = skel.match(/<title>([^<]+)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].replace(/\s*·\s*(?:Acme Store|岚物生活商城)(?:\s+Admin)?\s*/, ' ') : `${meta.title} — Kiln UI`;
+  const title = titleMatch ? titleMatch[1].replace(/\s*·\s*(?:Acme Store|Looma Living|Looma Store|岚物生活商城)(?:\s+Admin)?\s*/, ' ') : `${meta.title} — Kiln UI`;
   const langMatch = skel.match(/<html\b[^>]*\blang="([^"]+)"/i);
   const lang = langMatch ? langMatch[1] : 'en';
   const bodyMatch = skel.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>资金对账与提现 · 岚物生活商城 — Kiln UI</title>
+  <title>Finance &amp; Payouts · Looma Living — Kiln UI</title>
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
@@ -18,55 +18,55 @@
     <div class="kiln-shell kiln-stack kiln-stack--lg">
       <div>
         <ol class="kiln-breadcrumb">
-          <li><a href="dashboard.html">岚物生活商城</a></li>
-          <li aria-current="page">资金对账与提现</li>
+          <li><a href="dashboard.html">Looma Living</a></li>
+          <li aria-current="page">Finance &amp; Payouts</li>
         </ol>
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <h1 class="kiln-title">资金账户、收支对账与提现</h1>
-            <p class="kiln-subtitle">实时核算每一笔订单收款、售后原路退款与企业对公账户提现结算，支持导出 CSV 财务对账单。</p>
+            <h1 class="kiln-title">Balances, Ledger &amp; Payouts</h1>
+            <p class="kiln-subtitle">Track order revenue, customer refunds, and corporate bank payouts. Export any filtered view as a CSV reconciliation ledger.</p>
           </div>
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="fin-export-csv">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-              <span>导出财务对账单 CSV</span>
+              <span>Export ledger CSV</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--primary" id="fin-open-withdraw">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#banknote"></use></svg>
-              <span>发起余额提现</span>
+              <span>Request payout</span>
             </button>
           </div>
         </header>
       </div>
 
-      <section class="kiln-stat-grid" aria-label="商城资金账户总览">
+      <section class="kiln-stat-grid" aria-label="Store balance summary">
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">可提现账户余额</span></div>
-          <div class="kiln-stat__value kiln-num" id="fin-avail">¥0</div>
-          <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">T+1 到账</span><span>招行企业户 (8821)</span></div>
+          <div class="kiln-stat__head"><span class="kiln-stat__label">Available balance</span></div>
+          <div class="kiln-stat__value kiln-num" id="fin-avail">$0</div>
+          <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">T+1 settlement</span><span>Chase Business (8821)</span></div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">待确认收货担保金</span></div>
-          <div class="kiln-stat__value kiln-num" id="fin-pending">¥0</div>
-          <div class="kiln-stat__foot"><span class="kiln-hint">买家签收后自动解冻入账</span></div>
+          <div class="kiln-stat__head"><span class="kiln-stat__label">Pending reserve</span></div>
+          <div class="kiln-stat__value kiln-num" id="fin-pending">$0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint">Released automatically after delivery</span></div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">累计销售收款总额</span></div>
-          <div class="kiln-stat__value kiln-num" id="fin-income">¥0</div>
-          <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">含线上全渠道</span></div>
+          <div class="kiln-stat__head"><span class="kiln-stat__label">Gross sales collected</span></div>
+          <div class="kiln-stat__value kiln-num" id="fin-income">$0</div>
+          <div class="kiln-stat__foot"><span class="kiln-stat__delta is-up">All online channels</span></div>
         </div>
         <div class="kiln-stat">
-          <div class="kiln-stat__head"><span class="kiln-stat__label">已提现总额</span></div>
-          <div class="kiln-stat__value kiln-num" id="fin-withdrawn">¥0</div>
-          <div class="kiln-stat__foot"><span class="kiln-hint" id="fin-refunded-note">累计退款 ¥0</span><a class="tpl-nowrap" href="refunds.html">退款明细 →</a></div>
+          <div class="kiln-stat__head"><span class="kiln-stat__label">Total paid out</span></div>
+          <div class="kiln-stat__value kiln-num" id="fin-withdrawn">$0</div>
+          <div class="kiln-stat__foot"><span class="kiln-hint" id="fin-refunded-note">Refunds $0</span><a class="tpl-nowrap" href="refunds.html">View refunds →</a></div>
         </div>
       </section>
 
       <section class="kiln-card" aria-labelledby="fin-channels-head">
         <header class="kiln-card__head">
           <div>
-            <h2 class="kiln-card__title" id="fin-channels-head">各支付渠道收款构成</h2>
-            <p class="kiln-card__desc">按订单入账流水统计微信支付、支付宝、Stripe 国际卡与 Apple Pay 收款占比。</p>
+            <h2 class="kiln-card__title" id="fin-channels-head">Revenue by Payment Channel</h2>
+            <p class="kiln-card__desc">Share of collected sales across WeChat Pay, Alipay, Stripe Card, and Apple Pay.</p>
           </div>
         </header>
         <div class="kiln-card__body kiln-grid" id="fin-channel-bars"></div>
@@ -74,11 +74,11 @@
 
       <section class="kiln-card" data-kiln-table="adaptive">
         <div class="kiln-card__tabs" id="fin-tabs" data-kiln-card-tabs>
-          <div class="kiln-card__tabs-list" role="tablist" aria-label="资金流水类型">
-            <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部账目流水 <span class="kiln-card__tab-count">0</span></button>
-            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="income">订单销售入账 <span class="kiln-card__tab-count">0</span></button>
-            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="refund">售后退款支出 <span class="kiln-card__tab-count">0</span></button>
-            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="withdraw">账户提现记录 <span class="kiln-card__tab-count">0</span></button>
+          <div class="kiln-card__tabs-list" role="tablist" aria-label="Ledger entry types">
+            <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">All entries <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="income">Sales <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="refund">Refunds <span class="kiln-card__tab-count">0</span></button>
+            <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="withdraw">Payouts <span class="kiln-card__tab-count">0</span></button>
           </div>
         </div>
 
@@ -86,8 +86,8 @@
           <div class="kiln-filter-bar__controls">
             <div class="kiln-search">
               <svg class="kiln-icon kiln-icon--sm kiln-search__icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#search"></use></svg>
-              <input class="kiln-input kiln-input--sm" id="fin-search" type="search" placeholder="搜流水单号、关联订单号、支付通道或账目摘要…" aria-label="搜索资金流水">
-              <button type="button" class="kiln-search__clear" aria-label="清空" hidden>
+              <input class="kiln-input kiln-input--sm" id="fin-search" type="search" placeholder="Search entry ID, order, channel, or description…" aria-label="Search ledger entries">
+              <button type="button" class="kiln-search__clear" aria-label="Clear search" hidden>
                 <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
               </button>
             </div>
@@ -95,15 +95,15 @@
         </div>
 
         <div class="kiln-table-wrap" id="fin-table-wrap">
-          <table class="kiln-table" aria-label="商城资金流水表">
+          <table class="kiln-table" aria-label="Financial ledger">
             <thead>
               <tr>
-                <th scope="col">流水单号 / 记账时间</th>
-                <th scope="col">账目摘要</th>
-                <th scope="col">支付/结算通道</th>
-                <th scope="col">关联订单</th>
-                <th scope="col">收支类型</th>
-                <th scope="col" class="is-numeric">入账 / 支出金额</th>
+                <th scope="col">Entry ID / Posted</th>
+                <th scope="col">Description</th>
+                <th scope="col">Channel</th>
+                <th scope="col">Order</th>
+                <th scope="col">Type</th>
+                <th scope="col" class="is-numeric">Amount</th>
               </tr>
             </thead>
             <tbody id="fin-tbody"></tbody>
@@ -112,13 +112,13 @@
 
         <div class="kiln-empty" id="fin-empty" hidden>
           <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#receipt"></use></svg></div>
-          <div class="kiln-empty__title">未检索到匹配的资金流水</div>
-          <p class="kiln-empty__desc">请清空搜索词或切换上方收支类型页签。</p>
+          <div class="kiln-empty__title">No matching ledger entries</div>
+          <p class="kiln-empty__desc">Clear your search query or switch entry type tabs above.</p>
         </div>
 
         <div class="kiln-table-foot" id="fin-foot">
-          <span id="fin-summary-note">核算口径：可提现余额 = 已收款总额 - 售后退款 - 已提现 - 待确认担保金（待收货总额 × 35%）</span>
-          <strong class="kiln-num" id="fin-filtered-net">当前列表净额：¥0</strong>
+          <span id="fin-summary-note">Formula: Available = Gross sales − Refunds − Payouts − Pending reserve (35% of in-transit orders)</span>
+          <strong class="kiln-num" id="fin-filtered-net">Filtered net: $0</strong>
         </div>
       </section>
     </div>
@@ -127,33 +127,33 @@
       <div class="kiln-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="fin-wd-title">
         <header class="kiln-modal__head">
           <div>
-            <h2 class="kiln-modal__title" id="fin-wd-title">发起企业对公余额提现</h2>
-            <p class="kiln-modal__desc" id="fin-wd-desc">当前最大可提现余额 ¥0</p>
+            <h2 class="kiln-modal__title" id="fin-wd-title">Request bank payout</h2>
+            <p class="kiln-modal__desc" id="fin-wd-desc">Available to withdraw: $0</p>
           </div>
-          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="关闭"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+          <button type="button" class="kiln-modal__close" data-kiln-modal-close aria-label="Close"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
         </header>
         <form id="fin-wd-form" class="kiln-modal__body kiln-field-group">
           <label class="kiln-field">
-            <span class="kiln-label">到账结算银行账户</span>
+            <span class="kiln-label">Destination bank account</span>
             <select class="kiln-select" name="bank">
-              <option value="招商银行企业基本户 (尾号 8821)">招商银行企业基本户（尾号 8821 · 零手续费）</option>
-              <option value="宁波银行跨境外币户 (尾号 3309)">宁波银行跨境结算户（尾号 3309）</option>
+              <option value="Chase Business Checking (•••• 8821)">Chase Business Checking (•••• 8821 · No fee)</option>
+              <option value="Mercury International Settlement (•••• 3309)">Mercury International Settlement (•••• 3309)</option>
             </select>
           </label>
           <div class="kiln-field">
-            <label class="kiln-label" for="fin-wd-amount">本次申请提现金额 (¥) <span class="kiln-label__required">*</span></label>
+            <label class="kiln-label" for="fin-wd-amount">Payout amount ($) <span class="kiln-label__required">*</span></label>
             <input class="kiln-input kiln-num" type="number" name="amount" id="fin-wd-amount" min="1" step="1" value="2000" required>
             <div class="kiln-cluster" id="fin-wd-presets">
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="1000">¥1,000</button>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="5000">¥5,000</button>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="all">全部可提现余额</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="1000">$1,000</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="5000">$5,000</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-wd-amt="all">Max available</button>
             </div>
-            <span class="kiln-error" id="fin-wd-err" role="alert" hidden>提现金额需大于 0 且不能超过当前可提现账户余额。</span>
+            <span class="kiln-error" id="fin-wd-err" role="alert" hidden>Amount must be greater than $0 and no more than your available balance.</span>
           </div>
         </form>
         <footer class="kiln-modal__foot">
-          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>取消</button>
-          <button type="submit" form="fin-wd-form" class="kiln-btn kiln-btn--primary">确认提交提现申请</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
+          <button type="submit" form="fin-wd-form" class="kiln-btn kiln-btn--primary">Submit payout</button>
         </footer>
       </div>
     </div>
@@ -174,22 +174,22 @@
       let currentMatches = [];
 
       const TYPE_META = {
-        income: ['销售收入', 'success'],
-        refund: ['售后退款', 'warning'],
-        withdraw: ['余额提现', 'info'],
+        income: ['Sale', 'success'],
+        refund: ['Refund', 'warning'],
+        withdraw: ['Payout', 'info'],
       };
 
       function render() {
         const txs = store.getState().transactions;
         const m = store.computeDashboard('30d');
 
-        document.getElementById('fin-avail').textContent = '¥' + m.availableBalance.toLocaleString();
-        document.getElementById('fin-pending').textContent = '¥' + m.pendingSettlement.toLocaleString();
-        document.getElementById('fin-income').textContent = '¥' + m.grossIncome.toLocaleString();
-        document.getElementById('fin-withdrawn').textContent = '¥' + m.totalWithdrawn.toLocaleString();
-        document.getElementById('fin-refunded-note').textContent = `累计退款 ¥${m.totalRefunded.toLocaleString()}`;
+        document.getElementById('fin-avail').textContent = '$' + m.availableBalance.toLocaleString();
+        document.getElementById('fin-pending').textContent = '$' + m.pendingSettlement.toLocaleString();
+        document.getElementById('fin-income').textContent = '$' + m.grossIncome.toLocaleString();
+        document.getElementById('fin-withdrawn').textContent = '$' + m.totalWithdrawn.toLocaleString();
+        document.getElementById('fin-refunded-note').textContent = `Refunds $${m.totalRefunded.toLocaleString()}`;
 
-        const channelNames = ['微信支付', '支付宝', 'Stripe 信用卡', 'Apple Pay'];
+        const channelNames = ['WeChat Pay', 'Alipay', 'Stripe Card', 'Apple Pay'];
         const incomeTxs = txs.filter((t) => t.type === 'income');
         const totalInc = m.grossIncome || 1;
         document.getElementById('fin-channel-bars').innerHTML = channelNames.map((ch) => {
@@ -199,7 +199,7 @@
             <div class="kiln-progress">
               <div class="kiln-progress__head">
                 <span><strong>${esc(ch)}</strong></span>
-                <strong class="kiln-num">¥${sum.toLocaleString()} (${pct}%)</strong>
+                <strong class="kiln-num">$${sum.toLocaleString()} (${pct}%)</strong>
               </div>
               <div class="kiln-progress__track"><div class="kiln-progress__bar" style="width: ${Math.max(4, pct)}%"></div></div>
             </div>`;
@@ -224,11 +224,11 @@
         document.getElementById('fin-empty').hidden = matches.length > 0;
 
         const netSum = matches.reduce((s, t) => s + Number(t.amount || 0), 0);
-        document.getElementById('fin-filtered-net').textContent = `当前筛选净额：${netSum >= 0 ? '+' : '-'}¥${Math.abs(netSum).toLocaleString()}（共 ${matches.length} 笔）`;
+        document.getElementById('fin-filtered-net').textContent = `Filtered net: ${netSum >= 0 ? '+' : '-'}$${Math.abs(netSum).toLocaleString()} (${matches.length} entries)`;
 
         tbody.innerHTML = matches.map((t) => {
           const [lb, tone] = TYPE_META[t.type] || TYPE_META.income;
-          const amtStr = t.amount > 0 ? `+¥${t.amount.toLocaleString()}` : `-¥${Math.abs(t.amount).toLocaleString()}`;
+          const amtStr = t.amount > 0 ? `+$${t.amount.toLocaleString()}` : `-$${Math.abs(t.amount).toLocaleString()}`;
           return `
             <tr>
               <th scope="row">
@@ -237,7 +237,7 @@
               </th>
               <td>${esc(t.title)}</td>
               <td>${esc(t.channel)}</td>
-              <td>${t.orderId ? `<a class="kiln-mono tpl-nowrap" href="detail-drawer.html#${esc(t.orderId)}">#${esc(t.orderId)}</a>` : '<span class="kiln-hint">企业银行结算</span>'}</td>
+              <td>${t.orderId ? `<a class="kiln-mono tpl-nowrap" href="detail-drawer.html#${esc(t.orderId)}">#${esc(t.orderId)}</a>` : '<span class="kiln-hint">Bank transfer</span>'}</td>
               <td><span class="kiln-status kiln-status--${esc(tone)}">${esc(lb)}</span></td>
               <td class="is-numeric kiln-num"><strong>${amtStr}</strong></td>
             </tr>`;
@@ -252,12 +252,12 @@
 
       document.getElementById('fin-export-csv').addEventListener('click', () => {
         if (!currentMatches.length) {
-          KilnUI.toast.show({ type: 'warning', title: '当前筛选下没有可导出的财务流水' });
+          KilnUI.toast.show({ type: 'warning', title: 'No ledger entries match the current filter' });
           return;
         }
         store.downloadCsv(
           `looma-ledger-${filter}.csv`,
-          ['流水单号', '记账时间', '收支类型', '支付或结算通道', '关联订单号', '账目摘要', '收支金额(CNY)'],
+          ['Entry ID', 'Posted At', 'Type', 'Payment / Settlement Channel', 'Order ID', 'Description', 'Amount (USD)'],
           currentMatches.map((t) => [
             t.id, t.time, (TYPE_META[t.type] || TYPE_META.income)[0], t.channel, t.orderId || '', t.title, t.amount,
           ])
@@ -266,7 +266,7 @@
 
       document.getElementById('fin-open-withdraw').addEventListener('click', (e) => {
         const avail = store.computeDashboard('30d').availableBalance;
-        document.getElementById('fin-wd-desc').textContent = `当前最大可提现余额 ¥${avail.toLocaleString()}`;
+        document.getElementById('fin-wd-desc').textContent = `Available to withdraw: $${avail.toLocaleString()}`;
         document.getElementById('fin-wd-amount').value = String(Math.min(2000, Math.max(0, avail)));
         wdErr.hidden = true;
         KilnUI.modal.open('fin-withdraw-modal', e.currentTarget);
@@ -295,8 +295,8 @@
           KilnUI.modal.close();
           KilnUI.toast.show({
             type: 'success',
-            title: `提现申请 ¥${amt.toLocaleString()} 已提交`,
-            message: `结算流水 ${tx.id} 已入账，预计 T+1 工作日汇入企业基本户。`,
+            title: `Payout of $${amt.toLocaleString()} submitted`,
+            message: `Entry ${tx.id} recorded. Expected in your bank account within 1 business day.`,
           });
         }
       });

@@ -52,10 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function primaryActionFor(order) {
-    if (order.status === 'unshipped') return ['立即发货', 'ship', 'kiln-btn--secondary'];
-    if (order.status === 'unpaid') return ['改价优惠', 'reprice', 'kiln-btn--secondary'];
-    if (order.status === 'shipped') return ['确认签收', 'complete', 'kiln-btn--secondary'];
-    return ['订单详情', 'detail', 'kiln-btn--ghost'];
+    if (order.status === 'unshipped') return ['Ship now', 'ship', 'kiln-btn--secondary'];
+    if (order.status === 'unpaid') return ['Adjust price', 'reprice', 'kiln-btn--secondary'];
+    if (order.status === 'shipped') return ['Mark delivered', 'complete', 'kiln-btn--secondary'];
+    return ['Details', 'detail', 'kiln-btn--ghost'];
   }
 
   function renderRow(order) {
@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tr.dataset.orderId = order.id;
 
     const memoBadge = order.buyerMemo
-      ? ' <span class="kiln-badge kiln-badge--warning kiln-badge--sm">有留言</span>'
+      ? ' <span class="kiln-badge kiln-badge--warning kiln-badge--sm">Note</span>'
       : '';
 
     tr.innerHTML = `
@@ -95,23 +95,23 @@ document.addEventListener('DOMContentLoaded', () => {
       <td class="is-actions">
         <div class="kiln-table__row-actions">
           <button type="button" class="kiln-btn ${btnCls} kiln-btn--sm" data-ord-act="${btnAct}">${esc(btnLabel)}</button>
-          <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="detail-drawer.html#${esc(order.id)}">详情</a>
+          <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="detail-drawer.html#${esc(order.id)}">View</a>
         </div>
       </td>`;
 
     const check = tr.querySelector('[data-kiln-row-check]');
     check.value = order.id;
-    check.setAttribute('aria-label', `选择订单 ${order.id}`);
+    check.setAttribute('aria-label', `Select order ${order.id}`);
     tr.querySelector('[data-ord-drawer]').textContent = `#${order.id} · ${order.createdAt}`;
-    tr.querySelector('.kiln-table__summary').textContent = `${first.title}（${first.spec}）等共 ${extraCount} 件`;
+    tr.querySelector('.kiln-table__summary').textContent = `${first.title} (${first.spec}) · ${extraCount} item${extraCount === 1 ? '' : 's'} total`;
     tr.querySelector('[data-col-buyer]').textContent = `${order.buyerName} · ${order.city}`;
     tr.querySelector('[data-col-ch]').textContent = order.trackingNo
       ? `${order.courier} ${order.trackingNo}`
       : `${order.payMethod} · ${order.channel}`;
-    tr.querySelector('[data-col-paid]').textContent = `¥${Number(order.paidAmount).toLocaleString()}`;
+    tr.querySelector('[data-col-paid]').textContent = `$${Number(order.paidAmount).toLocaleString()}`;
     tr.querySelector('[data-col-disc]').textContent = order.discountAmount > 0
-      ? `已减 ¥${order.discountAmount}${order.couponCode ? ` (${order.couponCode})` : ''}`
-      : (order.shippingFee === 0 ? '免运费' : `含运费 ¥${order.shippingFee}`);
+      ? `Saved $${order.discountAmount}${order.couponCode ? ` (${order.couponCode})` : ''}`
+      : (order.shippingFee === 0 ? 'Free shipping' : `Shipping $${order.shippingFee}`);
   }
 
   function render() {
@@ -120,14 +120,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const orders = db.orders;
 
     document.getElementById('ord-kpi-paid').textContent = String(m.orderCount);
-    document.getElementById('ord-kpi-gmv').textContent = '¥' + m.gmv.toLocaleString();
+    document.getElementById('ord-kpi-gmv').textContent = '$' + m.gmv.toLocaleString();
     document.getElementById('ord-kpi-unshipped').textContent = String(m.unshippedCount);
     const shipTag = document.getElementById('ord-kpi-ship-tag');
-    shipTag.textContent = m.unshippedCount > 0 ? '待打单发运' : '已全部发完';
+    shipTag.textContent = m.unshippedCount > 0 ? 'Ready to pack' : 'All shipped';
     shipTag.className = m.unshippedCount > 0 ? 'kiln-stat__delta is-down' : 'kiln-stat__delta is-up';
     document.getElementById('ord-kpi-unpaid').textContent = String(m.unpaidCount);
     document.getElementById('ord-kpi-shipped').textContent = String(m.shippedCount);
-    document.getElementById('ord-kpi-done').textContent = `已完成 ${m.completedCount} 笔`;
+    document.getElementById('ord-kpi-done').textContent = `${m.completedCount} completed`;
 
     tabs.querySelectorAll('[data-value]').forEach((t) => {
       const v = t.dataset.value;
@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (sort) {
       matches.sort((a, b) => sort.direction * (sort.key === '1'
-        ? a.id.localeCompare(b.id, 'zh-CN')
+        ? a.id.localeCompare(b.id, 'en-US')
         : (Number(a.paidAmount) - Number(b.paidAmount))));
     }
     currentMatches = matches;
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     wrap.hidden = footer.hidden = !matches.length;
     empty.hidden = Boolean(matches.length);
     const matchedSum = matches.reduce((s, o) => s + (o.status === 'closed' ? 0 : Number(o.paidAmount || 0)), 0);
-    summary.textContent = `第 ${start + 1}–${Math.min(matches.length, start + PAGE_SIZE)} 笔，共 ${matches.length} 笔订单（有效金额合计 ¥${matchedSum.toLocaleString()}）`;
+    summary.textContent = `Showing ${start + 1}-${Math.min(matches.length, start + PAGE_SIZE)} of ${matches.length} orders (active total $${matchedSum.toLocaleString()})`;
 
     const next = pager.querySelector('[data-page-dir="1"]');
     pager.querySelectorAll('[data-page]').forEach((n) => n.remove());
@@ -185,13 +185,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function openShipModal(order, trigger) {
-    document.getElementById('ord-ship-title').textContent = `订单发货 · #${order.id}`;
-    document.getElementById('ord-ship-desc').textContent = `${order.channel} · 实付 ¥${order.paidAmount.toLocaleString()}`;
+    document.getElementById('ord-ship-title').textContent = `Ship Order · #${order.id}`;
+    document.getElementById('ord-ship-desc').textContent = `${order.channel} · Paid $${order.paidAmount.toLocaleString()}`;
     shipForm.elements.orderId.value = order.id;
     shipForm.elements.trackingNo.value = '';
-    document.getElementById('ship-kv-buyer').textContent = `${order.buyerName}（${order.buyerPhone}）`;
+    document.getElementById('ship-kv-buyer').textContent = `${order.buyerName} (${order.buyerPhone})`;
     document.getElementById('ship-kv-addr').textContent = order.address;
-    document.getElementById('ship-kv-items').textContent = order.items.map((i) => `${i.title} [${i.spec}] ×${i.qty}`).join('；');
+    document.getElementById('ship-kv-items').textContent = order.items.map((i) => `${i.title} [${i.spec}] x${i.qty}`).join('; ');
     window.KilnUI.modal.open('ord-ship-modal', trigger);
   }
 
@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const prod = db.products.find((p) => p.id === prodSelect.value) || db.products[0];
     if (!prod) return;
     variantSelect.innerHTML = prod.variants.map((v, idx) =>
-      `<option value="${idx}"${v.stock <= 0 ? ' disabled' : ''}>${esc(v.name)}（${esc(v.sku)}）— ¥${v.price.toLocaleString()} · 余 ${v.stock} 件</option>`
+      `<option value="${idx}"${v.stock <= 0 ? ' disabled' : ''}>${esc(v.name)} (${esc(v.sku)}) — $${v.price.toLocaleString()} · ${v.stock} in stock</option>`
     ).join('');
     const firstAvail = prod.variants.findIndex((v) => v.stock > 0);
     if (firstAvail >= 0) variantSelect.value = String(firstAvail);
@@ -217,13 +217,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const stockHint = document.getElementById('ord-new-stock-hint');
 
     if (!variant || variant.stock <= 0) {
-      stockHint.textContent = '该规格当前已售罄，请切换其他规格或先补货';
+      stockHint.textContent = 'This variant is sold out. Choose another variant or restock first.';
       submitCreateBtn.disabled = true;
     } else if (qty > variant.stock) {
-      stockHint.textContent = `所选数量超出该规格库存（仅剩 ${variant.stock} 件）`;
+      stockHint.textContent = `Requested quantity exceeds stock (only ${variant.stock} left).`;
       submitCreateBtn.disabled = true;
     } else {
-      stockHint.textContent = `该规格当前可售库存 ${variant.stock} 件`;
+      stockHint.textContent = `${variant.stock} units available for this variant.`;
       submitCreateBtn.disabled = false;
     }
 
@@ -236,17 +236,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cpnCode.trim()) {
       hint.textContent = cpnRes.msg;
     } else {
-      hint.textContent = baseShip === 0 ? '满足包邮条件（免运费）' : `运费 ¥${baseShip}（满 ¥${db.settings.freeShippingThreshold} 包邮）`;
+      hint.textContent = baseShip === 0 ? 'Eligible for free shipping' : `Shipping $${baseShip} (free over $${db.settings.freeShippingThreshold})`;
     }
     const finalAmt = Math.max(1, sub - (cpnRes.valid ? cpnRes.discount : 0) + Math.max(0, baseShip - (cpnRes.valid ? cpnRes.shippingDiscount : 0)));
-    document.getElementById('ord-new-preview-total').value = `¥${finalAmt.toLocaleString()}（商品 ¥${sub.toLocaleString()}）`;
+    document.getElementById('ord-new-preview-total').value = `$${finalAmt.toLocaleString()} (Items $${sub.toLocaleString()})`;
   }
 
   function openCreateOrderModal(trigger, preselectCustomerId = '') {
     const db = store.getState();
     const custSelect = document.getElementById('ord-new-customer');
     custSelect.innerHTML = db.customers.map((c) =>
-      `<option value="${esc(c.id)}">${esc(c.name)}（${esc(c.city)} · ${esc(store.VIP_META[c.tier]?.label || '会员')}）</option>`
+      `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.city)} · ${esc(store.VIP_META[c.tier]?.label || 'Member')})</option>`
     ).join('');
     if (preselectCustomerId && db.customers.some((c) => c.id === preselectCustomerId)) {
       custSelect.value = preselectCustomerId;
@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const activeProds = db.products.filter((p) => p.status === 'active');
     prodSelect.innerHTML = activeProds.map((p) =>
-      `<option value="${esc(p.id)}"${p.stock <= 0 ? ' disabled' : ''}>${esc(p.title)} — ¥${p.price.toLocaleString()} 起（总余 ${p.stock} 件）</option>`
+      `<option value="${esc(p.id)}"${p.stock <= 0 ? ' disabled' : ''}>${esc(p.title)} — from $${p.price.toLocaleString()} (${p.stock} total)</option>`
     ).join('');
     const firstInStock = activeProds.find((p) => p.stock > 0);
     if (firstInStock) prodSelect.value = firstInStock.id;
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const activeCoupons = db.coupons.filter((c) => c.active);
     couponPills.innerHTML = activeCoupons.map((c) =>
       `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-mono" data-pick-cpn="${esc(c.code)}">${esc(c.code)}</button>`
-    ).join('') + (activeCoupons.length ? '<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pick-cpn="">不使用优惠码</button>' : '');
+    ).join('') + (activeCoupons.length ? '<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-pick-cpn="">No promo code</button>' : '');
 
     createForm.elements.qty.value = '1';
     createForm.elements.couponCode.value = '';
@@ -312,8 +312,8 @@ document.addEventListener('DOMContentLoaded', () => {
       render();
       window.KilnUI.toast.show({
         type: 'success',
-        title: `订单 #${created.id} 创建成功`,
-        message: `实付 ¥${created.paidAmount.toLocaleString()}（规格：${created.items[0]?.spec}），库存与财务流水已同步更新。`,
+        title: `Order #${created.id} created`,
+        message: `Total $${created.paidAmount.toLocaleString()} (Variant: ${created.items[0]?.spec}). Inventory and ledger updated.`,
       });
     }
   });
@@ -329,20 +329,20 @@ document.addEventListener('DOMContentLoaded', () => {
       window.KilnUI.modal.close();
       window.KilnUI.toast.show({
         type: 'success',
-        title: `订单 #${shipped.id} 发货完成`,
-        message: `${shipped.courier} 单号 ${shipped.trackingNo} 已录入。`,
+        title: `Order #${shipped.id} shipped`,
+        message: `${shipped.courier} tracking ${shipped.trackingNo} saved.`,
       });
     }
   });
 
   document.getElementById('ord-export-csv').addEventListener('click', () => {
     if (!currentMatches.length) {
-      window.KilnUI.toast.show({ type: 'warning', title: '当前筛选条件下没有可导出的订单' });
+      window.KilnUI.toast.show({ type: 'warning', title: 'No orders match the current filters' });
       return;
     }
     store.downloadCsv(
       `looma-orders-${filter}.csv`,
-      ['订单编号', '下单时间', '订单状态', '买家姓名', '联系电话', '城市', '收货地址', '商品与规格明细', '商品总额', '优惠抵扣', '运费', '实付金额', '支付方式', '渠道', '承运快递', '运单号'],
+      ['Order ID', 'Created At', 'Status', 'Customer Name', 'Phone', 'City', 'Shipping Address', 'Items & Variants', 'Subtotal', 'Discount', 'Shipping', 'Total Paid', 'Payment Method', 'Channel', 'Carrier', 'Tracking No.'],
       currentMatches.map((o) => [
         o.id,
         o.createdAt,
@@ -408,15 +408,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (drawerBtn) {
       drawerOrderId = order.id;
       store.setLastOrder(order.id);
-      document.getElementById('tpl-drawer-title').textContent = `订单 #${order.id}`;
+      document.getElementById('tpl-drawer-title').textContent = `Order #${order.id}`;
       document.getElementById('tpl-drawer-sub').textContent = `${order.channel} · ${store.ORDER_STATUS[order.status]?.label}`;
       drawer.querySelector('[data-d-id]').textContent = order.id;
-      drawer.querySelector('[data-d-buyer]').textContent = `${order.buyerName}（${order.buyerPhone}）`;
+      drawer.querySelector('[data-d-buyer]').textContent = `${order.buyerName} (${order.buyerPhone})`;
       drawer.querySelector('[data-d-addr]').textContent = order.address;
-      drawer.querySelector('[data-d-items]').textContent = order.items.map((i) => `${i.title} [${i.spec}] ×${i.qty}`).join('；');
-      drawer.querySelector('[data-d-money]').textContent = `商品 ¥${order.goodsAmount} - 优惠 ¥${order.discountAmount} + 运费 ¥${order.shippingFee} = 实付 ¥${order.paidAmount}`;
-      drawer.querySelector('[data-d-ship]').textContent = order.trackingNo ? `${order.courier} · ${order.trackingNo}` : '尚未录入快递单号';
-      drawer.querySelector('[data-d-memo]').textContent = order.buyerMemo || '无买家留言';
+      drawer.querySelector('[data-d-items]').textContent = order.items.map((i) => `${i.title} [${i.spec}] x${i.qty}`).join('; ');
+      drawer.querySelector('[data-d-money]').textContent = `Items $${order.goodsAmount} - Discount $${order.discountAmount} + Shipping $${order.shippingFee} = Total $${order.paidAmount}`;
+      drawer.querySelector('[data-d-ship]').textContent = order.trackingNo ? `${order.courier} · ${order.trackingNo}` : 'No tracking number added yet';
+      drawer.querySelector('[data-d-memo]').textContent = order.buyerMemo || 'No buyer note';
       document.getElementById('tpl-drawer-full-link').href = `detail-drawer.html#${order.id}`;
       drawerQuickShip.hidden = order.status !== 'unshipped';
       window.KilnUI.drawer.open(drawer.id, drawerBtn);
@@ -428,24 +428,24 @@ document.addEventListener('DOMContentLoaded', () => {
       openShipModal(order, actBtn);
     } else if (act === 'reprice') {
       const cut = await window.KilnUI.prompt({
-        title: `修改待付款订单 #${order.id} 优惠立减额`,
-        description: `商品总价 ¥${order.goodsAmount}，当前立减 ¥${order.discountAmount}（应付 ¥${order.paidAmount}）。`,
-        label: '新的整单立减优惠金额 (¥)',
+        title: `Adjust discount for pending order #${order.id}`,
+        description: `Items subtotal $${order.goodsAmount}, current discount $${order.discountAmount} (amount due $${order.paidAmount}).`,
+        label: 'New order discount amount ($)',
         defaultValue: String(order.discountAmount + 30),
-        confirmLabel: '确认改价',
+        confirmLabel: 'Apply discount',
         validate: (v) => {
           const trimmed = String(v ?? '').trim();
-          if (!trimmed) return '请输入有效的立减优惠金额';
+          if (!trimmed) return 'Please enter a valid discount amount.';
           const n = Number(trimmed);
-          return (!Number.isNaN(n) && n >= 0 && n < order.goodsAmount) || '请输入小于商品总价的有效金额';
+          return (!Number.isNaN(n) && n >= 0 && n < order.goodsAmount) || 'Enter an amount less than the items subtotal.';
         },
       }, actBtn);
-      if (cut !== null && store.adjustUnpaidOrderPrice(order.id, Number(cut), '客服手工改价促单')) {
-        window.KilnUI.toast.show({ type: 'success', title: `订单 #${order.id} 已改价为 ¥${order.paidAmount}` });
+      if (cut !== null && store.adjustUnpaidOrderPrice(order.id, Number(cut), 'Manual support price adjustment')) {
+        window.KilnUI.toast.show({ type: 'success', title: `Order #${order.id} updated to $${order.paidAmount}` });
       }
     } else if (act === 'complete') {
       if (store.markOrderCompleted(order.id)) {
-        window.KilnUI.toast.show({ type: 'success', title: `订单 #${order.id} 已确认签收完成` });
+        window.KilnUI.toast.show({ type: 'success', title: `Order #${order.id} marked as delivered` });
       }
     } else {
       window.location.href = `detail-drawer.html#${order.id}`;
@@ -455,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tpl-density-btn').addEventListener('click', (e) => {
     const compact = table.dataset.density !== 'compact';
     table.dataset.density = compact ? 'compact' : 'standard';
-    e.currentTarget.textContent = compact ? '切换标准密度' : '切换紧凑密度';
+    e.currentTarget.textContent = compact ? 'Standard density' : 'Compact density';
   });
 
   function selectedIds() {
@@ -463,30 +463,30 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.getElementById('ord-bulk-ship').addEventListener('click', () => {
-    const count = store.batchShipUnshipped(selectedIds(), '顺丰速运');
+    const count = store.batchShipUnshipped(selectedIds(), 'SF Express');
     if (count > 0) {
-      window.KilnUI.toast.show({ type: 'success', title: `已批量顺丰发出 ${count} 笔待发货订单` });
+      window.KilnUI.toast.show({ type: 'success', title: `Shipped ${count} order${count === 1 ? '' : 's'} via SF Express` });
     } else {
-      window.KilnUI.toast.show({ type: 'info', title: '所选订单中没有处于「待发货」状态的包裹' });
+      window.KilnUI.toast.show({ type: 'info', title: 'None of the selected orders are in "To Ship" status' });
     }
   });
 
   document.getElementById('ord-bulk-close').addEventListener('click', async (e) => {
     const unpaidIds = selectedIds().filter((id) => store.findOrder(id)?.status === 'unpaid');
     if (!unpaidIds.length) {
-      window.KilnUI.toast.show({ type: 'info', title: '仅待付款订单支持批量关闭，请先筛选待付款订单' });
+      window.KilnUI.toast.show({ type: 'info', title: 'Only pending payment orders can be closed in bulk.' });
       return;
     }
     const ok = await window.KilnUI.confirm({
-      title: '关闭所选待付款订单？',
-      body: `即将关闭所选 ${unpaidIds.length} 笔待付款订单并自动回补库存。`,
-      confirmLabel: '确认关闭订单',
+      title: 'Close selected pending orders?',
+      body: `This will close ${unpaidIds.length} pending payment order${unpaidIds.length === 1 ? '' : 's'} and automatically restore reserved inventory.`,
+      confirmLabel: 'Close orders',
       danger: true,
     }, e.currentTarget);
     if (ok) {
       let closed = 0;
-      unpaidIds.forEach((id) => { if (store.closeOrder(id, '商家批量关闭待付款订单')) closed += 1; });
-      if (closed) window.KilnUI.toast.show({ type: 'warning', title: `已关闭 ${closed} 笔待付款订单` });
+      unpaidIds.forEach((id) => { if (store.closeOrder(id, 'Bulk closed by admin')) closed += 1; });
+      if (closed) window.KilnUI.toast.show({ type: 'warning', title: `Closed ${closed} pending payment order${closed === 1 ? '' : 's'}` });
     }
   });
 
