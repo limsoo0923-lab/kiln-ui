@@ -21,3 +21,7 @@ jobs:
         run: npm run check
       - name: Run test suite
         run: npm test
+      - name: Type-check TypeScript declarations
+        run: npx -y -p typescript@5 tsc --noEmit --strict --target es2022 --lib es2022,dom --module esnext --moduleResolution bundler types/kiln-ui.d.ts
+      - name: Run real Chromium E2E suite
+        run: npm run test:browser -- --strict

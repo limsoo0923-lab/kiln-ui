@@ -183,6 +183,7 @@ function launchChrome(chromeBin, userDataDir) {
       '--no-default-browser-check',
       '--disable-gpu',
       '--disable-background-networking',
+      ...(process.env.CI || process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
       `--user-data-dir=${userDataDir}`,
       'about:blank',
     ];
@@ -416,12 +417,42 @@ async function run() {
       }
     });
 
+    const dispatchKey = async (key, code, vk) => {
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key,
+        code,
+        windowsVirtualKeyCode: vk,
+        nativeVirtualKeyCode: vk,
+      });
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key,
+        code,
+        windowsVirtualKeyCode: vk,
+        nativeVirtualKeyCode: vk,
+      });
+    };
+
+    const waitFrames = (ms = 60) => cdp.eval(`new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), ${ms}))`);
+
     const pagesToCheck = [
-      { path: '/index.html', requireKiln: false, requireSprite: false },
-      { path: '/docs.html', requireKiln: true, requireSprite: true },
-      { path: '/docs/templates/dashboard.html', requireKiln: true, requireSprite: true, expectLang: 'en' },
-      { path: '/docs/templates/list-page.html', requireKiln: true, requireSprite: true, expectLang: 'en', interact: true },
-      { path: '/docs/templates/workbench.html', requireKiln: true, requireSprite: true, expectLang: 'en' },
+      { path: '/index.html', expectLang: 'en', requireKiln: false, requireSprite: false },
+      { path: '/zh/index.html', expectLang: 'zh-CN', expectCjk: true, requireKiln: false, requireSprite: false },
+      { path: '/docs.html', expectLang: 'en', requireKiln: true, requireSprite: true, check: 'docs-widgets' },
+      { path: '/zh/docs.html', expectLang: 'zh-CN', expectCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/dashboard.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'wp-shell' },
+      { path: '/docs/templates/products.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/workbench.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/categories.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/list-page.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'list-interactions' },
+      { path: '/docs/templates/detail-drawer.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'drawer-focus' },
+      { path: '/docs/templates/refunds.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/compare.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/marketing.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/finance.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/settings-page.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'save-bar' },
+      { path: '/docs/templates/entry-states.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
     ];
 
     for (const spec of pagesToCheck) {
@@ -435,6 +466,7 @@ async function run() {
         kilnVersion: window.KilnUI?.version || null,
         lang: document.documentElement.lang || '',
         hasCjk: /[\\u4e00-\\u9fff]/.test(document.body?.innerText || ''),
+        sidebarHasCjk: /[\\u4e00-\\u9fff]/.test(document.getElementById('docs-sidebar')?.innerText || ''),
       })`);
       assert(pageErrors.length === 0, `${spec.path} desktop JS errors: ${pageErrors.join(' | ')}`);
       assert(failedRequests.length === 0, `${spec.path} failed requests: ${failedRequests.join(' | ')}`);
@@ -450,14 +482,117 @@ async function run() {
       }
       if (spec.expectLang) {
         assert(desktop.lang === spec.expectLang, `${spec.path} expected lang="${spec.expectLang}", got "${desktop.lang}"`);
+      }
+      if (spec.noCjk) {
         assert(desktop.hasCjk === false, `${spec.path} rendered unexpected CJK text in English-only template`);
+      }
+      if (spec.expectCjk) {
+        assert(desktop.hasCjk === true, `${spec.path} expected localized Chinese text`);
       }
       if (spec.requireSprite) {
         const spriteOk = responses.some((r) => r.url.includes('kiln-ui.svg') && r.status === 200);
         assert(spriteOk, `${spec.path} expected kiln-ui.svg HTTP 200`);
       }
 
-      if (spec.interact) {
+      let checkNote = '';
+      if (spec.check === 'docs-widgets') {
+        await cdp.eval(`location.hash = '#select'`);
+        await waitFrames(100);
+        const lbBefore = await cdp.eval(`(() => {
+          const sel = document.getElementById('demo-listbox-live');
+          const trigger = sel?.closest('.kiln-listbox')?.querySelector('.kiln-listbox__trigger')
+            || sel?.parentElement?.querySelector('.kiln-listbox__trigger');
+          if (!sel || !trigger) return null;
+          trigger.scrollIntoView({ block: 'center' });
+          trigger.focus();
+          trigger.click();
+          return { before: sel.value, menuId: trigger.getAttribute('aria-controls') };
+        })()`);
+        assert(lbBefore && lbBefore.menuId, `${spec.path} listbox trigger not found`);
+        await waitFrames(80);
+        const lbOpen = await cdp.eval(`(() => {
+          const menu = document.getElementById(${JSON.stringify(lbBefore.menuId)});
+          return Boolean(menu && !menu.hidden && menu.classList.contains('is-open'));
+        })()`);
+        assert(lbOpen, `${spec.path} listbox menu did not open (${JSON.stringify(lbBefore)})`);
+        await dispatchKey('ArrowDown', 'ArrowDown', 40);
+        await waitFrames(40);
+        await dispatchKey('Enter', 'Enter', 13);
+        await waitFrames(80);
+        const lbAfter = await cdp.eval(`(() => {
+          const sel = document.getElementById('demo-listbox-live');
+          const menu = document.getElementById(${JSON.stringify(lbBefore.menuId)});
+          return {
+            after: sel?.value ?? '',
+            menuClosed: !menu || menu.hidden || !menu.classList.contains('is-open'),
+          };
+        })()`);
+        assert(lbAfter.after !== lbBefore.before, `${spec.path} listbox ArrowDown+Enter did not change value (stayed "${lbBefore.before}")`);
+        assert(lbAfter.menuClosed, `${spec.path} listbox menu stayed open after Enter`);
+
+        await cdp.eval(`location.hash = '#date-range'`);
+        await waitFrames(100);
+        const drTriggerOk = await cdp.eval(`(() => {
+          const wrap = [...document.querySelectorAll('[data-kiln-date-range]')].find((el) => el.getBoundingClientRect().width > 0);
+          const trigger = wrap?.querySelector('.kiln-date-range__trigger');
+          if (!wrap || !trigger) return false;
+          wrap.setAttribute('data-smoke-dr', '1');
+          trigger.scrollIntoView({ block: 'center' });
+          trigger.click();
+          return true;
+        })()`);
+        assert(drTriggerOk, `${spec.path} visible date-range trigger not found`);
+        await waitFrames(80);
+        const drOpen = await cdp.eval(`(() => {
+          const presets = document.querySelectorAll('.kiln-portal .kiln-date-range__preset');
+          return { ok: presets.length >= 2, presetCount: presets.length };
+        })()`);
+        assert(drOpen.ok, `${spec.path} date-range popover presets did not render (${drOpen.presetCount || 0})`);
+        await cdp.eval(`(() => {
+          const presets = document.querySelectorAll('.kiln-portal .kiln-date-range__preset');
+          presets[1].click();
+        })()`);
+        await waitFrames(60);
+        const drFilled = await cdp.eval(`(() => {
+          const wrap = document.querySelector('[data-kiln-date-range][data-smoke-dr="1"]');
+          const hiddens = [...wrap.querySelectorAll('input[type="hidden"]')].map((i) => i.value);
+          return { values: hiddens, hasValue: hiddens.some(Boolean) };
+        })()`);
+        assert(drFilled.hasValue, `${spec.path} date-range preset did not populate hidden inputs`);
+        await cdp.eval(`(() => {
+          const wrap = document.querySelector('[data-kiln-date-range][data-smoke-dr="1"]');
+          wrap?.querySelector('.kiln-date-range__clear')?.click();
+        })()`);
+        await waitFrames(50);
+        const drCleared = await cdp.eval(`(() => {
+          const wrap = document.querySelector('[data-kiln-date-range][data-smoke-dr="1"]');
+          const hiddens = [...wrap.querySelectorAll('input[type="hidden"]')].map((i) => i.value);
+          return { values: hiddens, allEmpty: hiddens.every((v) => !v) };
+        })()`);
+        assert(drCleared.allEmpty, `${spec.path} date-range clear did not empty inputs: ${JSON.stringify(drCleared.values)}`);
+        checkNote = ', listbox+dateRange';
+      } else if (spec.check === 'wp-shell') {
+        const wpOn = await cdp.eval(`(() => {
+          const btn = document.querySelector('button[data-host-mode="wp"]');
+          if (!btn) return null;
+          btn.click();
+          const wpCss = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => (l.getAttribute('href') || '').includes('kiln-ui-wp'));
+          return {
+            hasWpSim: document.body.classList.contains('wp-sim'),
+            wpCssActive: Boolean(wpCss && wpCss.disabled === false),
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+          };
+        })()`);
+        assert(wpOn && wpOn.hasWpSim && wpOn.wpCssActive, `${spec.path} WP shell switch failed: ${JSON.stringify(wpOn)}`);
+        assert(wpOn.scrollWidth <= wpOn.clientWidth + 1, `${spec.path} WP shell 1280px overflow: ${wpOn.scrollWidth}/${wpOn.clientWidth}`);
+        await setViewport(cdp, 390, 844, true);
+        const wpMob = await cdp.eval(`({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth })`);
+        assert(wpMob.scrollWidth <= wpMob.clientWidth + 1, `${spec.path} WP shell 390px overflow: ${wpMob.scrollWidth}/${wpMob.clientWidth}`);
+        await cdp.eval(`document.querySelector('button[data-host-mode="modern"]')?.click()`);
+        await setViewport(cdp, 1280, 800, false);
+        checkNote = ', wpShell';
+      } else if (spec.check === 'list-interactions') {
         const tabSelected = await cdp.eval(`(() => {
           const btn = document.querySelector('.kiln-card__tab[data-value="unshipped"]');
           if (!btn) return null;
@@ -482,27 +617,62 @@ async function run() {
         })()`);
         assert(confirmOpened === true, `${spec.path} danger confirm modal did not open`);
 
-        await cdp.send('Input.dispatchKeyEvent', {
-          type: 'keyDown',
-          key: 'Escape',
-          code: 'Escape',
-          windowsVirtualKeyCode: 27,
-          nativeVirtualKeyCode: 27,
-        });
-        await cdp.send('Input.dispatchKeyEvent', {
-          type: 'keyUp',
-          key: 'Escape',
-          code: 'Escape',
-          windowsVirtualKeyCode: 27,
-          nativeVirtualKeyCode: 27,
-        });
-        await cdp.eval('new Promise(r => setTimeout(r, 80))');
+        await dispatchKey('Escape', 'Escape', 27);
+        await waitFrames(80);
 
         const confirmClosed = await cdp.eval(`(() => {
           const modals = [...document.querySelectorAll('.kiln-portal .kiln-modal')];
           return modals.every((m) => m.getAttribute('aria-hidden') === 'true');
         })()`);
         assert(confirmClosed === true, `${spec.path} Escape did not close confirm modal`);
+        checkNote = ', tab/toast/modal+Esc';
+      } else if (spec.check === 'drawer-focus') {
+        const drawerOpened = await cdp.eval(`(() => {
+          const btn = document.querySelector('[data-kiln-drawer-open="edit-drawer"]');
+          if (!btn) return null;
+          btn.focus();
+          btn.click();
+          const drawer = document.getElementById('edit-drawer');
+          return {
+            inPortal: Boolean(drawer && drawer.closest('.kiln-portal')),
+            open: Boolean(drawer && drawer.getAttribute('aria-hidden') === 'false'),
+          };
+        })()`);
+        assert(drawerOpened && drawerOpened.inPortal && drawerOpened.open, `${spec.path} edit-drawer did not open in .kiln-portal: ${JSON.stringify(drawerOpened)}`);
+        await waitFrames(60);
+        await dispatchKey('Escape', 'Escape', 27);
+        await waitFrames(100);
+        const drawerClosed = await cdp.eval(`(() => {
+          const btn = document.querySelector('[data-kiln-drawer-open="edit-drawer"]');
+          const drawer = document.getElementById('edit-drawer');
+          return {
+            closed: Boolean(drawer && drawer.getAttribute('aria-hidden') === 'true'),
+            focusReturned: document.activeElement === btn,
+            activeTag: document.activeElement?.tagName || '',
+          };
+        })()`);
+        assert(drawerClosed.closed, `${spec.path} Escape did not close edit-drawer`);
+        assert(drawerClosed.focusReturned, `${spec.path} Escape did not return focus to drawer trigger (active=${drawerClosed.activeTag})`);
+        checkNote = ', drawer+Esc+focus';
+      } else if (spec.check === 'save-bar') {
+        const sbDirty = await cdp.eval(`(() => {
+          const form = document.getElementById('tpl-settings-form');
+          const bar = document.querySelector('[data-kiln-save-bar]');
+          const input = document.getElementById('set-store-name');
+          if (!form || !bar || !input) return null;
+          const initialHidden = bar.hidden;
+          input.value = input.value + '!';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          const dirtyHidden = bar.hidden;
+          window.KilnUI.forms.markClean(form);
+          return { initialHidden, dirtyHidden };
+        })()`);
+        assert(sbDirty && sbDirty.initialHidden === true && sbDirty.dirtyHidden === false, `${spec.path} save-bar did not show on dirty: ${JSON.stringify(sbDirty)}`);
+        await waitFrames(350);
+        const cleanHidden = await cdp.eval(`Boolean(document.querySelector('[data-kiln-save-bar]')?.hidden)`);
+        assert(cleanHidden === true, `${spec.path} save-bar did not hide after markClean animation`);
+        checkNote = ', saveBar';
       }
 
       await setViewport(cdp, 390, 844, true);
@@ -516,7 +686,7 @@ async function run() {
         `${spec.path} mobile 390px overflow: scrollWidth=${mobile.scrollWidth} > clientWidth=${mobile.clientWidth}`,
       );
 
-      console.log(`  PASS ${spec.path} (1280px ${desktop.scrollWidth}/${desktop.clientWidth}, 390px ${mobile.scrollWidth}/${mobile.clientWidth}${spec.interact ? ', tab/toast/modal+Esc' : ''})`);
+      console.log(`  PASS ${spec.path} (1280px ${desktop.scrollWidth}/${desktop.clientWidth}, 390px ${mobile.scrollWidth}/${mobile.clientWidth}${checkNote})`);
     }
 
     for (const vpath of Object.keys(VIRTUAL_PAGES)) {
