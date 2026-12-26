@@ -3,8 +3,8 @@
   const IS_ZH = /^zh/i.test(document.documentElement.lang || '');
   const REPO_URL = 'https://github.com/limsoo0923-lab/kiln-ui';
   const AGENT_PROMPT = IS_ZH
-    ? '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。'
-    : 'Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.';
+    ? '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI。'
+    : "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI for this project's admin UI.";
   const COPY_OK = IS_ZH ? '已复制提示词' : 'Prompt copied';
 
   const PRESETS = {
@@ -28,9 +28,9 @@
   function buildPrompt(state) {
     if (isDefaultState(state)) return AGENT_PROMPT;
     if (IS_ZH) {
-      return `请阅读 ${REPO_URL} 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI，品牌主色使用 ${state.hex}（在项目根复合选择器下覆写 --kiln-primary 及派生变量，并调用 KilnUI.syncTheme() 同步浮层）。`;
+      return `请阅读 ${REPO_URL} 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI，品牌主色使用 ${state.hex}（在项目根复合选择器下覆写 --kiln-primary 及派生变量，并调用 KilnUI.syncTheme() 同步浮层）。`;
     }
-    return `Read AGENTS.md from ${REPO_URL} and follow its steps to integrate and configure Kiln UI in this project, using brand accent ${state.hex} (override --kiln-primary and derived tokens under my compound root selector and call KilnUI.syncTheme()).`;
+    return `Read AGENTS.md from ${REPO_URL} and follow its steps to integrate and configure Kiln UI for this project's admin UI, using brand accent ${state.hex} (override --kiln-primary and derived tokens under my compound root selector and call KilnUI.syncTheme()).`;
   }
 
   function bindAgentActions(container) {

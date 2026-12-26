@@ -193,7 +193,7 @@
   "setup.agentTitle": "交给 AI Agent",
   "setup.customizeLink": "定制配置 →",
   "setup.agentDesc": "将指令发送给编码助手，自动识别 Web 或 WordPress 项目、按规范装配并跑通静态审计。",
-  "setup.agentPrompt": "请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。",
+  "setup.agentPrompt": "请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI。",
   "setup.cliTitle": "命令行初始化",
   "setup.cliDesc": "无需克隆仓库，一条命令覆盖项目体检、初始化、按需查组件、严格审计与本地 MCP。",
   "closing.title": "开始使用 Kiln UI",

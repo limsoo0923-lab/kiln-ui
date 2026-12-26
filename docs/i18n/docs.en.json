@@ -234,7 +234,7 @@
   "overview.aiHint": "Send to your AI agent to detect Web or WordPress and finish setup.",
   "overview.agentsLink": "AGENTS.md",
   "overview.promptsLink": "Prompts",
-  "overview.aiPrompt": "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.",
+  "overview.aiPrompt": "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI for this project's admin UI.",
   "overview.copyPrompt": "Copy prompt",
   "overview.pbAccentLabel": "Accent",
   "overview.pbPresetIndigo": "Indigo",

@@ -73,14 +73,15 @@ test('prompts.md, playground.js and AGENTS.md stay aligned on 1-click onboarding
   const prompts = read('docs/ai/prompts.md');
   const playground = read('docs/playground.js');
   const agents = read('AGENTS.md');
-  const enOneClick = 'Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.';
-  const zhOneClick = '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。';
+  const enOneClick = "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI for this project's admin UI.";
+  const zhOneClick = '请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI。';
   assert.doesNotMatch(playground, /kiln-grid--2|variantWidths/);
   assert.ok(prompts.includes(enOneClick), 'prompts.md missing EN 1-click prompt');
   assert.ok(prompts.includes(zhOneClick), 'prompts.md missing ZH 1-click prompt');
   assert.ok(playground.includes(enOneClick), 'playground.js missing EN 1-click prompt');
   assert.ok(playground.includes(zhOneClick), 'playground.js missing ZH 1-click prompt');
   assert.ok(agents.includes('## 0. Agent One-Click Auto-Onboarding'), 'AGENTS.md missing auto-onboarding section');
+  assert.match(agents, /frontend\/personal\/marketing site only/i, 'AGENTS.md missing non-admin brake guardrail');
   for (const snippet of [
     'scripts/init-project.mjs <PROJECT_DIR> --host',
     'scripts/audit-plugin.mjs',

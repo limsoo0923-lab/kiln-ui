@@ -31,13 +31,13 @@ Send either prompt below directly inside your project, with no path placeholders
 English:
 
 ```text
-Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.
+Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI for this project's admin UI.
 ```
 
 简体中文:
 
 ```text
-请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。
+请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI。
 ```
 
 ### One-Click Check & Safe Upgrade (Existing Projects)

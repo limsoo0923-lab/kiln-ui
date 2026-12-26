@@ -193,7 +193,7 @@
   "setup.agentTitle": "Hand it to your AI agent",
   "setup.customizeLink": "Customize →",
   "setup.agentDesc": "Paste the prompt into your coding assistant. It detects Web or WordPress, installs assets, and runs the static audit.",
-  "setup.agentPrompt": "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.",
+  "setup.agentPrompt": "Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI for this project's admin UI.",
   "setup.cliTitle": "Initialize from CLI",
   "setup.cliDesc": "Zero-clone CLI for check, init, on-demand spec lookup, strict audit, and local stdio MCP.",
   "closing.title": "Start building with Kiln UI",

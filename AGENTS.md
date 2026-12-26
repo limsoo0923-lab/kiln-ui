@@ -28,6 +28,7 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **do not scrape w
 3. **Route by state (confirm before editing existing code)**:
    - **`fresh` + new app/page**: Confirm host shell & skeleton, run §1 init, then build per §3–§5.
    - **`fresh` + existing non-Kiln admin**: Read-only inventory pages, routes/menus, caps/nonces, form `name`s, async swaps, and exclusions. Present an **old page → Kiln skeleton** plan and **wait for confirmation**.
+   - **`fresh` + frontend/personal/marketing site only (no existing admin)**: Kiln UI is an **admin** UI library. Never scaffold a new admin unasked and never silently overwrite the public homepage — stop and ask whether the user wants (a) a separate admin area (e.g. `admin/`) or (b) to explicitly redesign a named page with Kiln UI.
    - **`legacy-1x` / `outdated`**: Report old → new `version`/`buildId`, asset dir, duplicates, `includes/KilnAssets.php` drift, and `.kiln/private-styles.json` status. **After confirmation, upgrade in place**:
      1. Re-run `init-project.mjs` with `--assets-dir <orig-path>` (atomic overwrite of `css/`, `js/`, `icons/`, `manifest.json`); remove duplicate copies & stale enqueues.
      2. **WP**: Sync `VERSION` and new methods in `includes/KilnAssets.php` against [`docs/wp-helper.php`](docs/wp-helper.php) (`--force` if uncustomized; mismatched `VERSION` silently disables `enqueue()`). **Web**: Cache-bust asset URLs (`?v=<8-char-buildId>`).

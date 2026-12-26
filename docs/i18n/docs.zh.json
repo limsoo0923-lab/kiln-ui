@@ -234,7 +234,7 @@
   "overview.aiHint": "发送给 AI Agent，自动识别环境并完成配置。",
   "overview.agentsLink": "接入指南",
   "overview.promptsLink": "离线提示词",
-  "overview.aiPrompt": "请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目接入并配置 Kiln UI。",
+  "overview.aiPrompt": "请阅读 https://github.com/limsoo0923-lab/kiln-ui 仓库的 AGENTS.md 文档，按照步骤为当前项目的后台接入并配置 Kiln UI。",
   "overview.copyPrompt": "复制提示词",
   "overview.pbAccentLabel": "主色",
   "overview.pbPresetIndigo": "靛蓝",
