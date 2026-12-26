@@ -48,7 +48,7 @@
             <div class="kiln-spec-strip" aria-label="{{t:overview.specAria}}">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">{{t:overview.specCss}}</span>
-                <strong class="kiln-spec-strip__val">35 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">36 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">{{t:overview.specJs}}</span>
@@ -649,32 +649,81 @@
 
                 <div class="docs-preview-window__pane" data-entry-target="login" data-shell-label="Sign in">
                   <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
-                    <div class="kiln-entry kiln-stack">
-                      <div class="kiln-app__brand">
-                        <span class="kiln-app__mark" aria-hidden="true">K</span>
-                        <span class="kiln-app__name">Store Console</span>
-                      </div>
-                      <section class="kiln-card">
-                        <div class="kiln-card__body kiln-stack">
-                          <div>
-                            <p class="kiln-kicker">SIGN IN</p>
-                            <h3 class="kiln-title">Sign in to Console</h3>
-                            <p class="kiln-subtitle">Enter your work email and password to continue.</p>
+                    <div class="kiln-entry kiln-entry--split">
+                      <div class="kiln-entry__window">
+                        <section class="kiln-entry__main" aria-label="Sign in form">
+                          <div class="kiln-app__brand">
+                            <span class="kiln-app__mark" aria-hidden="true">K</span>
+                            <span class="kiln-app__name">Store Console</span>
                           </div>
-                          <form id="demo-entry-login-form" class="kiln-stack" novalidate>
-                            <label class="kiln-field">
-                              <span class="kiln-label">Email</span>
-                              <input class="kiln-input" id="demo-entry-email" type="email" name="email" value="alex@store.example.com" required>
-                            </label>
-                            <label class="kiln-field">
-                              <span class="kiln-label">Password</span>
-                              <input class="kiln-input" id="demo-entry-pass" type="password" name="password" value="demo-password" required aria-describedby="demo-entry-pass-err">
-                              <span class="kiln-error" id="demo-entry-pass-err" role="alert" hidden>Please enter your password.</span>
-                            </label>
-                            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">Sign in</button>
-                          </form>
-                        </div>
-                      </section>
+                          <div class="kiln-entry__body kiln-stack">
+                            <div>
+                              <h3 class="kiln-title">Sign in to Console</h3>
+                              <p class="kiln-subtitle">Enter your work email and password to continue.</p>
+                            </div>
+                            <form id="demo-entry-login-form" class="kiln-stack" novalidate>
+                              <div class="kiln-field">
+                                <label class="kiln-label" for="demo-entry-email">Work email</label>
+                                <input class="kiln-input" id="demo-entry-email" type="email" name="email" autocomplete="username" value="alex@store.example.com" aria-describedby="demo-entry-email-err" required>
+                                <span class="kiln-error" id="demo-entry-email-err" role="alert" hidden>Please enter a valid work email.</span>
+                              </div>
+                              <div class="kiln-field">
+                                <div class="kiln-cluster kiln-cluster--between">
+                                  <label class="kiln-label" for="demo-entry-pass">Password</label>
+                                  <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" id="demo-entry-forgot">Forgot password?</button>
+                                </div>
+                                <div class="kiln-secret">
+                                  <input class="kiln-input" id="demo-entry-pass" type="password" name="password" autocomplete="current-password" value="demo-password" aria-describedby="demo-entry-pass-err" required>
+                                  <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="Show password">
+                                    <svg class="kiln-icon" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#eye"></use></svg>
+                                  </button>
+                                </div>
+                                <span class="kiln-error" id="demo-entry-pass-err" role="alert" hidden>Please enter your password.</span>
+                              </div>
+                              <label class="kiln-choice" for="demo-entry-remember">
+                                <input class="kiln-checkbox" id="demo-entry-remember" type="checkbox" name="remember">
+                                <span>Remember this device</span>
+                              </label>
+                              <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block kiln-btn--lg">Sign in</button>
+                            </form>
+                          </div>
+                          <footer class="kiln-entry__foot">
+                            <span>Authorized team members only.</span>
+                            <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" id="demo-entry-contact">Contact admin</button>
+                          </footer>
+                        </section>
+                        <aside class="kiln-entry__aside" aria-label="Workspace overview">
+                          <div class="kiln-entry__art" aria-hidden="true"></div>
+                          <div class="kiln-entry__features">
+                            <p class="kiln-kicker">CORE WORKFLOWS</p>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="{{ROOT}}dist/icons/kiln-ui.svg#package-check"></use></svg></span>
+                              <div>
+                                <strong>Order fulfillment</strong>
+                                <p>Handle dispatch, split shipments, and returns with clear status history.</p>
+                              </div>
+                            </div>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="{{ROOT}}dist/icons/kiln-ui.svg#boxes"></use></svg></span>
+                              <div>
+                                <strong>Catalog &amp; inventory</strong>
+                                <p>Manage variants and stock levels across warehouses in one place.</p>
+                              </div>
+                            </div>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="{{ROOT}}dist/icons/kiln-ui.svg#shield-check"></use></svg></span>
+                              <div>
+                                <strong>Role &amp; audit controls</strong>
+                                <p>Scope access by team role and record sensitive setting changes.</p>
+                              </div>
+                            </div>
+                          </div>
+                          <footer class="kiln-entry__foot">
+                            <span class="kiln-status kiln-status--success">All systems operational</span>
+                            <span class="kiln-mono">Store Console · v2.3</span>
+                          </footer>
+                        </aside>
+                      </div>
                     </div>
                   </div>
                 </div>

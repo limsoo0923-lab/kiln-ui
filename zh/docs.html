@@ -10,13 +10,13 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
-  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=e5619b22">
-  <link rel="stylesheet" href="../docs/docs.css?v=142d8778">
+  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=d1854b32">
+  <link rel="stylesheet" href="../docs/docs.css?v=5becdc5f">
   <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="../dist/js/kiln-ui.js?v=2a74fc78" defer></script>
+  <script src="../dist/js/kiln-ui.js?v=6fbb1d3c" defer></script>
   <script src="../docs/wp-sim.js?v=ff0d9ab1" defer></script>
-  <script src="../docs/docs.js?v=c1d9639d" defer></script>
+  <script src="../docs/docs.js?v=2da2780c" defer></script>
   <script src="../docs/playground.js?v=502e98c3" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
@@ -48,7 +48,7 @@
             <div class="kiln-spec-strip" aria-label="核心规格">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">样式体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">35 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">36 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
@@ -656,32 +656,81 @@
 
                 <div class="docs-preview-window__pane" data-entry-target="login" data-shell-label="登录">
                   <div class="docs-preview-window__canvas docs-preview-window__canvas--tinted">
-                    <div class="kiln-entry kiln-stack">
-                      <div class="kiln-app__brand">
-                        <span class="kiln-app__mark" aria-hidden="true">K</span>
-                        <span class="kiln-app__name">商城工作台</span>
-                      </div>
-                      <section class="kiln-card">
-                        <div class="kiln-card__body kiln-stack">
-                          <div>
-                            <p class="kiln-kicker">登录</p>
-                            <h3 class="kiln-title">登录控制台</h3>
-                            <p class="kiln-subtitle">输入工作邮箱与密码以继续。</p>
+                    <div class="kiln-entry kiln-entry--split">
+                      <div class="kiln-entry__window">
+                        <section class="kiln-entry__main" aria-label="登录表单">
+                          <div class="kiln-app__brand">
+                            <span class="kiln-app__mark" aria-hidden="true">K</span>
+                            <span class="kiln-app__name">商城工作台</span>
                           </div>
-                          <form id="demo-entry-login-form" class="kiln-stack" novalidate>
-                            <label class="kiln-field">
-                              <span class="kiln-label">邮箱</span>
-                              <input class="kiln-input" id="demo-entry-email" type="email" name="email" value="alex@store.example.com" required>
-                            </label>
-                            <label class="kiln-field">
-                              <span class="kiln-label">密码</span>
-                              <input class="kiln-input" id="demo-entry-pass" type="password" name="password" value="demo-password" required aria-describedby="demo-entry-pass-err">
-                              <span class="kiln-error" id="demo-entry-pass-err" role="alert" hidden>请输入密码。</span>
-                            </label>
-                            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">登录</button>
-                          </form>
-                        </div>
-                      </section>
+                          <div class="kiln-entry__body kiln-stack">
+                            <div>
+                              <h3 class="kiln-title">登录控制台</h3>
+                              <p class="kiln-subtitle">输入工作邮箱与密码以继续。</p>
+                            </div>
+                            <form id="demo-entry-login-form" class="kiln-stack" novalidate>
+                              <div class="kiln-field">
+                                <label class="kiln-label" for="demo-entry-email">工作邮箱</label>
+                                <input class="kiln-input" id="demo-entry-email" type="email" name="email" autocomplete="username" value="alex@store.example.com" aria-describedby="demo-entry-email-err" required>
+                                <span class="kiln-error" id="demo-entry-email-err" role="alert" hidden>请输入有效的工作邮箱。</span>
+                              </div>
+                              <div class="kiln-field">
+                                <div class="kiln-cluster kiln-cluster--between">
+                                  <label class="kiln-label" for="demo-entry-pass">密码</label>
+                                  <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" id="demo-entry-forgot">忘记密码？</button>
+                                </div>
+                                <div class="kiln-secret">
+                                  <input class="kiln-input" id="demo-entry-pass" type="password" name="password" autocomplete="current-password" value="demo-password" aria-describedby="demo-entry-pass-err" required>
+                                  <button type="button" class="kiln-secret__toggle" data-kiln-secret-toggle aria-label="显示密码">
+                                    <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#eye"></use></svg>
+                                  </button>
+                                </div>
+                                <span class="kiln-error" id="demo-entry-pass-err" role="alert" hidden>请输入密码。</span>
+                              </div>
+                              <label class="kiln-choice" for="demo-entry-remember">
+                                <input class="kiln-checkbox" id="demo-entry-remember" type="checkbox" name="remember">
+                                <span>记住此设备</span>
+                              </label>
+                              <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block kiln-btn--lg">登录</button>
+                            </form>
+                          </div>
+                          <footer class="kiln-entry__foot">
+                            <span>仅限授权团队成员访问。</span>
+                            <button type="button" class="kiln-btn kiln-btn--link kiln-btn--sm" id="demo-entry-contact">联系管理员</button>
+                          </footer>
+                        </section>
+                        <aside class="kiln-entry__aside" aria-label="工作台概览">
+                          <div class="kiln-entry__art" aria-hidden="true"></div>
+                          <div class="kiln-entry__features">
+                            <p class="kiln-kicker">核心工作流</p>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="../dist/icons/kiln-ui.svg#package-check"></use></svg></span>
+                              <div>
+                                <strong>订单履约</strong>
+                                <p>集中处理发货、拆单与售后工单，状态变更清晰留痕。</p>
+                              </div>
+                            </div>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="../dist/icons/kiln-ui.svg#boxes"></use></svg></span>
+                              <div>
+                                <strong>商品库存</strong>
+                                <p>统一管理多规格商品与库存水位，掌握跨仓库存状态。</p>
+                              </div>
+                            </div>
+                            <div class="kiln-entry__feature">
+                              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="../dist/icons/kiln-ui.svg#shield-check"></use></svg></span>
+                              <div>
+                                <strong>权限审计</strong>
+                                <p>按岗位划分操作边界，关键配置变更自动关联操作人。</p>
+                              </div>
+                            </div>
+                          </div>
+                          <footer class="kiln-entry__foot">
+                            <span class="kiln-status kiln-status--success">系统运行正常</span>
+                            <span class="kiln-mono">商城工作台 · v2.3</span>
+                          </footer>
+                        </aside>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -501,18 +501,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const demoEntryLoginForm = document.getElementById('demo-entry-login-form');
   if (demoEntryLoginForm) {
+    const emailInput = document.getElementById('demo-entry-email');
+    const emailErr = document.getElementById('demo-entry-email-err');
     const passInput = document.getElementById('demo-entry-pass');
     const passErr = document.getElementById('demo-entry-pass-err');
+    const forgotBtn = document.getElementById('demo-entry-forgot');
+    const contactBtn = document.getElementById('demo-entry-contact');
+    forgotBtn?.addEventListener('click', () => {
+      window.KilnUI?.toast.show({ type: 'info', title: tr('演示模式：请使用默认密码或联系管理员重置', 'Demo: use any non-empty password or contact your admin') });
+    });
+    contactBtn?.addEventListener('click', () => {
+      window.KilnUI?.toast.show({ type: 'info', title: tr('演示模式：请联系工作区管理员开通账号', 'Demo: ask a workspace administrator for access') });
+    });
     demoEntryLoginForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      let firstInvalid = null;
+      const emailVal = emailInput ? emailInput.value.trim() : '';
+      if (emailInput && (!emailVal || !emailVal.includes('@'))) {
+        if (emailErr) emailErr.hidden = false;
+        emailInput.setAttribute('aria-invalid', 'true');
+        firstInvalid = firstInvalid || emailInput;
+      } else {
+        if (emailErr) emailErr.hidden = true;
+        emailInput?.removeAttribute('aria-invalid');
+      }
       if (!passInput || !passInput.value.trim()) {
         if (passErr) passErr.hidden = false;
         passInput?.setAttribute('aria-invalid', 'true');
-        passInput?.focus();
+        firstInvalid = firstInvalid || passInput;
+      } else {
+        if (passErr) passErr.hidden = true;
+        passInput.removeAttribute('aria-invalid');
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
         return;
       }
-      if (passErr) passErr.hidden = true;
-      passInput.removeAttribute('aria-invalid');
       window.KilnUI?.toast.show({ type: 'success', title: tr('演示登录成功', 'Signed in (demo)') });
     });
   }

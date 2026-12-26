@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 36 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,7 +26,7 @@ One vanilla CSS, JavaScript, and SVG core drives both standalone web consoles an
 
 | Pillar | What You Get |
 | --- | --- |
-| **Compact Core** | ~35 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~55 KB JS gzipped (SSR-safe). |
+| **Compact Core** | ~36 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~55 KB JS gzipped (SSR-safe). |
 | **Dual-Host Native** | Built for standalone Web Admin, embedded frameworks (React / Vue / Svelte), and scoped WordPress admin screens. |
 | **AI-Native Protocol** | Single entry [`AGENTS.md`](AGENTS.md), on-demand `spec` & `template` CLI lookups, Agent Skill, and a local zero-dependency MCP server. |
 | **Dual Pre-Delivery Gates** | `audit --strict` catches hallucinated classes and missing structure; `verify --strict` validates runtime contracts and load order. |

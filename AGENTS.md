@@ -131,7 +131,7 @@ Fetch stripped starters via `kiln-ui template <name-or-alias> [--host web|wp] [-
 | **Coupons & notices** | `.kiln-progress` table + coupon Modal + announcement form with `.kiln-notice` preview | [`docs/templates/marketing.html`](docs/templates/marketing.html) |
 | **Finance & payouts** | Balance stats + channel progress bars + ledger table + payout Modal | [`docs/templates/finance.html`](docs/templates/finance.html) |
 | **Payment & shipping** | `.kiln-tabs--vertical.kiln-tabs--pills` + `.kiln-secret` + shipping Repeater + `.kiln-save-bar` + typed reset | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
-| **Staff roles & entry** | `data-kiln-tabs-hash` + role/toggle table + login form (`.kiln-error`) + maintenance toggle | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
+| **Staff roles & entry** | `data-kiln-tabs-hash` + role/toggle table + `.kiln-entry--split` sign-in (`.kiln-error`) + maintenance toggle | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
 
 ## 6. Mandatory Static Audit, Verify & Pre-Delivery Gate
 

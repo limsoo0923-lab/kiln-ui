@@ -3650,10 +3650,21 @@ body[data-wp-template="compare"] [data-kiln-table="compare"] .kiln-table.tpl-vip
   padding: var(--kiln-space-6) var(--kiln-space-4);
 }
 
+.docs-entry-stage:has(> .kiln-entry--split),
+.docs-preview-window__canvas:has(> .kiln-entry--split) {
+  padding: 0;
+  overflow: hidden;
+}
+
 .docs-entry-stage .kiln-entry,
 .docs-preview-window .kiln-entry {
   min-height: 0;
   padding-block: var(--kiln-space-4);
+}
+
+.docs-entry-stage .kiln-entry--split,
+.docs-preview-window .kiln-entry--split {
+  padding: var(--kiln-space-6) var(--kiln-space-5);
 }
 
 /* AI Effects Gallery Preview (docs.html#ai-effects) */

@@ -1,7 +1,7 @@
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 const KILN_UI_VERSION = "2.3.0";
-const KILN_BUILD = "ef934b79e7227c7601a097aec65239436a05897382bd5846424eb2883fad12b4";
+const KILN_BUILD = "378d2f1f8d1f985b835cac0a99c9843e2c1a2024c9626cc63df1628c4b59e078";
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';
 const KilnUI = hasDom ? (function (window, document) {
 'use strict';

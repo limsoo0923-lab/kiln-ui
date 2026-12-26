@@ -11,15 +11,15 @@ This manual is the single-source reference for component markup, events, and pub
 | §1 Integration & Global Scope Rules | `26–69` |
 | §2 Design Tokens & Layout Utilities (.kiln-shell / stack / grid / split) | `70–102` |
 | §3 Icon Allowlist (152 UI icons + 8 brand icons) | `103–135` |
-| §4.1 Layout & Navigation (App Shell / Workbench / Entry / Header / Stepper / Tabs / Disclosure) | `136–364` |
-| §4.2 Actions (Button / Dropdown) | `365–399` |
-| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `400–621` |
-| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `622–947` |
-| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `948–1158` |
-| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1159–1301` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1302–1362` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1363–1590` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1591–1605` |
+| §4.1 Layout & Navigation (App Shell / Workbench / Entry / Header / Stepper / Tabs / Disclosure) | `136–380` |
+| §4.2 Actions (Button / Dropdown) | `381–415` |
+| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `416–637` |
+| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `638–963` |
+| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `964–1174` |
+| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1175–1317` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1318–1378` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1379–1606` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1607–1621` |
 
 ---
 
@@ -229,25 +229,41 @@ Built for two-pane publishing or configuration workbenches (full interaction: [w
 
 For standalone Web Admins only (full example: [standalone entry](examples/entry.php)). Existing admins and WordPress should keep their host login and error screens and use inline `.kiln-notice` for local errors.
 
+- **Single-Card Entry (`.kiln-entry`)**: Default centered `420px` stack for `403` / `404` / `503` screens or minimal sign-in cards.
+- **Floating Split Entry (`.kiln-entry.kiln-entry--split`)**: Two-pane rounded window (`.kiln-entry__window`) over a cool mist canvas with a pure-white form panel (`.kiln-entry__main`, `.kiln-entry__body`, `.kiln-entry__foot`) and a subtle overview panel (`.kiln-entry__aside`, pure-CSS geometric `.kiln-entry__art`, `.kiln-entry__features` / `.kiln-entry__feature` / `.kiln-entry__feature-icon`, and `.kiln-entry__foot`). Collapses to a single card below `860px` viewport / `760px` container width.
+
 ```html
 <body class="kiln-standalone">
   <div class="kiln-admin">
-    <main class="kiln-entry kiln-stack">
-      <div class="kiln-app__brand"><span class="kiln-app__mark" aria-hidden="true">K</span><span class="kiln-app__name">Admin Console</span></div>
-      <section class="kiln-card">
-        <div class="kiln-card__body kiln-stack">
-          <div>
-            <p class="kiln-kicker">SIGN IN</p>
-            <h1 class="kiln-title">Sign in to Console</h1>
-            <p class="kiln-subtitle">Enter your work email and password to continue.</p>
+    <main class="kiln-entry kiln-entry--split">
+      <div class="kiln-entry__window">
+        <section class="kiln-entry__main" aria-label="Sign in form">
+          <div class="kiln-app__brand"><span class="kiln-app__mark" aria-hidden="true">K</span><span class="kiln-app__name">Admin Console</span></div>
+          <div class="kiln-entry__body kiln-stack">
+            <div>
+              <h1 class="kiln-title">Sign in to Console</h1>
+              <p class="kiln-subtitle">Enter your work email and password to continue.</p>
+            </div>
+            <form method="post" action="/login" class="kiln-stack">
+              <label class="kiln-field"><span class="kiln-label">Work email</span><input class="kiln-input" type="email" name="email" required></label>
+              <label class="kiln-field"><span class="kiln-label">Password</span><input class="kiln-input" type="password" name="password" required></label>
+              <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block kiln-btn--lg">Sign in</button>
+            </form>
           </div>
-          <form method="post" action="/login" class="kiln-stack">
-            <label class="kiln-field"><span class="kiln-label">Email</span><input class="kiln-input" type="email" name="email" required></label>
-            <label class="kiln-field"><span class="kiln-label">Password</span><input class="kiln-input" type="password" name="password" required></label>
-            <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">Sign in</button>
-          </form>
-        </div>
-      </section>
+          <footer class="kiln-entry__foot"><span>Authorized team members only.</span></footer>
+        </section>
+        <aside class="kiln-entry__aside" aria-label="Workspace overview">
+          <div class="kiln-entry__art" aria-hidden="true"></div>
+          <div class="kiln-entry__features">
+            <p class="kiln-kicker">CORE WORKFLOWS</p>
+            <div class="kiln-entry__feature">
+              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="assets/kiln-ui/icons/kiln-ui.svg#package-check"></use></svg></span>
+              <div><strong>Order fulfillment</strong><p>Handle dispatch and returns with clear status history.</p></div>
+            </div>
+          </div>
+          <footer class="kiln-entry__foot"><span class="kiln-status kiln-status--success">All systems operational</span></footer>
+        </aside>
+      </div>
     </main>
   </div>
 </body>

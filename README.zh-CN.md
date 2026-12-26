@@ -10,7 +10,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress。**
 
-<sub>`v2.3.0` &nbsp;·&nbsp; 35 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 36 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB 轻量核 &nbsp;·&nbsp; 零依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,7 +26,7 @@
 
 | 维度 | 说明 |
 | --- | --- |
-| **轻量核心** | Gzip 后约 35 KB CSS + 67 KB JS；可选轻量核 `kiln-admin-ui/core` 仅约 55 KB JS（SSR 安全）。 |
+| **轻量核心** | Gzip 后约 36 KB CSS + 67 KB JS；可选轻量核 `kiln-admin-ui/core` 仅约 55 KB JS（SSR 安全）。 |
 | **双宿主原生** | 覆盖独立 Web 后台、现有框架嵌入（React / Vue / Svelte）与 WordPress 插件后台。 |
 | **AI 原生协议** | 唯一总入口 [`AGENTS.md`](AGENTS.md)，配套按需 `spec` / `template` 查询 CLI、Agent Skill 与零依赖本地 MCP 服务。 |
 | **交付双门禁** | `audit --strict` 拦截臆造类名与结构漏写；`verify --strict` 校验运行时契约与加载顺序。 |
