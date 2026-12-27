@@ -962,7 +962,7 @@ input[type="checkbox"].kiln-switch::after {
   width: 16px;
   height: 16px;
   border-radius: var(--kiln-radius-pill);
-  background: linear-gradient(180deg, var(--kiln-bg-surface) 0%, var(--kiln-bg-subtle) 100%);
+  background: var(--kiln-switch-thumb);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2), 0 2px 4px rgba(15, 23, 42, 0.12);
   transition:
     transform var(--kiln-duration-base) var(--kiln-ease-spring),
@@ -1696,6 +1696,11 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   }
   .kiln-textarea {
     resize: none;
+  }
+  input[type="checkbox"].kiln-switch::before {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
   }
   .kiln-number {
     height: auto;

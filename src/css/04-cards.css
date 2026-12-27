@@ -479,6 +479,18 @@
   background: var(--kiln-bg-subtle);
 }
 
+.kiln-card-list__row.is-clickable {
+  cursor: pointer;
+}
+
+.kiln-card-list__row.is-active,
+.kiln-card-list__row.is-selected,
+.kiln-card-list__row[aria-current="true"],
+.kiln-card-list__row:has(> [aria-current="true"]) {
+  background: var(--kiln-primary-soft);
+  box-shadow: inset 3px 0 0 var(--kiln-primary);
+}
+
 .kiln-card-list__row + .kiln-card-list__row { border-block-start: 1px solid var(--kiln-border); }
 .kiln-card-list__body { display: grid; gap: 2px; min-width: 0; flex: 1 1 11rem; }
 .kiln-card-list__body > p { margin: 0; }

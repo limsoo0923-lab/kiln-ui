@@ -122,6 +122,7 @@
   --kiln-h-input: 36px;
   --kiln-switch-width: 38px;
   --kiln-switch-height: 22px;
+  --kiln-switch-thumb: var(--kiln-text-on-dark);
 
   /* Container Widths */
   --kiln-shell-width: 1040px;
