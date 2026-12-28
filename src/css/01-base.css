@@ -7,8 +7,16 @@
   font-weight: 400;
   line-height: var(--kiln-leading-normal);
   font-synthesis: weight;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: auto;
+  text-rendering: auto;
+}
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx) {
+  .kiln-admin,
+  .kiln-portal {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
 
 .kiln-admin *,
@@ -109,7 +117,7 @@
   text-decoration-color: currentColor;
 }
 
-/* Icons — unified 1.8 stroke weight across the entire system */
+/* Icons — optical stroke-width compensation for crisp 1x/2x rendering */
 .kiln-icon {
   display: inline-block;
   flex: 0 0 auto;
@@ -119,18 +127,20 @@
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
+  stroke-width: 1.95;
   vertical-align: middle;
 }
 
 .kiln-icon--sm {
   width: 14px;
   height: 14px;
+  stroke-width: 2.15;
 }
 
 .kiln-icon--lg {
   width: 20px;
   height: 20px;
+  stroke-width: 1.85;
 }
 
 .kiln-icon--brand {

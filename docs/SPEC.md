@@ -1619,3 +1619,83 @@ interface KilnUI {
 11. **`<html lang>` locale detection & `configure({ locale })`**: Kiln UI reads `<html lang>` at load (`en*` → English, `zh*` → Simplified Chinese, fallback English); override globally or per root via `KilnUI.configure({ locale, i18n, root })`. Client table sorting (`data-kiln-sort-client`) and dropzone drag-reject toasts (`dropzoneInvalidType`, `dropzoneAllowedHint`) follow the enclosing root locale automatically.
 12. **Shadow DOM is unsupported**: `.kiln-portal` always mounts on `document.body`, and focus/theme sync query light DOM. Keep Kiln UI outside Shadow DOM roots.
 13. **Never set `--kiln-host-top` on WordPress**: The WP adapter (`kiln-ui-wp.min.js`) owns the `#wpadminbar` offset via `--kiln-wp-top` and must load **before** `kiln-ui.min.js`. Setting `--kiln-host-top` under `--host wp` fails static audit as `shared-style-override`.
+
+
+---
+
+## 7. Four-Column IM Collaboration Shell
+
+Public classes from `src/css/09d-im.css` for Mira-style desktop IM workspaces (pure `--kiln-*` tokens, light/dark ready):
+
+- `.kiln-chat__body`
+- `.kiln-chat__bubble`
+- `.kiln-chat__bubble--user`
+- `.kiln-chat__card`
+- `.kiln-chat__card-body`
+- `.kiln-chat__card-foot`
+- `.kiln-chat__card-head`
+- `.kiln-chat__check`
+- `.kiln-chat__check-desc`
+- `.kiln-chat__check-meta`
+- `.kiln-chat__check-row`
+- `.kiln-chat__check-title`
+- `.kiln-chat__checklist`
+- `.kiln-chat__composer`
+- `.kiln-chat__composer-bar`
+- `.kiln-chat__composer-wrap`
+- `.kiln-chat__cta`
+- `.kiln-chat__ghost`
+- `.kiln-chat__input`
+- `.kiln-chat__meta`
+- `.kiln-chat__model`
+- `.kiln-chat__model-btn`
+- `.kiln-chat__model-menu`
+- `.kiln-chat__model-opt`
+- `.kiln-chat__model-sub`
+- `.kiln-chat__row`
+- `.kiln-chat__send`
+- `.kiln-chat__strip`
+- `.kiln-chat__strip-btn`
+- `.kiln-chat__tool-btn`
+- `.kiln-im`
+- `.kiln-im__avatar`
+- `.kiln-im__avatar--danger`
+- `.kiln-im__avatar--info`
+- `.kiln-im__avatar--owner`
+- `.kiln-im__avatar--primary`
+- `.kiln-im__avatar--sm`
+- `.kiln-im__avatar--success`
+- `.kiln-im__avatar--violet`
+- `.kiln-im__avatar--warning`
+- `.kiln-im__filter`
+- `.kiln-im__filters`
+- `.kiln-im__list`
+- `.kiln-im__list-head`
+- `.kiln-im__list-status`
+- `.kiln-im__list-title`
+- `.kiln-im__list-top`
+- `.kiln-im__messages`
+- `.kiln-im__rail`
+- `.kiln-im__rail-badge`
+- `.kiln-im__rail-btn`
+- `.kiln-im__rail-foot`
+- `.kiln-im__search`
+- `.kiln-im__search-input`
+- `.kiln-im__stage`
+- `.kiln-im__stage-actions`
+- `.kiln-im__stage-desc`
+- `.kiln-im__stage-head`
+- `.kiln-im__stage-id`
+- `.kiln-im__stage-title`
+- `.kiln-im__status-dot`
+- `.kiln-im__status-dot--warning`
+- `.kiln-im__stream`
+- `.kiln-im__thread`
+- `.kiln-im__thread-body`
+- `.kiln-im__thread-name`
+- `.kiln-im__thread-preview`
+- `.kiln-im__thread-top`
+- `.kiln-im__threads`
+- `.kiln-im__tools`
+- `.kiln-im__tools-foot`
+- `.kiln-im__workspace`

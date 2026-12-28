@@ -1,7 +1,7 @@
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = 'a5cb069c93df947073d90d7fef8acc69fb26e5b7efe0ddd0bba42b0d40a8a3b2';
+  const KILN_BUILD = '2baf396d65ca9ef34793ddcc7428ec7e6d7ed3b6030967594e253ecd23ffbd30';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
