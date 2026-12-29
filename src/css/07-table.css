@@ -6,8 +6,13 @@
   justify-content: space-between;
   gap: var(--kiln-space-3);
   padding: var(--kiln-space-3) var(--kiln-space-5);
-  border-bottom: 1px solid var(--kiln-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border) 82%, transparent);
   background: var(--kiln-bg-surface);
+}
+
+.kiln-card__tabs + .kiln-filter-bar {
+  padding-top: var(--kiln-space-2_5);
+  padding-bottom: var(--kiln-space-2_5);
 }
 
 .kiln-filter-bar__controls {
@@ -144,8 +149,8 @@
 
 .kiln-table th,
 .kiln-table td {
-  padding: 12px var(--kiln-space-3);
-  border-bottom: 1px solid var(--kiln-border);
+  padding: 13px var(--kiln-space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border) 78%, transparent);
   text-align: left;
   vertical-align: middle;
 }
@@ -161,23 +166,51 @@
 }
 
 .kiln-table thead th {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  border-bottom-color: var(--kiln-border);
   background: var(--kiln-bg-subtle);
-  color: var(--kiln-text-muted);
+  color: var(--kiln-text-subtle);
   font-size: var(--kiln-text-xs);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
 .kiln-table td,
 .kiln-table tbody th {
   color: var(--kiln-text);
-  font-size: var(--kiln-text-md);
+  font-size: var(--kiln-text-sm);
+  line-height: 1.45;
 }
 
 .kiln-table tbody th {
   font-weight: 500;
+}
+
+:where(.kiln-table tbody a:not(.kiln-btn)) {
+  color: var(--kiln-text);
+  text-decoration: none;
+  transition: color var(--kiln-duration-fast) ease;
+}
+
+:where(.kiln-table tbody a:not(.kiln-btn)):hover {
+  color: var(--kiln-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--kiln-primary) 42%, transparent);
+  text-underline-offset: 2px;
+}
+
+.kiln-table tbody :is(td:not(.is-actions), th) .kiln-btn--link {
+  color: var(--kiln-text);
+  font-weight: 500;
+}
+
+.kiln-table tbody :is(td:not(.is-actions), th) .kiln-btn--link:hover:not(:disabled):not([aria-disabled="true"]) {
+  color: var(--kiln-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--kiln-primary) 42%, transparent);
+  text-underline-offset: 2px;
 }
 
 .kiln-table tbody tr {
@@ -288,7 +321,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-table__cell-main {
   display: block;
   color: var(--kiln-text);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
 }
 

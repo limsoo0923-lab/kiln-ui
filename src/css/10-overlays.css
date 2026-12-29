@@ -716,9 +716,21 @@
   display: none;
 }
 
+.kiln-tooltip[data-placement="bottom"] {
+  transform: translateY(-3px) scale(0.98);
+}
+
+.kiln-tooltip[data-placement="right"] {
+  transform: translateX(-4px) scale(0.98);
+}
+
+.kiln-tooltip[data-placement="left"] {
+  transform: translateX(4px) scale(0.98);
+}
+
 .kiln-tooltip.is-visible {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate(0, 0) scale(1);
 }
 
 .kiln-tooltip.is-gliding {

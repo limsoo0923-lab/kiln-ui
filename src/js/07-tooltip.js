@@ -54,14 +54,65 @@
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
     const tr = activeTrigger.getBoundingClientRect();
     const tip = layer.getBoundingClientRect();
-    const gap = 8;
-    const maxLeft = Math.max(gap, vw - tip.width - gap);
-    const left = Math.max(gap, Math.min(maxLeft, tr.left + (tr.width - tip.width) / 2));
-    const above = tr.top - tip.height - gap;
-    const below = tr.bottom + gap;
-    const top = above >= gap
-      ? above
-      : (below + tip.height <= vh - gap ? below : Math.max(gap, Math.min(Math.max(gap, vh - tip.height - gap), below)));
+    let extraGap = 0;
+    if (typeof window.getComputedStyle === 'function') {
+      const raw = window.getComputedStyle(activeTrigger).getPropertyValue('--kiln-tooltip-offset');
+      const parsed = parseFloat(raw);
+      if (Number.isFinite(parsed) && parsed > 0) extraGap = parsed;
+    }
+    const gap = 8 + extraGap;
+    const rawPlacement = (activeTrigger.getAttribute('data-kiln-tooltip-placement') || 'top').toLowerCase();
+    const preferred = ['top', 'bottom', 'left', 'right'].includes(rawPlacement) ? rawPlacement : 'top';
+    let resolved = preferred;
+    let left;
+    let top;
+
+    if (preferred === 'right' || preferred === 'left') {
+      const rightPos = tr.right + gap;
+      const leftPos = tr.left - tip.width - gap;
+      if (preferred === 'right') {
+        if (rightPos + tip.width <= vw - gap || leftPos < gap) {
+          resolved = 'right';
+          left = rightPos;
+        } else {
+          resolved = 'left';
+          left = leftPos;
+        }
+      } else if (leftPos >= gap || rightPos + tip.width > vw - gap) {
+        resolved = 'left';
+        left = leftPos;
+      } else {
+        resolved = 'right';
+        left = rightPos;
+      }
+      const maxLeft = Math.max(gap, vw - tip.width - gap);
+      const maxTop = Math.max(gap, vh - tip.height - gap);
+      left = Math.max(gap, Math.min(maxLeft, left));
+      top = Math.max(gap, Math.min(maxTop, tr.top + (tr.height - tip.height) / 2));
+    } else {
+      const maxLeft = Math.max(gap, vw - tip.width - gap);
+      left = Math.max(gap, Math.min(maxLeft, tr.left + (tr.width - tip.width) / 2));
+      const above = tr.top - tip.height - gap;
+      const below = tr.bottom + gap;
+      if (preferred === 'bottom') {
+        if (below + tip.height <= vh - gap || above < gap) {
+          resolved = 'bottom';
+          top = below;
+        } else {
+          resolved = 'top';
+          top = above;
+        }
+      } else if (above >= gap || below + tip.height > vh - gap) {
+        resolved = 'top';
+        top = above;
+      } else {
+        resolved = 'bottom';
+        top = below;
+      }
+      top = Math.max(gap, Math.min(Math.max(gap, vh - tip.height - gap), top));
+    }
+
+    layer.setAttribute('data-placement', resolved);
     layer.style.left = `${Math.round(left)}px`;
     layer.style.top = `${Math.round(top)}px`;
   }

@@ -50,6 +50,7 @@ KilnUI.configure({
 > **Same-origin only:** Browsers enforce a strict same-origin restriction on `<svg><use href="...">` (even with CORS headers). Serving `icons/kiln-ui.svg` or `icons/kiln-brands.svg` from a cross-origin CDN renders **blank icons** even if `KilnUI.configure({ spriteUrl })` points to that URL.
 
 - Always serve `icons/kiln-ui.svg` (and optional `icons/kiln-brands.svg`) from the **same origin** as the admin HTML, or reverse-proxy it under a same-origin path (for example `spriteUrl: '/cdn-proxy/kiln-ui/icons/kiln-ui.svg'`).
+- Prefer the same-origin sprite `<svg class="kiln-icon"><use href="/assets/kiln-ui/icons/kiln-ui.svg#..."></use></svg>` over hand-inlining scattered `<path>` icons. In React/Next.js, place the sprite in `public/assets/kiln-ui/icons/kiln-ui.svg` and call `KilnUI.configure({ spriteUrl: '/assets/kiln-ui/icons/kiln-ui.svg' })` once at app startup.
 - When `spriteUrl` is unset, Kiln UI infers `../icons/kiln-ui.svg` relative to the `kiln-ui(.min).js` script URL (or reuses an existing `<use href="...kiln-ui.svg#...">` on the page).
 
 ## 4. WordPress Plugin Admin Setup
@@ -124,6 +125,15 @@ useEffect(() => {
   KilnUI.init(el);
   return () => KilnUI.destroy(el);
 }, []);
+
+// Next.js App Router / React Router: re-init on route changes so newly mounted controls wire up
+const pathname = usePathname();
+useEffect(() => {
+  const el = containerRef.current;
+  if (!el) return;
+  KilnUI.init(el);
+  return () => KilnUI.destroy(el);
+}, [pathname]);
 ```
 
 For plain DOM / HTMX / AJAX partial swaps:

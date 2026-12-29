@@ -15,11 +15,11 @@ This manual is the single-source reference for component markup, events, and pub
 | §4.2 Actions (Button / Dropdown) | `381–415` |
 | §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `416–637` |
 | §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `638–963` |
-| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `964–1174` |
-| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1175–1317` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1318–1378` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1379–1606` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1607–1621` |
+| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `964–1175` |
+| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1176–1318` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1319–1379` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1380–1607` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1608–1622` |
 
 ---
 
@@ -155,15 +155,15 @@ Use only for Web Admins that lack their own primary navigation (full example: [s
           </div>
           <nav class="kiln-app__nav" id="app-nav" aria-label="Primary navigation">
             <details open>
-              <summary class="kiln-app__item">Operations <svg class="kiln-icon kiln-icon--sm kiln-app__caret" aria-hidden="true"><use href=".../kiln-ui.svg#chevron-right"></use></svg></summary>
+              <summary class="kiln-app__item"><svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#folder"></use></svg><span>Operations</span><svg class="kiln-icon kiln-icon--sm kiln-app__caret" aria-hidden="true"><use href=".../kiln-ui.svg#chevron-right"></use></svg></summary>
               <div class="kiln-app__children">
-                <a class="kiln-app__item" href="/overview" aria-current="page">Overview</a>
-                <a class="kiln-app__item" href="/orders">Orders</a>
+                <a class="kiln-app__item" href="/overview" aria-current="page"><svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#database"></use></svg><span>Overview</span></a>
+                <a class="kiln-app__item" href="/orders"><svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#file-text"></use></svg><span>Orders</span></a>
               </div>
             </details>
           </nav>
           <button type="button" class="kiln-btn kiln-btn--ghost kiln-app__collapse" aria-controls="app-nav" aria-expanded="true">
-            <span data-kiln-collapse>Collapse sidebar</span><span data-kiln-expand hidden>Expand</span>
+            <svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#chevron-left"></use></svg><span data-kiln-collapse>Collapse sidebar</span><span data-kiln-expand hidden>Expand</span>
           </button>
         </aside>
       </div>
@@ -183,7 +183,7 @@ Use only for Web Admins that lack their own primary navigation (full example: [s
 </body>
 ```
 
-- `data-kiln-app="project-unique-key"` persists the desktop collapsed state (empty string disables `localStorage`). Width defaults to `232px` and collapses to `96px`.
+- `data-kiln-app="project-unique-key"` persists the desktop collapsed state (empty string disables `localStorage`). Width defaults to `232px` and collapses smoothly to a `64px` icon rail: `<details>` groups show only their top-level icon with a subtle corner indicator, highlight the parent when a child is active, and open a floating submenu flyout to the right on hover, click, or keyboard (`Enter`/`Space`/`ArrowRight`; clicks forward to the original item). Top-level leaf items and the collapse button automatically get right-side tooltips while collapsed (keeping screen-reader labels intact); items without icons fall back to truncated text.
 - Mark only the active link with `aria-current="page"`. Call `KilnUI.init(app)` after route changes to expand its parent group, and `KilnUI.destroy(app)` before replacing the shell.
 - Below container width `820px`, the sidebar moves into the left drawer (reuses `kiln:modal-open` / `kiln:modal-close`; `Escape` restores focus to `.kiln-app__menu`).
 
@@ -230,7 +230,7 @@ Built for two-pane publishing or configuration workbenches (full interaction: [w
 For standalone Web Admins only (full example: [standalone entry](examples/entry.php)). Existing admins and WordPress should keep their host login and error screens and use inline `.kiln-notice` for local errors.
 
 - **Single-Card Entry (`.kiln-entry`)**: Default centered `420px` stack for `403` / `404` / `503` screens or minimal sign-in cards.
-- **Floating Split Entry (`.kiln-entry.kiln-entry--split`)**: Two-pane rounded window (`.kiln-entry__window`) over a cool mist canvas with a pure-white form panel (`.kiln-entry__main`, `.kiln-entry__body`, `.kiln-entry__foot`) and a subtle overview panel (`.kiln-entry__aside`, pure-CSS geometric `.kiln-entry__art`, `.kiln-entry__features` / `.kiln-entry__feature` / `.kiln-entry__feature-icon`, and `.kiln-entry__foot`). Collapses to a single card below `860px` viewport / `760px` container width.
+- **Floating Split Entry (`.kiln-entry.kiln-entry--split`)**: Two-pane rounded window (`.kiln-entry__window`) over a cool mist canvas with a pure-white form panel (`.kiln-entry__main`, `.kiln-entry__body`, `.kiln-entry__foot`) and a subtle overview panel (`.kiln-entry__aside`, `.kiln-entry__art` supporting a custom `<img>`/`<picture>` cover or falling back to pure-CSS art — **never** copy demo `entry-console-art.jpg`; leave empty and prompt the user to provide/generate a 16:9 brand image, `.kiln-entry__features` / `.kiln-entry__feature` / `.kiln-entry__feature-icon`, and `.kiln-entry__foot`). Collapses to a single card below `860px` viewport / `760px` container width.
 
 ```html
 <body class="kiln-standalone">
@@ -255,10 +255,10 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
         <aside class="kiln-entry__aside" aria-label="Workspace overview">
           <div class="kiln-entry__art" aria-hidden="true"></div>
           <div class="kiln-entry__features">
-            <p class="kiln-kicker">CORE WORKFLOWS</p>
+            <p class="kiln-kicker">WORKSPACE</p>
             <div class="kiln-entry__feature">
-              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="assets/kiln-ui/icons/kiln-ui.svg#package-check"></use></svg></span>
-              <div><strong>Order fulfillment</strong><p>Handle dispatch and returns with clear status history.</p></div>
+              <span class="kiln-entry__feature-icon" aria-hidden="true"><svg class="kiln-icon"><use href="assets/kiln-ui/icons/kiln-ui.svg#layout-dashboard"></use></svg></span>
+              <div><strong>Unified workspace</strong><p>All daily operations in one place.</p></div>
             </div>
           </div>
           <footer class="kiln-entry__foot"><span class="kiln-status kiln-status--success">All systems operational</span></footer>
@@ -1131,8 +1131,9 @@ When comparing before/after field values inside a drawer body, keep standard bod
   </div>
 </div>
 
-<button type="button" class="kiln-btn kiln-btn--ghost" data-kiln-tooltip="Shown on hover or keyboard focus">Help button</button>
+<button type="button" class="kiln-btn kiln-btn--ghost" data-kiln-tooltip="Shown on hover or keyboard focus" data-kiln-tooltip-placement="right">Help button</button>
 ```
+- Optional `data-kiln-tooltip-placement="top|bottom|left|right"` (default `top`); automatically flips to the opposite side when constrained by viewport edges and sets `data-placement` on the floating layer for directional entry motion.
 
 #### Popconfirm
 ```html

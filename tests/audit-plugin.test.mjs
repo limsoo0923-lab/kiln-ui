@@ -772,13 +772,13 @@ test('audit-policy requires template-lookup, verify-runtime, kiln-ui.d.ts, and e
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
     const requiredFiles = [
-      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'bin/kiln-ui.mjs',
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'bin/kiln-ui.mjs',
       'docs/ai/public.json', 'dist/manifest.json', 'docs/ai/registry.md',
       'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md',
       'docs/ai/eval-report.md',
       'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',
       'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
-      'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'types/kiln-ui.d.ts',
+      'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'scripts/inspect-runtime.mjs', 'types/kiln-ui.d.ts',
     ];
     fs.cpSync(path.join(rootDir, 'dist'), path.join(tmpDir, 'dist'), { recursive: true });
     const filesMap = {};
@@ -1384,6 +1384,122 @@ test('initProject --check detects nested static/vendor/kiln duplicates while ski
     const diag = initProject(tmpDir, { host: 'web', check: true });
     assert.equal(diag.duplicateAssets, true, JSON.stringify(diag));
     assert.deepEqual(diag.detectedAssetDirs.sort(), ['assets/kiln-ui', 'static/vendor/kiln']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('audit catches unknown is-* on kiln tags, segmented/notice wiring defects, div.kiln-card-list bare rows, and entry demo image', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-v231-audit-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+    const badFile = path.join(tmpDir, 'bad.html');
+    fs.writeFileSync(badFile, `<div class="kiln-admin">
+  <div class="custom-app-tab is-custom-state">Plain non-kiln ignored</div>
+  <div class="kiln-segmented" role="group" aria-label="View">
+    <button type="button" class="kiln-segmented__item is-actve">Bad state</button>
+    <button type="button">Bare item</button>
+  </div>
+  <div class="kiln-notice kiln-notice--info">
+    <strong class="kiln-notice__title">Bare title</strong>
+    <button type="button" class="kiln-notice__dismiss" aria-label="Close">x</button>
+  </div>
+  <div class="kiln-card">
+    <div class="kiln-card-list"><div>Bare div row</div></div>
+  </div>
+  <div class="kiln-entry__art" aria-hidden="true"><img src="../assets/entry-console-art.jpg" alt=""></div>
+</div>
+`);
+    const report = auditPlugin(badFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    const rules = new Set(report.findings.map(f => f.rule));
+    assert.ok(rules.has('unknown-state-class'), JSON.stringify(report.findings));
+    assert.equal(report.warnings.filter(w => w.rule === 'unknown-state-class').length, 1, 'Plain non-kiln tag must not trigger unknown-state-class');
+    assert.ok(rules.has('segmented-missing-attr'));
+    assert.ok(rules.has('segmented-bare-item'));
+    assert.ok(rules.has('notice-bare-content'));
+    assert.ok(rules.has('notice-dismiss-missing-attr'));
+    assert.ok(rules.has('bare-card-list-item'));
+    assert.ok(report.errors.some(e => e.rule === 'demo-dependency'), 'entry-console-art.jpg must trigger demo-dependency error');
+
+    const goodFile = path.join(tmpDir, 'good.html');
+    fs.writeFileSync(goodFile, `<div class="kiln-admin">
+  <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="View">
+    <button type="button" class="kiln-segmented__item is-active" aria-pressed="true">All</button>
+    <button type="button" class="kiln-segmented__item" aria-pressed="false">Open</button>
+  </div>
+  <div class="kiln-notice kiln-notice--info">
+    <div class="kiln-notice__content"><strong class="kiln-notice__title">Wrapped title</strong></div>
+    <button type="button" class="kiln-notice__dismiss" data-kiln-notice-dismiss aria-label="Close">x</button>
+  </div>
+  <div class="kiln-card">
+    <div class="kiln-card-list"><div class="kiln-card-list__row">Valid div row</div></div>
+  </div>
+</div>
+`);
+    const goodReport = auditPlugin(goodFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(goodReport.status, 'static-pass', JSON.stringify(goodReport.findings));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('audit catches utility-css-drift, bare-native-control, and inline-svg-icon without false positives', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-antidrift-audit-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const badFile = path.join(tmpDir, 'bad.html');
+    fs.writeFileSync(badFile, `<div class="kiln-admin">
+  <div class="flex items-center gap-4 p-4 bg-white rounded-lg">Tailwind card</div>
+  <div class="md:grid-cols-2">Prefixed utility</div>
+  <div class="form-control">Bootstrap utility</div>
+  <button type="button">Bare button</button>
+  <table><tr><td>Bare table</td></tr></table>
+  <select aria-label="Pick"><option>A</option></select>
+  <textarea aria-label="Note"></textarea>
+  <input type="text" aria-label="Name">
+  <svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+</div>
+`);
+    const badReport = auditPlugin(badFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(badReport.warnings.filter(w => w.rule === 'utility-css-drift').length, 3, JSON.stringify(badReport.warnings));
+    assert.equal(badReport.warnings.filter(w => w.rule === 'bare-native-control').length, 5, JSON.stringify(badReport.warnings));
+    assert.equal(badReport.warnings.filter(w => w.rule === 'inline-svg-icon').length, 1, JSON.stringify(badReport.warnings));
+
+    const badJsx = path.join(tmpDir, 'bad.tsx');
+    fs.writeFileSync(badJsx, `export function Demo() {
+  return <div className={\`flex items-center p-4 bg-white\`}>JSX drift</div>;
+}
+`);
+    const jsxReport = auditPlugin(badJsx, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.ok(jsxReport.warnings.some(w => w.rule === 'utility-css-drift'), JSON.stringify(jsxReport.warnings));
+
+    const goodFile = path.join(tmpDir, 'good.html');
+    fs.writeFileSync(goodFile, `<div class="kiln-admin">
+  <div class="truncate">Single non-utility token</div>
+  <div class="border">Single weak token</div>
+  <div class="flex">Standalone flex</div>
+  <button type="button" class="kiln-btn">OK</button>
+  <input type="hidden" name="nonce" value="abc">
+  <input type="checkbox" aria-label="Check">
+  <input type="radio" name="r" aria-label="Radio">
+  <input type="file" aria-label="Upload">
+  <label class="kiln-checkbox"><input type="checkbox">Option</label>
+  <div class="kiln-segmented" data-kiln-segmented>
+    <button type="button" class="kiln-segmented__item is-active">All</button>
+  </div>
+  <table class="kiln-table" data-kiln-table="adaptive"><tbody><tr><td>Row</td></tr></tbody></table>
+  <select class="kiln-select" aria-label="Sort"><option>New</option></select>
+  <textarea class="kiln-textarea" aria-label="Desc"></textarea>
+  <input type="text" class="kiln-input" aria-label="Title">
+  <svg class="kiln-icon" aria-hidden="true"><use href="assets/kiln-ui/icons/kiln-ui.svg#plus"></use></svg>
+  <svg viewBox="0 0 300 120" width="100%" aria-hidden="true"><path d="M10 10H290V110H10Z"/></svg>
+</div>
+`);
+    const goodReport = auditPlugin(goodFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(goodReport.status, 'static-pass', JSON.stringify(goodReport.findings));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

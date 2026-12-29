@@ -6,7 +6,7 @@ Kiln UI is a **lightweight, zero-dependency admin UI component library for moder
 - **Minimal AI reading path (no full-repo scan)**:
   1. **Read `AGENTS.md`**: Auto-onboarding, CLI/Skill/MCP tools, host paths, 10 hard rules, and 12-page template map.
   2. **Pick & slice-read**: Check [`docs/ai/registry.md`](docs/ai/registry.md) (31 topics, 43 easily confused variants, non-goals). Run `kiln-ui template <query> --skeleton-only` for clean page starters and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Read [`docs/ai/public.json`](docs/ai/public.json) only when audit flags an unknown name. Host/SPA/CSP/TS details: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
-- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`spec`/`template`/`audit`/`verify`/`mcp`), TypeScript declarations [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), and optional thin-pointer Skill [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) (never install globally during normal onboarding).
+- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional thin Skills [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) and [`skills/kiln-check/SKILL.md`](skills/kiln-check/SKILL.md) (never install globally during onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
 
@@ -56,6 +56,7 @@ node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword> [--compact] [--max-chars <n>]    
 node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]
 node <KILN_DIR>/bin/kiln-ui.mjs verify <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
+node <KILN_DIR>/bin/kiln-ui.mjs inspect <url...> --host <web|wp> --strict [--screenshots <dir>] [--print-probe]
 node <KILN_DIR>/bin/kiln-ui.mjs mcp                                    # stdio MCP (6 tools: spec/list_topics/template/check/audit[fixPreview]/verify)
 ```
 
@@ -75,7 +76,7 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② call
 - **SVG sprites (same-origin only)**: `<svg><use href>` blocks cross-origin CDNs — serve `kiln-ui.svg`/`kiln-brands.svg` same-origin.
 - **No Shadow DOM**: Overlays teleport to `.kiln-portal` on `document.body`.
 - **WP JS/CSS order**: `kiln-ui-wp.min.js` **must** load before `kiln-ui.min.js` (`kiln-ui-wp.min.css` after `kiln-ui.min.css`), or `#wpadminbar` offset, media overlay ownership, notice relocation, and `wp.media` silently fail.
-- **React / Vue / Svelte, ESM & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init`, keep overlays outside hot subtrees. ESM imports (`dist/esm/`, SSR-safe, kept outside `manifest.json`): `kiln-admin-ui` (full) or `kiln-admin-ui/core` (slim, omits `aiStage`/`aiStream`/`watermark`/`countUp`). `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`; static typos in JSX `className={...}`, Vue `:class`, Svelte `class:`, and `classList.*` are caught by `audit`. Web `init` bundles `assets/kiln-ui/types/kiln-ui.d.ts` (toggle with `--ts`/`--no-types`; skipped by `audit`/`verify`). Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
+- **React / Vue / Svelte, ESM & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init` (in Next.js/React Router, re-run on `pathname` changes; prefer same-origin `<svg><use href>` sprite icons over inline `<path>`), keep overlays outside hot subtrees. ESM imports (`dist/esm/`, SSR-safe, kept outside `manifest.json`): `kiln-admin-ui` (full) or `kiln-admin-ui/core` (slim, omits `aiStage`/`aiStream`/`watermark`/`countUp`). `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`; static typos in JSX `className={...}`, Vue `:class`, Svelte `class:`, and `classList.*` are caught by `audit`. Web `init` bundles `assets/kiln-ui/types/kiln-ui.d.ts` (toggle with `--ts`/`--no-types`; skipped by `audit`/`verify`). Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
 
 ## 3. Mandatory 4-Step Component Selection & Cheat Sheet
 
@@ -148,4 +149,4 @@ Multiple paths allowed. Both `audit` and `verify` default to English (`--lang en
 | **`1`** | `error` / `review` | `fail` / `warn` (strict) | Blocking violation or `--strict` warning — fix before delivery |
 | **`2`** | `uncovered` | CLI/path error | Missing `--host`, 0 files, missing `--expect`, SHA-256 mismatch, non-CSS SFC `<style lang>`, unexcluded `.astro`/`.twig`/`.scss`, or `@media`/nested CSS — fix scope/assets & re-run |
 
-**Runtime smoke checks before delivery**: narrow-viewport reflow, `Esc` close with focus return, save/reload persistence, failure retry (input retained, no fake success), and on WP verify `KilnAssets::ready()` returns `true` with assets enqueued. When maintaining Kiln UI itself, run `npm run build && npm run build:docs && npm run check && npm test && npm run test:browser` (include `build:docs` after doc template/i18n changes).
+**Runtime smoke checks before delivery**: Run `kiln-ui inspect <url> --host <web|wp> --strict` (or `--print-probe` in logged-in tabs) for DOM/CSS/sprite checks, plus narrow-viewport reflow, `Esc` focus return, save/reload persistence, failure retry (input retained, no fake success), and WP `KilnAssets::ready()`. When maintaining Kiln UI itself, run `npm run build && npm run build:docs && npm run check && npm test && npm run test:browser`.

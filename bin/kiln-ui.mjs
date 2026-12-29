@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, template, verify, mcp).
+// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, template, verify, inspect, mcp).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,8 @@ Usage:
   kiln-ui spec --list [--json]
   kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
   kiln-ui verify <dir-or-file...> [--host web|wp] [--strict] [--lang en|zh] [--json]   # --lang default en, or KILN_LANG
+  kiln-ui inspect <url...> [--host web|wp] [--strict] [--lang en|zh] [--screenshots <dir>] [--json]
+  kiln-ui inspect --print-probe [--host web|wp] [--lang en|zh]
   kiln-ui mcp
   kiln-ui --version | -v
   kiln-ui --help | -h`;
@@ -57,6 +59,14 @@ try {
       throw new Error('Runtime verifier (scripts/verify-runtime.mjs) is not available in this checkout.');
     }
     runVerifyCli(rest);
+  } else if (cmd === 'inspect') {
+    let runInspectCli;
+    try {
+      ({ runInspectCli } = await import('../scripts/inspect-runtime.mjs'));
+    } catch {
+      throw new Error('Runtime inspector (scripts/inspect-runtime.mjs) is not available in this checkout.');
+    }
+    await runInspectCli(rest);
   } else if (cmd === 'mcp') {
     startMcpServer();
   } else {

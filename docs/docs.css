@@ -2913,6 +2913,10 @@ html[data-doc-booting] .kiln-docs__container {
   overflow-wrap: break-word;
 }
 
+.docs-md-pre--segmented {
+  padding: 0;
+}
+
 /* Restrained Kiln-native light syntax highlighting inside code drawer */
 .docs-hl-comment { color: #8a96a3; font-style: italic; }
 .docs-hl-punct { color: var(--docs-text-subtle); }
@@ -3453,7 +3457,7 @@ html[data-doc-booting] .kiln-docs__container {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 10px 20px;
   border-top: 1px solid var(--docs-border);
   border-bottom: 1px solid #eef2f5;
   background: var(--docs-subtle);
@@ -3469,7 +3473,7 @@ html[data-doc-booting] .kiln-docs__container {
 
 .docs-md-seg-pre {
   margin: 0;
-  padding: 14px 16px;
+  padding: 14px 20px;
   overflow-x: auto;
 }
 

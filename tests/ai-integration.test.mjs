@@ -40,6 +40,8 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
   assert.equal(policy.version, manifest.version);
   assert.equal(new Set(classes).size, classes.length);
   assert.deepEqual(new Set(classes), new Set([...css.matchAll(/\.(kiln-[\w-]+)/g)].map(m => m[1])));
+  const expectedStateClasses = [...new Set([...css.matchAll(/\.(is-[a-z0-9-]+)/g)].map(m => m[1]))].sort();
+  assert.deepEqual(policy.stateClasses, expectedStateClasses, 'public.json stateClasses must stay sorted and match dist CSS');
   const js = read('dist/js/kiln-ui.js') + read('dist/js/kiln-ui-wp.js');
   for (const attr of policy.attributes) {
     const camel = attr.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
@@ -67,6 +69,21 @@ test('all class names are classified, all 43 baseline variants are reviewed and 
     const start = Number(startStr), end = Number(endStr);
     assert.ok(start >= 1 && end >= start && end <= specLines, `Invalid SPEC line range L${start}-${end}`);
   }
+  const entrySkeleton = spawnSync(
+    process.execPath,
+    [path.join(repo, 'bin/kiln-ui.mjs'), 'template', 'entry', '--skeleton-only'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(entrySkeleton.status, 0, entrySkeleton.stderr);
+  assert.doesNotMatch(entrySkeleton.stdout, /entry-console-art\.jpg/, 'Entry skeleton must strip demo banner image');
+  const entryFull = spawnSync(
+    process.execPath,
+    [path.join(repo, 'bin/kiln-ui.mjs'), 'template', 'entry'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(entryFull.status, 0, entryFull.stderr);
+  assert.doesNotMatch(entryFull.stdout, /entry-console-art\.jpg/, 'Entry template must strip demo banner image');
+  assert.match(entryFull.stdout, /pure-CSS fallback/, 'Entry template should include replacement hint comment');
 });
 
 test('prompts.md, playground.js and AGENTS.md stay aligned on 1-click onboarding and offline audit templates', () => {
@@ -486,9 +503,23 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.ok(skill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'SKILL.md should keep GitHub npx fallback');
   assert.ok(llms.includes('https://kilnui.r-66.cn/cli.tgz'), 'llms.txt should document official HTTPS cli.tgz');
   assert.ok(read('AGENTS.md').includes('https://kilnui.r-66.cn/cli.tgz'), 'AGENTS.md should document official HTTPS cli.tgz');
+  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-check/SKILL.md'), 'llms.txt should link kiln-check SKILL.md');
+  assert.ok(llms.includes('kiln-ui inspect'), 'llms.txt should document kiln-ui inspect');
   assert.match(skill, /Never silently upgrade/i, 'SKILL.md should prohibit silent upgrades');
   for (const expected of ['check', 'init', 'spec', 'audit', 'kiln_spec', 'kiln_audit']) {
     assert.ok(skill.includes(expected), `SKILL.md missing: ${expected}`);
+  }
+
+  const checkSkill = read('skills/kiln-check/SKILL.md');
+  const checkFmMatch = checkSkill.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(checkFmMatch, 'skills/kiln-check/SKILL.md missing YAML frontmatter');
+  assert.match(checkFmMatch[1], /^name:\s*kiln-check$/m);
+  assert.match(checkFmMatch[1], /manifest\.json/);
+  assert.doesNotMatch(checkFmMatch[1], /v\d+\.\d+\.\d+/, 'kiln-check SKILL.md frontmatter should stay version-free');
+  assert.ok(checkSkill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'kiln-check SKILL.md should prefer official HTTPS cli.tgz');
+  assert.match(checkSkill, /Read-only inspector by default/i);
+  for (const expected of ['inspect', '--print-probe', 'audit', 'verify', 'utility-css-drift', 'bare-native-control', 'inline-svg-icon']) {
+    assert.ok(checkSkill.includes(expected), `kiln-check SKILL.md missing: ${expected}`);
   }
 
   const prompts = read('docs/ai/prompts.md');

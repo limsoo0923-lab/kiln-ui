@@ -613,3 +613,49 @@
   background-repeat: repeat;
   user-select: none;
 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .kiln-loading-screen--backdrop,
+  .kiln-media-picker__loading,
+  .kiln-media-picker--cover.has-media::after,
+  .kiln-gallery-tile__badge,
+  .kiln-gallery-tile__action,
+  .kiln-editor-bar.is-scrolled::before,
+  .kiln-phone-gallery__tag,
+  .kiln-ai-stage:not(.is-revealing),
+  .kiln-ai-stage--light:not(.is-revealing),
+  .kiln-ai-stage--dark:not(.is-revealing),
+  .kiln-ai-stage__stop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .kiln-loading-screen--backdrop {
+    background: var(--kiln-bg-canvas);
+  }
+
+  .kiln-media-picker__loading,
+  .kiln-editor-bar.is-scrolled::before,
+  .kiln-ai-stage:not(.is-revealing),
+  .kiln-ai-stage--light:not(.is-revealing),
+  .kiln-ai-stage__stop {
+    background: var(--kiln-bg-surface);
+  }
+
+  .kiln-media-picker--cover.has-media::after,
+  .kiln-gallery-tile__badge,
+  .kiln-gallery-tile__action,
+  .kiln-phone-gallery__tag,
+  .kiln-ai-stage--dark:not(.is-revealing),
+  .kiln-ai-stage--dark .kiln-ai-stage__stop {
+    background: var(--kiln-bg-ink);
+  }
+}
+
+@media (max-width: 600px) and (prefers-reduced-transparency: reduce) {
+  .kiln-save-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--kiln-bg-surface);
+  }
+}

@@ -27,12 +27,12 @@ export function registryFor(root, host, lang = resolveLang()) {
   if (fs.existsSync(catalogPath)) {
     const catalog = read(catalogPath);
     const required = [
-      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'bin/kiln-ui.mjs',
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'bin/kiln-ui.mjs',
       policyFile, 'dist/manifest.json', 'docs/ai/registry.md',
       'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md', 'docs/ai/eval-report.md',
       'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',
       'scripts/spec-lookup.mjs', 'scripts/mcp-server.mjs',
-      'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'types/kiln-ui.d.ts',
+      'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'scripts/inspect-runtime.mjs', 'types/kiln-ui.d.ts',
     ];
     if (catalog.version !== policy.version || catalog.buildId !== manifest.buildId ||
         required.some(file => !fs.existsSync(path.join(root, file)) || catalog.files?.[file] !== digest(fs.readFileSync(path.join(root, file))))) {
@@ -47,6 +47,7 @@ export function registryFor(root, host, lang = resolveLang()) {
   return {
     validIcons, validBrandIcons, manifest, policy,
     validClasses: new Set([...policy.classes, ...(host === 'web' ? [] : policy.wpOnly)]),
+    stateClasses: new Set(policy.stateClasses || []),
     attributes: new Set(policy.attributes),
   };
 }

@@ -68,55 +68,47 @@
 
 /* Variants */
 .kiln-btn--primary {
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--kiln-primary-active) 32%, transparent);
   background-color: var(--kiln-primary);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--kiln-text-on-dark);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 1px 2px rgba(23, 33, 43, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(23, 33, 43, 0.1);
 }
 
 .kiln-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--kiln-primary-active) 44%, transparent);
   background-color: var(--kiln-primary-hover);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--kiln-text-on-dark);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
-    0 2px 5px rgba(23, 33, 43, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 4px rgba(23, 33, 43, 0.14);
 }
 
 .kiln-btn--primary:active:not(:disabled):not([aria-disabled="true"]) {
   border-color: transparent;
   background-color: var(--kiln-primary-active);
-  background-image: none;
   color: var(--kiln-text-on-dark);
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .kiln-btn--secondary {
   border-color: var(--kiln-border-control);
   background-color: var(--kiln-bg-surface);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(15, 23, 42, 0.022) 100%);
   color: var(--kiln-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--kiln-shadow-control);
+  box-shadow: var(--kiln-shadow-control);
 }
 
 .kiln-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-border-strong);
-  background-color: var(--kiln-bg-surface);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(15, 23, 42, 0.045) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--kiln-shadow-sm);
+  background-color: var(--kiln-bg-subtle);
+  box-shadow: var(--kiln-shadow-xs);
 }
 
 .kiln-btn--secondary:active:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-border-strong);
   background-color: var(--kiln-bg-muted);
-  background-image: none;
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .kiln-btn--ghost {
@@ -163,15 +155,13 @@
 .kiln-btn--danger {
   border-color: var(--kiln-danger-border);
   background-color: var(--kiln-bg-surface);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(180, 35, 24, 0.025) 100%);
   color: var(--kiln-danger);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--kiln-shadow-control);
+  box-shadow: var(--kiln-shadow-control);
 }
 
 .kiln-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-danger);
   background-color: var(--kiln-danger-soft);
-  background-image: none;
   color: var(--kiln-danger-strong);
   box-shadow: var(--kiln-shadow-xs);
 }
@@ -179,39 +169,33 @@
 .kiln-btn--danger:active:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-danger-strong);
   background-color: color-mix(in srgb, var(--kiln-danger) 12%, var(--kiln-bg-surface));
-  background-image: none;
   color: var(--kiln-danger-strong);
-  box-shadow: inset 0 1px 2px rgba(180, 35, 24, 0.14);
+  box-shadow: inset 0 1px 2px rgba(180, 35, 24, 0.12);
 }
 
 .kiln-btn--danger-solid {
-  border-color: var(--kiln-danger-strong);
+  border-color: color-mix(in srgb, var(--kiln-danger-strong) 45%, transparent);
   background-color: var(--kiln-danger);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--kiln-text-on-dark);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 1px 2px rgba(23, 33, 43, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(23, 33, 43, 0.1);
 }
 
 .kiln-btn--danger-solid:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-danger-strong);
   background-color: var(--kiln-danger-strong);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
   color: var(--kiln-text-on-dark);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
-    0 2px 5px rgba(23, 33, 43, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 4px rgba(23, 33, 43, 0.14);
 }
 
 .kiln-btn--danger-solid:active:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--kiln-danger-strong);
   background-color: color-mix(in srgb, #000000 12%, var(--kiln-danger-strong));
-  background-image: none;
   color: var(--kiln-text-on-dark);
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .kiln-btn--link {

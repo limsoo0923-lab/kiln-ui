@@ -5,12 +5,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 22px;
+  min-height: 21px;
   padding: 0 7px;
   border-radius: var(--kiln-radius-xs);
-  background: var(--kiln-bg-muted);
+  background: var(--kiln-bg-subtle);
   color: var(--kiln-text-secondary);
-  box-shadow: inset 0 0 0 1px var(--kiln-border-control);
+  box-shadow: inset 0 0 0 1px var(--kiln-border);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   line-height: 1.2;
@@ -339,20 +339,32 @@
 
 .kiln-progress__head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--kiln-space-2);
+  gap: var(--kiln-space-3);
   font-size: var(--kiln-text-xs);
-  color: var(--kiln-text-secondary);
+  line-height: 1.4;
+  color: var(--kiln-text-muted);
+}
+
+.kiln-progress__head > :first-child {
+  min-width: 0;
+}
+
+.kiln-progress__head > :last-child:not(:first-child) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--kiln-text);
+  font-weight: 500;
 }
 
 .kiln-progress__track {
   position: relative;
-  height: 7px;
+  height: 6px;
   overflow: hidden;
   border-radius: var(--kiln-radius-pill);
   background: var(--kiln-bg-muted);
-  box-shadow: inset 0 1px 1.5px rgba(15, 23, 42, 0.08);
 }
 
 .kiln-progress__bar {

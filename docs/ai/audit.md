@@ -92,7 +92,7 @@ Return payload (`fixes` object under `--fix`, or `fixPreview` object in MCP `kil
 
 ## Complete Rule Reference
 
-All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
+All rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 
 ### Blocking Errors (`severity: "error"`)
 
@@ -135,6 +135,9 @@ All 30 rules carry `hint`, `hintEn`, and `spec` links in `RULE_GUIDANCE`.
 | `possible-ui-duplicate` | Custom CSS selector containing generic UI words (`btn`, `button`, `modal`, `badge`, `drawer`, `input`, `card`, `table`, `toast`, `sidebar`, `select`, `dropdown`). Never exemptible. |
 | `private-style` | Any other custom CSS rule (the **only** rule eligible for `.kiln/private-styles.json` registration; see [Private Style Registry](feedback.md)). |
 | `custom-css-bloat` | `.css` file with **> 30** effective non-token lines (excluding blank lines, comments, `@`-lines, `{`/`}`-only lines, and `--kiln-*` variable declarations). |
+| `utility-css-drift` | Static class lists (HTML/PHP/Vue/Svelte and JSX `className={...}`) containing Tailwind / UnoCSS / Bootstrap utility classes (triggers on `>= 2` utility classes, or `>= 1` responsive/state prefix, arbitrary bracket value, or Bootstrap component class). |
+| `bare-native-control` | Native `<button>`, `<table>`, `<select>`, `<textarea>`, or text `<input>` lacking any `.kiln-*` class (skips dynamic bindings, `hidden`, `checkbox`/`radio`/`file`/`range`/`color`, inputs inside `.kiln-checkbox`/`.kiln-choice`/`.kiln-radio`/`.kiln-switch`/`.kiln-choice-card`/`.kiln-dropzone`/`.kiln-otp`, and `<button>` inside `.kiln-segmented`). |
+| `inline-svg-icon` | Inline hand-drawn `<svg>` containing vector shapes without `<use>` when `.kiln-icon` is set, `viewBox` is `<= 48×48`, or explicit `width`/`height` is `<= 40px` (with `viewBox <= 48×48`). Large charts/illustrations are ignored. |
 
 ### Allowed CSS Exceptions (Silently Passed)
 
@@ -190,3 +193,37 @@ Additional rule & accuracy notes:
   - `cross-origin-sprite` (`error`, `assetsAndSprites`): absolute cross-origin `spriteUrl` pointing to `kiln-ui.svg` / `kiln-brands.svg`.
   - Cross-file `missing-modal-target` / `missing-drawer-target` (`error`, `domAndTargets`): validates static string IDs in `KilnUI.modal.open('id')` / `KilnUI.drawer.open('id')` against IDs collected from scanned markup files when at least one markup file is in scope.
 - False-positive fixes: dynamic PHP/template `for`/`id` expressions are treated as associated when equal after whitespace normalization; `<input ... hidden>` controls skip `form-control-no-label`; PHP helper calls inside `<?php ... ?>` blocks matching `(?:drawer|modal|dialog)('id', ...)` (excluding `open_`/`close_`/`toggle_`/`show_`/`hide_`, `.` method prefixes, and `new` calls) register static IDs so `docs/examples/web.php` passes at `100/100`.
+
+## Live Browser Inspector (`kiln-ui inspect`)
+
+Run `scripts/inspect-runtime.mjs` (CLI: `kiln-ui inspect`) against a live page using zero-dependency headless Chrome CDP to catch runtime style overrides, self-made components, utility CSS leaks, and broken SVG sprites:
+
+```sh
+# Inspect live URL(s) and capture desktop (1440×900) + mobile (390×844) screenshots
+kiln-ui inspect http://127.0.0.1:3000/admin --host web --strict --screenshots .scratch/kiln-shots --lang en --json
+
+# Print the read-only IIFE probe for authenticated browser tabs (WP Admin / SaaS)
+kiln-ui inspect --print-probe --host wp --lang zh
+```
+
+Flags: `--host web|wp` (default `web`), `--strict`, `--lang en|zh`, `--json`, `--screenshots <dir>`, `--wait <ms>`, `--viewport <WxH>`, `--mobile-viewport <WxH>`, `--header <Key:Value>`, `--cookie <name=value>`, `--timeout <ms>`, `--chrome <path>`, `--print-probe`.
+
+| Rule | Severity | What It Detects |
+| --- | --- | --- |
+| `missing-admin-root` | `error` | Page has no `.kiln-admin` root container. |
+| `missing-kiln-css` | `error` | `--kiln-primary` is undefined and no Kiln UI stylesheet was detected. |
+| `wp-shell-leak` | `error` | `.kiln-app` or `.kiln-standalone` rendered under `--host wp`. |
+| `foreign-kiln-override` | `error` | Non-Kiln stylesheet overrides `.kiln-*` or `[data-kiln-*]` (cross-origin sheets are reported in `crossOriginSheets[]`). |
+| `broken-svg-sprite` | `error` | Visible `<svg><use>` has `0×0` bounding rect (missing symbol/404) or points cross-origin. |
+| `missing-kiln-js` | `warn` | Interactive `data-kiln-*` elements present while `window.KilnUI` is undefined. |
+| `custom-css-runtime-bloat` | `warn` | Non-Kiln stylesheet rules exceed `25` (excludes WP core `/wp-admin/` & `/wp-includes/`) or Tailwind `--tw-*` rules detected. |
+| `runtime-utility-classes` | `warn` | Visible elements carrying Tailwind / Bootstrap utility classes in `classList`. |
+| `runtime-inline-layout-style` | `warn` | Visible elements setting forbidden inline layout/appearance CSS properties. |
+| `rogue-native-control` | `warn` | Visible `<button>`, `<table>`, `<select>`, `<textarea>`, or text `<input>` missing a `.kiln-*` class. |
+| `rogue-self-styled-element` | `warn` | Non-`kiln-*` container with `>= 2` computed visual shell traits (background, border, shadow, radius `>= 4px`, padding `>= 8px`). |
+| `inline-svg-icon-runtime` | `warn` | Visible inline `<svg>` (`<= 40×40`) with vector shapes and no `<use>`. |
+| `token-baseline-drift` | `warn` | `.kiln-admin` / `.kiln-card` computed background differs from resolved `--kiln-bg` / `--kiln-surface`. |
+| `horizontal-overflow` | `warn` | Desktop or mobile viewport overflows horizontally (`scrollWidth > clientWidth + 2`). |
+| `console-error` | `warn` | Uncaught runtime JS exception or same-origin / `kiln-ui` HTTP `>= 400` response. |
+
+Scoring matches `verify` (`100 - errors*15 - warnings*5`, floored at `0`). Exit codes: `0` (passed), `1` (failed / warnings under `--strict`), `2` (invalid CLI args, unreachable URL, or missing Chrome/Chromium).

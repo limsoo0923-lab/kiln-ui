@@ -10,22 +10,22 @@
 }
 
 :root {
-  /* Minimal glazed porcelain palette (no pure white/black) */
-  --home-bg: #fafbfc;
-  --home-bg-alt: #f3f5f8;
-  --home-surface: #fcfdfe;
-  --home-surface-subtle: #f5f7fa;
-  --home-surface-muted: #edf1f6;
+  /* Minimal glazed porcelain palette aligned with Kiln UI core tokens */
+  --home-bg: #f8fafa;
+  --home-bg-alt: #f4f7f7;
+  --home-surface: #ffffff;
+  --home-surface-subtle: #f8fafa;
+  --home-surface-muted: #edf2f4;
 
-  --home-ink: #11161d;
-  --home-ink-secondary: #475467;
-  --home-ink-muted: #647082;
-  --home-ink-subtle: #7d8796;
+  --home-ink: #17212b;
+  --home-ink-secondary: #374552;
+  --home-ink-muted: #52606d;
+  --home-ink-subtle: #606e7b;
 
-  --home-hair: rgba(17, 22, 29, 0.08);
-  --home-hair-strong: rgba(17, 22, 29, 0.14);
-  --home-nav-bg: rgba(250, 251, 252, 0.84);
-  --home-backdrop: rgba(17, 22, 29, 0.34);
+  --home-hair: rgba(23, 33, 43, 0.09);
+  --home-hair-strong: rgba(23, 33, 43, 0.16);
+  --home-nav-bg: rgba(248, 250, 250, 0.88);
+  --home-backdrop: rgba(15, 23, 42, 0.42);
 
   --home-stage-shadow: 0 1px 2px rgba(17, 22, 29, 0.03), 0 24px 64px -20px rgba(17, 22, 29, 0.13);
   --home-soft-shadow: 0 1px 2px rgba(17, 22, 29, 0.03), 0 12px 32px -16px rgba(17, 22, 29, 0.075);
@@ -37,8 +37,8 @@
   --home-accent-soft: rgba(59, 91, 219, 0.08);
   --home-accent-border: rgba(59, 91, 219, 0.24);
   --home-on-accent: #f8faff;
-  --home-ok: #0d7a5f;
-  --home-warn: #b45309;
+  --home-ok: #087b78;
+  --home-warn: #a65f00;
 
   /* Authentic WordPress admin shell tokens (only shown on WordPress tab) */
   --wp-bar-bg: #1d2327;
@@ -163,7 +163,7 @@ body.kiln-home {
   top: 0;
   z-index: var(--z-nav);
   height: var(--nav-h);
-  background: rgba(250, 251, 252, 0.5);
+  background: rgba(248, 250, 250, 0.65);
   border-bottom: 1px solid transparent;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -2417,5 +2417,23 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
 
   html {
     scroll-behavior: auto;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .home-nav,
+  .home-nav.is-scrolled {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--home-bg);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --home-hair: rgba(23, 33, 43, 0.24);
+    --home-hair-strong: rgba(23, 33, 43, 0.4);
+    --home-ink-muted: #374552;
+    --home-ink-subtle: #374552;
   }
 }

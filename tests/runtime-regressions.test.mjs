@@ -760,6 +760,51 @@ test('tooltip suppresses fast hover sweeps (<180ms), glides instantly in warm wi
   assert.equal(tip.textContent, '提示 A');
 });
 
+test('tooltip honors data-kiln-tooltip-placement="right" and flips to left near viewport right edge', () => {
+  const coreSrc = fs.readFileSync(path.join(rootDir, 'src/js/00-core.js'), 'utf8');
+  const tooltipSrc = fs.readFileSync(path.join(rootDir, 'src/js/07-tooltip.js'), 'utf8');
+  const { doc, sandbox } = createRichSandbox();
+  sandbox.window.innerWidth = 400;
+  sandbox.window.innerHeight = 300;
+
+  const railBtn = doc.createElement('button');
+  railBtn.setAttribute('data-kiln-tooltip', 'Overview');
+  railBtn.setAttribute('data-kiln-tooltip-placement', 'right');
+  railBtn.getBoundingClientRect = () => ({ left: 12, top: 100, right: 52, bottom: 140, width: 40, height: 40 });
+
+  const edgeBtn = doc.createElement('button');
+  edgeBtn.setAttribute('data-kiln-tooltip', 'Edge item');
+  edgeBtn.setAttribute('data-kiln-tooltip-placement', 'right');
+  edgeBtn.getBoundingClientRect = () => ({ left: 340, top: 100, right: 380, bottom: 140, width: 40, height: 40 });
+
+  doc.body.appendChild(railBtn);
+  doc.body.appendChild(edgeBtn);
+
+  const api = vm.runInNewContext(`${coreSrc}\n${tooltipSrc}\n({ initAll });`, sandbox);
+  api.initAll(doc);
+
+  const focusRail = new Event('focusin');
+  Object.defineProperty(focusRail, 'target', { value: railBtn });
+  doc.dispatchEvent(focusRail);
+  const tip = doc.getElementById('kiln-tooltip-layer');
+  tip.getBoundingClientRect = () => ({ width: 100, height: 28, left: 0, top: 0, right: 100, bottom: 28 });
+
+  // Re-trigger focusin now that tip reports real dimensions
+  doc.dispatchEvent(new Event('focusout'));
+  const focusRail2 = new Event('focusin');
+  Object.defineProperty(focusRail2, 'target', { value: railBtn });
+  doc.dispatchEvent(focusRail2);
+  assert.equal(tip.getAttribute('data-placement'), 'right');
+  assert.equal(tip.style.left, '60px'); // 52 + 8
+  assert.equal(tip.style.top, '106px'); // 100 + (40 - 28) / 2
+
+  const focusEdge = new Event('focusin');
+  Object.defineProperty(focusEdge, 'target', { value: edgeBtn });
+  doc.dispatchEvent(focusEdge);
+  assert.equal(tip.getAttribute('data-placement'), 'left');
+  assert.equal(tip.style.left, '232px'); // 340 - 100 - 8
+});
+
 test('card tabs mount sliding thumb, table supports drag-swipe + memory tri-state select-all, tag undo restores in-place, and color guard darkens to AA', () => {
   const coreSrc = fs.readFileSync(path.join(rootDir, 'src/js/00-core.js'), 'utf8');
   const toastSrc = fs.readFileSync(path.join(rootDir, 'src/js/01-toast.js'), 'utf8');
@@ -2878,6 +2923,28 @@ test('Multi-root destroy(rootA) cleans exiting toast & detached portal modal wit
   api.destroy(null);
   assert.equal(api.modal.getActive(), null);
   assert.equal(doc.documentElement.classList.contains('kiln-modal-open'), false);
+});
+
+test('CSS visual consistency and accessibility fallbacks hold across core and docs/home.css', () => {
+  const distCss = fs.readFileSync(path.join(rootDir, 'dist/css/kiln-ui.css'), 'utf8');
+  assert.equal(distCss.includes('11.5px'), false, 'dist/css/kiln-ui.css must not contain sub-pixel 11.5px');
+  assert.ok(distCss.includes('--kiln-radius-xl: 14px'), 'Missing --kiln-radius-xl token');
+  assert.ok(distCss.includes('--kiln-shadow-stage:'), 'Missing --kiln-shadow-stage token');
+  assert.ok(distCss.includes('@media (prefers-contrast: more)'), 'Missing prefers-contrast: more fallback');
+  assert.ok(distCss.includes('.kiln-ai-stage:not(.is-revealing)'), 'Missing reduced-transparency fallback for .kiln-ai-stage');
+  assert.ok(distCss.includes('.kiln-loading-screen--backdrop'), 'Missing reduced-transparency fallback for .kiln-loading-screen--backdrop');
+  assert.ok(distCss.includes('@media (max-width: 600px) and (prefers-reduced-transparency: reduce)'), 'Missing mobile reduced-transparency fallback for .kiln-save-bar');
+
+  const tokensCss = fs.readFileSync(path.join(rootDir, 'src/css/00-tokens.css'), 'utf8');
+  const homeCss = fs.readFileSync(path.join(rootDir, 'docs/home.css'), 'utf8');
+  const readVar = (css, name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]?.trim();
+
+  assert.equal(readVar(homeCss, '--home-ink'), readVar(tokensCss, '--kiln-text'));
+  assert.equal(readVar(homeCss, '--home-ink-subtle'), readVar(tokensCss, '--kiln-text-subtle'));
+  assert.equal(readVar(homeCss, '--home-ok'), readVar(tokensCss, '--kiln-success'));
+  assert.equal(readVar(homeCss, '--home-warn'), readVar(tokensCss, '--kiln-warning'));
+  assert.ok(homeCss.includes('@media (prefers-reduced-transparency: reduce)'), 'docs/home.css missing prefers-reduced-transparency fallback');
+  assert.ok(homeCss.includes('@media (prefers-contrast: more)'), 'docs/home.css missing prefers-contrast fallback');
 });
 
 

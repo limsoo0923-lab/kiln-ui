@@ -681,7 +681,180 @@ async function run() {
           return { values: hiddens, allEmpty: hiddens.every((v) => !v) };
         })()`);
         assert(drCleared.allEmpty, `${spec.path} date-range clear did not empty inputs: ${JSON.stringify(drCleared.values)}`);
-        checkNote = ', listbox+dateRange';
+
+        await cdp.eval(`location.hash = '#shell'`);
+        await waitFrames(100);
+        const appCollapseOk = await cdp.eval(`(() => {
+          const app = document.getElementById('demo-standalone-app');
+          const dock = app?.querySelector('.kiln-app__dock');
+          const collapse = app?.querySelector('.kiln-app__collapse');
+          if (!app || !dock || !collapse) return { ok: false, reason: 'missing standalone app nodes' };
+          collapse.scrollIntoView({ block: 'center' });
+          const beforeW = Math.round(dock.getBoundingClientRect().width);
+          collapse.click();
+          const hasCompact = app.hasAttribute('data-compact');
+          const hasAnimated = app.hasAttribute('data-animated');
+          const item = app.querySelector('.kiln-app__item[data-demo-nav="Settings"]');
+          return {
+            ok: beforeW === 232 && hasCompact && hasAnimated && item?.getAttribute('data-kiln-tooltip-placement') === 'right',
+            beforeW,
+            hasCompact,
+            hasAnimated,
+            tip: item?.getAttribute('data-kiln-tooltip') || '',
+            placement: item?.getAttribute('data-kiln-tooltip-placement') || '',
+          };
+        })()`);
+        assert(appCollapseOk.ok, `${spec.path} standalone app collapse check failed: ${JSON.stringify(appCollapseOk)}`);
+        await waitFrames(320);
+        const railMetrics = await cdp.eval(`(() => {
+          const app = document.getElementById('demo-standalone-app');
+          const dock = app.querySelector('.kiln-app__dock');
+          const mark = app.querySelector('.kiln-app__mark');
+          const summary = app.querySelector('details > summary.kiln-app__item');
+          const childrenWrap = app.querySelector('.kiln-app__children');
+          const leaf = app.querySelector('.kiln-app__item[data-demo-nav="Settings"]');
+          const collapse = app.querySelector('.kiln-app__collapse');
+          const dr = dock.getBoundingClientRect();
+          const mr = mark.getBoundingClientRect();
+          const sr = summary.getBoundingClientRect();
+          const cr = collapse.getBoundingClientRect();
+          return {
+            dockW: Math.round(dr.width),
+            dockRight: dr.right,
+            markCenter: Math.round((mr.left - dr.left + mr.width / 2) * 10) / 10,
+            summaryW: Math.round(sr.width),
+            summaryRightGap: Math.round(dr.right - sr.right),
+            summaryHasTooltip: summary.hasAttribute('data-kiln-tooltip'),
+            childrenHidden: getComputedStyle(childrenWrap).display === 'none',
+            leafHasTooltip: leaf.getAttribute('data-kiln-tooltip-placement') === 'right',
+            collapseW: Math.round(cr.width),
+            collapseRightGap: Math.round(dr.right - cr.right),
+          };
+        })()`);
+        assert(railMetrics.dockW === 64, `${spec.path} expected collapsed dock width 64px, got ${railMetrics.dockW}px`);
+        assert(Math.abs(railMetrics.markCenter - 32) <= 1, `${spec.path} expected mark center near 32px, got ${railMetrics.markCenter}px`);
+        assert(railMetrics.childrenHidden, `${spec.path} expected inline submenu children hidden in compact rail`);
+        assert(!railMetrics.summaryHasTooltip, `${spec.path} expected parent summary to skip auto tooltip`);
+        assert(railMetrics.leafHasTooltip, `${spec.path} expected leaf item to receive right tooltip`);
+        assert(railMetrics.summaryW >= 38 && railMetrics.summaryW <= 41, `${spec.path} expected collapsed summary width 38-41px, got ${railMetrics.summaryW}px`);
+        assert(railMetrics.summaryRightGap >= 10, `${spec.path} expected summary right gap >= 10px, got ${railMetrics.summaryRightGap}px`);
+        assert(railMetrics.collapseW >= 38 && railMetrics.collapseW <= 41, `${spec.path} expected collapsed toggle width 38-41px, got ${railMetrics.collapseW}px`);
+        assert(railMetrics.collapseRightGap >= 10, `${spec.path} expected toggle right gap >= 10px, got ${railMetrics.collapseRightGap}px`);
+
+        // Real pointer hover path: icon center -> summary padding -> flyout item
+        const hoverPts = await cdp.eval(`(() => {
+          const sum = document.querySelector('#demo-standalone-app details > summary.kiln-app__item');
+          const icon = sum?.querySelector('svg');
+          const sr = sum.getBoundingClientRect();
+          const ir = icon.getBoundingClientRect();
+          return {
+            iconX: Math.round(ir.left + ir.width / 2),
+            iconY: Math.round(ir.top + ir.height / 2),
+            padX: Math.round(sr.right - 3),
+            padY: Math.round(sr.top + sr.height / 2),
+          };
+        })()`);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hoverPts.iconX, y: hoverPts.iconY });
+        await waitFrames(150);
+        const hoverOpen = await cdp.eval(`(() => {
+          const f = document.querySelector('.kiln-portal .kiln-app-flyout');
+          return Boolean(f && !f.hidden && f.classList.contains('is-visible'));
+        })()`);
+        assert(hoverOpen, `${spec.path} expected flyout to open on real hover over summary icon`);
+
+        // Move off the inner SVG onto summary padding (must NOT close flyout)
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hoverPts.padX, y: hoverPts.padY });
+        await waitFrames(350);
+        const stillOpenInPad = await cdp.eval(`(() => {
+          const f = document.querySelector('.kiln-portal .kiln-app-flyout');
+          return Boolean(f && !f.hidden && f.classList.contains('is-visible'));
+        })()`);
+        assert(stillOpenInPad, `${spec.path} flyout closed when moving from inner icon to summary padding`);
+
+        // Move across the gap into flyout Orders item (must stay open)
+        const flyoutPts = await cdp.eval(`(() => {
+          const item = [...document.querySelectorAll('.kiln-portal .kiln-app-flyout__item')].find((el) => el.textContent.trim().includes('Orders'));
+          const r = item?.getBoundingClientRect();
+          return r ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null;
+        })()`);
+        assert(flyoutPts, `${spec.path} expected Orders flyout item bounds`);
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: flyoutPts.x, y: flyoutPts.y });
+        await waitFrames(350);
+        const stillOpenInFlyout = await cdp.eval(`(() => {
+          const f = document.querySelector('.kiln-portal .kiln-app-flyout');
+          return Boolean(f && !f.hidden && f.classList.contains('is-visible'));
+        })()`);
+        assert(stillOpenInFlyout, `${spec.path} flyout closed when moving pointer into flyout menu`);
+
+        // Click flyout Orders item and verify forwarding
+        const flyoutMetrics = await cdp.eval(`(() => {
+          const app = document.getElementById('demo-standalone-app');
+          const dock = app.querySelector('.kiln-app__dock');
+          const flyout = document.querySelector('.kiln-portal .kiln-app-flyout');
+          if (!flyout || flyout.hidden) return { ok: false, reason: 'flyout missing or hidden' };
+          const dr = dock.getBoundingClientRect();
+          const fr = flyout.getBoundingClientRect();
+          const ordersProxy = [...flyout.querySelectorAll('.kiln-app-flyout__item')].find((el) => el.textContent.trim().includes('Orders'));
+          ordersProxy?.click();
+          const ordersActive = app.querySelector('[data-demo-nav="Orders"]')?.getAttribute('aria-current') === 'page';
+          // Restore Overview so preview stays tidy
+          app.querySelector('[data-demo-nav="Overview"]')?.click();
+          return {
+            ok: true,
+            gap: Math.round(fr.left - dr.right),
+            hasHead: Boolean(flyout.querySelector('.kiln-app-flyout__head')?.textContent.trim()),
+            itemCount: flyout.querySelectorAll('.kiln-app-flyout__item').length,
+            ordersActive,
+          };
+        })()`);
+        assert(flyoutMetrics.ok, `${spec.path} flyout check failed: ${JSON.stringify(flyoutMetrics)}`);
+        assert(flyoutMetrics.gap >= 4 && flyoutMetrics.gap <= 14, `${spec.path} expected flyout gap 4-14px, got ${flyoutMetrics.gap}px`);
+        assert(flyoutMetrics.hasHead && flyoutMetrics.itemCount >= 2, `${spec.path} expected flyout header and items`);
+        assert(flyoutMetrics.ordersActive, `${spec.path} clicking flyout proxy did not forward to original Orders item`);
+
+        // Verify leaf item (Settings) still opens dark right-side tooltip on keyboard focus
+        await dispatchKey('Tab', 'Tab', 9);
+        await cdp.eval(`document.querySelector('#demo-standalone-app .kiln-app__item[data-demo-nav="Settings"]')?.focus()`);
+        await waitFrames(80);
+        const tipMetrics = await cdp.eval(`(() => {
+          const app = document.getElementById('demo-standalone-app');
+          const dock = app.querySelector('.kiln-app__dock');
+          const tip = document.getElementById('kiln-tooltip-layer');
+          const dr = dock.getBoundingClientRect();
+          const tr = tip && !tip.hidden ? tip.getBoundingClientRect() : null;
+          app.querySelector('.kiln-app__collapse').click();
+          return {
+            tipPlacement: tip?.getAttribute('data-placement') || '',
+            tipDockGap: tr ? Math.round(tr.left - dr.right) : -999,
+          };
+        })()`);
+        assert(tipMetrics.tipPlacement === 'right', `${spec.path} expected tooltip placement right, got "${tipMetrics.tipPlacement}"`);
+        assert(tipMetrics.tipDockGap >= 4 && tipMetrics.tipDockGap <= 14, `${spec.path} expected tooltip gap 4-14px from dock right, got ${tipMetrics.tipDockGap}px`);
+        await waitFrames(320);
+        const expandedW = await cdp.eval(`Math.round(document.querySelector('#demo-standalone-app .kiln-app__dock').getBoundingClientRect().width)`);
+        assert(expandedW === 232, `${spec.path} expected expanded dock width 232px, got ${expandedW}px`);
+        const drawerCheck = await cdp.eval(`(() => {
+          const btn = document.querySelector('article[data-doc-page="shell"] .docs-page-code-btn');
+          if (!btn) return null;
+          btn.click();
+          const body = document.getElementById('docs-md-body');
+          const firstSeg = body?.querySelector('.docs-md-seg-pre');
+          const code = (firstSeg?.textContent || '').trim();
+          const res = {
+            segmented: Boolean(body?.classList.contains('docs-md-pre--segmented')),
+            firstLine: code.split('\\n')[0] || '',
+            hasRuntimeLeak: /\\b(?:data-ready|data-animated|data-compact|data-kiln-tooltip)\\b/.test(code),
+            enLabel: (document.querySelector('#config-locale-switch [data-config-locale="en"]')?.textContent || '').trim(),
+          };
+          document.querySelector('#docs-md-drawer [data-kiln-drawer-close]')?.click();
+          return res;
+        })()`);
+        assert(drawerCheck && drawerCheck.segmented, `${spec.path} expected #docs-md-body to have docs-md-pre--segmented`);
+        assert(drawerCheck.firstLine === '<div class="kiln-app" data-kiln-app>', `${spec.path} unexpected app shell snippet first line: "${drawerCheck.firstLine}"`);
+        assert(!drawerCheck.hasRuntimeLeak, `${spec.path} app shell HTML snippet leaked runtime attributes`);
+        assert(drawerCheck.enLabel === 'English (en)', `${spec.path} expected locale switch EN label "English (en)", got "${drawerCheck.enLabel}"`);
+        await waitFrames(180);
+        checkNote = ', listbox+dateRange+appRail+htmlDrawer+localeLabel';
       } else if (spec.check === 'wp-shell') {
         const wpOn = await cdp.eval(`(() => {
           const btn = document.querySelector('button[data-host-mode="wp"]');

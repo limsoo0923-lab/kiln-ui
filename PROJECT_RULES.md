@@ -17,3 +17,5 @@
 ## 遗留尾巴
 
 - `[done]` `[2026-12-25]` Phase 2：将 12 页商城 Demo（`docs/templates/*`）统一改为单一英文版（不做双语）。
+- `[done]` `[2026-12-27]` 反哺 v2.3.1：`.kiln-stat-grid` 纯 CSS 自适应 2/3 卡防半边留白；`audit` 补官方 `is-*` 白名单及 `segmented`/`notice`/`card-list` 漏通电或结构检查；文档补充 React/Next.js 切页重 `init` 与雪碧图优先提示。
+- `[done]` `[2026-12-28]` 接入换图防 404：`template --skeleton-only` 自动剥离 `entry-console-art.jpg` 并留空回退纯 CSS 底纹；`SPEC.md`/`registry.md` 提醒 AI 引导用户换 16:9 品牌图；`audit` 拦截误引演示图。

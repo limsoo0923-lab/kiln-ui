@@ -291,6 +291,12 @@ function cleanTemplateHtml(rawHtml, host) {
   html = html.replace(/(?:\.\.\/)+dist\/icons\/(kiln-(?:ui|brands)\.svg)/g, 'assets/kiln-ui/icons/$1');
   html = html.replace(/dist\/icons\/(kiln-(?:ui|brands)\.svg)/g, 'assets/kiln-ui/icons/$1');
 
+  // Strip demo entry banner image so downstream apps never hit 404 (falls back to pure-CSS art).
+  html = html.replace(
+    /(<div\b[^>]*\bkiln-entry__art\b[^>]*>)\s*<img\b[^>]*\bsrc\s*=\s*"[^"]*entry-console-art\.jpg"[^>]*>\s*(<\/div>)/gi,
+    '$1<!-- Optional: insert your own 16:9 brand <img src="..." alt="">; leave empty for pure-CSS fallback -->$2'
+  );
+
   // Inject clean host-specific Kiln UI assets before </head>.
   const assetBlock = buildAssetHeadBlock(host);
   if (/<\/head>/i.test(html)) {

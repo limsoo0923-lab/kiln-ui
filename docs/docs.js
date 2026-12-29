@@ -325,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentDrawerRawText = String(rawText ?? '');
     if (!mdBody) return;
     mdBody.classList.toggle('docs-md-pre--wrap', lang === 'md');
+    mdBody.classList.remove('docs-md-pre--segmented');
     mdBody.innerHTML = highlightCode(currentDrawerRawText, lang);
   }
 
@@ -348,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (mdCopyPath) mdCopyPath.hidden = false;
       currentDrawerRawText = '';
-      mdBody.classList.remove('docs-md-pre--wrap');
+      mdBody.classList.remove('docs-md-pre--wrap', 'docs-md-pre--segmented');
       mdBody.textContent = tr('正在读取文件内容…', 'Loading file…');
       mdDrawer.dataset.mode = 'file';
       mdDrawer.dataset.currentPath = displayPath;
@@ -2248,6 +2249,40 @@ document.addEventListener('DOMContentLoaded', () => {
       '[data-kiln-tag-input] .kiln-tag[data-tag-val], [data-kiln-tag-input] [data-kiln-tag-undo], [data-kiln-tag-input] .kiln-tag-input__chip, [data-kiln-combobox] .kiln-combobox__chip, .kiln-color__guard, .kiln-card__tabs-thumb, .kiln-segmented__thumb, .kiln-tabs__ink'
     ).forEach((el) => el.remove());
 
+    // Restore hydrated App Shell state back to clean declarative source markup
+    const appRoots = [
+      ...(node.matches?.('[data-kiln-app]') ? [node] : []),
+      ...node.querySelectorAll('[data-kiln-app]'),
+    ];
+    for (const app of appRoots) {
+      const mobileSidebar = app.querySelector('.kiln-app-drawer .kiln-drawer__body > .kiln-app__sidebar');
+      const dock = app.querySelector('.kiln-app__dock');
+      if (mobileSidebar && dock) {
+        dock.appendChild(mobileSidebar);
+      }
+      const wasCompact = app.hasAttribute('data-compact');
+      app.removeAttribute('data-compact');
+      app.removeAttribute('data-animated');
+      app.removeAttribute('data-mobile');
+      app.removeAttribute('data-ready');
+      app.querySelectorAll('summary.kiln-app__item').forEach((summary) => {
+        summary.removeAttribute('aria-expanded');
+        summary.removeAttribute('data-flyout-open');
+      });
+      if (wasCompact) {
+        app.querySelectorAll('.kiln-app__item, .kiln-app__collapse').forEach((el) => {
+          el.removeAttribute('data-kiln-tooltip');
+          el.removeAttribute('data-kiln-tooltip-placement');
+        });
+        const collapseBtn = app.querySelector('.kiln-app__collapse');
+        if (collapseBtn) {
+          collapseBtn.setAttribute('aria-expanded', 'true');
+          collapseBtn.querySelectorAll('[data-kiln-collapse]').forEach((el) => { el.hidden = false; });
+          collapseBtn.querySelectorAll('[data-kiln-expand]').forEach((el) => { el.hidden = true; });
+        }
+      }
+    }
+
     const all = [node, ...node.querySelectorAll('*')];
     const refIds = referencedDemoIds || new Set();
     if (!referencedDemoIds) {
@@ -2271,7 +2306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (
           /^on[a-z]+$/.test(name) ||
           /^data-kiln-.*-ready$/.test(name) ||
-          ['data-kiln-rm-bound', 'data-tag-val', 'data-kiln-orig-icon', 'data-dirty', 'data-state', 'data-placement', 'data-demo-link'].includes(name)
+          ['data-kiln-rm-bound', 'data-tag-val', 'data-kiln-orig-icon', 'data-dirty', 'data-state', 'data-placement', 'data-demo-link', 'data-ready', 'data-animated', 'data-mobile', 'data-flyout-open', 'data-removing', 'data-kiln-ai-prev-ro', 'data-kiln-ai-flash-timer', 'data-confirm-tone'].includes(name)
         ) {
           el.removeAttribute(attr.name);
           continue;
@@ -2380,6 +2415,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentDrawerRawText = String(codeText ?? '');
     if (Array.isArray(segments) && segments.length >= 2) {
       mdBody.classList.remove('docs-md-pre--wrap');
+      mdBody.classList.add('docs-md-pre--segmented');
       mdBody.innerHTML = '';
       segments.forEach((seg, idx) => {
         const head = document.createElement('div');

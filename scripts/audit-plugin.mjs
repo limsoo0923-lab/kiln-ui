@@ -46,6 +46,49 @@ const FLUSH_CARD_CHILDREN = new Set(['kiln-filter-bar', 'kiln-table-wrap', 'kiln
 const SELF_BORDERED_BLOCKS = new Set(['kiln-notice', 'kiln-stat-grid', 'kiln-code-block', 'kiln-disclosure-group', 'kiln-serp']);
 const ACTION_CONTAINERS = new Set(['kiln-page-actions', 'kiln-card__actions', 'kiln-modal__foot', 'kiln-drawer__foot', 'kiln-editor-bar', 'kiln-save-bar']);
 const NON_PURE_CSS_LANGS = new Set(['scss', 'sass', 'less', 'stylus', 'styl', 'postcss', 'pcss']);
+const BARE_INPUT_IGNORED_TYPES = new Set(['hidden', 'checkbox', 'radio', 'file', 'range', 'color']);
+const BARE_INPUT_IGNORED_ANCESTORS = new Set(['kiln-checkbox', 'kiln-choice', 'kiln-radio', 'kiln-switch', 'kiln-choice-card', 'kiln-dropzone', 'kiln-otp']);
+
+const STRONG_UTILITY_PREFIX_RE = /^(?:(?:sm|md|lg|xl|2xl|hover|focus|dark|active):)+(?:flex|grid|block|hidden|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|bg|text|border|rounded|shadow|grid-cols|col-span|items|justify)(?:$|-|\[)/;
+const STRONG_UTILITY_ARBITRARY_RE = /^(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|min-w|max-w|bg|text|border|rounded)-\[[^\]]+\]$/;
+const STRONG_BOOTSTRAP_UTILITY_RE = /^(?:d-flex|d-grid|d-inline-flex|d-none|justify-content-(?:between|center|end|start)|align-items-(?:center|start|end)|flex-column|row-cols-\d+|col-(?:sm|md|lg|xl)-\d+|btn-primary|btn-secondary|btn-outline-\w+|form-control|form-select|card-body|card-header)$/;
+const TAILWIND_SCALE_UTILITY_RE = /^(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|w|h|min-w|max-w|min-h|max-h)-(?:\d+(?:\.\d+)?|px|full|screen|fit)$/;
+const TAILWIND_COLOR_UTILITY_RE = /^(?:bg|text|border|ring|divide)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)(?:\/\d+)?$/;
+const TAILWIND_TOKEN_UTILITY_RE = /^(?:bg-white|bg-black|bg-transparent|text-white|text-black|text-xs|text-sm|text-base|text-lg|text-xl|text-2xl|text-3xl|font-medium|font-semibold|font-bold|rounded-sm|rounded-md|rounded-lg|rounded-xl|rounded-2xl|rounded-full|shadow-xs|shadow-sm|shadow-md|shadow-lg|shadow-xl|flex-col|flex-row|items-center|items-start|items-end|justify-between|justify-center|justify-end|grid-cols-\d+|col-span-\d+|shrink-0|flex-1)$/;
+const WEAK_UTILITY_RE = /^(?:flex|grid)$/;
+
+function detectUtilityCssClasses(tokens) {
+  const strong = [];
+  const standard = [];
+  const weak = [];
+  const seen = new Set();
+  for (const raw of tokens) {
+    const token = String(raw || '').trim();
+    if (!token || token.startsWith('kiln-') || seen.has(token)) continue;
+    seen.add(token);
+    if (
+      STRONG_UTILITY_PREFIX_RE.test(token) ||
+      STRONG_UTILITY_ARBITRARY_RE.test(token) ||
+      STRONG_BOOTSTRAP_UTILITY_RE.test(token)
+    ) {
+      strong.push(token);
+    } else if (
+      TAILWIND_SCALE_UTILITY_RE.test(token) ||
+      TAILWIND_COLOR_UTILITY_RE.test(token) ||
+      TAILWIND_TOKEN_UTILITY_RE.test(token)
+    ) {
+      standard.push(token);
+    } else if (WEAK_UTILITY_RE.test(token)) {
+      weak.push(token);
+    }
+  }
+  const hasDeterminate = strong.length > 0 || standard.length > 0;
+  const matched = hasDeterminate ? [...strong, ...standard, ...weak] : [];
+  if (strong.length >= 1 || matched.length >= 2) {
+    return matched.slice(0, 4);
+  }
+  return [];
+}
 
 export function loadKilnRegistry(kilnRoot = rootDir, host, lang = resolveLang()) {
   return registryFor(kilnRoot, host, lang);
@@ -58,9 +101,34 @@ const RULE_GUIDANCE = {
     spec: 'docs/SPEC.md#L70-L102',
   },
   'demo-dependency': {
-    hint: '移除 docs/wp-sim.js、suite-store.js、docs.js 或 docs.css，仅加载项目 assets/kiln-ui/ 下的核心资源。',
-    hintEn: 'Remove docs/wp-sim.js, suite-store.js, docs.js, or docs.css; load only core assets from assets/kiln-ui/.',
+    hint: '移除 docs/wp-sim.js、suite-store.js、docs.js、docs.css 或演示图 entry-console-art.jpg，仅加载项目 assets/kiln-ui/ 核心资源或业务品牌图。',
+    hintEn: 'Remove docs/wp-sim.js, suite-store.js, docs.js, docs.css, or demo image entry-console-art.jpg; load only host-matched assets/kiln-ui/ files or your own brand image.',
     spec: 'docs/SPEC.md#L26-L69',
+  },
+  'unknown-state-class': {
+    hint: '将 is-* 状态类替换为 suggestions 中的官方状态类，或查 docs/ai/public.json 的 stateClasses[]。',
+    hintEn: 'Replace with a valid official is-* state class from suggestions, or check stateClasses[] in docs/ai/public.json.',
+    spec: 'docs/ai/public.json',
+  },
+  'segmented-missing-attr': {
+    hint: '在 .kiln-segmented 容器上补齐 data-kiln-segmented 属性以启用滑动高亮与键盘切换。',
+    hintEn: 'Add data-kiln-segmented to .kiln-segmented to enable sliding active indicator and click/keyboard handling.',
+    spec: 'docs/SPEC.md#L569-L575',
+  },
+  'segmented-bare-item': {
+    hint: '.kiln-segmented 下的每个直接子 <button>/<a> 必须带 .kiln-segmented__item 类。',
+    hintEn: 'Each direct <button>/<a> inside .kiln-segmented must include .kiln-segmented__item.',
+    spec: 'docs/SPEC.md#L569-L575',
+  },
+  'notice-bare-content': {
+    hint: '将 .kiln-notice__title 与 .kiln-notice__desc 包裹在 <div class="kiln-notice__content"> 内。',
+    hintEn: 'Wrap .kiln-notice__title and .kiln-notice__desc inside <div class="kiln-notice__content">.',
+    spec: 'docs/SPEC.md#L968-L980',
+  },
+  'notice-dismiss-missing-attr': {
+    hint: '在 .kiln-notice__dismiss 关闭按钮上补齐 data-kiln-notice-dismiss 属性以启用关闭动画与销毁事件。',
+    hintEn: 'Add data-kiln-notice-dismiss to .kiln-notice__dismiss so the close button works.',
+    spec: 'docs/SPEC.md#L968-L980',
   },
   'unknown-kiln-attribute': {
     hint: '替换为 suggestions 中的合法 data-kiln-* 属性，或查 docs/ai/public.json 的 attributes[]。',
@@ -211,6 +279,21 @@ const RULE_GUIDANCE = {
     hint: '精简超过 30 行阈值的自定义 CSS，优先复用内置布局与组件类。',
     hintEn: 'Trim custom CSS beyond the 30-line threshold and reuse built-in layout and component classes.',
     spec: 'docs/ai/audit.md',
+  },
+  'utility-css-drift': {
+    hint: '移除 Tailwind / UnoCSS / Bootstrap 原子类，改用 Kiln UI 语义组件及布局工具类（.kiln-stack / .kiln-cluster / .kiln-grid）。',
+    hintEn: 'Remove Tailwind / UnoCSS / Bootstrap utility classes and use Kiln UI components and layout helpers (.kiln-stack / .kiln-cluster / .kiln-grid).',
+    spec: 'docs/SPEC.md#L70-L102',
+  },
+  'bare-native-control': {
+    hint: '为原生交互控件补齐对应的 Kiln UI 类名（如 .kiln-btn / .kiln-input / .kiln-select / .kiln-textarea / .kiln-table）。',
+    hintEn: 'Apply the matching Kiln UI class (.kiln-btn / .kiln-input / .kiln-select / .kiln-textarea / .kiln-table) to native controls instead of bare or custom-styled elements.',
+    spec: 'docs/ai/registry.md',
+  },
+  'inline-svg-icon': {
+    hint: '将手绘内联 SVG 图标替换为同源雪碧图 <svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#<name>"></use></svg>。',
+    hintEn: 'Replace inline hand-drawn SVG icons with same-origin sprite references <svg class="kiln-icon" aria-hidden="true"><use href=".../kiln-ui.svg#<name>"></use></svg>.',
+    spec: 'docs/SPEC.md#L103-L135',
   },
 };
 
@@ -1107,16 +1190,39 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
       }
     }
 
-    // 4b. bare-card-list-item & bare-kv-item: direct child structural checks
+    // 4b. bare-card-list-item, bare-kv-item, segmented & notice structural checks
+    const hasDynClass = /\s(?::class|v-bind:class|className\s*=\s*\{|class:)/i.test(raw);
+    if (classes.has('kiln-segmented') && !/\bdata-kiln-segmented(?:\s|=|>|\/)/i.test(raw)) {
+      push(
+        'warn',
+        'segmented-missing-attr',
+        line,
+        tr(
+          '".kiln-segmented" 缺少 "data-kiln-segmented" 属性，点击切换与滑块动效将不会生效。',
+          '".kiln-segmented" is missing "data-kiln-segmented" and will not wire up click/slider interaction.'
+        )
+      );
+    }
+    if (classes.has('kiln-notice__dismiss') && !/\bdata-kiln-notice-dismiss(?:\s|=|>|\/)/i.test(raw)) {
+      push(
+        'warn',
+        'notice-dismiss-missing-attr',
+        line,
+        tr(
+          '".kiln-notice__dismiss" 缺少 "data-kiln-notice-dismiss" 属性，关闭按钮不会生效。',
+          '".kiln-notice__dismiss" is missing "data-kiln-notice-dismiss" and will not dismiss the notice.'
+        )
+      );
+    }
     const parentFrame = stack[stack.length - 1];
     if (parentFrame) {
       if (
-        tag === 'li' &&
-        parentFrame.tag === 'ul' &&
+        ['li', 'div', 'a', 'article'].includes(tag) &&
+        ['ul', 'ol', 'div'].includes(parentFrame.tag) &&
         parentFrame.classes.has('kiln-card-list') &&
         !parentFrame.reportedBareCardList &&
         !classes.has('kiln-card-list__row') &&
-        !/\s(?::class|v-bind:class|className\s*=\s*\{|class:)/i.test(raw)
+        !hasDynClass
       ) {
         parentFrame.reportedBareCardList = true;
         push(
@@ -1124,8 +1230,42 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
           'bare-card-list-item',
           line,
           tr(
-            '"ul.kiln-card-list" 下的 <li> 缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
-            '<li> directly inside "ul.kiln-card-list" is missing ".kiln-card-list__row" and loses row dividers/padding.'
+            '".kiln-card-list" 下的直接行元素缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
+            'Direct row element inside ".kiln-card-list" is missing ".kiln-card-list__row" and loses row dividers/padding.'
+          )
+        );
+      }
+      if (
+        ['button', 'a'].includes(tag) &&
+        parentFrame.classes.has('kiln-segmented') &&
+        !parentFrame.reportedBareSegmented &&
+        !classes.has('kiln-segmented__item') &&
+        !hasDynClass
+      ) {
+        parentFrame.reportedBareSegmented = true;
+        push(
+          'warn',
+          'segmented-bare-item',
+          line,
+          tr(
+            '".kiln-segmented" 下的直接按钮/链接缺少 ".kiln-segmented__item"，将丢失选中态与布局样式。',
+            'Direct <button>/<a> inside ".kiln-segmented" is missing ".kiln-segmented__item".'
+          )
+        );
+      }
+      if (
+        parentFrame.classes.has('kiln-notice') &&
+        (classes.has('kiln-notice__title') || classes.has('kiln-notice__desc')) &&
+        !parentFrame.reportedBareNotice
+      ) {
+        parentFrame.reportedBareNotice = true;
+        push(
+          'warn',
+          'notice-bare-content',
+          line,
+          tr(
+            '".kiln-notice__title" / ".kiln-notice__desc" 直接放在 ".kiln-notice" 下，请包在 ".kiln-notice__content" 内以保持对齐。',
+            '".kiln-notice__title" / ".kiln-notice__desc" must be wrapped inside ".kiln-notice__content".'
           )
         );
       }
@@ -1148,9 +1288,55 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
       }
     }
 
+    // 4c. bare-native-control: native interactive controls missing any .kiln-* class
+    if (!hasDynClass && !/\s(?:hidden|data-hidden)(?:\s|=|>|\/|$)/i.test(raw)) {
+      const hasAnyKilnClass = [...classes].some(c => c.startsWith('kiln-'));
+      if (!hasAnyKilnClass) {
+        if (tag === 'button') {
+          const skipSegmentedChild = parentFrame && parentFrame.classes.has('kiln-segmented');
+          if (!skipSegmentedChild) {
+            push(
+              'warn',
+              'bare-native-control',
+              line,
+              tr(
+                '<button> 缺少 Kiln UI 类名，请使用 ".kiln-btn"（或对应图标/分段/关闭按钮类），不要使用裸控件或自造按钮样式。',
+                '<button> is missing a Kiln UI class; use ".kiln-btn" (or the matching built-in button class) instead of a bare or custom-styled control.'
+              )
+            );
+          }
+        } else if (tag === 'table' || tag === 'select' || tag === 'textarea') {
+          const suggested = tag === 'table' ? '.kiln-table' : (tag === 'select' ? '.kiln-select' : '.kiln-textarea');
+          push(
+            'warn',
+            'bare-native-control',
+            line,
+            tr(
+              `<${tag}> 缺少 Kiln UI 类名，请使用 "${suggested}"。`,
+              `<${tag}> is missing a Kiln UI class; use "${suggested}".`
+            )
+          );
+        } else if (tag === 'input') {
+          const typeVal = (getTagAttrValue(raw, 'type') || 'text').trim().toLowerCase();
+          const inIgnoredAncestor = stack.some(anc => [...anc.classes].some(c => BARE_INPUT_IGNORED_ANCESTORS.has(c)));
+          if (!BARE_INPUT_IGNORED_TYPES.has(typeVal) && !inIgnoredAncestor) {
+            push(
+              'warn',
+              'bare-native-control',
+              line,
+              tr(
+                '<input> 缺少 Kiln UI 类名，请使用 ".kiln-input"（或对应搜索/数字/OTP 控件类）。',
+                '<input> is missing a Kiln UI class; use ".kiln-input" (or the matching built-in input class).'
+              )
+            );
+          }
+        }
+      }
+    }
+
     if (!selfClosing) {
       const isActionContainer = [...classes].some(c => ACTION_CONTAINERS.has(c));
-      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, reportedBareCardList: false, reportedBareKv: false });
+      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, reportedBareCardList: false, reportedBareKv: false, reportedBareSegmented: false, reportedBareNotice: false });
     }
     i = end;
   }
@@ -1509,7 +1695,7 @@ function collectFileFixes(filePath, relPath, registry, host, lang = resolveLang(
       });
     }
 
-    for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
+    for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css)|entry-console-art\.jpg)(?=[?"'#])/gi)) {
       const pos = m.index;
       const alreadyHandled = handledDemoRanges.some(([s, e]) => pos >= s && pos < e);
       if (!alreadyHandled) {
@@ -1853,8 +2039,8 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
       push('error', 'external-ui', at(m.index), tr('移除额外 UI 样式或脚本，复用组件选型表中的方案。', 'Remove external UI framework assets and reuse Kiln UI components.'));
     }
     if (!official) {
-      for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css))(?=[?"'#])/gi)) {
-        push('error', 'demo-dependency', at(m.index), tr('移除文档站依赖，使用匹配宿主的 dist 资源。', 'Remove docs demo dependencies and load host-matched assets from assets/kiln-ui/.'));
+      for (const m of content.matchAll(/\b(?:href|src)\s*=\s*["'][^"']*(?:wp-sim\.js|suite-store\.js|docs\.(?:js|css)|entry-console-art\.jpg)(?=[?"'#])/gi)) {
+        push('error', 'demo-dependency', at(m.index), tr('移除文档站演示资源（含 entry-console-art.jpg），改用 assets/kiln-ui/ 核心资源或业务品牌图。', 'Remove docs demo dependencies (including entry-console-art.jpg); load host-matched assets/kiln-ui/ files or your own brand image.'));
       }
     }
     const attrScanSource = isSfc ? markupContent : content;
@@ -2051,19 +2237,59 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
         const baseIndex = target.offset + m.index;
         const concatAfter = /^\s*\+/.test(target.text.slice(m.index + m[0].length));
         const maskedAttr = classAttr.replace(/<\?[\s\S]*?\?>|\$\{[\s\S]*?\}/g, seg => ' '.repeat(seg.length));
+        const hasKilnToken = /\bkiln-[a-zA-Z0-9_-]+/.test(maskedAttr);
+        const attrTokens = [];
         for (const tm of maskedAttr.matchAll(/[^\s]+/g)) {
           const token = tm[0];
-          if (!token.startsWith('kiln-')) continue;
           const tokStart = tm.index;
           const tokEnd = tokStart + token.length;
           const touchesDynBefore = tokStart > 0 && maskedAttr[tokStart - 1] !== classAttr[tokStart - 1];
           const touchesDynAfter = tokEnd < classAttr.length && maskedAttr[tokEnd] !== classAttr[tokEnd];
           if (touchesDynBefore || touchesDynAfter) continue;
           if (concatAfter && tokEnd === classAttr.length) continue;
+          attrTokens.push(token);
+          if (token.startsWith('is-')) {
+            if (hasKilnToken && registry.stateClasses?.size && /^is-[a-zA-Z0-9_-]+$/.test(token) && !token.endsWith('-') && !registry.stateClasses.has(token)) {
+              const lineNum = at(baseIndex);
+              if (!hasSameClassFinding('unknown-state-class', lineNum, token)) {
+                reportedClassKeys.add(`${lineNum}:unknown-state-class:${token}`);
+                const suggestions = suggestClosest(token, registry.stateClasses);
+                push(
+                  'warn',
+                  'unknown-state-class',
+                  lineNum,
+                  tr(
+                    `状态类 ".${token}" 不在 Kiln UI 官方 is-* 白名单中，请核对 docs/ai/public.json 的 stateClasses[]`,
+                    `State class ".${token}" is not in Kiln UI's official is-* whitelist; check stateClasses[] in docs/ai/public.json.`
+                  ),
+                  suggestions.length ? { suggestions } : {}
+                );
+              }
+            }
+            continue;
+          }
+          if (!token.startsWith('kiln-')) continue;
           if (token.endsWith('-') || token.endsWith('_')) continue;
           if (!/^kiln-[a-zA-Z0-9_-]+$/.test(token)) { gap(tr('复杂类名需核对实际 DOM', 'Complex class expression needs rendered DOM verification')); continue; }
           if (official && content.slice(0, baseIndex).endsWith('<body ') && ['kiln-docs-shell', 'kiln-wp-shell'].includes(token)) continue;
           checkKilnClassToken(token, at(baseIndex));
+        }
+        const utilHits = detectUtilityCssClasses(attrTokens);
+        if (utilHits.length > 0) {
+          const lineNum = at(baseIndex);
+          const utilKey = `${lineNum}:utility-css-drift:${utilHits.join(',')}`;
+          if (!reportedClassKeys.has(utilKey)) {
+            reportedClassKeys.add(utilKey);
+            push(
+              'warn',
+              'utility-css-drift',
+              lineNum,
+              tr(
+                `检测到疑似 Tailwind / Bootstrap 原子类 (${utilHits.join(', ')})，请改用 Kiln UI 语义组件与布局类。`,
+                `Detected likely Tailwind / Bootstrap utility classes (${utilHits.join(', ')}); use Kiln UI components and layout helpers.`
+              )
+            );
+          }
         }
       }
     }
@@ -2079,6 +2305,30 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
           const exprOffset = tagInfo.index + openIdx + 1;
           for (const item of collectDynamicKilnClassTokens(expr, exprOffset)) {
             checkKilnClassToken(item.token, at(item.offset));
+          }
+          const jsxStaticTokens = [];
+          for (const sm of expr.matchAll(/(["'`])([^"'`]*)\1/g)) {
+            const cleanChunk = sm[2].replace(/\$\{[\s\S]*?\}/g, ' ');
+            for (const tok of cleanChunk.split(/\s+/)) {
+              if (tok) jsxStaticTokens.push(tok);
+            }
+          }
+          const jsxUtilHits = detectUtilityCssClasses(jsxStaticTokens);
+          if (jsxUtilHits.length > 0) {
+            const lineNum = at(exprOffset);
+            const utilKey = `${lineNum}:utility-css-drift:${jsxUtilHits.join(',')}`;
+            if (!reportedClassKeys.has(utilKey)) {
+              reportedClassKeys.add(utilKey);
+              push(
+                'warn',
+                'utility-css-drift',
+                lineNum,
+                tr(
+                  `检测到疑似 Tailwind / Bootstrap 原子类 (${jsxUtilHits.join(', ')})，请改用 Kiln UI 语义组件与布局类。`,
+                  `Detected likely Tailwind / Bootstrap utility classes (${jsxUtilHits.join(', ')}); use Kiln UI components and layout helpers.`
+                )
+              );
+            }
           }
         }
       }
@@ -2166,6 +2416,43 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
           tr(
             '内联排版请改用 .kiln-stack、.kiln-cluster 或内置文字类。',
             'Replace inline layout styles with .kiln-stack, .kiln-cluster, or built-in text utilities.'
+          )
+        );
+      }
+    }
+
+    // Inline hand-drawn SVG icon check (exclude sprite <use> and large charts/illustrations)
+    for (const m of btnScanSrc.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/gi)) {
+      const attrs = m[1] || '';
+      const body = m[2] || '';
+      if (/<use\b/i.test(body)) continue;
+      if (!/<(?:path|circle|rect|line|polyline|polygon|ellipse)\b/i.test(body)) continue;
+      const openTag = `<svg${attrs}>`;
+      const clsSet = extractStaticClasses(openTag);
+      const isKilnIconClass = clsSet.has('kiln-icon');
+      const vbRaw = getTagAttrValue(openTag, 'viewBox') || '';
+      const vbMatch = vbRaw.trim().match(/^-?\d+(?:\.\d+)?[\s,]+-?\d+(?:\.\d+)?[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)$/);
+      const vbW = vbMatch ? Number(vbMatch[1]) : null;
+      const vbH = vbMatch ? Number(vbMatch[2]) : null;
+      const hasSmallViewBox = vbW !== null && vbH !== null && vbW <= 48 && vbH <= 48;
+      const wRaw = getTagAttrValue(openTag, 'width');
+      const hRaw = getTagAttrValue(openTag, 'height');
+      const parsePx = (v) => {
+        if (!v || /%/.test(v)) return null;
+        const pm = String(v).trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i);
+        return pm ? Number(pm[1]) : null;
+      };
+      const wNum = parsePx(wRaw);
+      const hNum = parsePx(hRaw);
+      const hasSmallDim = ((wNum !== null && wNum <= 40) || (hNum !== null && hNum <= 40)) && (vbW === null || (vbW <= 48 && vbH <= 48));
+      if (isKilnIconClass || hasSmallViewBox || hasSmallDim) {
+        push(
+          'warn',
+          'inline-svg-icon',
+          at(m.index),
+          tr(
+            '检测到手绘内联 SVG 图标，请改用内置雪碧图 kiln-ui.svg（152 个 UI 图标）或 kiln-brands.svg（8 个品牌图标）。',
+            'Detected inline hand-drawn SVG icon; use built-in sprite icons from kiln-ui.svg (152 UI icons) or kiln-brands.svg (8 brand icons).'
           )
         );
       }

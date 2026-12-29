@@ -21,6 +21,7 @@
 
 .kiln-app__dock {
   width: 232px;
+  overflow: hidden;
   background: var(--kiln-bg-surface);
   border-right: 1px solid var(--kiln-border);
 }
@@ -41,20 +42,33 @@
   align-items: center;
   gap: var(--kiln-space-3);
   min-height: var(--kiln-app-bar-height, 64px);
-  padding: 0 var(--kiln-space-6);
 }
 
 .kiln-app__bar {
   position: sticky;
   top: 0;
   z-index: var(--kiln-z-sticky);
+  padding: 0 var(--kiln-space-6);
   background: var(--kiln-bg-surface);
   border-bottom: 1px solid var(--kiln-border);
 }
 
 .kiln-app__bar .kiln-breadcrumb { margin: 0; font-size: var(--kiln-text-sm); }
 .kiln-app__account { margin-inline-start: auto; }
-.kiln-app__brand { font-size: var(--kiln-text-lg); font-weight: 600; }
+.kiln-app__brand {
+  padding: 0 var(--kiln-space-4);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--kiln-text-lg);
+  font-weight: 600;
+}
+
+.kiln-app__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .kiln-app__mark {
   display: grid;
@@ -72,6 +86,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  overflow-x: hidden;
 }
 
 .kiln-app__dock .kiln-app__sidebar {
@@ -81,30 +96,47 @@
   height: 100dvh;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
 }
 
 .kiln-app__nav {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--kiln-space-1);
   padding: var(--kiln-space-5) var(--kiln-space-3);
 }
 
+.kiln-app__nav > *,
+.kiln-app__children > * {
+  min-width: 0;
+}
+
 .kiln-app__item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--kiln-space-3);
+  min-width: 0;
   min-height: var(--kiln-space-10);
   padding: var(--kiln-space-2) var(--kiln-space-3);
   border-radius: var(--kiln-radius-control);
   color: var(--kiln-text-secondary);
   text-decoration: none;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
+  list-style: none;
+  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
 }
 
-.kiln-app__item { list-style: none; }
+.kiln-app__item > :not(.kiln-icon):not(svg) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .kiln-app__item::-webkit-details-marker { display: none; }
 .kiln-app__item::marker { content: ''; }
 .kiln-app__item:hover { background: var(--kiln-bg-subtle); }
@@ -115,10 +147,17 @@
 }
 
 .kiln-app__nav details:has([aria-current="page"]) > summary { color: var(--kiln-primary); }
-.kiln-app__caret { margin-inline-start: auto; }
+.kiln-app__caret {
+  margin-inline-start: auto;
+  flex: none;
+  transition: transform var(--kiln-duration-fast) var(--kiln-ease-out);
+}
 .kiln-app__nav details[open] > summary .kiln-app__caret { transform: rotate(90deg); }
 
 .kiln-app__children {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kiln-space-1);
   margin: var(--kiln-space-1) 0 var(--kiln-space-1) var(--kiln-space-5);
   border-inline-start: 1px solid var(--kiln-border);
   padding-inline-start: var(--kiln-space-3);
@@ -126,6 +165,13 @@
 
 .kiln-app__collapse {
   margin: auto var(--kiln-space-3) var(--kiln-space-4);
+  min-width: 0;
+  min-height: var(--kiln-space-10);
+  padding-inline: 11px;
+  justify-content: flex-start;
+  gap: var(--kiln-space-3);
+  overflow: hidden;
+  white-space: nowrap;
   flex: none;
 }
 
@@ -137,25 +183,253 @@
 .kiln-app-drawer .kiln-drawer__body { padding: 0; }
 .kiln-app-drawer .kiln-app__close { margin-inline-start: auto; }
 
-.kiln-app[data-compact] .kiln-app__dock { width: 96px; }
-.kiln-app[data-compact] .kiln-app__brand { justify-content: center; }
-.kiln-app[data-compact] .kiln-app__name { display: none; }
-.kiln-app[data-compact] .kiln-app__nav { padding-inline: var(--kiln-space-2); }
-.kiln-app[data-compact] .kiln-app__children {
-  margin-inline-start: 0;
-  padding: var(--kiln-space-1) 0 0;
-  border: 0;
-  border-top: 1px solid var(--kiln-border);
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock { width: 64px; }
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__name {
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
 }
-.kiln-app[data-compact] .kiln-app__item {
-  flex-direction: column;
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__children {
+  display: none;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has([aria-current="page"]) > summary {
+  color: var(--kiln-primary);
+  background: var(--kiln-primary-soft);
+  font-weight: 600;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav summary[data-flyout-open]:not(:where(details:has([aria-current="page"]) > summary)) {
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has(.kiln-app__children .kiln-app__item) > summary.kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret))::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 4.5px;
+  height: 4.5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  border-bottom-right-radius: 1px;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity var(--kiln-duration-fast) ease;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has(.kiln-app__children .kiln-app__item) > summary.kiln-app__item:hover::after,
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has(.kiln-app__children .kiln-app__item) > summary.kiln-app__item[data-flyout-open]::after {
+  opacity: 0.9;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__item,
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__collapse {
+  --kiln-tooltip-offset: 12px;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret)) {
+  gap: var(--kiln-space-6);
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret)) > :not(.kiln-icon):not(svg) {
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  text-overflow: clip;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__item:not(:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret))) {
   justify-content: center;
-  gap: var(--kiln-space-1);
+  padding-inline: var(--kiln-space-1);
+  font-size: var(--kiln-text-xs);
+  text-overflow: ellipsis;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__caret {
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__collapse:has(> .kiln-icon, > svg) [data-kiln-expand] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__collapse:has(> .kiln-icon, > svg) .kiln-icon,
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__collapse:has(> .kiln-icon, > svg) > svg {
+  transform: rotate(180deg);
+}
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__collapse:not(:has(> .kiln-icon, > svg)) {
+  justify-content: center;
   padding-inline: var(--kiln-space-1);
   font-size: var(--kiln-text-xs);
 }
-.kiln-app[data-compact] .kiln-app__caret { display: none; }
-.kiln-app[data-compact] .kiln-app__collapse .kiln-icon { transform: rotate(180deg); }
+
+/* Smooth transitions activate only after the first user toggle (never on initial paint). */
+.kiln-app[data-animated] .kiln-app__dock {
+  transition: width 240ms var(--kiln-ease-out);
+}
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__name,
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret)) > :not(.kiln-icon):not(svg) {
+  transition: opacity 130ms ease, transform 180ms var(--kiln-ease-out);
+}
+.kiln-app[data-animated]:not([data-compact]) .kiln-app__dock .kiln-app__name,
+.kiln-app[data-animated]:not([data-compact]) .kiln-app__dock .kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret)) > :not(.kiln-icon):not(svg),
+.kiln-app[data-animated]:not([data-compact]) .kiln-app__dock .kiln-app__caret {
+  transition: opacity 180ms ease 50ms, transform 220ms var(--kiln-ease-out) 40ms;
+}
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret)) {
+  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease, gap 220ms var(--kiln-ease-out);
+}
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__caret {
+  transition: opacity 120ms ease, transform var(--kiln-duration-fast) var(--kiln-ease-out);
+}
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__children {
+  transition:
+    margin-inline-start 240ms var(--kiln-ease-out),
+    padding-inline-start 240ms var(--kiln-ease-out),
+    padding-top 240ms var(--kiln-ease-out),
+    border-color 180ms ease;
+}
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__collapse .kiln-icon,
+.kiln-app[data-animated] .kiln-app__dock .kiln-app__collapse > svg {
+  transition: transform 240ms var(--kiln-ease-out);
+}
+.kiln-app[data-animated]:not([data-compact]) .kiln-app__dock .kiln-app__collapse [data-kiln-collapse] {
+  animation: kiln-app-label-in 200ms var(--kiln-ease-out) 50ms both;
+}
+
+@keyframes kiln-app-label-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Compact rail submenu flyout (teleported into .kiln-portal). */
+.kiln-app-flyout {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--kiln-z-popover);
+  min-width: 184px;
+  max-width: min(260px, calc(100vw - 88px));
+  padding: var(--kiln-space-1_5);
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-lg);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  box-shadow: var(--kiln-shadow-lg);
+  font-family: var(--kiln-font-sans);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 130ms ease, transform 170ms var(--kiln-ease-out);
+}
+
+.kiln-app-flyout::before {
+  content: '';
+  position: absolute;
+  inset: -4px auto -4px -21px;
+  width: 21px;
+}
+
+.kiln-app-flyout[data-placement="left"] {
+  transform: translateX(6px) scale(0.98);
+}
+
+.kiln-app-flyout[data-placement="left"]::before {
+  inset: -4px -21px -4px auto;
+  width: 21px;
+}
+
+.kiln-app-flyout[hidden] { display: none; }
+
+.kiln-app-flyout.is-visible {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.kiln-app-flyout.is-gliding {
+  transition:
+    top 160ms var(--kiln-ease-out),
+    left 160ms var(--kiln-ease-out),
+    opacity 130ms ease,
+    transform 170ms var(--kiln-ease-out);
+}
+
+.kiln-app-flyout__head {
+  padding: 6px 10px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--kiln-border-subtle, var(--kiln-border));
+  font-size: var(--kiln-text-xs);
+  font-weight: 600;
+  color: var(--kiln-text-muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kiln-app-flyout__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  max-height: calc(100vh - 72px);
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kiln-app-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--kiln-radius-control);
+  background: transparent;
+  color: var(--kiln-text-secondary);
+  font-family: inherit;
+  font-size: var(--kiln-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+}
+
+.kiln-app-flyout__item:hover,
+.kiln-app-flyout__item:focus-visible {
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
+  outline: none;
+}
+
+.kiln-portal .kiln-app-flyout__item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--kiln-focus-ring);
+}
+
+.kiln-app-flyout__item[aria-current="page"] {
+  background: var(--kiln-primary-soft);
+  color: var(--kiln-primary);
+  font-weight: 600;
+}
+
+.kiln-app-flyout__item > :not(.kiln-icon):not(svg) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* Delay hiding the focused control until the resize handler can transfer focus. */
 .kiln-app[data-mobile] .kiln-app__dock { display: none; }
