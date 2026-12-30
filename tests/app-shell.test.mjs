@@ -571,3 +571,15 @@ test('Web and WP share one order template, escape endpoint attributes and keep h
   assert.match(wp, /action=kiln_orders/);
   assert.match(web, /&quot;&gt;&lt;script&gt;/);
 });
+
+test('app dock uses overflow:clip so sticky sidebar stays pinned on scroll', () => {
+  const srcCss = fs.readFileSync(new URL('../src/css/09b-app.css', import.meta.url), 'utf8');
+  const distCss = fs.readFileSync(new URL('../dist/css/kiln-ui.css', import.meta.url), 'utf8');
+  for (const [label, sheet] of [['src/css/09b-app.css', srcCss], ['dist/css/kiln-ui.css', distCss]]) {
+    const dockRule = sheet.match(/\.kiln-app__dock\s*\{[^}]*\}/)?.[0] || '';
+    assert.match(dockRule, /overflow:\s*clip\b/, `${label}: .kiln-app__dock must use overflow: clip so descendant position: sticky works`);
+    assert.doesNotMatch(dockRule, /overflow:\s*hidden\b/, `${label}: .kiln-app__dock must not use overflow: hidden`);
+    const sidebarRule = sheet.match(/\.kiln-app__dock\s+\.kiln-app__sidebar\s*\{[^}]*\}/)?.[0] || '';
+    assert.match(sidebarRule, /position:\s*sticky\b/, `${label}: .kiln-app__dock .kiln-app__sidebar must stay sticky`);
+  }
+});

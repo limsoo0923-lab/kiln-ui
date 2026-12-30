@@ -21,7 +21,7 @@
 
 .kiln-app__dock {
   width: 232px;
-  overflow: hidden;
+  overflow: clip;
   background: var(--kiln-bg-surface);
   border-right: 1px solid var(--kiln-border);
 }

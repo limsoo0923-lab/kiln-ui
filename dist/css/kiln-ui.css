@@ -7462,7 +7462,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 .kiln-app__dock {
   width: 232px;
-  overflow: hidden;
+  overflow: clip;
   background: var(--kiln-bg-surface);
   border-right: 1px solid var(--kiln-border);
 }
