@@ -4405,12 +4405,12 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--kiln-space-2);
-  min-height: 32px;
-  padding: 6px 8px;
+  gap: var(--kiln-space-3);
+  min-height: 30px;
+  padding: 5px 8px;
   border-radius: var(--kiln-radius-control);
   color: var(--kiln-text);
-  font-size: var(--kiln-text-md);
+  font-size: var(--kiln-text-sm);
   line-height: 1.35;
   cursor: pointer;
   user-select: none;
@@ -4419,14 +4419,14 @@ input[type="checkbox"].kiln-switch:disabled:checked {
 
 .kiln-listbox__option:hover:not([aria-disabled="true"]),
 .kiln-listbox__option:focus-visible {
-  background: var(--kiln-bg-muted);
+  background: var(--kiln-bg-subtle);
   outline: none;
   box-shadow: none;
 }
 
 .kiln-listbox__option[aria-selected="true"] {
-  background: var(--kiln-primary-soft);
-  color: var(--kiln-primary-hover);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
   font-weight: 500;
 }
 

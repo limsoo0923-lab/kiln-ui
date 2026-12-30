@@ -1,7 +1,7 @@
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 const KILN_UI_VERSION = "2.3.0";
-const KILN_BUILD = "c7f8e847cb2520120299a45861ae815fd5dbe8bd4c329479703457211fadad3f";
+const KILN_BUILD = "29f39cedc8ee5fd8360a8393d366315f21a19e2bfb2060cc6cf18c6af547ab12";
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';
 const KilnUI = hasDom ? (function (window, document) {
 'use strict';
@@ -500,7 +500,12 @@ function positionFloating(trigger, panel, { align = 'start', gap = 6, edge = 12,
 const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
 const vh = window.innerHeight || document.documentElement.clientHeight || 800;
 const rect = trigger.getBoundingClientRect();
-if (matchWidth) {
+if (matchWidth === 'min') {
+const maxW = Math.max(0, vw - edge * 2);
+panel.style.width = 'max-content';
+panel.style.minWidth = `${Math.max(0, Math.min(rect.width, maxW))}px`;
+panel.style.maxWidth = `${Math.min(360, maxW)}px`;
+} else if (matchWidth) {
 const maxW = Math.max(0, vw - edge * 2);
 panel.style.width = `${Math.max(0, Math.min(rect.width, maxW))}px`;
 }
@@ -1541,7 +1546,7 @@ let globalListenersBound = false;
 const instances = new Set();
 function place(instance) {
 if (!instance || instance.menu.hidden) return;
-positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: true });
+positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: 'min' });
 }
 function close(instance, restoreFocus = false, immediate = false) {
 if (!instance) return;

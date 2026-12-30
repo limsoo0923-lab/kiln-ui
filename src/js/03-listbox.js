@@ -7,7 +7,7 @@
 
   function place(instance) {
     if (!instance || instance.menu.hidden) return;
-    positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: true });
+    positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: 'min' });
   }
 
   function close(instance, restoreFocus = false, immediate = false) {

@@ -527,7 +527,12 @@ function positionFloating(trigger, panel, { align = 'start', gap = 6, edge = 12,
   const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
   const vh = window.innerHeight || document.documentElement.clientHeight || 800;
   const rect = trigger.getBoundingClientRect();
-  if (matchWidth) {
+  if (matchWidth === 'min') {
+    const maxW = Math.max(0, vw - edge * 2);
+    panel.style.width = 'max-content';
+    panel.style.minWidth = `${Math.max(0, Math.min(rect.width, maxW))}px`;
+    panel.style.maxWidth = `${Math.min(360, maxW)}px`;
+  } else if (matchWidth) {
     const maxW = Math.max(0, vw - edge * 2);
     panel.style.width = `${Math.max(0, Math.min(rect.width, maxW))}px`;
   }
