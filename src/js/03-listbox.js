@@ -72,6 +72,7 @@
     const options = [...select.options];
     const selected = select.selectedOptions[0] || options[0];
     valueEl.textContent = selected?.textContent?.trim() || '';
+    valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
     trigger.disabled = select.disabled;
     if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
     else trigger.removeAttribute('aria-invalid');

@@ -47,7 +47,7 @@
             </label>
             <div class="kiln-field">
               <span class="kiln-label">Live variant pricing &amp; inventory summary</span>
-              <strong id="wb-live-summary">Starting at $1,280 · 46 total units</strong>
+              <strong class="tpl-field-value" id="wb-live-summary">Starting at $1,280 · 46 total units</strong>
             </div>
           </div>
         </div>
@@ -147,17 +147,17 @@
                   </div>
                   <div class="kiln-repeater__list" id="wb-sku-list">
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[0][name]" data-sku="" value="Standard" aria-label="Variant name" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="Price" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="On-hand stock" required>
+                      <div data-label="Variant (color / size)"><input class="kiln-input" name="variants[0][name]" data-sku="" value="Standard" aria-label="Variant name" required></div>
+                      <div data-label="Price ($)"><input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="Price" required></div>
+                      <div data-label="On-hand stock"><input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="On-hand stock" required></div>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </div>
                   <template data-kiln-repeater-template>
                     <div class="kiln-repeater__row">
-                      <input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="New colorway gift box" aria-label="Variant name" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" aria-label="Price" required>
-                      <input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" aria-label="On-hand stock" required>
+                      <div data-label="Variant (color / size)"><input class="kiln-input" name="variants[__INDEX__][name]" data-sku="" value="New colorway gift box" aria-label="Variant name" required></div>
+                      <div data-label="Price ($)"><input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][price]" value="799" min="1" aria-label="Price" required></div>
+                      <div data-label="On-hand stock"><input class="kiln-input kiln-num" type="number" name="variants[__INDEX__][stock]" value="20" min="0" aria-label="On-hand stock" required></div>
                       <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
                     </div>
                   </template>
@@ -401,9 +401,9 @@
           KilnUI.destroy(skuRepeater);
           skuList.innerHTML = `
             <div class="kiln-repeater__row">
-              <input class="kiln-input" name="variants[0][name]" value="Walnut standard edition" required>
-              <input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" required>
-              <input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" required>
+              <div data-label="Variant (color / size)"><input class="kiln-input" name="variants[0][name]" value="Walnut standard edition" aria-label="Variant name" required></div>
+              <div data-label="Price ($)"><input class="kiln-input kiln-num" type="number" name="variants[0][price]" value="699" min="1" aria-label="Price" required></div>
+              <div data-label="On-hand stock"><input class="kiln-input kiln-num" type="number" name="variants[0][stock]" value="30" min="0" aria-label="On-hand stock" required></div>
               <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
             </div>`;
           KilnUI.init(skuRepeater.parentElement);
@@ -434,9 +434,9 @@
           KilnUI.destroy(skuRepeater);
           skuList.innerHTML = prod.variants.map((v, i) => `
             <div class="kiln-repeater__row">
-              <input class="kiln-input" name="variants[${i}][name]" data-sku="${esc(v.sku || '')}" value="${esc(v.name)}" required>
-              <input class="kiln-input kiln-num" type="number" name="variants[${i}][price]" value="${v.price}" min="1" required>
-              <input class="kiln-input kiln-num" type="number" name="variants[${i}][stock]" value="${v.stock}" min="0" required>
+              <div data-label="Variant (color / size)"><input class="kiln-input" name="variants[${i}][name]" data-sku="${esc(v.sku || '')}" value="${esc(v.name)}" aria-label="Variant name" required></div>
+              <div data-label="Price ($)"><input class="kiln-input kiln-num" type="number" name="variants[${i}][price]" value="${v.price}" min="1" aria-label="Price" required></div>
+              <div data-label="On-hand stock"><input class="kiln-input kiln-num" type="number" name="variants[${i}][stock]" value="${v.stock}" min="0" aria-label="On-hand stock" required></div>
               <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--icon" data-kiln-repeater-remove aria-label="Remove variant"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#trash-2"></use></svg></button>
             </div>`).join('');
           KilnUI.init(skuRepeater.parentElement);

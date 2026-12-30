@@ -117,6 +117,10 @@ body.kiln-standalone > .kiln-admin {
   min-width: 0;
 }
 
+.kiln-breadcrumb--entity:last-child {
+  margin-bottom: 0;
+}
+
 .kiln-breadcrumb__back {
   display: inline-flex;
   align-items: center;
@@ -125,12 +129,13 @@ body.kiln-standalone > .kiln-admin {
   height: 28px;
   flex: 0 0 28px;
   padding: 0;
-  border: 1px solid var(--kiln-border);
+  border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-round);
   background: var(--kiln-bg-surface);
   color: var(--kiln-text);
+  box-shadow: var(--kiln-shadow-control);
   cursor: pointer;
-  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
+  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, box-shadow var(--kiln-duration-fast) ease;
 }
 
 .kiln-breadcrumb__back .kiln-icon {
@@ -169,8 +174,10 @@ body.kiln-standalone > .kiln-admin {
 }
 
 .kiln-breadcrumb--entity > .kiln-breadcrumb li + li::before {
-  color: var(--kiln-text-placeholder);
+  color: var(--kiln-border-strong);
+  font-size: 13px;
   line-height: 1;
+  transform: translateY(-0.5px);
 }
 
 .kiln-admin .kiln-breadcrumb__title,
@@ -196,10 +203,6 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-page-header:has(.kiln-subtitle) {
   align-items: flex-start;
-}
-
-.kiln-page-header:has(.kiln-subtitle) .kiln-page-actions {
-  padding-top: 2px;
 }
 
 .kiln-page-header__copy {
@@ -544,12 +547,12 @@ body.kiln-standalone > .kiln-admin {
   height: 1px;
   margin: var(--kiln-space-4) 0;
   border: 0;
-  background: var(--kiln-border);
+  background: var(--kiln-border-control);
 }
 
 .kiln-divider--dashed {
   height: 0;
-  border-top: 1px dashed var(--kiln-border-control);
+  border-top: 1px dashed var(--kiln-border-strong);
   background: transparent;
 }
 
@@ -566,7 +569,7 @@ body.kiln-standalone > .kiln-admin {
   width: 0;
   height: 1em;
   border-top: 0;
-  border-left: 1px dashed var(--kiln-border-control);
+  border-left: 1px dashed var(--kiln-border-strong);
 }
 
 .kiln-divider--text {
@@ -587,13 +590,13 @@ body.kiln-standalone > .kiln-admin {
   content: '';
   flex: 1 1 0;
   height: 1px;
-  background: var(--kiln-border);
+  background: var(--kiln-border-control);
 }
 
 .kiln-divider--text.kiln-divider--dashed::before,
 .kiln-divider--text.kiln-divider--dashed::after {
   height: 0;
-  border-top: 1px dashed var(--kiln-border-control);
+  border-top: 1px dashed var(--kiln-border-strong);
   background: transparent;
 }
 

@@ -121,7 +121,7 @@
   cursor: not-allowed;
 }
 
-/* Pill Tabs Variant */
+/* Pill Tabs Variant (aligned with .kiln-card__tabs neutral porcelain active surface) */
 .kiln-tabs--pills .kiln-tabs__list {
   gap: var(--kiln-space-1_5);
   border-bottom: 0;
@@ -133,7 +133,7 @@
   height: auto;
   z-index: 0;
   border-radius: var(--kiln-radius-control);
-  background: var(--kiln-primary-soft);
+  background: var(--kiln-bg-muted);
 }
 
 .kiln-tabs--pills .kiln-tabs__tab {
@@ -144,13 +144,15 @@
 }
 
 .kiln-tabs--pills .kiln-tabs__tab:hover:not(:disabled):not([aria-selected="true"]):not(.is-active) {
-  background: var(--kiln-bg-muted);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
 }
 
 .kiln-tabs--pills .kiln-tabs__tab[aria-selected="true"],
 .kiln-tabs--pills .kiln-tabs__tab.is-active {
-  background: var(--kiln-primary-soft);
-  color: var(--kiln-primary-hover);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
+  font-weight: 600;
 }
 
 .kiln-tabs--pills .kiln-tabs__list.has-ink .kiln-tabs__tab[aria-selected="true"],
@@ -427,8 +429,9 @@
 }
 
 .kiln-disclosure[open]:not(.is-closing) > summary {
-  background: var(--kiln-bg-subtle);
-  border-bottom: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  font-weight: 600;
 }
 
 .kiln-disclosure > summary::after {
@@ -446,7 +449,7 @@
 
 .kiln-disclosure__body {
   overflow: hidden;
-  padding: var(--kiln-space-4);
+  padding: 0 var(--kiln-space-4) var(--kiln-space-4);
   color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-sm);
   line-height: 1.65;

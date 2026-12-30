@@ -1,7 +1,7 @@
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 const KILN_UI_VERSION = "2.3.0";
-const KILN_BUILD = "65753cb519de1e6bb44e2c5184b860e10fd464bd9390084c232116c50c500edc";
+const KILN_BUILD = "c7f8e847cb2520120299a45861ae815fd5dbe8bd4c329479703457211fadad3f";
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';
 const KilnUI = hasDom ? (function (window, document) {
 'use strict';
@@ -1599,6 +1599,7 @@ const { select, trigger, valueEl, menu, labelId } = instance;
 const options = [...select.options];
 const selected = select.selectedOptions[0] || options[0];
 valueEl.textContent = selected?.textContent?.trim() || '';
+valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
 trigger.disabled = select.disabled;
 if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
 else trigger.removeAttribute('aria-invalid');

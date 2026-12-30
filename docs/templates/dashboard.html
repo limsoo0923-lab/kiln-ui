@@ -131,7 +131,7 @@
               <h2 class="kiln-card__title" id="dash-cat-head">Sales &amp; stock by category</h2>
               <p class="kiln-card__desc">Revenue share and on-hand unit counts across in-house categories.</p>
             </div>
-            <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="categories.html">Manage categories</a>
+            <a class="kiln-btn kiln-btn--link kiln-btn--sm" href="categories.html">Manage →</a>
           </header>
           <div class="kiln-card__body kiln-stack" id="dash-cat-bars"></div>
         </section>
@@ -237,7 +237,7 @@
         stockTag.className = m.lowStockCount > 0 ? 'kiln-stat__delta is-down' : 'kiln-stat__delta is-up';
 
         const todoRows = [];
-        db.orders.filter((o) => o.status === 'unshipped').slice(0, 3).forEach((o) => {
+        db.orders.filter((o) => o.status === 'unshipped').slice(0, 2).forEach((o) => {
           todoRows.push(`
             <li class="kiln-card-list__row">
               <div class="kiln-card-list__body">
@@ -254,13 +254,13 @@
             </li>`);
         });
 
-        db.refunds.filter((r) => r.status === 'pending' || r.status === 'returning').slice(0, 2).forEach((r) => {
+        db.refunds.filter((r) => r.status === 'pending' || r.status === 'returning').slice(0, 1).forEach((r) => {
           todoRows.push(`
             <li class="kiln-card-list__row">
               <div class="kiln-card-list__body">
                 <div class="kiln-cluster">
                   <span class="kiln-badge kiln-badge--warning">${esc(r.type)}</span>
-                  <a href="refunds.html#${esc(r.id)}"><strong>#${esc(r.id)} · ${esc(r.buyerName)} requested $${r.amount}</strong></a>
+                  <a href="refunds.html#${esc(r.id)}"><strong>#${esc(r.id)} · ${esc(r.buyerName)} ($${r.amount})</strong></a>
                 </div>
                 <p class="kiln-hint">${esc(r.productTitle)} · Reason: ${esc(r.reason)}</p>
               </div>
@@ -271,7 +271,7 @@
             </li>`);
         });
 
-        db.products.filter((p) => p.status === 'active' && p.stock <= 8).slice(0, 2).forEach((p) => {
+        db.products.filter((p) => p.status === 'active' && p.stock <= 8).slice(0, 1).forEach((p) => {
           todoRows.push(`
             <li class="kiln-card-list__row">
               <div class="kiln-card-list__body">
@@ -281,7 +281,9 @@
                 </div>
                 <p class="kiln-hint">SKU: ${esc(p.sku)} · ${p.sales} units sold total — restock soon to avoid stockouts.</p>
               </div>
-              <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-quick-restock="${esc(p.id)}">Restock +20</button>
+              <div class="kiln-cluster">
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-quick-restock="${esc(p.id)}">Restock +20</button>
+              </div>
             </li>`);
         });
 
@@ -294,7 +296,7 @@
         const todoEmpty = document.getElementById('dash-todo-empty');
         todoList.hidden = todoRows.length === 0;
         todoEmpty.hidden = todoRows.length > 0;
-        todoList.innerHTML = todoRows.slice(0, 6).join('');
+        todoList.innerHTML = todoRows.slice(0, 4).join('');
 
         document.getElementById('dash-cat-bars').innerHTML = m.categoryBreakdown.map((c) => `
           <div class="kiln-progress">
@@ -315,9 +317,9 @@
           return `
             <tr>
               <th scope="row">
-                <div class="kiln-cluster">
+                <div class="tpl-media-cell">
                   <span class="kiln-avatar kiln-avatar--square"><img src='${esc(thumb)}' alt="${esc(p.title)}"></span>
-                  <div>
+                  <div class="tpl-media-cell__copy">
                     <a href="workbench.html#${esc(p.id)}"><strong>${esc(p.title)}</strong></a>
                     <div class="kiln-hint kiln-mono">${esc(p.sku)}</div>
                   </div>
@@ -337,13 +339,13 @@
           return `
             <tr>
               <th scope="row">
-                <a class="kiln-mono" href="detail-drawer.html#${esc(o.id)}">#${esc(o.id)}</a>
-                <div class="kiln-hint">${esc(o.createdAt)}</div>
+                <a class="kiln-mono tpl-nowrap" href="detail-drawer.html#${esc(o.id)}">#${esc(o.id)}</a>
+                <div class="kiln-hint tpl-nowrap">${esc(o.createdAt)}</div>
               </th>
               <td>
-                <div class="kiln-cluster">
+                <div class="tpl-media-cell">
                   <span class="kiln-avatar kiln-avatar--sm kiln-avatar--square"><img src='${esc(first.thumb)}' alt="${esc(first.title)}"></span>
-                  <span>${esc(first.title)} ×${first.qty}${o.items.length > 1 ? ` (+${o.items.length - 1})` : ''}</span>
+                  <span class="tpl-media-cell__copy">${esc(first.title)} ×${first.qty}${o.items.length > 1 ? ` (+${o.items.length - 1})` : ''}</span>
                 </div>
               </td>
               <td>

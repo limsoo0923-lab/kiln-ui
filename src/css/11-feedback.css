@@ -1,6 +1,6 @@
 /* Feedback: Inline Notice / Banner (8px) & Option A Dark Ink Floating Toast */
 
-/* Notice / Alert Banner (crisp inset accent on white; clean uniform 1px border on --soft, zero curved-bracket look) */
+/* Notice / Alert Banner (clean uniform porcelain surface + restrained semantic border, zero harsh left stripe) */
 .kiln-notice {
   position: relative;
   display: flex;
@@ -9,23 +9,14 @@
   gap: var(--kiln-space-3);
   overflow: hidden;
   padding: var(--kiln-space-3) var(--kiln-space-4);
-  border: 1px solid var(--kiln-border);
+  border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-md);
   background: var(--kiln-bg-surface);
+  box-shadow: var(--kiln-shadow-xs);
   color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   line-height: 1.5;
   transition: opacity 150ms ease, transform 150ms ease;
-}
-
-.kiln-notice::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 3px;
-  background: var(--kiln-notice-accent, var(--kiln-info));
 }
 
 .kiln-notice.is-removing {
@@ -33,12 +24,12 @@
   transform: translateY(-4px);
 }
 
-.kiln-notice--info { --kiln-notice-accent: var(--kiln-info); }
-.kiln-notice--success { --kiln-notice-accent: var(--kiln-success); }
-.kiln-notice--warning { --kiln-notice-accent: var(--kiln-warning); }
-.kiln-notice--danger { --kiln-notice-accent: var(--kiln-danger); }
+.kiln-notice--info { --kiln-notice-accent: var(--kiln-info); border-color: var(--kiln-info-border); }
+.kiln-notice--success { --kiln-notice-accent: var(--kiln-success); border-color: var(--kiln-success-border); }
+.kiln-notice--warning { --kiln-notice-accent: var(--kiln-warning); border-color: var(--kiln-warning-border); }
+.kiln-notice--danger { --kiln-notice-accent: var(--kiln-danger); border-color: var(--kiln-danger-border); }
 
-.kiln-notice--soft::before { display: none; }
+.kiln-notice--soft { box-shadow: none; }
 .kiln-notice--soft.kiln-notice--info { background: var(--kiln-info-soft); border-color: var(--kiln-info-border); }
 .kiln-notice--soft.kiln-notice--success { background: var(--kiln-success-soft); border-color: var(--kiln-success-border); }
 .kiln-notice--soft.kiln-notice--warning { background: var(--kiln-warning-soft); border-color: var(--kiln-warning-border); }
@@ -85,9 +76,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: -2px -4px 0 0;
+  align-self: flex-start;
+  width: 26px;
+  height: 26px;
+  margin: -3px -4px 0 auto;
   padding: 0;
   border: 0;
   border-radius: var(--kiln-radius-control);

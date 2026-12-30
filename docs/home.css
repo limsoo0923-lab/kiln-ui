@@ -38,7 +38,7 @@
   --home-accent-border: rgba(59, 91, 219, 0.24);
   --home-on-accent: #f8faff;
   --home-ok: #087b78;
-  --home-warn: #a65f00;
+  --home-warn: #b45309;
 
   /* Authentic WordPress admin shell tokens (only shown on WordPress tab) */
   --wp-bar-bg: #1d2327;
@@ -1014,9 +1014,9 @@ a.home-lang-switch__item:focus-visible {
 
 .home-dash-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .home-dash-col {
@@ -1024,6 +1024,10 @@ a.home-lang-switch__item:focus-visible {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+
+.home-dash-col > .home-dash-box:last-child {
+  flex: 1 1 auto;
 }
 
 .home-dash-box {
@@ -1118,6 +1122,17 @@ a.home-lang-switch__item:focus-visible {
 
 .home-stage-table-wrap .kiln-table {
   margin: 0;
+}
+
+.home-stage-table-wrap .home-order-cell--id {
+  white-space: nowrap;
+}
+
+.home-stage-table-wrap .home-order-cell--main {
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-stage-table-wrap .home-col-right {
@@ -1493,7 +1508,8 @@ a.home-lang-switch__item:focus-visible {
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 6px 5px 11px;
+  min-height: 34px;
+  padding: 2px 5px 2px 10px;
   border: 1px solid var(--home-hair);
   border-radius: var(--home-radius-xs);
   background: var(--home-bg);
@@ -2261,6 +2277,9 @@ html.home-motion .home-audit-slice.is-audit-in .home-audit-pill {
 
   .home-stage-table-wrap .home-order-cell--main {
     grid-area: main;
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 8px;

@@ -571,7 +571,7 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
   <button type="button" class="kiln-segmented__item" data-value="daily" aria-pressed="false">Daily</button>
 </div>
 ```
-- Event: `kiln:change`, `event.detail = { value }`.
+- Event: `kiln:change`, `event.detail = { value }`. Add `.kiln-segmented--sm` (`30px`) to align with `.kiln-btn--sm`.
 
 #### Dropzone
 ```html

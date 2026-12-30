@@ -264,6 +264,10 @@
   font-size: var(--kiln-text-xs);
   line-height: 1.5;
 }
+.kiln-entry--split .kiln-entry__main > .kiln-entry__foot {
+  margin: var(--kiln-space-6) calc(var(--kiln-space-10) * -1) calc(var(--kiln-space-5) * -1);
+  padding: var(--kiln-space-4) var(--kiln-space-10);
+}
 .kiln-entry__aside .kiln-entry__foot {
   margin-top: 0;
   padding: var(--kiln-space-4) var(--kiln-space-8);

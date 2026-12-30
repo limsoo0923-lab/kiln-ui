@@ -442,6 +442,11 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   transition: opacity var(--kiln-duration-fast) ease;
 }
 
+.kiln-table td.is-actions > :is(.kiln-btn--ghost, .kiln-btn--danger-ghost).kiln-btn--sm:last-child,
+.kiln-table td.is-actions .kiln-table__row-actions > :is(.kiln-btn--ghost, .kiln-btn--danger-ghost).kiln-btn--sm:last-child {
+  margin-inline-end: calc(var(--kiln-space-2_5) * -1);
+}
+
 .kiln-table tbody tr:hover .kiln-table__row-actions,
 .kiln-table tbody tr:focus-within .kiln-table__row-actions {
   opacity: 1;
@@ -464,8 +469,13 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-pagination {
   display: inline-flex;
   align-items: center;
-  gap: var(--kiln-space-1);
+  gap: 0;
   margin-left: auto;
+  border: 1px solid var(--kiln-border-control);
+  border-radius: var(--kiln-radius-control);
+  background: var(--kiln-bg-surface);
+  box-shadow: var(--kiln-shadow-control);
+  overflow: hidden;
 }
 
 .kiln-pagination-bar {
@@ -508,8 +518,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
+  min-width: 28px;
   height: 30px;
+  border-right: 1px solid var(--kiln-border);
   color: var(--kiln-text-subtle);
   font-size: var(--kiln-text-xs);
   user-select: none;
@@ -541,11 +552,12 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-pagination__page {
-  min-width: 30px;
+  min-width: 32px;
   height: 30px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--kiln-radius-control);
+  padding: 0 9px;
+  border: 0;
+  border-right: 1px solid var(--kiln-border);
+  border-radius: 0;
   background: transparent;
   color: var(--kiln-text-secondary);
   font-family: var(--kiln-font-sans);
@@ -556,61 +568,76 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   align-items: center;
   justify-content: center;
   font-variant-numeric: tabular-nums;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.kiln-pagination__page:hover:not(:disabled) {
-  background: var(--kiln-bg-muted);
+.kiln-pagination__page:last-child {
+  border-right: 0;
+}
+
+.kiln-pagination__page:hover:not(:disabled):not([aria-current="page"]):not(.is-active) {
+  background: var(--kiln-bg-subtle);
   color: var(--kiln-text);
   text-decoration: none;
 }
 
 .kiln-pagination__page[aria-current="page"],
 .kiln-pagination__page.is-active {
-  border-color: var(--kiln-primary-border);
-  background: var(--kiln-primary-soft);
-  color: var(--kiln-primary-hover);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text);
   font-weight: 600;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .kiln-pagination__page:disabled {
   color: var(--kiln-text-disabled);
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .kiln-pagination--sm .kiln-pagination__page {
-  min-width: 26px;
+  min-width: 28px;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 7px;
   font-size: 12px;
 }
 
 .kiln-pagination--sm .kiln-pagination__ellipsis {
+  min-width: 24px;
   height: 26px;
 }
 
 .kiln-pagination--simple {
-  gap: var(--kiln-space-2);
+  gap: 0;
 }
 
 .kiln-pagination--simple .kiln-pagination__page {
-  gap: 4px;
-  padding: 0 10px;
-  border-color: var(--kiln-border);
-  background: var(--kiln-bg-surface);
+  gap: 5px;
+  padding: 0 11px;
+  background: transparent;
 }
 
 .kiln-pagination--simple .kiln-pagination__page:hover:not(:disabled) {
-  border-color: var(--kiln-border-strong);
   background: var(--kiln-bg-subtle);
 }
 
 .kiln-pagination__status {
-  padding: 0 4px;
-  color: var(--kiln-text-muted);
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-right: 1px solid var(--kiln-border);
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
   font-size: var(--kiln-text-xs);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.kiln-pagination--sm .kiln-pagination__status {
+  height: 26px;
+  padding: 0 10px;
 }
 
 @media (hover: none), (pointer: coarse) {

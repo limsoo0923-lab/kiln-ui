@@ -265,14 +265,17 @@
                 <div class="kiln-hint">Was $${p.comparePrice.toLocaleString()}</div>
               </td>
               <td class="kiln-table__status">
-                <div class="kiln-cluster">
+                <div class="kiln-cluster kiln-cluster--nowrap">
                   ${stockBadge}
                   ${p.stock <= 8 ? `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-prd-restock="${esc(p.id)}">+20</button>` : ''}
                 </div>
               </td>
               <td class="is-numeric kiln-num" data-priority="2">${p.sales.toLocaleString()}</td>
               <td>
-                <input type="checkbox" class="kiln-switch" role="switch" data-prd-switch="${esc(p.id)}" ${p.status === 'active' ? 'checked' : ''} aria-label="Toggle published status for ${esc(p.title)}">
+                <label class="kiln-cluster kiln-cluster--nowrap">
+                  <input type="checkbox" class="kiln-switch" role="switch" data-prd-switch="${esc(p.id)}" ${p.status === 'active' ? 'checked' : ''} aria-label="Toggle published status for ${esc(p.title)}">
+                  <span class="tpl-mobile-only kiln-hint">${p.status === 'active' ? 'Published' : 'Draft'}</span>
+                </label>
               </td>
               <td class="is-actions">
                 <div class="kiln-table__row-actions">

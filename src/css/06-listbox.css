@@ -105,6 +105,10 @@
   white-space: nowrap;
 }
 
+.kiln-listbox__value.is-placeholder {
+  color: var(--kiln-text-placeholder);
+}
+
 .kiln-listbox__chevron {
   flex: 0 0 auto;
   width: 14px;
@@ -310,13 +314,19 @@
   gap: 4px;
   max-width: 100%;
   padding: 2px 6px 2px 8px;
-  border: 1px solid var(--kiln-border);
+  border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-xs);
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   line-height: 1.4;
+}
+
+.kiln-combobox__trigger[aria-disabled="true"] .kiln-combobox__chip {
+  border-color: var(--kiln-border);
+  background: transparent;
+  color: var(--kiln-text-disabled);
 }
 
 .kiln-combobox__chip-remove {

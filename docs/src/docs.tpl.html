@@ -48,7 +48,7 @@
             <div class="kiln-spec-strip" aria-label="{{t:overview.specAria}}">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">{{t:overview.specCss}}</span>
-                <strong class="kiln-spec-strip__val">38 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">39 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">{{t:overview.specJs}}</span>
@@ -2647,7 +2647,7 @@
             <div class="kiln-cluster kiln-cluster--between">
               <h2 class="kiln-doc-section-title">{{t:sec.5}}</h2>
               <div class="kiln-cluster">
-                <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="Switch stat range">
+                <div class="kiln-segmented kiln-segmented--sm" data-kiln-segmented role="group" aria-label="Switch stat range">
                   <button type="button" class="kiln-segmented__item is-active" data-stat-range="today" aria-pressed="true">Today</button>
                   <button type="button" class="kiln-segmented__item" data-stat-range="7d" aria-pressed="false">7 days</button>
                   <button type="button" class="kiln-segmented__item" data-stat-range="30d" aria-pressed="false">30 days</button>
@@ -3111,7 +3111,7 @@ verify_tls: true</div>
               <div>
                 <h1>{{t:page.serp.h1}}</h1>
               </div>
-              <div class="kiln-segmented" id="demo-serp-device" data-kiln-segmented role="group" aria-label="Search preview viewport">
+              <div class="kiln-segmented kiln-segmented--sm" id="demo-serp-device" data-kiln-segmented role="group" aria-label="Search preview viewport">
                 <button type="button" class="kiln-segmented__item is-active" data-value="desktop" aria-pressed="true">Desktop</button>
                 <button type="button" class="kiln-segmented__item" data-value="mobile" aria-pressed="false">Mobile</button>
               </div>
@@ -3301,7 +3301,7 @@ verify_tls: true</div>
               <div>
                 <h1>{{t:page.toast.h1}}</h1>
               </div>
-              <div class="kiln-segmented" id="demo-toast-pos" data-kiln-segmented role="group" aria-label="Toast position">
+              <div class="kiln-segmented kiln-segmented--sm" id="demo-toast-pos" data-kiln-segmented role="group" aria-label="Toast position">
                 <button type="button" class="kiln-segmented__item is-active" data-value="top" aria-pressed="true">Top center</button>
                 <button type="button" class="kiln-segmented__item" data-value="bottom-right" aria-pressed="false">Bottom right</button>
               </div>
@@ -3765,7 +3765,7 @@ verify_tls: true</div>
                   <div class="kiln-command__head">
                     <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="{{ROOT}}dist/icons/kiln-ui.svg#search"></use></svg>
                     <input type="text" class="kiln-command__input" value="Order" readonly aria-label="Preview search query">
-                    <span class="kiln-hint">Esc</span>
+                    <kbd>Esc</kbd>
                   </div>
                   <div class="kiln-command__list">
                     <div class="kiln-command__group">
@@ -3791,7 +3791,7 @@ verify_tls: true</div>
                       </button>
                     </div>
                   </div>
-                  <div class="kiln-command__foot">↑ ↓ Select · Enter Run · Esc Close</div>
+                  <div class="kiln-command__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> Select · <kbd>Enter</kbd> Run · <kbd>Esc</kbd> Close</span></div>
                 </div>
               </div>
             </section>
@@ -3847,7 +3847,7 @@ verify_tls: true</div>
                 <h1>{{t:page.ai-effects.h1}}</h1>
               </div>
               <div class="kiln-page-actions">
-                <button type="button" class="kiln-btn kiln-btn--primary" id="ai-btn-run-auto">{{t:ai.btnAuto}}</button>
+                <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="ai-btn-run-auto">{{t:ai.btnAuto}}</button>
               </div>
             </div>
 
@@ -3913,7 +3913,7 @@ verify_tls: true</div>
                       <span class="kiln-badge kiln-badge--sm" id="ai-stream-status">{{t:ai.statusFinal}}</span>
                     </div>
                     <div class="docs-ai-ctrl-group">
-                      <div class="kiln-segmented" data-kiln-segmented role="group" aria-label="{{t:ai.cursorAria}}" id="ai-stream-cursor-switch">
+                      <div class="kiln-segmented kiln-segmented--sm" data-kiln-segmented role="group" aria-label="{{t:ai.cursorAria}}" id="ai-stream-cursor-switch">
                         <button type="button" class="kiln-segmented__item is-active" data-ai-cursor="dot" aria-pressed="true">{{t:ai.cursorDot}}</button>
                         <button type="button" class="kiln-segmented__item" data-ai-cursor="none" aria-pressed="false">{{t:ai.cursorNone}}</button>
                         <button type="button" class="kiln-segmented__item" data-ai-cursor="bar" aria-pressed="false">{{t:ai.cursorBar}}</button>
