@@ -173,8 +173,8 @@
 
 .kiln-confirm__close {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 16px;
+  right: 16px;
   z-index: 2;
   width: 28px;
   height: 28px;
@@ -201,7 +201,7 @@
 
 .kiln-confirm .kiln-confirm__content {
   display: grid;
-  gap: var(--kiln-space-2);
+  gap: var(--kiln-space-2_5);
   padding: var(--kiln-space-5) var(--kiln-space-5) var(--kiln-space-5);
   text-align: left;
 }
@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: var(--kiln-space-2);
-  padding-right: 28px;
+  padding-right: 32px;
   min-width: 0;
 }
 
@@ -335,7 +335,7 @@
   gap: var(--kiln-space-2);
   padding: var(--kiln-space-3) var(--kiln-space-5);
   border-top: 1px solid var(--kiln-border);
-  background: var(--kiln-bg-subtle);
+  background: var(--kiln-bg-canvas);
 }
 
 .kiln-confirm__actions .kiln-btn {

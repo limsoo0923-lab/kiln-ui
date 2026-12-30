@@ -28,9 +28,14 @@ document.addEventListener('DOMContentLoaded', () => {
   let filter = 'all';
   let page = 1;
   let pageCount = 1;
+  let pagedMinHeight = 0;
   let sort;
   let currentMatches = [];
   let drawerOrderId = '';
+  const resetPagedHeight = () => {
+    pagedMinHeight = 0;
+    wrap.style.minHeight = '';
+  };
 
   function applyHash() {
     const h = window.location.hash.replace(/^#/, '').trim();
@@ -103,11 +108,20 @@ document.addEventListener('DOMContentLoaded', () => {
     check.value = order.id;
     check.setAttribute('aria-label', `Select order ${order.id}`);
     tr.querySelector('[data-ord-drawer]').textContent = `#${order.id} · ${order.createdAt}`;
-    tr.querySelector('.kiln-table__summary').textContent = `${first.title} (${first.spec}) · ${extraCount} item${extraCount === 1 ? '' : 's'} total`;
-    tr.querySelector('[data-col-buyer]').textContent = `${order.buyerName} · ${order.city}`;
-    tr.querySelector('[data-col-ch]').textContent = order.trackingNo
+    const summaryText = `${first.title} (${first.spec}) · ${extraCount} item${extraCount === 1 ? '' : 's'} total`;
+    const summaryEl = tr.querySelector('.kiln-table__summary');
+    summaryEl.textContent = summaryText;
+    summaryEl.title = summaryText;
+    const buyerText = `${order.buyerName} · ${order.city}`;
+    const buyerEl = tr.querySelector('[data-col-buyer]');
+    buyerEl.textContent = buyerText;
+    buyerEl.title = buyerText;
+    const chText = order.trackingNo
       ? `${order.courier} ${order.trackingNo}`
       : `${order.payMethod} · ${order.channel}`;
+    const chEl = tr.querySelector('[data-col-ch]');
+    chEl.textContent = chText;
+    chEl.title = chText;
     tr.querySelector('[data-col-paid]').textContent = `$${Number(order.paidAmount).toLocaleString()}`;
     tr.querySelector('[data-col-disc]').textContent = order.discountAmount > 0
       ? `Saved $${order.discountAmount}${order.couponCode ? ` (${order.couponCode})` : ''}`
@@ -163,6 +177,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     wrap.hidden = footer.hidden = !matches.length;
     empty.hidden = Boolean(matches.length);
+    if (pageCount > 1 && matches.length) {
+      const naturalH = table.offsetHeight;
+      if (naturalH > pagedMinHeight) pagedMinHeight = naturalH;
+      if (pagedMinHeight > 0) wrap.style.minHeight = `${pagedMinHeight}px`;
+    } else if (pagedMinHeight) {
+      resetPagedHeight();
+    }
     const matchedSum = matches.reduce((s, o) => s + (o.status === 'closed' ? 0 : Number(o.paidAmount || 0)), 0);
     summary.textContent = `Showing ${start + 1}-${Math.min(matches.length, start + PAGE_SIZE)} of ${matches.length} orders (active total $${matchedSum.toLocaleString()})`;
 
@@ -371,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openShipModal(order, e.currentTarget);
   });
 
-  const resetToFirst = () => { page = 1; render(); };
+  const resetToFirst = () => { page = 1; resetPagedHeight(); render(); };
   search.addEventListener('input', resetToFirst);
   payFilter.addEventListener('change', resetToFirst);
   channelFilter.addEventListener('change', resetToFirst);
@@ -456,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const compact = table.dataset.density !== 'compact';
     table.dataset.density = compact ? 'compact' : 'standard';
     e.currentTarget.textContent = compact ? 'Standard density' : 'Compact density';
+    resetPagedHeight();
   });
 
   function selectedIds() {
@@ -490,6 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  window.addEventListener('resize', resetPagedHeight);
   window.addEventListener('hashchange', () => { applyHash(); render(); });
   window.addEventListener('storedb:change', render);
   render();

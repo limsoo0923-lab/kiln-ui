@@ -3639,6 +3639,32 @@ body[data-wp-template="compare"] [data-kiln-table="compare"] .kiln-table.tpl-vip
   }
 }
 
+/* Lock orders table column widths & single-line cell rhythm so pagination/tab switches have zero CLS */
+@container kiln-data (min-width: 721px) {
+  body[data-wp-template="list"] #tpl-list-table {
+    table-layout: fixed;
+  }
+
+  body[data-wp-template="list"] #tpl-list-table th:nth-child(1) { width: 44px; }
+  body[data-wp-template="list"] #tpl-list-table th:nth-child(3) { width: 19%; }
+  body[data-wp-template="list"] #tpl-list-table th:nth-child(4) { width: 13%; }
+  body[data-wp-template="list"] #tpl-list-table th:nth-child(5) { width: 16%; }
+  body[data-wp-template="list"] #tpl-list-table th:nth-child(6) { width: 19%; }
+
+  body[data-wp-template="list"] #tpl-list-table .kiln-table__summary,
+  body[data-wp-template="list"] #tpl-list-table .kiln-table__cell-main,
+  body[data-wp-template="list"] #tpl-list-table .kiln-table__cell-sub,
+  body[data-wp-template="list"] #tpl-list-table .kiln-hint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body[data-wp-template="list"] #tpl-list-table .kiln-table__summary {
+    display: block;
+  }
+}
+
 @media (min-width: 721px) {
   #wb-sku-repeater.kiln-repeater--3col .kiln-repeater__head,
   #wb-sku-repeater.kiln-repeater--3col .kiln-repeater__row {

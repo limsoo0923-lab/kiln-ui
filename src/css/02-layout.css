@@ -201,13 +201,17 @@ body.kiln-standalone > .kiln-admin {
   margin: 0 0 var(--kiln-space-6);
 }
 
-.kiln-page-header:has(.kiln-subtitle) {
+.kiln-page-header:has(.kiln-title):has(.kiln-subtitle) {
   align-items: flex-start;
 }
 
 .kiln-page-header__copy {
   min-width: 0;
   flex: 1 1 300px;
+}
+
+.kiln-page-header__copy > .kiln-subtitle:first-child {
+  margin-top: 0;
 }
 
 .kiln-page-header__copy > .kiln-cluster {
