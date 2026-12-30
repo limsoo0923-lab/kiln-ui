@@ -3662,6 +3662,35 @@ body[data-wp-template="compare"] [data-kiln-table="compare"] .kiln-table.tpl-vip
   }
 }
 
+/* Pre-hydration CLS geometry reservations for JS-hydrated store templates */
+#dash-todo-list:empty {
+  min-height: 360px;
+}
+
+#dash-cat-bars:empty {
+  min-height: 280px;
+}
+
+#wb-gallery-grid:empty {
+  min-height: 112px;
+}
+
+body[data-wp-template="products"] #prd-table-wrap:has(tbody:empty),
+body[data-wp-template="list"] .kiln-table-wrap:has(tbody:empty),
+body[data-wp-template="entry"] .kiln-table-wrap:has(tbody:empty) {
+  min-height: 540px;
+}
+
+body[data-wp-template="products"] #prd-table:has(tbody:empty) thead,
+body[data-wp-template="list"] .kiln-table:has(tbody:empty) thead,
+body[data-wp-template="entry"] .kiln-table:has(tbody:empty) thead {
+  visibility: hidden;
+}
+
+body[data-wp-template="workbench"] #wb-tag-widget:has(.kiln-tag-input__list:empty) .kiln-tag-input__entry {
+  visibility: hidden;
+}
+
 .docs-popover-stack { margin-top: 10px; }
 .docs-popover-actions { margin-top: 12px; }
 
