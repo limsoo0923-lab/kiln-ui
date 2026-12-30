@@ -12,10 +12,10 @@
 
   <!-- Status & Feedback -->
   <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-  <symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-  <symbol id="circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
-  <symbol id="triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
-  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--kiln-icon-shell-fill, none)" stroke="var(--kiln-icon-shell-stroke, currentColor)"/><path d="m8.2 12.25 2.5 2.5 5.1-5.3" fill="none" stroke="var(--kiln-icon-mark-stroke, currentColor)" stroke-width="var(--kiln-icon-mark-width, inherit)"/></symbol>
+  <symbol id="circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--kiln-icon-shell-fill, none)" stroke="var(--kiln-icon-shell-stroke, currentColor)"/><path d="M12 7.5v5.2" fill="none" stroke="var(--kiln-icon-mark-stroke, currentColor)" stroke-width="var(--kiln-icon-mark-width, inherit)"/><circle cx="12" cy="16.35" r="1.25" fill="var(--kiln-icon-mark-stroke, currentColor)" stroke="none"/></symbol>
+  <symbol id="triangle-alert" viewBox="0 0 24 24"><path d="M10.17 3.75a2.1 2.1 0 0 1 3.66 0l8.05 14.1A2.1 2.1 0 0 1 20.05 21H3.95a2.1 2.1 0 0 1-1.83-3.15l8.05-14.1Z" fill="var(--kiln-icon-shell-fill, none)" stroke="var(--kiln-icon-shell-stroke, currentColor)"/><path d="M12 9.15v4.4" fill="none" stroke="var(--kiln-icon-mark-stroke, currentColor)" stroke-width="var(--kiln-icon-mark-width, inherit)"/><circle cx="12" cy="17" r="1.2" fill="var(--kiln-icon-mark-stroke, currentColor)" stroke="none"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--kiln-icon-shell-fill, none)" stroke="var(--kiln-icon-shell-stroke, currentColor)"/><path d="M12 16.3v-4.75" fill="none" stroke="var(--kiln-icon-mark-stroke, currentColor)" stroke-width="var(--kiln-icon-mark-width, inherit)"/><circle cx="12" cy="7.8" r="1.25" fill="var(--kiln-icon-mark-stroke, currentColor)" stroke="none"/></symbol>
   <symbol id="shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V5a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 2.81 17 4 19 4a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
 
   <!-- Common Actions -->
