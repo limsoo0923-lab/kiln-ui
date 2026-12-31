@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Unified CLI entrypoint for Kiln UI (check, init, audit, spec, template, verify, inspect, mcp).
+// Unified CLI entrypoint for Kiln UI (check, init, update, audit, spec, template, verify, inspect, mcp).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runCli as runInitCli } from '../scripts/init-project.mjs';
+import { runCli as runInitCli, runUpdateCli } from '../scripts/init-project.mjs';
 import { runCli as runAuditCli } from '../scripts/audit-plugin.mjs';
 import { runSpecCli } from '../scripts/spec-lookup.mjs';
 import { runTemplateCli } from '../scripts/template-lookup.mjs';
@@ -21,6 +21,7 @@ const HELP = `Kiln UI CLI — zero-dependency toolkit for Web Admin & WordPress 
 Usage:
   kiln-ui check <target-dir> --host web|wp [--assets-dir <rel>] [--json]
   kiln-ui init <target-dir> --host web|wp [--prefix <slug>] [--assets-dir <rel>] [--starter] [--force] [--ts|--no-types] [--json]
+  kiln-ui update <target-dir> --host web|wp [--assets-dir <rel>] [--dry-run] [--sync-helper] [--sync-private-styles] [--force] [--ts|--no-types] [--json]
   kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--fix] [--dry-run] [--lang en|zh] [--json]   # --lang default en, or KILN_LANG
   kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json]
   kiln-ui spec --list [--json]
@@ -45,6 +46,8 @@ try {
     runInitCli(args);
   } else if (cmd === 'init') {
     runInitCli(rest);
+  } else if (cmd === 'update') {
+    runUpdateCli(rest);
   } else if (cmd === 'audit') {
     runAuditCli(rest);
   } else if (cmd === 'spec') {

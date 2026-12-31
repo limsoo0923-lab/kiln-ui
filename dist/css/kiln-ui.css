@@ -4367,8 +4367,8 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   transform: translateY(-4px) scale(0.985);
   transform-origin: top center;
   transition:
-    opacity var(--kiln-duration-fast) ease,
-    transform 180ms var(--kiln-ease-out);
+    opacity 135ms var(--kiln-ease-in),
+    transform 135ms var(--kiln-ease-in);
 }
 
 .kiln-listbox__menu[data-placement="top"] {
@@ -4379,6 +4379,9 @@ input[type="checkbox"].kiln-switch:disabled:checked {
 .kiln-listbox__menu.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-listbox__menu[hidden] {
@@ -8246,8 +8249,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xl);
-  transform: translateY(10px) scale(0.97);
-  transition: transform 170ms var(--kiln-ease-in);
+  transform: translate3d(0, 6px, 0) scale(0.985);
+  transition: transform 160ms var(--kiln-ease-in);
 }
 
 .kiln-modal--sm .kiln-modal__dialog { width: min(420px, 100%); }
@@ -8263,8 +8266,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 }
 
 .kiln-modal[aria-hidden="false"] .kiln-modal__dialog {
-  transform: none;
-  transition: transform 270ms var(--kiln-ease-out);
+  transform: translate3d(0, 0, 0);
+  transition: transform 240ms var(--kiln-ease-out);
 }
 
 .kiln-modal__head,
@@ -8586,14 +8589,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border-left: 1px solid var(--kiln-border);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xl);
-  transform: translateX(100%);
-  transition: transform 200ms var(--kiln-ease-in);
+  transform: translate3d(100%, 0, 0);
+  transition: transform 180ms var(--kiln-ease-in);
 }
 
 .kiln-drawer--left .kiln-drawer__panel {
   border-left: 0;
   border-right: 1px solid var(--kiln-border);
-  transform: translateX(-100%);
+  transform: translate3d(-100%, 0, 0);
 }
 
 .kiln-drawer--sm .kiln-drawer__panel { width: min(380px, 100vw); }
@@ -8601,8 +8604,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-drawer--lg .kiln-drawer__panel { width: min(640px, 100vw); }
 
 .kiln-drawer[aria-hidden="false"] .kiln-drawer__panel {
-  transform: none;
-  transition: transform 320ms var(--kiln-ease-out);
+  transform: translate3d(0, 0, 0);
+  transition: transform 300ms var(--kiln-ease-out);
 }
 
 /* Drawer Companion Stage (e.g. Live Phone Preview alongside Left Drawer) */
@@ -8684,8 +8687,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   transform: translateY(-4px) scale(0.98);
   transform-origin: top left;
   transition:
-    opacity var(--kiln-duration-fast) ease,
-    transform 180ms var(--kiln-ease-out);
+    opacity 135ms var(--kiln-ease-in),
+    transform 135ms var(--kiln-ease-in);
 }
 
 .kiln-dropdown__menu[data-placement="top"] {
@@ -8696,6 +8699,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-dropdown__menu.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-dropdown__menu[hidden] {
@@ -8784,8 +8790,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   transform: translateY(-4px) scale(0.98);
   transform-origin: top center;
   transition:
-    opacity var(--kiln-duration-fast) ease,
-    transform 180ms var(--kiln-ease-out);
+    opacity 135ms var(--kiln-ease-in),
+    transform 135ms var(--kiln-ease-in);
 }
 
 .kiln-popover__panel[data-placement="top"] {
@@ -8796,6 +8802,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-popover__panel.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-popover__panel[hidden] {
@@ -8830,8 +8839,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   transform: translateY(-4px) scale(0.98);
   transform-origin: top center;
   transition:
-    opacity var(--kiln-duration-fast) ease,
-    transform 180ms var(--kiln-ease-out);
+    opacity 135ms var(--kiln-ease-in),
+    transform 135ms var(--kiln-ease-in);
 }
 
 .kiln-popconfirm[data-placement="top"] {
@@ -8842,6 +8851,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-popconfirm.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-popconfirm[hidden] {
@@ -9296,12 +9308,13 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   background: var(--kiln-bg-overlay);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 150ms var(--kiln-ease-out);
+  transition: opacity 140ms var(--kiln-ease-in);
 }
 
 .kiln-command[aria-hidden="false"] {
   opacity: 1;
   pointer-events: auto;
+  transition: opacity 160ms var(--kiln-ease-out);
 }
 
 .kiln-command__panel {
@@ -9315,12 +9328,13 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
-  transform: translateY(-8px) scale(0.98);
-  transition: transform 180ms var(--kiln-ease-out);
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  transition: transform 140ms var(--kiln-ease-in);
 }
 
 .kiln-command[aria-hidden="false"] .kiln-command__panel {
-  transform: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-command__head {
@@ -9726,8 +9740,8 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   opacity: 0;
   transform: translateY(-12px) scale(0.96);
   transition:
-    opacity 200ms var(--kiln-ease-out),
-    transform 280ms var(--kiln-ease-out);
+    opacity 170ms var(--kiln-ease-in),
+    transform 170ms var(--kiln-ease-in);
   pointer-events: auto;
 }
 
@@ -9743,6 +9757,9 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-toast.is-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity 200ms var(--kiln-ease-out),
+    transform 260ms var(--kiln-ease-out);
 }
 
 .kiln-toast.is-updating .kiln-toast__icon,

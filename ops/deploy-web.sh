@@ -114,7 +114,7 @@ if grep -Eq '\.php$|(^|/)(docs/examples|docs/_archive)(\/|$)|(^|/)\.env|(^|/)PRO
   exit 1
 fi
 
-for required in index.html docs.html zh/index.html zh/docs.html llms.txt skills/kiln-ui/SKILL.md skills/kiln-check/SKILL.md LICENSE THIRD_PARTY_NOTICES.md types/kiln-ui.d.ts docs/templates/dashboard.html dist/manifest.json dist/js/kiln-ui.min.js cli.tgz cli.sha256 "releases/${pkg_name}-${pkg_ver}.tgz"; do
+for required in index.html docs.html zh/index.html zh/docs.html llms.txt skills/kiln-ui/SKILL.md skills/kiln-check/SKILL.md skills/kiln-update/SKILL.md LICENSE THIRD_PARTY_NOTICES.md types/kiln-ui.d.ts docs/templates/dashboard.html dist/manifest.json dist/js/kiln-ui.min.js cli.tgz cli.sha256 "releases/${pkg_name}-${pkg_ver}.tgz"; do
   grep -Eq "^(\./)?${required}$" "$archive_list" || { echo "Archive missing required file: $required" >&2; exit 1; }
 done
 

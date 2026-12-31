@@ -22,17 +22,25 @@
     const fullHeight = body.getBoundingClientRect().height;
     const pt = styles.paddingTop;
     const pb = styles.paddingBottom;
+    const bt = styles.borderTopWidth;
+    body.style.overflow = 'hidden';
+    body.style.boxSizing = 'border-box';
 
     const anim = body.animate(
       [
-        { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-        { height: `${fullHeight}px`, paddingTop: pt, paddingBottom: pb, opacity: 1 },
+        { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0 },
+        { height: `${fullHeight}px`, paddingTop: pt, paddingBottom: pb, borderTopWidth: bt, opacity: 1 },
       ],
-      { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
     );
     runningAnims.set(details, anim);
-    anim.onfinish = () => { runningAnims.delete(details); };
-    anim.oncancel = () => { runningAnims.delete(details); };
+    const clean = () => {
+      body.style.overflow = '';
+      body.style.boxSizing = '';
+      runningAnims.delete(details);
+    };
+    anim.onfinish = clean;
+    anim.oncancel = clean;
   }
 
   function closeDisclosure(details) {
@@ -49,22 +57,29 @@
     const startHeight = body.getBoundingClientRect().height;
     const pt = styles.paddingTop;
     const pb = styles.paddingBottom;
+    const bt = styles.borderTopWidth;
     details.classList.add('is-closing');
+    body.style.overflow = 'hidden';
+    body.style.boxSizing = 'border-box';
 
     const anim = body.animate(
       [
-        { height: `${startHeight}px`, paddingTop: pt, paddingBottom: pb, opacity: 1 },
-        { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+        { height: `${startHeight}px`, paddingTop: pt, paddingBottom: pb, borderTopWidth: bt, opacity: 1 },
+        { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0 },
       ],
       { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)' }
     );
     runningAnims.set(details, anim);
     anim.onfinish = () => {
+      body.style.overflow = '';
+      body.style.boxSizing = '';
       runningAnims.delete(details);
       details.open = false;
       details.classList.remove('is-closing');
     };
     anim.oncancel = () => {
+      body.style.overflow = '';
+      body.style.boxSizing = '';
       runningAnims.delete(details);
       details.classList.remove('is-closing');
     };

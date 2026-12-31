@@ -258,20 +258,7 @@ registerCleanup((scope) => {
 
       const collapseNode = (el) => {
         if (!el || !el.isConnected) return;
-        if (reducedMotion() || typeof el.animate !== 'function') {
-          el.remove();
-          return;
-        }
-        const rect = el.getBoundingClientRect();
-        el.style.overflow = 'hidden';
-        const anim = el.animate(
-          [
-            { opacity: 1, transform: 'scale(1)', width: `${rect.width}px` },
-            { opacity: 0, transform: 'scale(0.84)', width: '0px', paddingLeft: '0px', paddingRight: '0px', borderWidth: '0px' },
-          ],
-          { duration: 170, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-        );
-        anim.onfinish = () => el.remove();
+        smoothCollapse(el, { axis: 'x', duration: 180 });
       };
 
       const removeTag = (tagEl, withUndo = false) => {
@@ -446,22 +433,9 @@ registerCleanup((scope) => {
             const remaining = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
             const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
             const focusTarget = nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn;
-            focusTarget?.focus?.();
+            focusTarget?.focus?.({ preventScroll: true });
           };
-          if (reducedMotion() || typeof row.animate !== 'function') {
-            finishRemove();
-            return;
-          }
-          const rect = row.getBoundingClientRect();
-          row.style.overflow = 'hidden';
-          const anim = row.animate(
-            [
-              { opacity: 1, height: `${rect.height}px`, transform: 'translateY(0)' },
-              { opacity: 0, height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', transform: 'translateY(-4px)' },
-            ],
-            { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-          );
-          anim.onfinish = finishRemove;
+          smoothCollapse(row, { axis: 'y', duration: 220, onComplete: finishRemove });
         }, repSig);
       };
 
@@ -481,18 +455,49 @@ registerCleanup((scope) => {
         syncRows(true);
 
         if (!reducedMotion() && typeof row.animate === 'function') {
+          const cs = window.getComputedStyle(row);
+          const pcs = window.getComputedStyle(list);
+          const rowGap = /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || '') ? (parseFloat(pcs.rowGap) || 0) : 0;
+          const hasPrev = Boolean(row.previousElementSibling);
+          const mt = parseFloat(cs.marginTop) || 0;
           const rect = row.getBoundingClientRect();
           row.style.overflow = 'hidden';
+          row.style.boxSizing = 'border-box';
           const anim = row.animate(
             [
-              { opacity: 0, height: '0px', transform: 'translateY(-4px)' },
-              { opacity: 1, height: `${rect.height}px`, transform: 'translateY(0)' },
+              {
+                opacity: 0,
+                height: '0px',
+                minHeight: '0px',
+                paddingTop: '0px',
+                paddingBottom: '0px',
+                borderTopWidth: '0px',
+                borderBottomWidth: '0px',
+                marginTop: hasPrev && rowGap > 0 ? `${mt - rowGap}px` : `${mt}px`,
+                transform: 'translate3d(0, -4px, 0)',
+              },
+              {
+                opacity: 1,
+                height: `${rect.height}px`,
+                minHeight: '0px',
+                paddingTop: cs.paddingTop,
+                paddingBottom: cs.paddingBottom,
+                borderTopWidth: cs.borderTopWidth,
+                borderBottomWidth: cs.borderBottomWidth,
+                marginTop: `${mt}px`,
+                transform: 'translate3d(0, 0, 0)',
+              },
             ],
-            { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
           );
-          anim.onfinish = () => { row.style.overflow = ''; };
+          const clean = () => {
+            row.style.overflow = '';
+            row.style.boxSizing = '';
+          };
+          anim.onfinish = clean;
+          anim.oncancel = clean;
         }
-        row.querySelector('input, select, textarea')?.focus();
+        row.querySelector('input, select, textarea')?.focus?.({ preventScroll: true });
       }, repSig);
     });
 

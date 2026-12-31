@@ -127,54 +127,11 @@ const formsApi = (() => {
 
   function smoothRemove(el) {
     if (!el) return;
-    if (reducedMotion() || typeof el.animate !== 'function') {
-      el.remove();
-      return;
-    }
-    el.classList.add('is-removing');
     const isTag = el.classList.contains('kiln-tag');
-    if (isTag) {
-      const rect = el.getBoundingClientRect();
-      el.style.overflow = 'hidden';
-      const anim = el.animate(
-        [
-          { opacity: 1, transform: 'scale(1)', width: `${rect.width}px` },
-          { opacity: 0, transform: 'scale(0.84)', width: '0px', paddingLeft: '0px', paddingRight: '0px', marginLeft: '0px', marginRight: '0px', borderWidth: '0px' },
-        ],
-        { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-      );
-      anim.onfinish = () => el.remove();
-      return;
-    }
-    const styles = window.getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    el.style.overflow = 'hidden';
-    const anim = el.animate(
-      [
-        {
-          opacity: 1,
-          height: `${rect.height}px`,
-          paddingTop: styles.paddingTop,
-          paddingBottom: styles.paddingBottom,
-          marginTop: styles.marginTop,
-          marginBottom: styles.marginBottom,
-          transform: 'translateY(0)',
-        },
-        {
-          opacity: 0,
-          height: '0px',
-          paddingTop: '0px',
-          paddingBottom: '0px',
-          marginTop: '0px',
-          marginBottom: '0px',
-          borderTopWidth: '0px',
-          borderBottomWidth: '0px',
-          transform: 'translateY(-4px)',
-        },
-      ],
-      { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-    );
-    anim.onfinish = () => el.remove();
+    smoothCollapse(el, {
+      axis: isTag ? 'x' : 'y',
+      duration: isTag ? 180 : 220,
+    });
   }
 
   function syncTableWrapOverflow(wrap) {
@@ -504,8 +461,24 @@ const formsApi = (() => {
               bulkBar.hidden = !show;
             } else {
               const styles = getComputedStyle(bulkBar);
-              const full = { height: `${bulkBar.offsetHeight}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1, overflow: 'hidden' };
-              const empty = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, overflow: 'hidden' };
+              const full = {
+                height: `${bulkBar.offsetHeight}px`,
+                paddingTop: styles.paddingTop,
+                paddingBottom: styles.paddingBottom,
+                borderTopWidth: styles.borderTopWidth,
+                borderBottomWidth: styles.borderBottomWidth,
+                opacity: 1,
+                overflow: 'hidden',
+              };
+              const empty = {
+                height: '0px',
+                paddingTop: '0px',
+                paddingBottom: '0px',
+                borderTopWidth: '0px',
+                borderBottomWidth: '0px',
+                opacity: 0,
+                overflow: 'hidden',
+              };
               const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
                 duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
               });

@@ -15,7 +15,7 @@
     hideFloatingPanel(instance.menu, immediate);
     instance.trigger.setAttribute('aria-expanded', 'false');
     if (openInstance === instance) openInstance = null;
-    if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus();
+    if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus({ preventScroll: true });
   }
 
   function restoreSelect(instance) {
@@ -155,7 +155,7 @@
     let nextIdx = selectedIdx < 0 ? (focusDir < 0 ? options.length - 1 : 0) : selectedIdx;
     if (focusDir > 0) nextIdx = Math.min(options.length - 1, nextIdx + 1);
     else if (focusDir < 0) nextIdx = Math.max(0, nextIdx - 1);
-    window.requestAnimationFrame(() => options[nextIdx]?.focus());
+    window.requestAnimationFrame(() => options[nextIdx]?.focus({ preventScroll: true }));
   }
 
   registerFloatingController({
@@ -234,7 +234,7 @@
           if (wrapper.contains(event.target) || menu.contains(event.target)) return;
           if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select')) return;
           event.preventDefault();
-          if (!trigger.disabled) trigger.focus();
+          if (!trigger.disabled) trigger.focus({ preventScroll: true });
         }, { signal });
       });
 
@@ -318,7 +318,7 @@
     hideFloatingPanel(inst.menu, immediate);
     inst.trigger.setAttribute('aria-expanded', 'false');
     if (openCombo === inst) openCombo = null;
-    if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus();
+    if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
   }
 
   function teardownCombo(inst) {
@@ -562,7 +562,7 @@
           if (event.target instanceof Element && event.target.closest('a, button, input, textarea')) return;
           event.preventDefault();
           if (!wrapper.contains(event.target) && !select.disabled) {
-            trigger.focus();
+            trigger.focus({ preventScroll: true });
             if (!menu.classList.contains('is-open')) openComboMenu(inst);
           }
         }, { signal });

@@ -122,7 +122,7 @@ const toastApi = (() => {
       if (exitingItem === item) exitingItem = null;
       exiting = false;
       showNext();
-    }, 180);
+    }, 190);
   }
 
   function applyState(item, options, visible = false) {

@@ -6,7 +6,7 @@ Kiln UI is a **lightweight, zero-dependency admin UI component library for moder
 - **Minimal AI reading path (no full-repo scan)**:
   1. **Read `AGENTS.md`**: Auto-onboarding, CLI/Skill/MCP tools, host paths, 10 hard rules, and 12-page template map.
   2. **Pick & slice-read**: Check [`docs/ai/registry.md`](docs/ai/registry.md) (31 topics, 43 easily confused variants, non-goals). Run `kiln-ui template <query> --skeleton-only` for clean page starters and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Read [`docs/ai/public.json`](docs/ai/public.json) only when audit flags an unknown name. Host/SPA/CSP/TS details: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
-- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional thin Skills [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) and [`skills/kiln-check/SKILL.md`](skills/kiln-check/SKILL.md) (never install globally during onboarding).
+- **Tooling**: Zero-dependency CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`update`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional thin Skills [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md), [`skills/kiln-check/SKILL.md`](skills/kiln-check/SKILL.md), and [`skills/kiln-update/SKILL.md`](skills/kiln-update/SKILL.md) (never install globally during onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
 
@@ -29,10 +29,10 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **do not scrape w
    - **`fresh` + new app/page**: Confirm host shell & skeleton, run §1 init, then build per §3–§5.
    - **`fresh` + existing non-Kiln admin**: Read-only inventory pages, routes/menus, caps/nonces, form `name`s, async swaps, and exclusions. Present an **old page → Kiln skeleton** plan and **wait for confirmation**.
    - **`fresh` + frontend/personal/marketing site only (no existing admin)**: Kiln UI is an **admin** UI library. Never scaffold a new admin unasked and never silently overwrite the public homepage — stop and ask whether the user wants (a) a separate admin area (e.g. `admin/`) or (b) to explicitly redesign a named page with Kiln UI.
-   - **`legacy-1x` / `outdated`**: Report old → new `version`/`buildId`, asset dir, duplicates, `includes/KilnAssets.php` drift, and `.kiln/private-styles.json` status. **After confirmation, upgrade in place**:
-     1. Re-run `init-project.mjs` with `--assets-dir <orig-path>` (atomic overwrite of `css/`, `js/`, `icons/`, `manifest.json`); remove duplicate copies & stale enqueues.
-     2. **WP**: Sync `VERSION` and new methods in `includes/KilnAssets.php` against [`docs/wp-helper.php`](docs/wp-helper.php) (`--force` if uncustomized; mismatched `VERSION` silently disables `enqueue()`). **Web**: Cache-bust asset URLs (`?v=<8-char-buildId>`).
-     3. In `.kiln/private-styles.json`, remove covered `temporary` rules and update `buildId` on retained `domain` entries.
+   - **`legacy-1x` / `outdated`**: Run `kiln-ui update <PROJECT_DIR> --host <web|wp> --dry-run --json` first to report old → new `version`/`buildId`, resolved asset dir, duplicates, `includes/KilnAssets.php` drift (incl. custom methods), Web `?v=` refs, and `.kiln/private-styles.json` status. **After confirmation, upgrade in place**:
+     1. Run `kiln-ui update <PROJECT_DIR> --host <web|wp> [--sync-helper] [--sync-private-styles]` (auto-targets the existing asset dir; preserves WP `namespace` and skips customized helpers unless `--force`; only updates `domain` private-style `buildId`s); remove duplicate copies & stale enqueues.
+     2. **WP**: Merge customized `includes/KilnAssets.php` against [`docs/wp-helper.php`](docs/wp-helper.php) if skipped (mismatched `VERSION` silently disables `enqueue()`). **Web**: Refresh reported `?v=<8-char-buildId>` refs.
+     3. In `.kiln/private-styles.json`, review and remove covered `temporary` rules (never auto-renewed).
      4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until `static-pass` / `pass` (exit `0`).
      5. Optionally list short modernization ideas (date range, uploader, inline edit) without expanding scope.
    - **`up-to-date`**: Skip reinstalling assets; go straight to §3.
@@ -52,6 +52,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host web --starter
 node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_shop
 # 3) Unified CLI (preferred no-git URL: npx -y https://kilnui.r-66.cn/cli.tgz <cmd>; mirror: npx github:limsoo0923-lab/kiln-ui <cmd>)
 node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
+node <KILN_DIR>/bin/kiln-ui.mjs update <PROJECT_DIR> --host <web|wp> [--dry-run] [--sync-helper] [--sync-private-styles] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword> [--compact] [--max-chars <n>]             # EN/ZH SPEC slice (closes fences)
 node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]
@@ -91,10 +92,10 @@ Run these **4 steps** before writing UI code — **never guess classes, attribut
 | **Editing surface** | `Modal` · `Popconfirm` · `Drawer` · `.kiln-workbench` | Destructive confirm → `Modal` (`KilnUI.confirm({ danger })`); row delete → `Popconfirm`; list-context edit → `Drawer`; multi-group + preview → `.kiln-workbench` |
 | **Boolean / choice** | `.kiln-switch` · `.kiln-radio` · `.kiln-choice-cards` · `.kiln-segmented` | On/off toggle → `switch`; policy → `radio`; option + description → `choice-cards`; 2–4 view modes → `segmented` |
 | **Select & rows** | `Listbox` · `Combobox` · `Tag Input` · `Repeater` | Short fixed select → `Listbox`; searchable list → `Combobox`; freeform terms → `Tag Input`; dynamic rows → `Repeater` (`<template>`) |
-| **Table / list / KPI** | `table="adaptive"` · `table="compare"` · `.kiln-card-list` · `.kiln-stat` | CRUD → `adaptive`; sticky matrix → `compare`; compact rows → `.kiln-card-list` (direct child of `.kiln-card`); KPI count-up → `data-kiln-countup` / `KilnUI.countUp` |
+| **Table / list / KPI** | `table="adaptive"` · `table="compare"` · `.kiln-card-list` · `.kiln-stat` | CRUD → `adaptive`; sticky matrix → `compare`; multi-field/long-copy collections → read-only `.kiln-card-list` (direct child of `.kiln-card`) + `Modal`/`Drawer` edit (avoid flat inline `<input>` walls); KPI count-up → `data-kiln-countup` / `KilnUI.countUp` |
 | **Loading & AI reveal** | `.kiln-loading-screen` · `.kiln-skeleton` · `.kiln-loading-overlay` · `aiStage` / `aiStream` | Cold boot → `loading-screen` (`--contained` in WP); first fetch → `skeleton`; refresh → `loading-overlay`; SSE reply → `KilnUI.aiStream()`; full-page reveal → `KilnUI.aiStage.mount` |
 | **Numeric / code / media** | `.kiln-number` · `.kiln-slider` · `.kiln-otp` · `.kiln-media-picker` · `[data-kiln-gallery]` | Count → `number`; threshold → `slider`; 2FA/code → `otp`; single image → `media-picker` (`--checker`/`--cover`); sortable multi-image → `gallery` |
-| **Feedback & save bars** | `.kiln-notice` · `toast` · `.kiln-error` · `.kiln-result` · `.kiln-empty` · `.kiln-save-bar` / `.kiln-editor-bar` | Blocker → `notice`; receipt → `toast`; field error → `.kiln-error`; 403/404/503 → `result`; empty → `empty`; multi-section save → `save-bar`; split editor → `editor-bar` |
+| **Feedback & save bars** | `.kiln-notice` · `toast` · `.kiln-error` · `.kiln-result` · `.kiln-empty` · `.kiln-save-bar` / `.kiln-editor-bar` | Blocker → `notice`; receipt → `toast`; field error → `.kiln-error`; 403/404/503 → `result`; empty → standalone `.kiln-empty` (hits `:only-child` card padding; never append `.kiln-stepper` or repeat top KPI zeros); multi-section save → `save-bar`; split editor → `editor-bar` |
 | **Command, sticky & polish** | `.kiln-command` · `.kiln-affix` · `watermark` · `tooltip` · `.kiln-popover` · `.kiln-date-range` · `.kiln-ai-field` · `.kiln-quiet-group` · `.kiln-border-beam` | `⌘K` jump → `KilnUI.command`; sticky bar → `.kiln-affix`; confidential tile → `data-kiln-watermark`/`KilnUI.watermark`; hint → `tooltip`; rich menu → `popover`; AI glow → `.kiln-ai-shimmer`/`-thought`/`-flash` |
 
 **Scope fallback**: **Ask the user before adding third-party functional libraries (charts, rich-text editors) or domain CSS.** Once approved, wrap in `.kiln-card`, use `--kiln-*` tokens only, and register rules in `.kiln/private-styles.json` ([`docs/ai/feedback.md`](docs/ai/feedback.md)).
@@ -112,7 +113,7 @@ Run these **4 steps** before writing UI code — **never guess classes, attribut
 9. **No AI clutter or box-in-box nesting**:
    - `.kiln-notice`, `.kiln-disclosure-group`, `.kiln-code-block`, `.kiln-serp`, `.kiln-stat-grid` are self-bordered — place directly in `.kiln-shell`/`.kiln-stack`, never inside `.kiln-card` (`nested-self-bordered`).
    - Inside `.kiln-card`, put `.kiln-card__tabs`, `.kiln-filter-bar`, `.kiln-table-wrap`, `.kiln-card-list` as direct children (or inside `__body--flush`), never plain `__body` even through 1–2 wrappers (`nested-card-padding`). Never put `.kiln-card` inside `.kiln-drawer__body` (`nested-drawer-card`; use `.kiln-section` + `.kiln-summary-grid`).
-   - Max **1** `.kiln-btn--primary` per action area (`multiple-primary-buttons`). No bottom save button or mixed `.kiln-save-bar` + `.kiln-editor-bar`. Put modal/drawer primary actions in `__foot`. No fake buttons on empty zero-todo states.
+   - Max **1** `.kiln-btn--primary` per action area (`multiple-primary-buttons`). No bottom save button or mixed `.kiln-save-bar` + `.kiln-editor-bar`. Put modal/drawer primary actions in `__foot`. Keep empty cards focused on `.kiln-empty` (no `.kiln-empty` + `.kiln-stepper` in the same `.kiln-card`, `empty-with-stepper`) and no fake buttons on zero-todo states.
 10. **Width, table mode & 4 states**: `--narrow` (780), `--dashboard` (920), default (1040), `--wide` (1280). Use `data-kiln-table="adaptive"` for CRUD, `compare` for matrices. Always handle empty, filtered-empty (with reset), loading/double-click lock, and error retry.
 
 ## 5. 12-Page Store Admin Template Map
@@ -149,4 +150,4 @@ Multiple paths allowed. Both `audit` and `verify` default to English (`--lang en
 | **`1`** | `error` / `review` | `fail` / `warn` (strict) | Blocking violation or `--strict` warning — fix before delivery |
 | **`2`** | `uncovered` | CLI/path error | Missing `--host`, 0 files, missing `--expect`, SHA-256 mismatch, non-CSS SFC `<style lang>`, unexcluded `.astro`/`.twig`/`.scss`, or `@media`/nested CSS — fix scope/assets & re-run |
 
-**Runtime smoke checks before delivery**: Run `kiln-ui inspect <url> --host <web|wp> --strict` (or `--print-probe` in logged-in tabs) for DOM/CSS/sprite checks, plus narrow-viewport reflow, `Esc` focus return, save/reload persistence, failure retry (input retained, no fake success), and WP `KilnAssets::ready()`. When maintaining Kiln UI itself, run `npm run build && npm run build:docs && npm run check && npm test && npm run test:browser`.
+**Runtime smoke checks before delivery**: Run `kiln-ui inspect <url> --host <web|wp> --strict` (or `--print-probe` in logged-in tabs) for DOM/CSS/sprite checks, capture a quick rendered screenshot to eyeball 3 things (no clipped `...` copy, no duplicated zero KPIs, no awkward empty/stepper mashups or flat input walls), plus narrow-viewport reflow, `Esc` focus return, save/reload persistence, failure retry (input retained, no fake success), and WP `KilnAssets::ready()`. When maintaining Kiln UI itself, run `npm run build && npm run build:docs && npm run check && npm test && npm run test:browser`.

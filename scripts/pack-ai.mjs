@@ -18,6 +18,7 @@ export function packAI(parent) {
     'types/kiln-ui.d.ts',
     'skills/kiln-ui/SKILL.md',
     'skills/kiln-check/SKILL.md',
+    'skills/kiln-update/SKILL.md',
     ...Object.keys(assets).map(name => 'dist/' + name),
     'scripts/audit-plugin.mjs', 'scripts/audit-policy.mjs', 'scripts/init-project.mjs', 'scripts/spec-lookup.mjs', 'scripts/template-lookup.mjs', 'scripts/verify-runtime.mjs', 'scripts/inspect-runtime.mjs', 'scripts/mcp-server.mjs',
     ...['INTEGRATION.md', 'SPEC.md', 'wp-helper.php',

@@ -170,8 +170,8 @@ kiln-ui/
 ├── AGENTS.md                 # Single entry point for AI coding agents (onboarding, dual-host rules, 10 rules, 12-page map)
 ├── llms.txt                  # AI crawler/agent discovery index (llmstxt.org convention)
 ├── README.zh-CN.md           # Simplified Chinese README
-├── bin/kiln-ui.mjs           # Unified CLI (check / init / spec / template / audit / verify / mcp)
-├── skills/kiln-ui/SKILL.md   # Standard Agent Skill (Claude Code, Cursor, Codex, Antigravity)
+├── bin/kiln-ui.mjs           # Unified CLI (check / init / update / spec / template / audit / verify / inspect / mcp)
+├── skills/                   # Standard Agent Skills (kiln-ui, kiln-check, kiln-update)
 ├── index.html                # English landing page (theme studio, dual-host view, AI setup)
 ├── zh/index.html             # Simplified Chinese landing page
 ├── docs.html                 # Component gallery (copy clean markup via top-right "HTML")

@@ -94,11 +94,32 @@ const commandApi = (() => {
     }
   }
 
+  let closeTimer = null;
+  let closingPanel = null;
+
+  function cancelPendingClose() {
+    if (closeTimer != null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    if (closingPanel) {
+      closingPanel.hidden = true;
+      closingPanel = null;
+    }
+  }
+
   function open(target, trigger = null) {
     const panel = resolvePanel(target);
     if (!panel) return false;
     if (active === panel) return true;
-    if (active) close(false);
+    if (active) close(false, true);
+    if (closingPanel === panel) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+      closingPanel = null;
+    } else {
+      cancelPendingClose();
+    }
 
     const origin = trigger || document.activeElement;
     const owner = sourceRoot(origin) || sourceRoot(panel);
@@ -120,7 +141,9 @@ const commandApi = (() => {
     acquireInert('command', bgTargets);
     acquireScrollLock('command');
 
+    panel.setAttribute('aria-hidden', 'true');
     panel.hidden = false;
+    void panel.offsetWidth;
     panel.setAttribute('aria-hidden', 'false');
     const input = panel.querySelector('[data-kiln-command-input]');
     if (input) {
@@ -133,7 +156,7 @@ const commandApi = (() => {
     return true;
   }
 
-  function close(restoreFocus = true) {
+  function close(restoreFocus = true, immediate = false) {
     if (!active) return false;
     const panel = active;
     const trigger = lastTrigger;
@@ -141,9 +164,24 @@ const commandApi = (() => {
     lastTrigger = null;
 
     panel.setAttribute('aria-hidden', 'true');
-    panel.hidden = true;
     releaseInert('command');
     releaseScrollLock('command');
+
+    const dialog = panel.querySelector('.kiln-command__panel');
+    const measure = typeof getTransitionMs === 'function' ? getTransitionMs : () => 0;
+    const exitMs = immediate ? 0 : Math.max(measure(panel), dialog ? measure(dialog) : 0);
+    if (exitMs > 0) {
+      closingPanel = panel;
+      closeTimer = window.setTimeout(() => {
+        closeTimer = null;
+        if (closingPanel === panel) {
+          closingPanel = null;
+          panel.hidden = true;
+        }
+      }, exitMs + 20);
+    } else {
+      panel.hidden = true;
+    }
 
     if (restoreFocus && trigger && trigger.isConnected && typeof trigger.focus === 'function') {
       trigger.focus({ preventScroll: true });
@@ -165,7 +203,10 @@ const commandApi = (() => {
   registerCleanup((scope) => {
     const removed = (node) => node && (!node.isConnected || scope?.contains(node));
     if (active && (removed(active) || removed(overlayOwners.get(active)) || removed(origins.get(active)))) {
-      close(false);
+      close(false, true);
+    }
+    if (closingPanel && (removed(closingPanel) || removed(overlayOwners.get(closingPanel)) || removed(origins.get(closingPanel)))) {
+      cancelPendingClose();
     }
     for (const [panel, anchor] of origins) {
       if (!removed(anchor)) continue;

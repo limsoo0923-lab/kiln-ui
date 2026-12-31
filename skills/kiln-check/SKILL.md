@@ -61,7 +61,7 @@ Only after Layers 1 & 2 finish, inspect the desktop (`1440×900`) and mobile (`3
 
 Deliver a concise **Self-Made Style Red/Black Report**:
 
-1. **Coverage Summary**: Scanned scope, excluded/skipped paths, `check`/`audit`/`verify` status, and whether Layer 2 (DOM probe) and Layer 3 (screenshots) executed.
+1. **Coverage Summary**: Scanned scope, excluded/skipped paths, `check`/`audit`/`verify` status (if `check` reports `outdated` or `legacy-1x`, flag the version gap and note that `/kiln-update` or `kiln-ui update --dry-run` can handle the controlled upgrade), and whether Layer 2 (DOM probe) and Layer 3 (screenshots) executed.
 2. **Prioritized Findings**:
    - **P0 (Blocking / Broken Core)**: Missing Kiln CSS/JS, foreign/host overrides (`shared-style-override`, `foreign-kiln-override`), `wp-shell-leak`, `broken-svg-sprite`, `native-dialog`.
    - **P1 (Self-Made Styles / Drift)**: `utility-css-drift`, `runtime-utility-classes`, `rogue-self-styled-element`, `bare-native-control`, `rogue-native-control`, `inline-svg-icon`, `possible-ui-duplicate`, `custom-css-bloat`, `inline-layout-style`.
@@ -74,3 +74,4 @@ Deliver a concise **Self-Made Style Red/Black Report**:
 - [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix and counterexamples
 - [`docs/ai/audit.md`](../../docs/ai/audit.md) — Static audit, `verify`, and `inspect` rule reference
 - [`docs/ai/feedback.md`](../../docs/ai/feedback.md) — Private style registry rules (`.kiln/private-styles.json`)
+- [`skills/kiln-update/SKILL.md`](../kiln-update/SKILL.md) — Controlled in-place upgrade workflow (`/kiln-update`) when `check` flags an outdated install

@@ -247,8 +247,8 @@
   opacity: 0;
   transform: translateY(-12px) scale(0.96);
   transition:
-    opacity 200ms var(--kiln-ease-out),
-    transform 280ms var(--kiln-ease-out);
+    opacity 170ms var(--kiln-ease-in),
+    transform 170ms var(--kiln-ease-in);
   pointer-events: auto;
 }
 
@@ -264,6 +264,9 @@
 .kiln-toast.is-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity 200ms var(--kiln-ease-out),
+    transform 260ms var(--kiln-ease-out);
 }
 
 .kiln-toast.is-updating .kiln-toast__icon,

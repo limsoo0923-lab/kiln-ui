@@ -4,9 +4,10 @@ The single entry point for coding agents is [`AGENTS.md`](../../AGENTS.md) at th
 
 ## CLI / Skill / MCP Shortcuts (Zero Dependencies, Node 18+)
 
-- **Unified CLI (no git or clone needed, Node 18+)**: `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|mcp>` ([SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror: `npx github:limsoo0923-lab/kiln-ui`)
+- **Unified CLI (no git or clone needed, Node 18+)**: `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>` ([SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror: `npx github:limsoo0923-lab/kiln-ui`)
   - `kiln-ui check <PROJECT_DIR> --host <web|wp> --json` — read-only install diagnostics
   - `kiln-ui init <PROJECT_DIR> --host <web|wp> [--prefix <slug>] [--starter]` — copy assets & scaffold
+  - `kiln-ui update <PROJECT_DIR> --host <web|wp> [--dry-run] [--sync-helper] [--sync-private-styles] [--json]` — confirmation-gated in-place upgrade (preserves existing asset dir & WP namespace)
   - `kiln-ui spec <keyword>` / `kiln-ui spec --list` — on-demand `SPEC.md` slice lookup (EN or ZH)
   - `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only]` — clean page starter extraction
   - `kiln-ui audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run]` — self-healing static audit

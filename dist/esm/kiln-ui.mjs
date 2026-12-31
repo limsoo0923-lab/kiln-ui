@@ -1,7 +1,7 @@
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 /*! Kiln UI v2.3.0 | Web and WordPress Admin UI */
 const KILN_UI_VERSION = "2.3.0";
-const KILN_BUILD = "e550a88d1745c7017b5362767b4986c49d6271421c1aa25a62dbe8e37ca75b47";
+const KILN_BUILD = "761b3f9c6ba9039fa25e0576d47a9067b32f4e1a551ae227b070b0ef0317fbfc";
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';
 const KilnUI = hasDom ? (function (window, document) {
 'use strict';
@@ -458,6 +458,235 @@ document.body.appendChild(sharedPortal);
 syncPortalTheme(sourceEl);
 return sharedPortal;
 }
+function parseCssTimeMs(raw) {
+if (!raw || typeof raw !== 'string') return 0;
+return raw.split(',').reduce((max, part) => {
+const token = part.trim();
+const num = parseFloat(token);
+if (!Number.isFinite(num) || num <= 0) return max;
+const ms = token.endsWith('ms') ? num : num * 1000;
+return Math.max(max, ms);
+}, 0);
+}
+function getTransitionMs(el) {
+if (!el || reducedMotion() || typeof window.getComputedStyle !== 'function') return 0;
+const style = window.getComputedStyle(el);
+if (!style) return 0;
+const dur = parseCssTimeMs(style.transitionDuration);
+if (dur <= 0) return 0;
+return dur + parseCssTimeMs(style.transitionDelay);
+}
+const flipSlideAnims = new WeakMap();
+function smoothCollapse(el, options = {}) {
+const {
+axis = 'y',
+duration = axis === 'x' ? 180 : 220,
+onComplete = null,
+} = options;
+const finish = () => {
+if (typeof onComplete === 'function') onComplete();
+else el?.remove?.();
+};
+if (!el || !el.isConnected) {
+if (typeof onComplete === 'function') onComplete();
+return;
+}
+if (el.dataset.kilnRemoving === 'true') return;
+el.dataset.kilnRemoving = 'true';
+if (reducedMotion() || typeof el.animate !== 'function') {
+finish();
+return;
+}
+const cs = window.getComputedStyle(el);
+const rect = el.getBoundingClientRect();
+const prevFlip = flipSlideAnims.get(el);
+if (prevFlip) {
+prevFlip.cancel();
+flipSlideAnims.delete(el);
+}
+const parent = el.parentElement;
+const pcs = parent ? window.getComputedStyle(parent) : null;
+const isGridLayout = Boolean(pcs && /^(?:inline-)?grid$/.test(pcs.display || ''));
+const isGapLayout = Boolean(pcs && /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || ''));
+const isVisibleSibling = (node) => (
+node instanceof Element &&
+!node.hidden &&
+node.dataset.kilnRemoving !== 'true' &&
+window.getComputedStyle(node).display !== 'none'
+);
+let prevVis = el.previousElementSibling;
+while (prevVis && !isVisibleSibling(prevVis)) prevVis = prevVis.previousElementSibling;
+let nextVis = el.nextElementSibling;
+while (nextVis && !isVisibleSibling(nextVis)) nextVis = nextVis.nextElementSibling;
+if (axis === 'y' && isGridLayout && parent) {
+const following = [];
+for (let node = el.nextElementSibling; node; node = node.nextElementSibling) {
+if (isVisibleSibling(node)) {
+following.push({ el: node, oldTop: node.getBoundingClientRect().top });
+}
+}
+const oldParentHeight = parent.getBoundingClientRect().height;
+el.style.transition = 'none';
+el.style.pointerEvents = 'none';
+el.style.boxSizing = 'border-box';
+el.style.position = 'fixed';
+el.style.top = `${rect.top}px`;
+el.style.left = `${rect.left}px`;
+el.style.width = `${rect.width}px`;
+el.style.height = `${rect.height}px`;
+el.style.margin = '0';
+el.style.zIndex = '1';
+const pinned = el.getBoundingClientRect();
+if (Math.abs(pinned.top - rect.top) > 0.5 || Math.abs(pinned.left - rect.left) > 0.5) {
+el.style.top = `${rect.top + (rect.top - pinned.top)}px`;
+el.style.left = `${rect.left + (rect.left - pinned.left)}px`;
+}
+const newParentHeight = parent.getBoundingClientRect().height;
+const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+following.forEach(({ el: sib, oldTop }) => {
+const running = flipSlideAnims.get(sib);
+if (running) {
+running.cancel();
+flipSlideAnims.delete(sib);
+}
+const newTop = sib.getBoundingClientRect().top;
+const dy = oldTop - newTop;
+if (Math.abs(dy) > 0.5 && typeof sib.animate === 'function') {
+const slide = sib.animate(
+[
+{ transform: `translate3d(0, ${dy}px, 0)` },
+{ transform: 'translate3d(0, 0, 0)' },
+],
+{ duration, easing }
+);
+flipSlideAnims.set(sib, slide);
+const clear = () => {
+if (flipSlideAnims.get(sib) === slide) flipSlideAnims.delete(sib);
+};
+slide.onfinish = clear;
+slide.oncancel = clear;
+}
+});
+if (Math.abs(oldParentHeight - newParentHeight) > 0.5 && typeof parent.animate === 'function') {
+parent.animate(
+[
+{ minHeight: `${oldParentHeight}px` },
+{ minHeight: `${newParentHeight}px` },
+],
+{ duration, easing }
+);
+}
+let settled = false;
+const done = () => {
+if (settled) return;
+settled = true;
+finish();
+};
+const fadeAnim = el.animate(
+[
+{ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+{ opacity: 0, transform: 'translate3d(0, -6px, 0) scale(0.985)' },
+],
+{ duration: Math.min(160, duration), easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)', fill: 'forwards' }
+);
+fadeAnim.onfinish = done;
+fadeAnim.oncancel = done;
+return;
+}
+el.style.transition = 'none';
+el.style.overflow = 'hidden';
+el.style.pointerEvents = 'none';
+el.style.boxSizing = 'border-box';
+let keyframes;
+if (axis === 'x') {
+const colGap = isGapLayout ? (parseFloat(pcs.columnGap) || 0) : 0;
+const ml = parseFloat(cs.marginLeft) || 0;
+const mr = parseFloat(cs.marginRight) || 0;
+let endMl = 0;
+let endMr = 0;
+if (colGap > 0) {
+const nextSameRow = nextVis && nextVis.getBoundingClientRect().top < rect.bottom - 2;
+const prevSameRow = prevVis && prevVis.getBoundingClientRect().bottom > rect.top + 2;
+if (nextSameRow) endMr = -colGap;
+else if (prevSameRow) endMl = -colGap;
+}
+keyframes = [
+{
+opacity: 1,
+width: `${rect.width}px`,
+minWidth: '0px',
+paddingLeft: cs.paddingLeft,
+paddingRight: cs.paddingRight,
+borderLeftWidth: cs.borderLeftWidth,
+borderRightWidth: cs.borderRightWidth,
+marginLeft: `${ml}px`,
+marginRight: `${mr}px`,
+transform: 'scale(1)',
+},
+{
+opacity: 0,
+width: '0px',
+minWidth: '0px',
+paddingLeft: '0px',
+paddingRight: '0px',
+borderLeftWidth: '0px',
+borderRightWidth: '0px',
+marginLeft: `${endMl}px`,
+marginRight: `${endMr}px`,
+transform: 'scale(0.86)',
+},
+];
+} else {
+const rowGap = isGapLayout ? (parseFloat(pcs.rowGap) || 0) : 0;
+const mt = parseFloat(cs.marginTop) || 0;
+const mb = parseFloat(cs.marginBottom) || 0;
+let endMt = 0;
+let endMb = 0;
+if (rowGap > 0) {
+if (nextVis) endMb = -rowGap;
+else if (prevVis) endMt = -rowGap;
+}
+keyframes = [
+{
+opacity: 1,
+height: `${rect.height}px`,
+minHeight: '0px',
+paddingTop: cs.paddingTop,
+paddingBottom: cs.paddingBottom,
+borderTopWidth: cs.borderTopWidth,
+borderBottomWidth: cs.borderBottomWidth,
+marginTop: `${mt}px`,
+marginBottom: `${mb}px`,
+transform: 'translate3d(0, 0, 0)',
+},
+{
+opacity: 0,
+height: '0px',
+minHeight: '0px',
+paddingTop: '0px',
+paddingBottom: '0px',
+borderTopWidth: '0px',
+borderBottomWidth: '0px',
+marginTop: `${endMt}px`,
+marginBottom: `${endMb}px`,
+transform: 'translate3d(0, -4px, 0)',
+},
+];
+}
+let settled = false;
+const done = () => {
+if (settled) return;
+settled = true;
+finish();
+};
+const anim = el.animate(keyframes, {
+duration,
+easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+fill: 'forwards',
+});
+anim.onfinish = done;
+anim.oncancel = done;
+}
 const floatCloseTimers = new WeakMap();
 function showFloatingPanel(panel, positionFn = null) {
 const existing = floatCloseTimers.get(panel);
@@ -732,7 +961,7 @@ item.element.remove();
 if (exitingItem === item) exitingItem = null;
 exiting = false;
 showNext();
-}, 180);
+}, 190);
 }
 function applyState(item, options, visible = false) {
 const type = normalizeType(options.type);
@@ -1159,10 +1388,10 @@ activeModal.setAttribute('inert', '');
 activeModal = modal;
 if (themeSource) overlayOwners.set(modal, themeSource);
 modalStack.push({ modal, trigger: savedTrigger, themeSource, lastFocus: null });
+lockScroll();
 modal.removeAttribute('inert');
 void modal.offsetWidth;
 modal.setAttribute('aria-hidden', 'false');
-lockScroll();
 modal.dispatchEvent(new CustomEvent('kiln:modal-open', { bubbles: true }));
 window.requestAnimationFrame(() => {
 if (activeModal === modal) focusDialog(modal);
@@ -1553,7 +1782,7 @@ if (!instance) return;
 hideFloatingPanel(instance.menu, immediate);
 instance.trigger.setAttribute('aria-expanded', 'false');
 if (openInstance === instance) openInstance = null;
-if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus();
+if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus({ preventScroll: true });
 }
 function restoreSelect(instance) {
 instance.controller.abort();
@@ -1678,7 +1907,7 @@ const selectedIdx = options.findIndex((o) => o.getAttribute('aria-selected') ===
 let nextIdx = selectedIdx < 0 ? (focusDir < 0 ? options.length - 1 : 0) : selectedIdx;
 if (focusDir > 0) nextIdx = Math.min(options.length - 1, nextIdx + 1);
 else if (focusDir < 0) nextIdx = Math.max(0, nextIdx - 1);
-window.requestAnimationFrame(() => options[nextIdx]?.focus());
+window.requestAnimationFrame(() => options[nextIdx]?.focus({ preventScroll: true }));
 }
 registerFloatingController({
 isOpen: () => Boolean(openInstance && openInstance.menu.classList.contains('is-open')),
@@ -1748,7 +1977,7 @@ labelEl.addEventListener('click', (event) => {
 if (wrapper.contains(event.target) || menu.contains(event.target)) return;
 if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select')) return;
 event.preventDefault();
-if (!trigger.disabled) trigger.focus();
+if (!trigger.disabled) trigger.focus({ preventScroll: true });
 }, { signal });
 });
 const instance = { controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
@@ -1820,7 +2049,7 @@ if (!inst) return;
 hideFloatingPanel(inst.menu, immediate);
 inst.trigger.setAttribute('aria-expanded', 'false');
 if (openCombo === inst) openCombo = null;
-if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus();
+if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
 }
 function teardownCombo(inst) {
 if (openCombo === inst) closeCombo(inst, false, true);
@@ -2040,7 +2269,7 @@ if (menu.contains(event.target)) return;
 if (event.target instanceof Element && event.target.closest('a, button, input, textarea')) return;
 event.preventDefault();
 if (!wrapper.contains(event.target) && !select.disabled) {
-trigger.focus();
+trigger.focus({ preventScroll: true });
 if (!menu.classList.contains('is-open')) openComboMenu(inst);
 }
 }, { signal });
@@ -2157,7 +2386,7 @@ const { trigger, panel } = activeFloat;
 hideFloatingPanel(panel, immediate);
 trigger.setAttribute('aria-expanded', 'false');
 activeFloat = null;
-if (restoreFocus && trigger.isConnected) trigger.focus();
+if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
 }
 const panelOrigins = new Map();
 function openFloat(trigger, panel, type) {
@@ -2516,16 +2745,24 @@ const styles = window.getComputedStyle(body);
 const fullHeight = body.getBoundingClientRect().height;
 const pt = styles.paddingTop;
 const pb = styles.paddingBottom;
+const bt = styles.borderTopWidth;
+body.style.overflow = 'hidden';
+body.style.boxSizing = 'border-box';
 const anim = body.animate(
 [
-{ height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-{ height: `${fullHeight}px`, paddingTop: pt, paddingBottom: pb, opacity: 1 },
+{ height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0 },
+{ height: `${fullHeight}px`, paddingTop: pt, paddingBottom: pb, borderTopWidth: bt, opacity: 1 },
 ],
-{ duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 );
 runningAnims.set(details, anim);
-anim.onfinish = () => { runningAnims.delete(details); };
-anim.oncancel = () => { runningAnims.delete(details); };
+const clean = () => {
+body.style.overflow = '';
+body.style.boxSizing = '';
+runningAnims.delete(details);
+};
+anim.onfinish = clean;
+anim.oncancel = clean;
 }
 function closeDisclosure(details) {
 if (!details.open || details.classList.contains('is-closing')) return;
@@ -2540,21 +2777,28 @@ const styles = window.getComputedStyle(body);
 const startHeight = body.getBoundingClientRect().height;
 const pt = styles.paddingTop;
 const pb = styles.paddingBottom;
+const bt = styles.borderTopWidth;
 details.classList.add('is-closing');
+body.style.overflow = 'hidden';
+body.style.boxSizing = 'border-box';
 const anim = body.animate(
 [
-{ height: `${startHeight}px`, paddingTop: pt, paddingBottom: pb, opacity: 1 },
-{ height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+{ height: `${startHeight}px`, paddingTop: pt, paddingBottom: pb, borderTopWidth: bt, opacity: 1 },
+{ height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0 },
 ],
 { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)' }
 );
 runningAnims.set(details, anim);
 anim.onfinish = () => {
+body.style.overflow = '';
+body.style.boxSizing = '';
 runningAnims.delete(details);
 details.open = false;
 details.classList.remove('is-closing');
 };
 anim.oncancel = () => {
+body.style.overflow = '';
+body.style.boxSizing = '';
 runningAnims.delete(details);
 details.classList.remove('is-closing');
 };
@@ -2958,54 +3202,11 @@ return ok;
 }
 function smoothRemove(el) {
 if (!el) return;
-if (reducedMotion() || typeof el.animate !== 'function') {
-el.remove();
-return;
-}
-el.classList.add('is-removing');
 const isTag = el.classList.contains('kiln-tag');
-if (isTag) {
-const rect = el.getBoundingClientRect();
-el.style.overflow = 'hidden';
-const anim = el.animate(
-[
-{ opacity: 1, transform: 'scale(1)', width: `${rect.width}px` },
-{ opacity: 0, transform: 'scale(0.84)', width: '0px', paddingLeft: '0px', paddingRight: '0px', marginLeft: '0px', marginRight: '0px', borderWidth: '0px' },
-],
-{ duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-);
-anim.onfinish = () => el.remove();
-return;
-}
-const styles = window.getComputedStyle(el);
-const rect = el.getBoundingClientRect();
-el.style.overflow = 'hidden';
-const anim = el.animate(
-[
-{
-opacity: 1,
-height: `${rect.height}px`,
-paddingTop: styles.paddingTop,
-paddingBottom: styles.paddingBottom,
-marginTop: styles.marginTop,
-marginBottom: styles.marginBottom,
-transform: 'translateY(0)',
-},
-{
-opacity: 0,
-height: '0px',
-paddingTop: '0px',
-paddingBottom: '0px',
-marginTop: '0px',
-marginBottom: '0px',
-borderTopWidth: '0px',
-borderBottomWidth: '0px',
-transform: 'translateY(-4px)',
-},
-],
-{ duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-);
-anim.onfinish = () => el.remove();
+smoothCollapse(el, {
+axis: isTag ? 'x' : 'y',
+duration: isTag ? 180 : 220,
+});
 }
 function syncTableWrapOverflow(wrap) {
 if (!(wrap instanceof HTMLElement)) return;
@@ -3302,8 +3503,24 @@ if (reducedMotion() || typeof bulkBar.animate !== 'function') {
 bulkBar.hidden = !show;
 } else {
 const styles = getComputedStyle(bulkBar);
-const full = { height: `${bulkBar.offsetHeight}px`, paddingTop: styles.paddingTop, paddingBottom: styles.paddingBottom, opacity: 1, overflow: 'hidden' };
-const empty = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, overflow: 'hidden' };
+const full = {
+height: `${bulkBar.offsetHeight}px`,
+paddingTop: styles.paddingTop,
+paddingBottom: styles.paddingBottom,
+borderTopWidth: styles.borderTopWidth,
+borderBottomWidth: styles.borderBottomWidth,
+opacity: 1,
+overflow: 'hidden',
+};
+const empty = {
+height: '0px',
+paddingTop: '0px',
+paddingBottom: '0px',
+borderTopWidth: '0px',
+borderBottomWidth: '0px',
+opacity: 0,
+overflow: 'hidden',
+};
 const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
 duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
 });
@@ -3967,20 +4184,7 @@ return true;
 };
 const collapseNode = (el) => {
 if (!el || !el.isConnected) return;
-if (reducedMotion() || typeof el.animate !== 'function') {
-el.remove();
-return;
-}
-const rect = el.getBoundingClientRect();
-el.style.overflow = 'hidden';
-const anim = el.animate(
-[
-{ opacity: 1, transform: 'scale(1)', width: `${rect.width}px` },
-{ opacity: 0, transform: 'scale(0.84)', width: '0px', paddingLeft: '0px', paddingRight: '0px', borderWidth: '0px' },
-],
-{ duration: 170, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-);
-anim.onfinish = () => el.remove();
+smoothCollapse(el, { axis: 'x', duration: 180 });
 };
 const removeTag = (tagEl, withUndo = false) => {
 if (entry.disabled || entry.readOnly) return;
@@ -4139,22 +4343,9 @@ syncRows(true);
 const remaining = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
 const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
 const focusTarget = nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn;
-focusTarget?.focus?.();
+focusTarget?.focus?.({ preventScroll: true });
 };
-if (reducedMotion() || typeof row.animate !== 'function') {
-finishRemove();
-return;
-}
-const rect = row.getBoundingClientRect();
-row.style.overflow = 'hidden';
-const anim = row.animate(
-[
-{ opacity: 1, height: `${rect.height}px`, transform: 'translateY(0)' },
-{ opacity: 0, height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', transform: 'translateY(-4px)' },
-],
-{ duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-);
-anim.onfinish = finishRemove;
+smoothCollapse(row, { axis: 'y', duration: 220, onComplete: finishRemove });
 }, repSig);
 };
 list.querySelectorAll('.kiln-repeater__row').forEach(bindRemove);
@@ -4171,18 +4362,49 @@ initAll(row);
 bindRemove(row);
 syncRows(true);
 if (!reducedMotion() && typeof row.animate === 'function') {
+const cs = window.getComputedStyle(row);
+const pcs = window.getComputedStyle(list);
+const rowGap = /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || '') ? (parseFloat(pcs.rowGap) || 0) : 0;
+const hasPrev = Boolean(row.previousElementSibling);
+const mt = parseFloat(cs.marginTop) || 0;
 const rect = row.getBoundingClientRect();
 row.style.overflow = 'hidden';
+row.style.boxSizing = 'border-box';
 const anim = row.animate(
 [
-{ opacity: 0, height: '0px', transform: 'translateY(-4px)' },
-{ opacity: 1, height: `${rect.height}px`, transform: 'translateY(0)' },
+{
+opacity: 0,
+height: '0px',
+minHeight: '0px',
+paddingTop: '0px',
+paddingBottom: '0px',
+borderTopWidth: '0px',
+borderBottomWidth: '0px',
+marginTop: hasPrev && rowGap > 0 ? `${mt - rowGap}px` : `${mt}px`,
+transform: 'translate3d(0, -4px, 0)',
+},
+{
+opacity: 1,
+height: `${rect.height}px`,
+minHeight: '0px',
+paddingTop: cs.paddingTop,
+paddingBottom: cs.paddingBottom,
+borderTopWidth: cs.borderTopWidth,
+borderBottomWidth: cs.borderBottomWidth,
+marginTop: `${mt}px`,
+transform: 'translate3d(0, 0, 0)',
+},
 ],
-{ duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 );
-anim.onfinish = () => { row.style.overflow = ''; };
+const clean = () => {
+row.style.overflow = '';
+row.style.boxSizing = '';
+};
+anim.onfinish = clean;
+anim.oncancel = clean;
 }
-row.querySelector('input, select, textarea')?.focus();
+row.querySelector('input, select, textarea')?.focus?.({ preventScroll: true });
 }, repSig);
 });
 queryAllWithSelf(scope, '[data-kiln-media-picker]').forEach((picker) => {
@@ -5960,11 +6182,30 @@ if (item.tagName === 'A' && item.getAttribute('href')) {
 item.click?.();
 }
 }
+let closeTimer = null;
+let closingPanel = null;
+function cancelPendingClose() {
+if (closeTimer != null) {
+window.clearTimeout(closeTimer);
+closeTimer = null;
+}
+if (closingPanel) {
+closingPanel.hidden = true;
+closingPanel = null;
+}
+}
 function open(target, trigger = null) {
 const panel = resolvePanel(target);
 if (!panel) return false;
 if (active === panel) return true;
-if (active) close(false);
+if (active) close(false, true);
+if (closingPanel === panel) {
+window.clearTimeout(closeTimer);
+closeTimer = null;
+closingPanel = null;
+} else {
+cancelPendingClose();
+}
 const origin = trigger || document.activeElement;
 const owner = sourceRoot(origin) || sourceRoot(panel);
 const portal = getPortal(origin || panel);
@@ -5983,7 +6224,9 @@ lastTrigger = origin instanceof HTMLElement ? origin : null;
 const bgTargets = [...document.querySelectorAll('.kiln-admin')].filter((n) => !n.contains(portal) && !portal.contains(n));
 acquireInert('command', bgTargets);
 acquireScrollLock('command');
+panel.setAttribute('aria-hidden', 'true');
 panel.hidden = false;
+void panel.offsetWidth;
 panel.setAttribute('aria-hidden', 'false');
 const input = panel.querySelector('[data-kiln-command-input]');
 if (input) {
@@ -5995,16 +6238,30 @@ input.focus({ preventScroll: true });
 }
 return true;
 }
-function close(restoreFocus = true) {
+function close(restoreFocus = true, immediate = false) {
 if (!active) return false;
 const panel = active;
 const trigger = lastTrigger;
 active = null;
 lastTrigger = null;
 panel.setAttribute('aria-hidden', 'true');
-panel.hidden = true;
 releaseInert('command');
 releaseScrollLock('command');
+const dialog = panel.querySelector('.kiln-command__panel');
+const measure = typeof getTransitionMs === 'function' ? getTransitionMs : () => 0;
+const exitMs = immediate ? 0 : Math.max(measure(panel), dialog ? measure(dialog) : 0);
+if (exitMs > 0) {
+closingPanel = panel;
+closeTimer = window.setTimeout(() => {
+closeTimer = null;
+if (closingPanel === panel) {
+closingPanel = null;
+panel.hidden = true;
+}
+}, exitMs + 20);
+} else {
+panel.hidden = true;
+}
 if (restoreFocus && trigger && trigger.isConnected && typeof trigger.focus === 'function') {
 trigger.focus({ preventScroll: true });
 }
@@ -6022,7 +6279,10 @@ close: (restoreFocus) => close(restoreFocus),
 registerCleanup((scope) => {
 const removed = (node) => node && (!node.isConnected || scope?.contains(node));
 if (active && (removed(active) || removed(overlayOwners.get(active)) || removed(origins.get(active)))) {
-close(false);
+close(false, true);
+}
+if (closingPanel && (removed(closingPanel) || removed(overlayOwners.get(closingPanel)) || removed(origins.get(closingPanel)))) {
+cancelPendingClose();
 }
 for (const [panel, anchor] of origins) {
 if (!removed(anchor)) continue;

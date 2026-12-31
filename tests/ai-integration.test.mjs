@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { auditPlugin } from '../scripts/audit-plugin.mjs';
 import { digest } from '../scripts/audit-policy.mjs';
-import { initProject, inspectProject } from '../scripts/init-project.mjs';
+import { initProject, inspectProject, updateProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
 import { listSpecTopics, lookupSpec } from '../scripts/spec-lookup.mjs';
 import { TEMPLATE_CATALOG, lookupTemplate } from '../scripts/template-lookup.mjs';
@@ -322,6 +322,138 @@ test('init-project --check diagnoses fresh, legacy-1x, outdated, up-to-date, wpH
   assert.equal(upToDate.wpHelper.needsUpdate, false);
 });
 
+test('updateProject & kiln-ui update CLI handle guards, custom asset dirs, namespace-safe WP helper sync, domain-only private-styles sync, and Web cache-busting scan', t => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const makeDir = tag => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `kiln-update-${tag}-`));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+  };
+
+  // 1) Reject fresh (non-Kiln) projects
+  const freshDir = makeDir('fresh');
+  assert.throws(() => updateProject(freshDir, { host: 'web' }), err => err.code === 'NOT_INSTALLED');
+  const cliFresh = spawnSync(process.execPath, [bin, 'update', freshDir, '--host', 'web', '--dry-run', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(cliFresh.status, 1);
+  assert.equal(JSON.parse(cliFresh.stdout).code, 'NOT_INSTALLED');
+
+  // 2) Reject ambiguous duplicate asset directories unless --assets-dir is provided
+  const dupDir = makeDir('dup');
+  initProject(dupDir, { host: 'web', assetsDir: 'assets/kiln-ui' });
+  initProject(dupDir, { host: 'web', assetsDir: 'static/old-kiln' });
+  assert.throws(() => updateProject(dupDir, { host: 'web', dryRun: true }), err => err.code === 'DUPLICATE_ASSETS');
+
+  // 3) Web custom asset dir + stale ?v= cache-busting scan + --dry-run stays read-only + up-to-date clean state
+  const webDir = makeDir('web');
+  const customAssets = 'static/vendor/kiln';
+  fs.mkdirSync(path.join(webDir, customAssets, 'css'), { recursive: true });
+  fs.writeFileSync(path.join(webDir, customAssets, 'css/kiln-ui.min.css'), '/* old */');
+  fs.writeFileSync(path.join(webDir, customAssets, 'manifest.json'), JSON.stringify({
+    version: '2.1.0',
+    buildId: '1'.repeat(64),
+    assets: { 'css/kiln-ui.min.css': '1'.repeat(64) },
+  }));
+  fs.writeFileSync(
+    path.join(webDir, 'index.html'),
+    `<link rel="stylesheet" href="./${customAssets}/css/kiln-ui.min.css?v=11111111">\n<script defer src="./${customAssets}/js/kiln-ui.min.js?v=<?= $ver ?>"></script>\n`
+  );
+
+  const webDry = updateProject(webDir, { host: 'web', dryRun: true });
+  assert.equal(webDry.status, 'dry-run');
+  assert.equal(webDry.changed, false);
+  assert.equal(webDry.assetsDir, customAssets);
+  assert.ok(webDry.assets.updated.includes(`${customAssets}/manifest.json`));
+  assert.equal(webDry.cacheBustRefs.staleQueryCount, 1);
+  assert.equal(webDry.cacheBustRefs.refs[0].file, 'index.html');
+  assert.equal(webDry.cacheBustRefs.refs[0].currentVersion, '11111111');
+  // Dry run must not mutate disk
+  assert.equal(JSON.parse(fs.readFileSync(path.join(webDir, customAssets, 'manifest.json'), 'utf8')).version, '2.1.0');
+  assert.equal(fs.existsSync(path.join(webDir, 'assets/kiln-ui')), false);
+
+  const webUp = updateProject(webDir, { host: 'web' });
+  assert.equal(webUp.status, 'updated');
+  assert.equal(webUp.changed, true);
+  assert.equal(webUp.assetsDir, customAssets);
+  assert.equal(fs.existsSync(path.join(webDir, 'assets/kiln-ui')), false, 'must update custom dir in place without creating default duplicate');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(webDir, customAssets, 'manifest.json'), 'utf8')).version, manifest.version);
+
+  // After refreshing ?v=<shortBuildId>, subsequent update reports up-to-date
+  fs.writeFileSync(
+    path.join(webDir, 'index.html'),
+    `<link rel="stylesheet" href="./${customAssets}/css/kiln-ui.min.css?v=${manifest.buildId.slice(0, 8)}">\n`
+  );
+  const webDone = updateProject(webDir, { host: 'web', dryRun: true });
+  assert.equal(webDone.status, 'up-to-date');
+  assert.equal(webDone.needsAction, false);
+
+  // 4) WP namespace-safe helper sync + custom method protection + domain-only private-styles sync
+  const wpDir = makeDir('wp');
+  fs.mkdirSync(path.join(wpDir, 'assets/kiln-ui/css'), { recursive: true });
+  fs.writeFileSync(path.join(wpDir, 'assets/kiln-ui/css/kiln-ui.min.css'), '/* old */');
+  fs.writeFileSync(path.join(wpDir, 'assets/kiln-ui/manifest.json'), JSON.stringify({
+    version: '2.0.0',
+    buildId: '0'.repeat(64),
+    assets: { 'css/kiln-ui.min.css': '0'.repeat(64) },
+  }));
+  fs.mkdirSync(path.join(wpDir, 'includes'), { recursive: true });
+  const customHelperContent = [
+    '<?php',
+    'namespace ShopCore\\Admin\\KilnUI;',
+    'final class KilnAssets {',
+    "  public const VERSION = '2.0.0';",
+    '  public static function custom_badge(): string { return ""; }',
+    '}',
+  ].join('\n') + '\n';
+  fs.writeFileSync(path.join(wpDir, 'includes/KilnAssets.php'), customHelperContent);
+  fs.mkdirSync(path.join(wpDir, '.kiln'), { recursive: true });
+  fs.writeFileSync(path.join(wpDir, '.kiln/private-styles.json'), JSON.stringify([
+    { id: 'DOM-1', kind: 'domain', buildId: '0'.repeat(64) },
+    { id: 'TMP-1', kind: 'temporary', buildId: '0'.repeat(64) },
+  ], null, 2));
+
+  // Customized helper must NOT be overwritten by --sync-helper without --force
+  const wpSafe = updateProject(wpDir, { host: 'wp', syncHelper: true, syncPrivateStyles: true });
+  assert.equal(wpSafe.status, 'updated');
+  assert.equal(wpSafe.wpHelper.syncAction, 'skipped-customized');
+  assert.deepEqual(wpSafe.wpHelper.customMethods, ['custom_badge']);
+  assert.equal(fs.readFileSync(path.join(wpDir, 'includes/KilnAssets.php'), 'utf8'), customHelperContent);
+
+  // Domain entry updated to latest buildId; temporary entry intentionally NOT auto-renewed
+  assert.equal(wpSafe.privateStyles.syncAction, 'updated-domain');
+  assert.deepEqual(wpSafe.privateStyles.updatedIds, ['DOM-1']);
+  const psAfter = JSON.parse(fs.readFileSync(path.join(wpDir, '.kiln/private-styles.json'), 'utf8'));
+  assert.equal(psAfter.find(x => x.id === 'DOM-1').buildId, manifest.buildId);
+  assert.equal(psAfter.find(x => x.id === 'TMP-1').buildId, '0'.repeat(64));
+
+  // Uncustomized helper with custom namespace: CLI update --sync-helper preserves original namespace (no --prefix needed)
+  fs.writeFileSync(
+    path.join(wpDir, 'includes/KilnAssets.php'),
+    "<?php\nnamespace ShopCore\\Admin\\KilnUI;\nfinal class KilnAssets { public const VERSION = '2.0.0'; }\n"
+  );
+  const cliWpSync = spawnSync(
+    process.execPath,
+    [bin, 'update', wpDir, '--host', 'wp', '--sync-helper', '--json'],
+    { cwd: repo, encoding: 'utf8', timeout: 5000 }
+  );
+  assert.equal(cliWpSync.status, 0, cliWpSync.stderr + cliWpSync.stdout);
+  const cliWpJson = JSON.parse(cliWpSync.stdout);
+  assert.equal(cliWpJson.wpHelper.syncAction, 'updated');
+  assert.equal(cliWpJson.wpHelper.needsUpdate, false);
+  const syncedPhp = fs.readFileSync(path.join(wpDir, 'includes/KilnAssets.php'), 'utf8');
+  assert.match(syncedPhp, /^namespace ShopCore\\Admin\\KilnUI;/m);
+  assert.doesNotMatch(syncedPhp, /namespace MyPlugin\\KilnUI;/);
+  assert.match(syncedPhp, new RegExp(`VERSION\\s*=\\s*'${manifest.version.replace(/\./g, '\\.')}'`));
+
+  // Also verify init --host wp --force without --prefix preserves existing namespace
+  const cliInitForce = spawnSync(
+    process.execPath,
+    [bin, 'init', wpDir, '--host', 'wp', '--force', '--json'],
+    { cwd: repo, encoding: 'utf8', timeout: 5000 }
+  );
+  assert.equal(cliInitForce.status, 0, cliInitForce.stderr + cliInitForce.stdout);
+  assert.match(fs.readFileSync(path.join(wpDir, 'includes/KilnAssets.php'), 'utf8'), /^namespace ShopCore\\Admin\\KilnUI;/m);
+});
+
 test('audit-plugin attaches self-healing hints, spec refs, and fuzzy candidates', t => {
   const { write, audit } = project(t);
   write('bad.html', [
@@ -504,6 +636,8 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.ok(llms.includes('https://kilnui.r-66.cn/cli.tgz'), 'llms.txt should document official HTTPS cli.tgz');
   assert.ok(read('AGENTS.md').includes('https://kilnui.r-66.cn/cli.tgz'), 'AGENTS.md should document official HTTPS cli.tgz');
   assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-check/SKILL.md'), 'llms.txt should link kiln-check SKILL.md');
+  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-update/SKILL.md'), 'llms.txt should link kiln-update SKILL.md');
+  assert.ok(llms.includes('kiln-ui update'), 'llms.txt should document kiln-ui update');
   assert.ok(llms.includes('kiln-ui inspect'), 'llms.txt should document kiln-ui inspect');
   assert.match(skill, /Never silently upgrade/i, 'SKILL.md should prohibit silent upgrades');
   for (const expected of ['check', 'init', 'spec', 'audit', 'kiln_spec', 'kiln_audit']) {
@@ -518,8 +652,20 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.doesNotMatch(checkFmMatch[1], /v\d+\.\d+\.\d+/, 'kiln-check SKILL.md frontmatter should stay version-free');
   assert.ok(checkSkill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'kiln-check SKILL.md should prefer official HTTPS cli.tgz');
   assert.match(checkSkill, /Read-only inspector by default/i);
-  for (const expected of ['inspect', '--print-probe', 'audit', 'verify', 'utility-css-drift', 'bare-native-control', 'inline-svg-icon']) {
+  for (const expected of ['inspect', '--print-probe', 'audit', 'verify', 'utility-css-drift', 'bare-native-control', 'inline-svg-icon', '/kiln-update']) {
     assert.ok(checkSkill.includes(expected), `kiln-check SKILL.md missing: ${expected}`);
+  }
+
+  const updateSkill = read('skills/kiln-update/SKILL.md');
+  const updateFmMatch = updateSkill.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(updateFmMatch, 'skills/kiln-update/SKILL.md missing YAML frontmatter');
+  assert.match(updateFmMatch[1], /^name:\s*kiln-update$/m);
+  assert.match(updateFmMatch[1], /Trigger ONLY when the user explicitly/i, 'kiln-update SKILL.md must require explicit user trigger');
+  assert.doesNotMatch(updateFmMatch[1], /v\d+\.\d+\.\d+/, 'kiln-update SKILL.md frontmatter should stay version-free');
+  assert.ok(updateSkill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'kiln-update SKILL.md should prefer official HTTPS cli.tgz');
+  assert.ok(updateSkill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'kiln-update SKILL.md should keep GitHub npx fallback');
+  for (const expected of ['--dry-run', '--sync-helper', '--sync-private-styles', 'hasCustomChanges', 'temporary', 'audit', 'verify', 'inspect']) {
+    assert.ok(updateSkill.includes(expected), `kiln-update SKILL.md missing: ${expected}`);
   }
 
   const prompts = read('docs/ai/prompts.md');

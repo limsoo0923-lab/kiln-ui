@@ -23,7 +23,7 @@
     hideFloatingPanel(panel, immediate);
     trigger.setAttribute('aria-expanded', 'false');
     activeFloat = null;
-    if (restoreFocus && trigger.isConnected) trigger.focus();
+    if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
   }
 
   const panelOrigins = new Map();

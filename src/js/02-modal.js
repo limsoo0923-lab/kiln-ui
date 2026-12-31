@@ -232,10 +232,10 @@ const overlayEngine = (() => {
     activeModal = modal;
     if (themeSource) overlayOwners.set(modal, themeSource);
     modalStack.push({ modal, trigger: savedTrigger, themeSource, lastFocus: null });
+    lockScroll();
     modal.removeAttribute('inert');
     void modal.offsetWidth;
     modal.setAttribute('aria-hidden', 'false');
-    lockScroll();
     modal.dispatchEvent(new CustomEvent('kiln:modal-open', { bubbles: true }));
 
     window.requestAnimationFrame(() => {

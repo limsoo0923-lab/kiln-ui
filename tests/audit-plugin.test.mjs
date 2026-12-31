@@ -1504,3 +1504,54 @@ test('audit catches utility-css-drift, bare-native-control, and inline-svg-icon 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('auditPlugin flags empty-with-stepper in the same card without false positives on sibling cards or filtered empty', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-empty-stepper-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const badFile = path.join(tmpDir, 'bad.html');
+    fs.writeFileSync(badFile, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <div class="kiln-card__body kiln-stack">
+      <div class="kiln-empty">
+        <div class="kiln-empty__title">No tasks</div>
+      </div>
+      <hr class="kiln-divider">
+      <ol class="kiln-stepper">
+        <li class="kiln-stepper__step is-active"><span class="kiln-stepper__badge">1</span><span class="kiln-stepper__label">Start</span></li>
+      </ol>
+    </div>
+  </section>
+</div>
+`);
+    const badReport = auditPlugin(badFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.ok(
+      badReport.warnings.some(w => w.rule === 'empty-with-stepper'),
+      JSON.stringify(badReport.warnings)
+    );
+
+    const okFile = path.join(tmpDir, 'ok.html');
+    fs.writeFileSync(okFile, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <div class="kiln-card__body">
+      <ol class="kiln-stepper">
+        <li class="kiln-stepper__step is-active"><span class="kiln-stepper__badge">1</span><span class="kiln-stepper__label">Start</span></li>
+      </ol>
+    </div>
+  </section>
+  <section class="kiln-card">
+    <div class="kiln-filter-bar"><input type="search" class="kiln-input" aria-label="Search"></div>
+    <div class="kiln-card__body">
+      <div class="kiln-empty"><div class="kiln-empty__title">No matching items</div></div>
+    </div>
+  </section>
+</div>
+`);
+    const okReport = auditPlugin(okFile, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(okReport.status, 'static-pass', JSON.stringify(okReport.findings));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

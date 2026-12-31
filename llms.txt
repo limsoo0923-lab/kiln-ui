@@ -6,9 +6,10 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~35 KB CSS + 67 KB J
 
 ## AI Agent Quick Start
 
-- Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|spec|template|audit|verify|inspect|mcp>`
+- Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/cli.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>`
   - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
-  - Initialize or upgrade assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter] [--ts|--no-types]` (`web` auto-copies `assets/kiln-ui/types/kiln-ui.d.ts`)
+  - Initialize assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter] [--ts|--no-types]` (`web` auto-copies `assets/kiln-ui/types/kiln-ui.d.ts`)
+  - Safe in-place upgrade (auto-resolves existing asset dir, preserves WP `namespace`, protects custom helper methods, never auto-renews `temporary` private styles): `kiln-ui update <project-dir> --host web|wp [--dry-run] [--sync-helper] [--sync-private-styles] [--json]`
   - Slice-read component spec: `kiln-ui spec <query> [--compact] [--max-chars <n>]` (supports EN/ZH keywords; safely closes fenced blocks) or `kiln-ui spec --list`
   - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section header|filters|table|form|drawer|modal] [--max-chars <n>] [--json]`
   - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`; skips `.d.ts`; checks JSX/Vue/Svelte/`classList` dynamic class bindings): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]`
@@ -39,4 +40,5 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~35 KB CSS + 67 KB J
 - [12-Page Store Demo](https://kilnui.r-66.cn/docs/templates/dashboard.html): Interactive 12-page store admin preview with live Modern Admin / WordPress shell switching
 - [Agent Skill Definition](https://kilnui.r-66.cn/skills/kiln-ui/SKILL.md): Standard `SKILL.md` for Claude Code, Cursor, Codex, and Antigravity
 - [Global Check Skill](https://kilnui.r-66.cn/skills/kiln-check/SKILL.md): Read-only 3-layer compliance inspection (static + live DOM probe + screenshots) for catching self-made styles
+- [Controlled Upgrade Skill](https://kilnui.r-66.cn/skills/kiln-update/SKILL.md): Confirmation-gated in-place upgrade workflow (`/kiln-update`) with namespace-safe WP helper sync, cache-busting scan, and post-upgrade strict regression
 - [GitHub Repository](https://github.com/limsoo0923-lab/kiln-ui): Source code, release notes, and offline kit generator

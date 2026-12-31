@@ -139,8 +139,8 @@
   transform: translateY(-4px) scale(0.985);
   transform-origin: top center;
   transition:
-    opacity var(--kiln-duration-fast) ease,
-    transform 180ms var(--kiln-ease-out);
+    opacity 135ms var(--kiln-ease-in),
+    transform 135ms var(--kiln-ease-in);
 }
 
 .kiln-listbox__menu[data-placement="top"] {
@@ -151,6 +151,9 @@
 .kiln-listbox__menu.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    transform 180ms var(--kiln-ease-out);
 }
 
 .kiln-listbox__menu[hidden] {

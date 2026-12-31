@@ -482,6 +482,254 @@ function getPortal(sourceEl = null) {
   return sharedPortal;
 }
 
+function parseCssTimeMs(raw) {
+  if (!raw || typeof raw !== 'string') return 0;
+  return raw.split(',').reduce((max, part) => {
+    const token = part.trim();
+    const num = parseFloat(token);
+    if (!Number.isFinite(num) || num <= 0) return max;
+    const ms = token.endsWith('ms') ? num : num * 1000;
+    return Math.max(max, ms);
+  }, 0);
+}
+
+function getTransitionMs(el) {
+  if (!el || reducedMotion() || typeof window.getComputedStyle !== 'function') return 0;
+  const style = window.getComputedStyle(el);
+  if (!style) return 0;
+  const dur = parseCssTimeMs(style.transitionDuration);
+  if (dur <= 0) return 0;
+  return dur + parseCssTimeMs(style.transitionDelay);
+}
+
+const flipSlideAnims = new WeakMap();
+
+function smoothCollapse(el, options = {}) {
+  const {
+    axis = 'y',
+    duration = axis === 'x' ? 180 : 220,
+    onComplete = null,
+  } = options;
+  const finish = () => {
+    if (typeof onComplete === 'function') onComplete();
+    else el?.remove?.();
+  };
+  if (!el || !el.isConnected) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  if (el.dataset.kilnRemoving === 'true') return;
+  el.dataset.kilnRemoving = 'true';
+
+  if (reducedMotion() || typeof el.animate !== 'function') {
+    finish();
+    return;
+  }
+
+  const cs = window.getComputedStyle(el);
+  const rect = el.getBoundingClientRect();
+  const prevFlip = flipSlideAnims.get(el);
+  if (prevFlip) {
+    prevFlip.cancel();
+    flipSlideAnims.delete(el);
+  }
+  const parent = el.parentElement;
+  const pcs = parent ? window.getComputedStyle(parent) : null;
+  const isGridLayout = Boolean(pcs && /^(?:inline-)?grid$/.test(pcs.display || ''));
+  const isGapLayout = Boolean(pcs && /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || ''));
+
+  const isVisibleSibling = (node) => (
+    node instanceof Element &&
+    !node.hidden &&
+    node.dataset.kilnRemoving !== 'true' &&
+    window.getComputedStyle(node).display !== 'none'
+  );
+  let prevVis = el.previousElementSibling;
+  while (prevVis && !isVisibleSibling(prevVis)) prevVis = prevVis.previousElementSibling;
+  let nextVis = el.nextElementSibling;
+  while (nextVis && !isVisibleSibling(nextVis)) nextVis = nextVis.nextElementSibling;
+
+  // CSS Grid tracks cannot collapse below 0 via negative margin, so removing a grid item
+  // causes a sudden row-gap jump at removal time. Use GPU FLIP sibling slide + in-place fade instead.
+  if (axis === 'y' && isGridLayout && parent) {
+    const following = [];
+    for (let node = el.nextElementSibling; node; node = node.nextElementSibling) {
+      if (isVisibleSibling(node)) {
+        following.push({ el: node, oldTop: node.getBoundingClientRect().top });
+      }
+    }
+    const oldParentHeight = parent.getBoundingClientRect().height;
+
+    // Detach el from grid flow immediately while pinning it at its exact visual position
+    el.style.transition = 'none';
+    el.style.pointerEvents = 'none';
+    el.style.boxSizing = 'border-box';
+    el.style.position = 'fixed';
+    el.style.top = `${rect.top}px`;
+    el.style.left = `${rect.left}px`;
+    el.style.width = `${rect.width}px`;
+    el.style.height = `${rect.height}px`;
+    el.style.margin = '0';
+    el.style.zIndex = '1';
+    const pinned = el.getBoundingClientRect();
+    if (Math.abs(pinned.top - rect.top) > 0.5 || Math.abs(pinned.left - rect.left) > 0.5) {
+      el.style.top = `${rect.top + (rect.top - pinned.top)}px`;
+      el.style.left = `${rect.left + (rect.left - pinned.left)}px`;
+    }
+
+    const newParentHeight = parent.getBoundingClientRect().height;
+    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+    following.forEach(({ el: sib, oldTop }) => {
+      const running = flipSlideAnims.get(sib);
+      if (running) {
+        running.cancel();
+        flipSlideAnims.delete(sib);
+      }
+      const newTop = sib.getBoundingClientRect().top;
+      const dy = oldTop - newTop;
+      if (Math.abs(dy) > 0.5 && typeof sib.animate === 'function') {
+        const slide = sib.animate(
+          [
+            { transform: `translate3d(0, ${dy}px, 0)` },
+            { transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration, easing }
+        );
+        flipSlideAnims.set(sib, slide);
+        const clear = () => {
+          if (flipSlideAnims.get(sib) === slide) flipSlideAnims.delete(sib);
+        };
+        slide.onfinish = clear;
+        slide.oncancel = clear;
+      }
+    });
+
+    if (Math.abs(oldParentHeight - newParentHeight) > 0.5 && typeof parent.animate === 'function') {
+      parent.animate(
+        [
+          { minHeight: `${oldParentHeight}px` },
+          { minHeight: `${newParentHeight}px` },
+        ],
+        { duration, easing }
+      );
+    }
+
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      finish();
+    };
+    const fadeAnim = el.animate(
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+        { opacity: 0, transform: 'translate3d(0, -6px, 0) scale(0.985)' },
+      ],
+      { duration: Math.min(160, duration), easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)', fill: 'forwards' }
+    );
+    fadeAnim.onfinish = done;
+    fadeAnim.oncancel = done;
+    return;
+  }
+
+  el.style.transition = 'none';
+  el.style.overflow = 'hidden';
+  el.style.pointerEvents = 'none';
+  el.style.boxSizing = 'border-box';
+
+  let keyframes;
+  if (axis === 'x') {
+    const colGap = isGapLayout ? (parseFloat(pcs.columnGap) || 0) : 0;
+    const ml = parseFloat(cs.marginLeft) || 0;
+    const mr = parseFloat(cs.marginRight) || 0;
+    let endMl = 0;
+    let endMr = 0;
+    if (colGap > 0) {
+      const nextSameRow = nextVis && nextVis.getBoundingClientRect().top < rect.bottom - 2;
+      const prevSameRow = prevVis && prevVis.getBoundingClientRect().bottom > rect.top + 2;
+      if (nextSameRow) endMr = -colGap;
+      else if (prevSameRow) endMl = -colGap;
+    }
+    keyframes = [
+      {
+        opacity: 1,
+        width: `${rect.width}px`,
+        minWidth: '0px',
+        paddingLeft: cs.paddingLeft,
+        paddingRight: cs.paddingRight,
+        borderLeftWidth: cs.borderLeftWidth,
+        borderRightWidth: cs.borderRightWidth,
+        marginLeft: `${ml}px`,
+        marginRight: `${mr}px`,
+        transform: 'scale(1)',
+      },
+      {
+        opacity: 0,
+        width: '0px',
+        minWidth: '0px',
+        paddingLeft: '0px',
+        paddingRight: '0px',
+        borderLeftWidth: '0px',
+        borderRightWidth: '0px',
+        marginLeft: `${endMl}px`,
+        marginRight: `${endMr}px`,
+        transform: 'scale(0.86)',
+      },
+    ];
+  } else {
+    const rowGap = isGapLayout ? (parseFloat(pcs.rowGap) || 0) : 0;
+    const mt = parseFloat(cs.marginTop) || 0;
+    const mb = parseFloat(cs.marginBottom) || 0;
+    let endMt = 0;
+    let endMb = 0;
+    if (rowGap > 0) {
+      if (nextVis) endMb = -rowGap;
+      else if (prevVis) endMt = -rowGap;
+    }
+    keyframes = [
+      {
+        opacity: 1,
+        height: `${rect.height}px`,
+        minHeight: '0px',
+        paddingTop: cs.paddingTop,
+        paddingBottom: cs.paddingBottom,
+        borderTopWidth: cs.borderTopWidth,
+        borderBottomWidth: cs.borderBottomWidth,
+        marginTop: `${mt}px`,
+        marginBottom: `${mb}px`,
+        transform: 'translate3d(0, 0, 0)',
+      },
+      {
+        opacity: 0,
+        height: '0px',
+        minHeight: '0px',
+        paddingTop: '0px',
+        paddingBottom: '0px',
+        borderTopWidth: '0px',
+        borderBottomWidth: '0px',
+        marginTop: `${endMt}px`,
+        marginBottom: `${endMb}px`,
+        transform: 'translate3d(0, -4px, 0)',
+      },
+    ];
+  }
+
+  let settled = false;
+  const done = () => {
+    if (settled) return;
+    settled = true;
+    finish();
+  };
+  const anim = el.animate(keyframes, {
+    duration,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    fill: 'forwards',
+  });
+  anim.onfinish = done;
+  anim.oncancel = done;
+}
+
 const floatCloseTimers = new WeakMap();
 
 function showFloatingPanel(panel, positionFn = null) {

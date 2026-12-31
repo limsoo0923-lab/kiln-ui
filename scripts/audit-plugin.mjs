@@ -235,6 +235,11 @@ const RULE_GUIDANCE = {
     hintEn: 'Keep at most 1 .kiln-btn--primary per action container; downgrade others to .kiln-btn--secondary or .kiln-btn--ghost.',
     spec: 'docs/SPEC.md#L365-L399',
   },
+  'empty-with-stepper': {
+    hint: '空态卡片请只保留 .kiln-empty（自动命中 :only-child 紧凑留白），不要在同一 .kiln-card 内拼接 .kiln-stepper 复读进度。',
+    hintEn: 'Keep empty-state cards focused on .kiln-empty (:only-child spacing) instead of appending .kiln-stepper inside the same .kiln-card.',
+    spec: 'docs/SPEC.md#L940-L955',
+  },
   'missing-admin-root': {
     hint: '完整 HTML 文档使用 Kiln UI 组件时，请用 .kiln-admin（WP 为 .wrap.kiln-admin）包裹根容器。',
     hintEn: 'Wrap Kiln UI components inside a .kiln-admin root container (.wrap.kiln-admin on WordPress) in full HTML documents.',
@@ -1057,6 +1062,17 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
         )
       );
     }
+    if (frame.classes.has('kiln-card') && frame.emptyLine && frame.stepperLine) {
+      push(
+        'warn',
+        'empty-with-stepper',
+        frame.stepperLine,
+        tr(
+          '同一 ".kiln-card" 内混拼了 ".kiln-empty" 与 ".kiln-stepper"，会破坏空态留白并拉扯构图，请只保留纯粹空态或拆分为独立模块。',
+          'Do not combine ".kiln-empty" and ".kiln-stepper" inside the same ".kiln-card"; keep the empty card standalone or separate the workflow into its own surface.'
+        )
+      );
+    }
   };
 
   let i = 0;
@@ -1185,6 +1201,19 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
         const anc = stack[s];
         if (anc.isActionContainer) {
           anc.primaryButtons.push({ line });
+          break;
+        }
+      }
+    }
+
+    // 4a. empty-with-stepper: track .kiln-empty and .kiln-stepper inside nearest .kiln-card
+    if (classes.has('kiln-empty') || classes.has('kiln-stepper')) {
+      for (let s = stack.length - 1; s >= 0; s -= 1) {
+        const anc = stack[s];
+        if (anc.classes.has('kiln-modal') || anc.classes.has('kiln-drawer')) break;
+        if (anc.classes.has('kiln-card')) {
+          if (classes.has('kiln-empty') && !anc.emptyLine) anc.emptyLine = line;
+          if (classes.has('kiln-stepper') && !anc.stepperLine) anc.stepperLine = line;
           break;
         }
       }
@@ -1336,7 +1365,7 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
 
     if (!selfClosing) {
       const isActionContainer = [...classes].some(c => ACTION_CONTAINERS.has(c));
-      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, reportedBareCardList: false, reportedBareKv: false, reportedBareSegmented: false, reportedBareNotice: false });
+      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, emptyLine: 0, stepperLine: 0, reportedBareCardList: false, reportedBareKv: false, reportedBareSegmented: false, reportedBareNotice: false });
     }
     i = end;
   }

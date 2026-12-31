@@ -170,8 +170,8 @@ npm run kit
 kiln-ui/
 ├── AGENTS.md                 # AI 编码助手唯一总入口（初始化、双端规范、十大铁律与 12 页样板映射）
 ├── llms.txt                  # 遵循 llmstxt.org 的 AI 发现索引页（随官网发布至 /llms.txt）
-├── bin/kiln-ui.mjs           # 统一 CLI 入口（check / init / spec / template / audit / verify / mcp）
-├── skills/kiln-ui/SKILL.md   # 标准 Agent Skill（Claude Code / Cursor / Codex / Antigravity）
+├── bin/kiln-ui.mjs           # 统一 CLI 入口（check / init / update / spec / template / audit / verify / inspect / mcp）
+├── skills/                   # 标准 Agent Skills（kiln-ui / kiln-check / kiln-update）
 ├── index.html                # 英文默认官网首页（实时主题工坊、双宿主对照、AI 接入）
 ├── zh/index.html             # 简体中文官网首页
 ├── docs.html                 # 组件视觉目录站（右上角「HTML」一键复制干净标记）
