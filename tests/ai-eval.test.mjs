@@ -1008,3 +1008,248 @@ test('Scenario 10: Enterprise multi-root security admin with watermark, command 
   assert.equal(verify.passed, true);
   assert.equal(verify.score, 100);
 });
+
+test('Scenario 11: Enterprise campaign scheduler, RBAC permission tree, and print slip catch wiring defects and heal cleanly', t => {
+  const brokenRoot = makeFixture(t, {
+    'campaign-rbac.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Campaign Access &amp; Schedule</title>
+  <link rel="stylesheet" href="./assets/kiln-ui/css/kiln-ui.min.css">
+  <script defer src="./assets/kiln-ui/js/kiln-ui.min.js"></script>
+</head>
+<body class="kiln-standalone">
+  <div class="kiln-admin">
+    <div class="kiln-shell kiln-stack">
+      <div class="kiln-card">
+        <div class="kiln-card__head"><h1 class="kiln-card__title">Broken Draft</h1></div>
+        <div class="kiln-card__body kiln-stack">
+          <div class="kiln-date-picker" data-kiln-date-picker data-kiln-time="true" data-kiln-minute-step="5">
+            <button type="button" class="kiln-date-picker__trigger">Select launch time</button>
+          </div>
+          <div class="kiln-date-range" data-kiln-date-range>
+            <input type="hidden" name="window_start" data-kiln-date-start>
+          </div>
+          <ul class="kiln-tree kiln-tree--bordered" data-kiln-tree-checkable role="tree" aria-label="Campaign scopes">
+            <li class="kiln-tree__item" role="treeitem" aria-expanded="true">
+              <div class="kiln-tree__row"><span class="kiln-tree__label">Campaigns</span></div>
+              <ul class="kiln-tree__group" role="group">
+                <li>Unwrapped permission node</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+`,
+  });
+
+  const brokenAudit = auditPlugin(brokenRoot, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(brokenAudit.passed, false);
+  const brokenRules = findingRules(brokenAudit);
+  for (const expectedRule of [
+    'missing-date-picker-input',
+    'missing-date-range-inputs',
+    'internal-kiln-class',
+    'tree-missing-attr',
+    'tree-bare-item',
+  ]) {
+    assert.ok(brokenRules.includes(expectedRule), `Expected ${expectedRule} in ${JSON.stringify(brokenAudit.findings)}`);
+    const hit = brokenAudit.findings.find(f => f.rule === expectedRule);
+    assert.ok(hit.hint && hit.spec, `Expected actionable hint and spec for ${expectedRule}`);
+  }
+
+  const healedRoot = makeFixture(t, {
+    'campaign-rbac.html': `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Campaign Schedule &amp; RBAC Approval</title>
+  <link rel="stylesheet" href="./assets/kiln-ui/css/kiln-ui.min.css">
+  <script defer src="./assets/kiln-ui/js/kiln-ui.min.js"></script>
+</head>
+<body class="kiln-standalone">
+  <main class="kiln-admin">
+    <div class="kiln-shell kiln-shell--wide kiln-stack kiln-stack--lg">
+      <header class="kiln-print-only kiln-stack kiln-stack--sm" aria-label="Printable approval slip header">
+        <div class="kiln-cluster kiln-cluster--between">
+          <div>
+            <p class="kiln-kicker">ACME COMMERCE · CAMPAIGN APPROVAL SLIP</p>
+            <h2 class="kiln-title">Q1 Launch Schedule &amp; Role Scope</h2>
+          </div>
+          <span class="kiln-mono">CMP-2027-015</span>
+        </div>
+        <hr class="kiln-divider">
+      </header>
+
+      <header class="kiln-page-header">
+        <div class="kiln-page-header__copy">
+          <h1 class="kiln-title">Campaign Schedule &amp; Role Access</h1>
+          <p class="kiln-subtitle">Coordinate launch windows, assign approver capabilities, and print a clean audit slip.</p>
+        </div>
+        <div class="kiln-page-actions kiln-no-print">
+          <button type="button" id="cmp-print-btn" class="kiln-btn kiln-btn--secondary">
+            <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#printer"></use></svg>
+            <span>Print Approval Slip</span>
+          </button>
+        </div>
+      </header>
+
+      <form id="campaign-rbac-form" class="kiln-stack kiln-stack--lg" data-kiln-unsaved-guard>
+        <section class="kiln-card" aria-labelledby="cmp-schedule-head">
+          <header class="kiln-card__head">
+            <div>
+              <h2 class="kiln-card__title" id="cmp-schedule-head">Launch Schedule</h2>
+              <p class="kiln-card__desc">Pick the exact go-live timestamp and active reporting window.</p>
+            </div>
+          </header>
+          <div class="kiln-card__body kiln-grid">
+            <div class="kiln-field">
+              <span class="kiln-label" id="cmp-launch-label">Scheduled launch time</span>
+              <div class="kiln-date-picker" id="cmp-launch-picker" data-kiln-date-picker data-kiln-time="true" data-kiln-minute-step="5" data-kiln-presets="now,tomorrow,next7" data-kiln-placeholder="Select launch date and time…" aria-label="Scheduled launch time" aria-labelledby="cmp-launch-label">
+                <input type="hidden" name="launch_at" value="2027-01-15T09:00">
+              </div>
+            </div>
+            <div class="kiln-field">
+              <span class="kiln-label" id="cmp-window-label">Campaign reporting window</span>
+              <div class="kiln-date-range" id="cmp-window-picker" data-kiln-date-range data-placeholder="Select campaign window…" aria-label="Campaign reporting window" aria-labelledby="cmp-window-label">
+                <input type="hidden" name="window_start" value="2027-01-15" data-kiln-date-start>
+                <input type="hidden" name="window_end" value="2027-01-31" data-kiln-date-end>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="kiln-card" aria-labelledby="cmp-tree-head">
+          <header class="kiln-card__head">
+            <div>
+              <h2 class="kiln-card__title" id="cmp-tree-head">Role Permission Tree</h2>
+              <p class="kiln-card__desc">Grant campaign and billing scopes with tri-state parent-child cascading.</p>
+            </div>
+          </header>
+          <div class="kiln-card__body kiln-stack">
+            <ul class="kiln-tree kiln-tree--bordered kiln-tree--lined" id="cmp-perm-tree" data-kiln-tree data-kiln-tree-checkable role="tree" aria-label="Campaign RBAC permissions">
+              <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="campaigns">
+                <div class="kiln-tree__row">
+                  <button type="button" class="kiln-tree__toggle" aria-label="Toggle Campaigns">
+                    <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#chevron-right"></use></svg>
+                  </button>
+                  <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="scopes[]" value="campaigns" aria-label="Campaigns">
+                  <span class="kiln-tree__label">Campaigns</span>
+                  <span class="kiln-tree__meta">2 scopes</span>
+                </div>
+                <ul class="kiln-tree__group" role="group">
+                  <li class="kiln-tree__item" role="treeitem" data-value="campaigns.schedule">
+                    <div class="kiln-tree__row">
+                      <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="scopes[]" value="campaigns.schedule" aria-label="Schedule launches" checked>
+                      <span class="kiln-tree__label">Schedule launches</span>
+                    </div>
+                  </li>
+                  <li class="kiln-tree__item" role="treeitem" data-value="campaigns.publish">
+                    <div class="kiln-tree__row">
+                      <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="scopes[]" value="campaigns.publish" aria-label="Publish storefront banners">
+                      <span class="kiln-tree__label">Publish storefront banners</span>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+              <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="approvals">
+                <div class="kiln-tree__row">
+                  <button type="button" class="kiln-tree__toggle" aria-label="Toggle Approvals">
+                    <svg class="kiln-icon" aria-hidden="true"><use href="./assets/kiln-ui/icons/kiln-ui.svg#chevron-right"></use></svg>
+                  </button>
+                  <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="scopes[]" value="approvals" aria-label="Approvals">
+                  <span class="kiln-tree__label">Approvals</span>
+                  <span class="kiln-tree__meta">1 scope</span>
+                </div>
+                <ul class="kiln-tree__group" role="group">
+                  <li class="kiln-tree__item" role="treeitem" data-value="approvals.audit">
+                    <div class="kiln-tree__row">
+                      <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="scopes[]" value="approvals.audit" aria-label="Export signed audit slips" checked>
+                      <span class="kiln-tree__label">Export signed audit slips</span>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+            <span class="kiln-hint" id="cmp-scope-summary">2 of 3 scopes selected.</span>
+          </div>
+        </section>
+
+        <div class="kiln-save-bar kiln-no-print" data-kiln-save-bar>
+          <div class="kiln-save-bar__info">
+            <span class="kiln-save-bar__dot" aria-hidden="true"></span>
+            <span>Unsaved schedule or permission edits</span>
+          </div>
+          <div class="kiln-save-bar__actions">
+            <button type="reset" class="kiln-btn kiln-btn--secondary">Discard</button>
+            <button type="submit" class="kiln-btn kiln-btn--primary">Save policy</button>
+          </div>
+        </div>
+      </form>
+
+      <footer class="kiln-print-only kiln-stack kiln-stack--sm" aria-label="Printable approval slip footer">
+        <hr class="kiln-divider">
+        <div class="kiln-cluster kiln-cluster--between">
+          <span class="kiln-hint">Signed off by Marketing Ops</span>
+          <span class="kiln-hint">Generated via Kiln UI print stylesheet</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script src="./campaign-rbac.js"></script>
+</body>
+</html>
+`,
+    'campaign-rbac.js': `document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('campaign-rbac-form');
+  const tree = document.getElementById('cmp-perm-tree');
+  const summary = document.getElementById('cmp-scope-summary');
+  const printBtn = document.getElementById('cmp-print-btn');
+
+  if (tree && summary) {
+    tree.addEventListener('kiln:tree-change', event => {
+      const count = Array.isArray(event.detail?.leafValues) ? event.detail.leafValues.length : 0;
+      summary.textContent = count + ' of 3 scopes selected.';
+    });
+  }
+
+  if (printBtn) {
+    printBtn.addEventListener('click', () => {
+      if (typeof window.print === 'function') window.print();
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      KilnUI.forms.markClean(form);
+      KilnUI.toast.show('Campaign schedule and scopes saved', { type: 'success' });
+    });
+  }
+});
+`,
+  });
+
+  const healedAudit = auditPlugin(healedRoot, { host: 'web', strict: true, lang: 'en' });
+  assert.equal(healedAudit.status, 'static-pass', JSON.stringify(healedAudit, null, 2));
+  assert.equal(healedAudit.passed, true);
+  assert.equal(healedAudit.errors.length, 0);
+  assert.equal(healedAudit.warnings.length, 0);
+
+  const healedVerify = verifyRuntime(
+    [path.join(healedRoot, 'campaign-rbac.html'), path.join(healedRoot, 'campaign-rbac.js')],
+    { host: 'web', strict: true }
+  );
+  assert.equal(healedVerify.status, 'pass', JSON.stringify(healedVerify, null, 2));
+  assert.equal(healedVerify.passed, true);
+  assert.equal(healedVerify.score, 100);
+});

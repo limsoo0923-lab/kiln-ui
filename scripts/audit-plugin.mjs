@@ -47,7 +47,8 @@ const SELF_BORDERED_BLOCKS = new Set(['kiln-notice', 'kiln-stat-grid', 'kiln-cod
 const ACTION_CONTAINERS = new Set(['kiln-page-actions', 'kiln-card__actions', 'kiln-modal__foot', 'kiln-drawer__foot', 'kiln-editor-bar', 'kiln-save-bar']);
 const NON_PURE_CSS_LANGS = new Set(['scss', 'sass', 'less', 'stylus', 'styl', 'postcss', 'pcss']);
 const BARE_INPUT_IGNORED_TYPES = new Set(['hidden', 'checkbox', 'radio', 'file', 'range', 'color']);
-const BARE_INPUT_IGNORED_ANCESTORS = new Set(['kiln-checkbox', 'kiln-choice', 'kiln-radio', 'kiln-switch', 'kiln-choice-card', 'kiln-dropzone', 'kiln-otp']);
+const BARE_INPUT_IGNORED_ANCESTORS = new Set(['kiln-checkbox', 'kiln-choice', 'kiln-radio', 'kiln-switch', 'kiln-choice-card', 'kiln-dropzone', 'kiln-otp', 'kiln-date-picker', 'kiln-date-range']);
+const DATE_PICKER_VALID_INPUT_TYPES = new Set(['', 'hidden', 'text', 'date', 'datetime-local']);
 
 const STRONG_UTILITY_PREFIX_RE = /^(?:(?:sm|md|lg|xl|2xl|hover|focus|dark|active):)+(?:flex|grid|block|hidden|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|bg|text|border|rounded|shadow|grid-cols|col-span|items|justify)(?:$|-|\[)/;
 const STRONG_UTILITY_ARBITRARY_RE = /^(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|min-w|max-w|bg|text|border|rounded)-\[[^\]]+\]$/;
@@ -154,6 +155,26 @@ const RULE_GUIDANCE = {
     hint: '在 [data-kiln-otp] 容器内补齐 <input type="hidden" data-kiln-otp-value name="...">。',
     hintEn: 'Add <input type="hidden" data-kiln-otp-value name="..."> inside [data-kiln-otp].',
     spec: 'docs/SPEC.md#L599-L617',
+  },
+  'missing-date-picker-input': {
+    hint: '在 [data-kiln-date-picker] 容器内补齐 <input type="hidden" name="..." value="...">（或 text / date / datetime-local 输入框）。',
+    hintEn: 'Add an <input type="hidden" name="..." value="..."> (or text / date / datetime-local input) inside [data-kiln-date-picker].',
+    spec: 'docs/SPEC.md#L599-L614',
+  },
+  'missing-date-range-inputs': {
+    hint: '在 [data-kiln-date-range] 容器内补齐带 data-kiln-date-start 和 data-kiln-date-end 的两个 <input> 表单域。',
+    hintEn: 'Add both data-kiln-date-start and data-kiln-date-end <input> fields inside [data-kiln-date-range].',
+    spec: 'docs/SPEC.md#L588-L597',
+  },
+  'tree-missing-attr': {
+    hint: '在 .kiln-tree 容器上补齐 data-kiln-tree 属性以启用键盘导航、展开折叠与三态勾选级联。',
+    hintEn: 'Add data-kiln-tree to .kiln-tree to enable keyboard navigation, expand/collapse, and tri-state checkbox cascade.',
+    spec: 'docs/SPEC.md#L944-L971',
+  },
+  'tree-bare-item': {
+    hint: '.kiln-tree 与 .kiln-tree__group 下的每个直接 <li> 必须带 .kiln-tree__item 类（内部放 .kiln-tree__row）。',
+    hintEn: 'Each direct <li> inside .kiln-tree or .kiln-tree__group must include .kiln-tree__item (wrapping .kiln-tree__row).',
+    spec: 'docs/SPEC.md#L944-L971',
   },
   'unknown-kiln-icon': {
     hint: '从 suggestions 中选择接近的内置图标名，或查 152 个 UI 图标 / 8 个品牌图标白名单。',
@@ -1042,13 +1063,39 @@ function analyzeJsxStyle(src, openBraceIndex) {
   return { badKeys, hasDynamicSpread, endIndex: Math.min(i + 1, len) };
 }
 
-function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr, onNestedCardBody }) {
+function auditMarkupStructure(markup, fullContent, { isVue, isSvelte = false, isJsx, push, at, tr, onNestedCardBody }) {
   const clean = maskTagsForStructure(markup, isVue);
   const stack = [];
   let usesKilnComponents = false;
   let bodyLine = -1;
 
   const finalizeFrame = (frame) => {
+    if (frame.isDatePicker && !frame.hasDatePickerInput && !frame.hasDynamicChild) {
+      push(
+        'error',
+        'missing-date-picker-input',
+        frame.line,
+        tr(
+          '[data-kiln-date-picker] 容器内必须包含至少一个 <input>（hidden / text / date / datetime-local）用于绑定和提交所选日期。',
+          '[data-kiln-date-picker] container must include at least one <input> (hidden, text, date, or datetime-local) to bind and submit the selected value.'
+        )
+      );
+    }
+    if (frame.isDateRange && (!frame.hasDateStart || !frame.hasDateEnd) && !frame.hasDynamicChild) {
+      const missingAttrs = [
+        !frame.hasDateStart ? 'data-kiln-date-start' : null,
+        !frame.hasDateEnd ? 'data-kiln-date-end' : null,
+      ].filter(Boolean);
+      push(
+        'error',
+        'missing-date-range-inputs',
+        frame.line,
+        tr(
+          `[data-kiln-date-range] 容器内必须同时包含带 data-kiln-date-start 和 data-kiln-date-end 的 <input>（当前缺少 ${missingAttrs.join('、')}）。`,
+          `[data-kiln-date-range] container must include both data-kiln-date-start and data-kiln-date-end <input> fields (missing ${missingAttrs.join(', ')}).`
+        )
+      );
+    }
     if (frame.primaryButtons && frame.primaryButtons.length >= 2) {
       const containerCls = [...frame.classes].find(c => ACTION_CONTAINERS.has(c)) || frame.tag;
       const reportLine = frame.primaryButtons[1].line;
@@ -1080,7 +1127,20 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
   while (i < len) {
     const lt = clean.indexOf('<', i);
     if (lt === -1) break;
+    const curTop = stack[stack.length - 1];
+    if (curTop && (curTop.isDatePicker || curTop.isDateRange) && !curTop.hasDynamicChild && lt > i) {
+      const between = clean.slice(i, lt);
+      if (isSvelte) {
+        if (/\{@(?:html|render)\b/.test(between)) curTop.hasDynamicChild = true;
+      } else if (isJsx) {
+        const noJsxComments = between.replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
+        if (/\{/.test(noJsxComments)) curTop.hasDynamicChild = true;
+      }
+    }
     if (clean[lt + 1] === '?') {
+      for (let s = stack.length - 1; s >= 0; s -= 1) {
+        if (stack[s].isDatePicker || stack[s].isDateRange) stack[s].hasDynamicChild = true;
+      }
       const endPhp = clean.indexOf('?>', lt + 2);
       i = endPhp === -1 ? lt + 2 : endPhp + 2;
       continue;
@@ -1219,7 +1279,60 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
       }
     }
 
-    // 4b. bare-card-list-item, bare-kv-item, segmented & notice structural checks
+    // 4b. bare-card-list-item, bare-kv-item, segmented, tree, date-picker, date-range & notice structural checks
+    const isDatePicker = /\sdata-kiln-date-picker(?:\s|=|\/|>)/i.test(raw);
+    const isDateRange = /\sdata-kiln-date-range(?:\s|=|\/|>)/i.test(raw);
+    const hasRawHtmlAttr = /\s(?:v-html|dangerouslySetInnerHTML)\s*=/i.test(raw);
+    const isCustomComponent = (isJsx || isVue) && /^<[A-Z]/.test(raw);
+
+    if (isCustomComponent || tag === 'slot' || (isVue && tag === 'component')) {
+      for (let s = stack.length - 1; s >= 0; s -= 1) {
+        if (stack[s].isDatePicker || stack[s].isDateRange) stack[s].hasDynamicChild = true;
+      }
+    }
+    if (tag === 'input') {
+      const rawType = getTagAttrValue(raw, 'type');
+      const hasDynamicType = /\s(?::type|v-bind:type)\s*=|\stype\s*=\s*\{|\stype\s*=\s*["'][^"']*(?:<\?|\{\{)/i.test(raw);
+      const normType = (rawType || '').trim().toLowerCase();
+      const isDatePickerInput = hasDynamicType || DATE_PICKER_VALID_INPUT_TYPES.has(normType);
+      const hasDateStart = /\sdata-kiln-date-start(?:\s|=|\/|>)/i.test(raw);
+      const hasDateEnd = /\sdata-kiln-date-end(?:\s|=|\/|>)/i.test(raw);
+      const hasJsxSpread = isJsx && /\{\s*\.\.\./.test(raw);
+      for (let s = stack.length - 1; s >= 0; s -= 1) {
+        const anc = stack[s];
+        if (anc.isDatePicker && isDatePickerInput) anc.hasDatePickerInput = true;
+        if (anc.isDateRange) {
+          if (hasDateStart) anc.hasDateStart = true;
+          if (hasDateEnd) anc.hasDateEnd = true;
+          if (hasJsxSpread) anc.hasDynamicChild = true;
+        }
+      }
+    }
+    if (selfClosing && !hasRawHtmlAttr) {
+      if (isDatePicker) {
+        push(
+          'error',
+          'missing-date-picker-input',
+          line,
+          tr(
+            '[data-kiln-date-picker] 容器内必须包含至少一个 <input>（hidden / text / date / datetime-local）用于绑定和提交所选日期。',
+            '[data-kiln-date-picker] container must include at least one <input> (hidden, text, date, or datetime-local) to bind and submit the selected value.'
+          )
+        );
+      }
+      if (isDateRange) {
+        push(
+          'error',
+          'missing-date-range-inputs',
+          line,
+          tr(
+            '[data-kiln-date-range] 容器内必须同时包含带 data-kiln-date-start 和 data-kiln-date-end 的 <input> 表单域。',
+            '[data-kiln-date-range] container must include both data-kiln-date-start and data-kiln-date-end <input> fields.'
+          )
+        );
+      }
+    }
+
     const hasDynClass = /\s(?::class|v-bind:class|className\s*=\s*\{|class:)/i.test(raw);
     if (classes.has('kiln-segmented') && !/\bdata-kiln-segmented(?:\s|=|>|\/)/i.test(raw)) {
       push(
@@ -1229,6 +1342,21 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
         tr(
           '".kiln-segmented" 缺少 "data-kiln-segmented" 属性，点击切换与滑块动效将不会生效。',
           '".kiln-segmented" is missing "data-kiln-segmented" and will not wire up click/slider interaction.'
+        )
+      );
+    }
+    if (
+      classes.has('kiln-tree') &&
+      !/\bdata-kiln-tree(?:\s|=|>|\/)/i.test(raw) &&
+      !(isJsx && /\{\s*\.\.\./.test(raw))
+    ) {
+      push(
+        'warn',
+        'tree-missing-attr',
+        line,
+        tr(
+          '".kiln-tree" 缺少 "data-kiln-tree" 属性，键盘导航、展开折叠与三态勾选级联将不会初始化。',
+          '".kiln-tree" is missing "data-kiln-tree" and will not initialize keyboard navigation, expand/collapse, or tri-state cascade.'
         )
       );
     }
@@ -1261,6 +1389,24 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
           tr(
             '".kiln-card-list" 下的直接行元素缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
             'Direct row element inside ".kiln-card-list" is missing ".kiln-card-list__row" and loses row dividers/padding.'
+          )
+        );
+      }
+      if (
+        tag === 'li' &&
+        (parentFrame.classes.has('kiln-tree') || parentFrame.classes.has('kiln-tree__group')) &&
+        !parentFrame.reportedBareTreeItem &&
+        !classes.has('kiln-tree__item') &&
+        !hasDynClass
+      ) {
+        parentFrame.reportedBareTreeItem = true;
+        push(
+          'warn',
+          'tree-bare-item',
+          line,
+          tr(
+            '".kiln-tree" / ".kiln-tree__group" 下的直接 <li> 缺少 ".kiln-tree__item"，将丢失树节点布局、键盘导航与折叠绑定。',
+            'Direct <li> inside ".kiln-tree" or ".kiln-tree__group" is missing ".kiln-tree__item" and loses tree layout, keyboard navigation, and expand/collapse wiring.'
           )
         );
       }
@@ -1347,7 +1493,9 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
           );
         } else if (tag === 'input') {
           const typeVal = (getTagAttrValue(raw, 'type') || 'text').trim().toLowerCase();
-          const inIgnoredAncestor = stack.some(anc => [...anc.classes].some(c => BARE_INPUT_IGNORED_ANCESTORS.has(c)));
+          const inIgnoredAncestor = stack.some(
+            anc => anc.isDatePicker || anc.isDateRange || [...anc.classes].some(c => BARE_INPUT_IGNORED_ANCESTORS.has(c))
+          );
           if (!BARE_INPUT_IGNORED_TYPES.has(typeVal) && !inIgnoredAncestor) {
             push(
               'warn',
@@ -1365,7 +1513,29 @@ function auditMarkupStructure(markup, fullContent, { isVue, isJsx, push, at, tr,
 
     if (!selfClosing) {
       const isActionContainer = [...classes].some(c => ACTION_CONTAINERS.has(c));
-      stack.push({ tag, classes, line, index: lt, end, raw, isActionContainer, primaryButtons: isActionContainer ? [] : null, emptyLine: 0, stepperLine: 0, reportedBareCardList: false, reportedBareKv: false, reportedBareSegmented: false, reportedBareNotice: false });
+      stack.push({
+        tag,
+        classes,
+        line,
+        index: lt,
+        end,
+        raw,
+        isActionContainer,
+        primaryButtons: isActionContainer ? [] : null,
+        emptyLine: 0,
+        stepperLine: 0,
+        isDatePicker,
+        isDateRange,
+        hasDatePickerInput: false,
+        hasDateStart: false,
+        hasDateEnd: false,
+        hasDynamicChild: hasRawHtmlAttr,
+        reportedBareCardList: false,
+        reportedBareKv: false,
+        reportedBareSegmented: false,
+        reportedBareNotice: false,
+        reportedBareTreeItem: false,
+      });
     }
     i = end;
   }
@@ -2487,8 +2657,8 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
       }
     }
 
-    // Tag-stack structural audit (nested-card-padding, nested-drawer-card, nested-self-bordered, multiple-primary-buttons, missing-admin-root)
-    auditMarkupStructure(markupContent, content, { isVue, isJsx, push, at, tr });
+    // Tag-stack structural audit (nested-card-padding, nested-drawer-card, nested-self-bordered, multiple-primary-buttons, missing-admin-root, date-picker/date-range/tree wiring)
+    auditMarkupStructure(markupContent, content, { isVue, isSvelte, isJsx, push, at, tr });
   }
 
   // 4. Native alert / confirm / prompt calls in scripts or inline <script>
@@ -2520,6 +2690,17 @@ function auditFile(filePath, relPath, registry, findings, manual, host, gaps = [
         tr(
           '脚本模板中的 "ul.kiln-card-list" 下的 <li> 缺少 ".kiln-card-list__row"，将丢失分割线与内边距。',
           '<li> directly inside "ul.kiln-card-list" in script markup is missing ".kiln-card-list__row" and loses row dividers/padding.'
+        )
+      );
+    }
+    for (const m of seg.code.matchAll(/<ul\b[^>]*\bclass\s*=\s*["'][^"']*\bkiln-tree(?:__group)?\b[^"']*["'][^>]*>(?:\s|['"`+])*<li(?![^>]*\bkiln-tree__item\b)(?=[\s>])/gi)) {
+      push(
+        'warn',
+        'tree-bare-item',
+        lineNumberAt(content, seg.offset + m.index),
+        tr(
+          '脚本模板中的 ".kiln-tree" / ".kiln-tree__group" 下的 <li> 缺少 ".kiln-tree__item"，将丢失树节点布局、键盘导航与折叠绑定。',
+          '<li> directly inside ".kiln-tree" or ".kiln-tree__group" in script markup is missing ".kiln-tree__item" and loses tree layout, keyboard navigation, and expand/collapse wiring.'
         )
       );
     }

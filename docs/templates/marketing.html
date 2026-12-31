@@ -139,6 +139,13 @@
             <span class="kiln-label">Announcement message</span>
             <input class="kiln-input" id="mkt-bn-text" required>
           </label>
+          <div class="kiln-field">
+            <span class="kiln-label" id="mkt-bn-schedule-label">Scheduled publish time</span>
+            <div class="kiln-date-picker" data-kiln-date-picker data-kiln-time="true" data-kiln-minute-step="5" data-kiln-presets="now,tomorrow,next7" data-kiln-placeholder="Select publish date and time…" aria-label="Scheduled publish time" aria-labelledby="mkt-bn-schedule-label">
+              <input type="hidden" id="mkt-bn-schedule" name="scheduledAt" value="2027-01-15T09:00">
+            </div>
+            <span class="kiln-hint">Choose when this campaign bar goes live (5-minute increments).</span>
+          </div>
           <div class="kiln-cluster kiln-cluster--between">
             <label class="kiln-choice">
               <input type="checkbox" class="kiln-checkbox" id="mkt-bn-enabled" checked>
@@ -193,10 +200,12 @@
               <input class="kiln-input kiln-num" type="number" name="totalQuota" value="300" min="10" required>
             </label>
           </div>
-          <label class="kiln-field">
-            <span class="kiln-label">Expiration date</span>
-            <input class="kiln-input kiln-input--mono" name="expireAt" value="2027-02-28">
-          </label>
+          <div class="kiln-field">
+            <span class="kiln-label" id="mkt-cpn-expire-label">Expiration date</span>
+            <div class="kiln-date-picker" data-kiln-date-picker data-kiln-presets="today,next7,next30" data-kiln-placeholder="Select expiration date…" aria-label="Expiration date" aria-labelledby="mkt-cpn-expire-label">
+              <input type="hidden" name="expireAt" value="2027-02-28">
+            </div>
+          </div>
         </form>
         <footer class="kiln-modal__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
@@ -318,6 +327,12 @@
         document.getElementById('mkt-bn-badge').value = bn.badge;
         document.getElementById('mkt-bn-slug').value = bn.linkSlug;
         document.getElementById('mkt-bn-text').value = bn.text;
+        const scheduleInput = document.getElementById('mkt-bn-schedule');
+        const nextSchedule = bn.scheduledAt || '2027-01-15T09:00';
+        if (scheduleInput && scheduleInput.value !== nextSchedule) {
+          scheduleInput.value = nextSchedule;
+          scheduleInput.dispatchEvent(new Event('change'));
+        }
         document.getElementById('mkt-bn-enabled').checked = Boolean(bn.enabled);
         syncBannerPreview();
       }
@@ -339,6 +354,7 @@
           badge: document.getElementById('mkt-bn-badge').value.trim(),
           linkSlug: document.getElementById('mkt-bn-slug').value.trim(),
           text: document.getElementById('mkt-bn-text').value.trim(),
+          scheduledAt: document.getElementById('mkt-bn-schedule').value.trim(),
           enabled: document.getElementById('mkt-bn-enabled').checked,
         })) {
           KilnUI.toast.show({ type: 'success', title: 'Storefront announcement updated' });
@@ -367,6 +383,7 @@
           createForm.elements.minSpend.value = String(c.minSpend);
           createForm.elements.totalQuota.value = String(c.totalQuota);
           createForm.elements.expireAt.value = c.expireAt;
+          createForm.elements.expireAt.dispatchEvent(new Event('change'));
           KilnUI.modal.open('mkt-create-modal', editBtn);
           return;
         }

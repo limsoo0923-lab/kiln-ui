@@ -16,9 +16,20 @@
 
   <main class="kiln-admin wp-sim__content">
     <div class="kiln-shell kiln-stack kiln-stack--lg">
+      <header class="kiln-print-only kiln-stack kiln-stack--sm" aria-label="Printable packing slip header">
+        <div class="kiln-cluster kiln-cluster--between">
+          <div>
+            <p class="kiln-kicker" id="od-print-store">Looma Living · Warehouse Packing Slip</p>
+            <h2 class="kiln-title" id="od-print-slip-id">Packing Slip</h2>
+          </div>
+          <span class="kiln-mono" id="od-print-meta">Printed copy</span>
+        </div>
+        <hr class="kiln-divider">
+      </header>
+
       <div>
         <div class="kiln-breadcrumb--entity">
-          <a class="kiln-breadcrumb__back" href="list-page.html" aria-label="Back to Orders">
+          <a class="kiln-breadcrumb__back kiln-no-print" href="list-page.html" aria-label="Back to Orders">
             <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#arrow-left"></use></svg>
           </a>
           <ol class="kiln-breadcrumb">
@@ -33,7 +44,7 @@
           <div class="kiln-page-header__copy">
             <p class="kiln-subtitle" id="od-sub">Order placement and payment summary</p>
           </div>
-          <div class="kiln-page-actions">
+          <div class="kiln-page-actions kiln-no-print">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-print-btn">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#printer"></use></svg>
               <span>Print Packing Slip</span>
@@ -97,7 +108,7 @@
           <section class="kiln-card" aria-labelledby="od-log-head">
             <header class="kiln-card__head">
               <h2 class="kiln-card__title" id="od-log-head">Payment &amp; Shipping Timeline</h2>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="od-copy-track" hidden>Copy Tracking</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-no-print" id="od-copy-track" hidden>Copy Tracking</button>
             </header>
             <div class="kiln-card__body">
               <ul class="kiln-timeline" id="od-timeline"></ul>
@@ -109,7 +120,7 @@
           <div class="kiln-card">
             <header class="kiln-card__head"><h2 class="kiln-card__title">Order Switcher &amp; Customer</h2></header>
             <div class="kiln-card__body kiln-stack">
-              <label class="kiln-field">
+              <label class="kiln-field kiln-no-print">
                 <span class="kiln-label">Switch Order</span>
                 <select class="kiln-select" id="od-switcher"></select>
               </label>
@@ -120,11 +131,19 @@
                 <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="od-kv-buyer-memo"></dd></div>
                 <div class="kiln-kv__row"><dt>Internal Staff Note</dt><dd id="od-kv-seller-note"></dd></div>
               </dl>
-              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="od-customer-link" href="compare.html">View Customer Profile →</a>
+              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-no-print" id="od-customer-link" href="compare.html">View Customer Profile →</a>
             </div>
           </div>
         </aside>
       </div>
+
+      <footer class="kiln-print-only kiln-stack kiln-stack--sm" aria-label="Printable packing slip footer">
+        <hr class="kiln-divider">
+        <div class="kiln-cluster kiln-cluster--between">
+          <span class="kiln-hint" id="od-print-return">Return address and support contact</span>
+          <span class="kiln-hint" id="od-print-stamp">Generated from Order Details</span>
+        </div>
+      </footer>
     </div>
 
     <!-- 1. Edit shipping address & internal notes drawer -->
@@ -276,6 +295,11 @@
         if (crumbEl) crumbEl.textContent = `#${o.id}`;
         document.getElementById('od-title').textContent = `Order #${o.id} · ${o.buyerName}`;
         document.getElementById('od-sub').textContent = `Placed: ${o.createdAt}${o.paidAt ? ` · Paid: ${o.paidAt}` : ''} · Channel: ${o.channel}`;
+        document.getElementById('od-print-store').textContent = `${db.settings.storeName} · Warehouse Packing Slip`;
+        document.getElementById('od-print-slip-id').textContent = `Packing Slip · Order #${o.id}`;
+        document.getElementById('od-print-meta').textContent = `Placed ${o.createdAt}${o.trackingNo ? ` · ${o.courier} ${o.trackingNo}` : ''}`;
+        document.getElementById('od-print-return').textContent = `Return: ${db.settings.returnAddress} · Support: ${db.settings.supportPhone}`;
+        document.getElementById('od-print-stamp').textContent = `Printed ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
         document.getElementById('od-badges').innerHTML = `
           <span class="kiln-status kiln-status--${esc(st.tone)}">${esc(st.label)}</span>

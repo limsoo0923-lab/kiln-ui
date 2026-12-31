@@ -1555,3 +1555,147 @@ test('auditPlugin flags empty-with-stepper in the same card without false positi
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('auditPlugin catches missing-date-picker-input, missing-date-range-inputs, tree-missing-attr, and tree-bare-item without false positives', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-dp-tree-audit-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const badHtml = path.join(tmpDir, 'bad.html');
+    fs.writeFileSync(badHtml, `<div class="kiln-admin">
+  <div class="kiln-date-picker" data-kiln-date-picker>
+    <input type="hidden" name="valid_date" value="2027-01-10">
+  </div>
+  <div class="kiln-date-picker" data-kiln-date-picker data-kiln-time="true"></div>
+  <div class="kiln-date-picker" data-kiln-date-picker>
+    <button type="button" class="kiln-date-picker__trigger">Manual trigger</button>
+  </div>
+  <div class="kiln-date-range" data-kiln-date-range>
+    <input type="hidden" name="ok_start" data-kiln-date-start>
+    <input type="hidden" name="ok_end" data-kiln-date-end>
+  </div>
+  <div class="kiln-date-range" data-kiln-date-range>
+    <input type="hidden" name="only_start" data-kiln-date-start>
+  </div>
+  <ul class="kiln-tree kiln-tree--bordered" data-kiln-tree-checkable role="tree" aria-label="Broken tree">
+    <li>Bare root node</li>
+  </ul>
+  <ul class="kiln-tree" data-kiln-tree role="tree" aria-label="Nested bare tree">
+    <li class="kiln-tree__item" role="treeitem" aria-expanded="true">
+      <div class="kiln-tree__row"><span class="kiln-tree__label">Parent</span></div>
+      <ul class="kiln-tree__group" role="group">
+        <li>Bare child node</li>
+      </ul>
+    </li>
+  </ul>
+  <script>
+    const tpl = '<ul class="kiln-tree" data-kiln-tree><li>Script bare item</li></ul>';
+  </script>
+</div>
+`);
+    const badReport = auditPlugin(badHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(badReport.errors.filter(e => e.rule === 'missing-date-picker-input').length, 2, JSON.stringify(badReport.errors));
+    assert.equal(badReport.errors.filter(e => e.rule === 'missing-date-range-inputs').length, 1, JSON.stringify(badReport.errors));
+    assert.equal(badReport.errors.filter(e => e.rule === 'internal-kiln-class').length, 1, JSON.stringify(badReport.errors));
+    assert.equal(badReport.warnings.filter(w => w.rule === 'tree-missing-attr').length, 1, JSON.stringify(badReport.warnings));
+    assert.equal(badReport.warnings.filter(w => w.rule === 'tree-bare-item').length, 3, JSON.stringify(badReport.warnings));
+    for (const rule of ['missing-date-picker-input', 'missing-date-range-inputs', 'tree-missing-attr', 'tree-bare-item']) {
+      const hit = badReport.findings.find(f => f.rule === rule);
+      assert.ok(hit && hit.hint && hit.spec, `Missing hint/spec for ${rule}: ${JSON.stringify(hit)}`);
+    }
+
+    const badZhReport = auditPlugin(badHtml, { host: 'web', assets: installed, strict: true, lang: 'zh' });
+    for (const rule of ['missing-date-picker-input', 'missing-date-range-inputs', 'tree-missing-attr', 'tree-bare-item']) {
+      const hit = badZhReport.findings.find(f => f.rule === rule);
+      assert.ok(hit && /[\u4e00-\u9fff]/.test(hit.message) && /[\u4e00-\u9fff]/.test(hit.hint), `Expected ZH message/hint for ${rule}`);
+    }
+
+    const badJsx = path.join(tmpDir, 'bad.tsx');
+    fs.writeFileSync(badJsx, `export function BrokenPickers() {
+  return (
+    <div className="kiln-admin">
+      <div className="kiln-date-picker" data-kiln-date-picker />
+      <div className="kiln-date-range" data-kiln-date-range />
+    </div>
+  );
+}
+`);
+    const badJsxReport = auditPlugin(badJsx, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(badJsxReport.errors.filter(e => e.rule === 'missing-date-picker-input').length, 1, JSON.stringify(badJsxReport.errors));
+    assert.equal(badJsxReport.errors.filter(e => e.rule === 'missing-date-range-inputs').length, 1, JSON.stringify(badJsxReport.errors));
+
+    const goodHtml = path.join(tmpDir, 'good.html');
+    fs.writeFileSync(goodHtml, `<div class="kiln-admin">
+  <div class="kiln-date-picker" data-kiln-date-picker data-kiln-time="true" data-kiln-minute-step="5" aria-label="Publish at">
+    <input type="hidden" name="publish_at" value="2027-01-15T09:00">
+  </div>
+  <div class="kiln-date-picker" data-kiln-date-picker aria-label="Start date">
+    <input type="date" name="start_date" value="2027-01-15">
+  </div>
+  <div class="kiln-date-picker" data-kiln-date-picker aria-label="Window">
+    <input type="datetime-local" name="window_at" value="2027-01-15T10:30">
+  </div>
+  <div class="kiln-date-picker" data-kiln-date-picker aria-label="Fallback text">
+    <input type="text" name="text_date" value="2027-01-15">
+  </div>
+  <div class="kiln-date-range" data-kiln-date-range aria-label="Report period">
+    <input type="date" name="from" data-kiln-date-start>
+    <input type="date" name="to" data-kiln-date-end>
+  </div>
+  <ul class="kiln-tree kiln-tree--bordered kiln-tree--lined" data-kiln-tree data-kiln-tree-checkable role="tree" aria-label="Permissions">
+    <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="orders">
+      <div class="kiln-tree__row">
+        <button type="button" class="kiln-tree__toggle" aria-label="Toggle">
+          <svg class="kiln-icon" aria-hidden="true"><use href="assets/kiln-ui/icons/kiln-ui.svg#chevron-right"></use></svg>
+        </button>
+        <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="perms[]" value="orders" aria-label="Orders">
+        <span class="kiln-tree__label">Orders</span>
+        <span class="kiln-tree__meta">1 item</span>
+      </div>
+      <ul class="kiln-tree__group" role="group">
+        <li class="kiln-tree__item" role="treeitem" data-value="orders.read">
+          <div class="kiln-tree__row">
+            <span class="kiln-tree__spacer" aria-hidden="true"></span>
+            <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="perms[]" value="orders.read" aria-label="View orders" checked>
+            <span class="kiln-tree__label">View orders</span>
+          </div>
+        </li>
+      </ul>
+    </li>
+  </ul>
+  <ul class="kiln-tree" data-kiln-tree role="tree" aria-label="Empty tree"></ul>
+</div>
+`);
+    const goodHtmlReport = auditPlugin(goodHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(goodHtmlReport.status, 'static-pass', JSON.stringify(goodHtmlReport.findings));
+
+    const goodFrameworkDir = path.join(tmpDir, 'fw');
+    fs.mkdirSync(goodFrameworkDir, { recursive: true });
+    fs.writeFileSync(path.join(goodFrameworkDir, 'PickerWrap.tsx'), `export function PickerWrap({ children }: { children: any }) {
+  return (
+    <div className="kiln-admin">
+      <div className="kiln-date-picker" data-kiln-date-picker>{children}</div>
+      <div className="kiln-date-range" data-kiln-date-range>{children}</div>
+    </div>
+  );
+}
+`);
+    fs.writeFileSync(path.join(goodFrameworkDir, 'SlotPicker.vue'), `<template>
+  <div class="kiln-admin">
+    <div class="kiln-date-picker" data-kiln-date-picker><slot /></div>
+  </div>
+</template>
+`);
+    fs.writeFileSync(path.join(goodFrameworkDir, 'php-loop.php'), `<div class="kiln-admin">
+  <?php foreach ($rows as $row): ?>
+    <div class="kiln-date-picker" data-kiln-date-picker><?php echo $row['input_html']; ?></div>
+  <?php endforeach; ?>
+</div>
+`);
+    const fwReport = auditPlugin(goodFrameworkDir, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(fwReport.status, 'static-pass', JSON.stringify(fwReport.findings));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

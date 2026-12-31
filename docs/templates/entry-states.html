@@ -71,6 +71,108 @@
                 </table>
               </div>
             </section>
+
+            <section class="kiln-card" aria-labelledby="stf-perm-tree-head">
+              <header class="kiln-card__head">
+                <div>
+                  <h2 class="kiln-card__title" id="stf-perm-tree-head">Role Permission Tree</h2>
+                  <p class="kiln-card__desc">Inspect and toggle module capabilities with automatic parent-child tri-state synchronization and keyboard navigation.</p>
+                </div>
+              </header>
+              <div class="kiln-card__body kiln-stack">
+                <ul class="kiln-tree kiln-tree--bordered kiln-tree--lined" id="stf-perm-tree" data-kiln-tree data-kiln-tree-checkable role="tree" aria-label="Role module permissions">
+                  <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="orders">
+                    <div class="kiln-tree__row">
+                      <button type="button" class="kiln-tree__toggle" aria-label="Toggle Orders and Fulfillment">
+                        <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                      </button>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="orders" aria-label="Orders and Fulfillment">
+                      <span class="kiln-tree__label">Orders &amp; Fulfillment</span>
+                      <span class="kiln-tree__meta">3 actions</span>
+                    </div>
+                    <ul class="kiln-tree__group" role="group">
+                      <li class="kiln-tree__item" role="treeitem" data-value="orders.read">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="orders.read" aria-label="View orders and packing slips" checked>
+                          <span class="kiln-tree__label">View orders &amp; packing slips</span>
+                        </div>
+                      </li>
+                      <li class="kiln-tree__item" role="treeitem" data-value="orders.ship">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="orders.ship" aria-label="Ship orders and update tracking" checked>
+                          <span class="kiln-tree__label">Ship orders &amp; update tracking</span>
+                        </div>
+                      </li>
+                      <li class="kiln-tree__item" role="treeitem" data-value="orders.refund">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="orders.refund" aria-label="Approve refunds and restock">
+                          <span class="kiln-tree__label">Approve refunds &amp; restock</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </li>
+                  <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="catalog">
+                    <div class="kiln-tree__row">
+                      <button type="button" class="kiln-tree__toggle" aria-label="Toggle Catalog and Promotions">
+                        <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                      </button>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="catalog" aria-label="Catalog and Promotions">
+                      <span class="kiln-tree__label">Catalog &amp; Promotions</span>
+                      <span class="kiln-tree__meta">2 actions</span>
+                    </div>
+                    <ul class="kiln-tree__group" role="group">
+                      <li class="kiln-tree__item" role="treeitem" data-value="catalog.products">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="catalog.products" aria-label="Edit products and SKU inventory" checked>
+                          <span class="kiln-tree__label">Edit products &amp; SKU inventory</span>
+                        </div>
+                      </li>
+                      <li class="kiln-tree__item" role="treeitem" data-value="catalog.coupons">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="catalog.coupons" aria-label="Publish coupons and announcements" checked>
+                          <span class="kiln-tree__label">Publish coupons &amp; announcements</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </li>
+                  <li class="kiln-tree__item" role="treeitem" aria-expanded="false" data-value="finance">
+                    <div class="kiln-tree__row">
+                      <button type="button" class="kiln-tree__toggle" aria-label="Toggle Finance and Security">
+                        <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#chevron-right"></use></svg>
+                      </button>
+                      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="finance" aria-label="Finance and Security">
+                      <span class="kiln-tree__label">Finance &amp; Security</span>
+                      <span class="kiln-tree__meta">2 actions</span>
+                    </div>
+                    <ul class="kiln-tree__group" role="group" hidden>
+                      <li class="kiln-tree__item" role="treeitem" data-value="finance.payouts">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="finance.payouts" aria-label="Release bank payouts and exports">
+                          <span class="kiln-tree__label">Release bank payouts &amp; exports</span>
+                        </div>
+                      </li>
+                      <li class="kiln-tree__item" role="treeitem" data-value="settings.roles">
+                        <div class="kiln-tree__row">
+                          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+                          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="role_perms[]" value="settings.roles" aria-label="Manage staff accounts and maintenance">
+                          <span class="kiln-tree__label">Manage staff accounts &amp; maintenance</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+                <div class="kiln-cluster kiln-cluster--between">
+                  <span class="kiln-hint" id="stf-perm-summary">4 of 7 granular capabilities enabled.</span>
+                  <span class="kiln-hint">Use arrow keys to navigate and Space to toggle.</span>
+                </div>
+              </div>
+            </section>
           </div>
 
           <div class="kiln-tabs__panel kiln-stack" role="tabpanel" data-kiln-panel="login" hidden>
@@ -483,6 +585,15 @@
         setEntryFullscreen('');
         KilnUI.toast.show({ type: 'success', title: `Welcome back, ${staffHit.name}` });
       });
+
+      const permTree = document.getElementById('stf-perm-tree');
+      const permSummary = document.getElementById('stf-perm-summary');
+      if (permTree && permSummary) {
+        permTree.addEventListener('kiln:tree-change', (e) => {
+          const count = Array.isArray(e.detail?.leafValues) ? e.detail.leafValues.length : 0;
+          permSummary.textContent = `${count} of 7 granular capabilities enabled.`;
+        });
+      }
 
       window.addEventListener('storedb:change', render);
       render();
