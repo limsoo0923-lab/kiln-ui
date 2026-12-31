@@ -5,6 +5,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  width: fit-content;
+  max-width: 100%;
   min-height: 21px;
   padding: 0 7px;
   border-radius: var(--kiln-radius-xs);
@@ -34,6 +36,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  width: fit-content;
+  max-width: 100%;
   color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
@@ -60,6 +64,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  width: fit-content;
   max-width: 100%;
   min-height: 26px;
   padding: 0 9px;

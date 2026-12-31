@@ -895,6 +895,7 @@
   left: 50%;
   width: 9px;
   height: 2px;
+  border-radius: 1px;
   background: var(--kiln-text-on-dark);
   transform: translate(-50%, -50%);
 }
