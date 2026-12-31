@@ -1,7 +1,7 @@
 /*! Kiln UI v2.4.1 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '9cf0c329151b0dd58353f30464b396ae7a875c18931f8dcdce471201936c8fcb';
+  const KILN_BUILD = '2edc9ff373e65db22e831539118bf8cdb778fce15f8c576360bb65fff7065144';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -2670,11 +2670,26 @@
       });
       trigger.setAttribute('aria-expanded', 'true');
       activeFloat = { trigger, panel, type, align };
+      if (type === 'popover') {
+        const focusables = getPopoverFocusables(panel);
+        if (focusables.length) {
+          focusables[0].focus({ preventScroll: true });
+        } else {
+          if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+          panel.focus({ preventScroll: true });
+        }
+      }
     }
 
     function getMenuItems(panel) {
       return [...panel.querySelectorAll('[role="menuitem"]:not(:disabled):not([aria-disabled="true"]), .kiln-dropdown__item:not(:disabled):not([aria-disabled="true"])')]
         .filter((el) => !el.hidden && el.getClientRects().length > 0);
+    }
+
+    function getPopoverFocusables(panel) {
+      const hasLayout = typeof panel.getClientRects === 'function' && panel.getClientRects().length > 0;
+      return [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.hidden && !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true' && (!hasLayout || el.getClientRects().length > 0));
     }
 
     registerFloatingController({
@@ -2729,6 +2744,14 @@
         closeActive(false);
       });
 
+      document.addEventListener('focusin', (event) => {
+        if (!activeFloat) return;
+        const target = event.target instanceof Node ? event.target : null;
+        if (!target) return;
+        if (activeFloat.trigger.contains(target) || activeFloat.panel.contains(target)) return;
+        closeActive(false);
+      });
+
       document.addEventListener('keydown', (event) => {
         if (!activeFloat || event.defaultPrevented) return;
         if (event.key === 'Escape') {
@@ -2736,6 +2759,36 @@
           event.stopPropagation();
           closeActive(true);
           return;
+        }
+        if (event.key === 'Tab') {
+          if (activeFloat.type === 'dropdown') {
+            if (activeFloat.panel.contains(document.activeElement) && activeFloat.trigger.isConnected) {
+              activeFloat.trigger.focus({ preventScroll: true });
+            }
+            closeActive(false);
+            return;
+          }
+          if (activeFloat.type === 'popover') {
+            const focusables = getPopoverFocusables(activeFloat.panel);
+            if (!focusables.length) {
+              if (event.shiftKey) {
+                event.preventDefault();
+                closeActive(true);
+              } else {
+                if (activeFloat.trigger.isConnected) activeFloat.trigger.focus({ preventScroll: true });
+                closeActive(false);
+              }
+              return;
+            }
+            if (event.shiftKey && (document.activeElement === focusables[0] || document.activeElement === activeFloat.panel)) {
+              event.preventDefault();
+              closeActive(true);
+            } else if (!event.shiftKey && document.activeElement === focusables[focusables.length - 1]) {
+              if (activeFloat.trigger.isConnected) activeFloat.trigger.focus({ preventScroll: true });
+              closeActive(false);
+            }
+            return;
+          }
         }
         if (activeFloat.type === 'dropdown' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
           const items = getMenuItems(activeFloat.panel);
@@ -2806,6 +2859,8 @@
         const { signal } = controller;
         entryControllers.set(container, controller);
         panel.hidden = true;
+        if (!trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'dialog');
+        if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
         trigger.setAttribute('aria-expanded', 'false');
         connectTrigger(panel, trigger);
         entries.add({ container, trigger, panel });
@@ -2824,126 +2879,152 @@
     });
   })();
   /* === 05-tabs.js === */
-  /* Accessible Tabs Controller with GPU Sliding Ink Bar & Directional Panel Cross-Fade */
+  /* Accessible Tabs & Section Nav Controller with GPU Sliding Ink Bar & Directional Panel Cross-Fade */
   (() => {
-    const tabCleanups = new Map();
+    const cleanups = new Map();
+    const syncs = new WeakMap();
+    const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+    const ownEls = (root, sel, scopeSel) => [...root.querySelectorAll(sel)].filter((el) => (el.closest(scopeSel) || root) === root);
+    const isTabSelected = (t) => t.classList.contains('is-active') || t.getAttribute('aria-selected') === 'true';
+
+    function createInk(host) {
+      if (!host) return null;
+      const ink = document.createElement('span');
+      ink.className = 'kiln-tabs__ink is-instant';
+      ink.setAttribute('aria-hidden', 'true');
+      host.appendChild(ink);
+      return ink;
+    }
+
+    function applyInkGeometry(host, ink, activeEl, instant, vertical, setTop, state) {
+      if (!ink || !host) return;
+      if (!activeEl) {
+        host.classList.remove('has-ink');
+        ink.style.opacity = '0';
+        return;
+      }
+      if (activeEl.offsetWidth === 0 && activeEl.offsetHeight === 0) return;
+      const useInstant = instant || !host.classList.contains('has-ink') || reducedMotion();
+      if (!useInstant) state.until = nowMs() + 260;
+      host.classList.add('has-ink');
+      ink.style.opacity = '';
+      ink.classList.toggle('is-instant', useInstant);
+      if (vertical) {
+        ink.style.width = '';
+        ink.style.height = `${activeEl.offsetHeight}px`;
+        ink.style.transform = `translateY(${activeEl.offsetTop}px)`;
+      } else {
+        ink.style.height = '';
+        ink.style.width = `${activeEl.offsetWidth}px`;
+        if (setTop) ink.style.top = `${activeEl.offsetTop + activeEl.offsetHeight - 1}px`;
+        ink.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+      }
+      if (useInstant && !reducedMotion()) {
+        void ink.offsetWidth;
+        ink.classList.remove('is-instant');
+      }
+    }
+
+    function mountInkWatcher(host, signal, state, syncFn) {
+      const syncSmart = () => syncFn(!(Boolean(host?.classList.contains('has-ink')) && nowMs() < state.until));
+      if (host) watchSize(host, syncSmart);
+      syncFn(true);
+      window.requestAnimationFrame(() => { if (!signal.aborted) syncSmart(); });
+      return syncSmart;
+    }
 
     registerCleanup((scope) => {
-      for (const [group, cleanup] of [...tabCleanups]) {
-        if (!group.isConnected || (scope && scope.contains(group))) {
+      for (const [node, cleanup] of [...cleanups]) {
+        if (!node.isConnected || (scope && (scope === node || scope.contains(node)))) {
           cleanup();
-          tabCleanups.delete(group);
+          cleanups.delete(node);
         }
       }
     });
 
     registerModule((scope) => {
       queryAllWithSelf(scope, '[data-kiln-tabs]').forEach((group) => {
-        if (group.dataset.kilnTabsReady === 'true') return resizeMounts.get(group.querySelector('.kiln-tabs__list'))?.();
+        const findList = () => ownEls(group, '.kiln-tabs__list, .kiln-canvas-tabs', '[data-kiln-tabs]')[0] || null;
+        if (group.dataset.kilnTabsReady === 'true') {
+          const existingList = findList();
+          if (existingList) resizeMounts.get(existingList)?.();
+          syncs.get(group)?.();
+          return;
+        }
         group.dataset.kilnTabsReady = 'true';
 
-        const controller = new AbortController();
-        const { signal } = controller;
-
-        const list = [...group.querySelectorAll('.kiln-tabs__list')].find((el) => el.closest('[data-kiln-tabs]') === group) || null;
-        const getTabs = () => [...group.querySelectorAll('[role="tab"][data-kiln-tab]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
-        const getPanels = () => [...group.querySelectorAll('[role="tabpanel"][data-kiln-panel]')].filter((el) => el.closest('[data-kiln-tabs]') === group);
+        const getTabs = () => ownEls(group, '[role="tab"][data-kiln-tab]', '[data-kiln-tabs]');
+        const getPanels = () => ownEls(group, '[role="tabpanel"][data-kiln-panel]', '[data-kiln-tabs]');
         const tabs = getTabs();
         if (!tabs.length) {
           delete group.dataset.kilnTabsReady;
           return;
         }
 
-        let ink = null;
-        if (list) {
-          ink = document.createElement('span');
-          ink.className = 'kiln-tabs__ink is-instant';
-          ink.setAttribute('aria-hidden', 'true');
-          list.appendChild(ink);
-        }
+        const controller = new AbortController();
+        const { signal } = controller;
+        const list = findList();
+        const ink = createInk(list);
+        const state = { until: 0 };
 
-        tabCleanups.set(group, () => {
+        cleanups.set(group, () => {
           controller.abort();
           ink?.remove();
           list?.classList.remove('has-ink');
+          syncs.delete(group);
           delete group.dataset.kilnTabsReady;
         });
 
         const isVertical = () => {
           if (!list) return false;
-          if (typeof window.getComputedStyle === 'function') {
-            const dir = window.getComputedStyle(list).flexDirection;
-            if (dir) return dir.startsWith('column');
-          }
+          const dir = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(list).flexDirection : '';
+          if (dir) return dir.startsWith('column');
           return group.classList.contains('kiln-tabs--vertical') || list.getAttribute('aria-orientation') === 'vertical';
         };
 
-        let currentIndex = Math.max(0, tabs.findIndex((t) => t.classList.contains('is-active') || t.getAttribute('aria-selected') === 'true'));
+        let currentIndex = Math.max(0, tabs.findIndex(isTabSelected));
 
         const syncInk = (instant = false) => {
-          if (!ink || !list) return;
-          const curTabs = getTabs();
-          const activeTab = curTabs.find((t) => t.classList.contains('is-active') || t.getAttribute('aria-selected') === 'true');
-          if (!activeTab || (activeTab.offsetWidth === 0 && activeTab.offsetHeight === 0)) return;
-          const vertical = isVertical();
-          list.classList.add('has-ink');
-          ink.classList.toggle('is-instant', instant || reducedMotion());
-          if (vertical) {
-            ink.style.width = '';
-            ink.style.height = `${activeTab.offsetHeight}px`;
-            ink.style.transform = `translateY(${activeTab.offsetTop}px)`;
-          } else {
-            ink.style.height = '';
-            ink.style.width = `${activeTab.offsetWidth}px`;
-            ink.style.transform = `translateX(${activeTab.offsetLeft}px)`;
-          }
-          if (instant) {
-            void ink.offsetWidth;
-            ink.classList.remove('is-instant');
-          }
+          if (signal.aborted) return;
+          const activeTab = getTabs().find(isTabSelected);
+          if (activeTab) applyInkGeometry(list, ink, activeTab, instant, isVertical(), false, state);
         };
 
-        const activate = (name, { focus = false, updateHash = false, animate = true } = {}) => {
+        const activate = (target, focus = false, updateHash = false, animate = true, emit = true) => {
           const curTabs = getTabs();
-          const curPanels = getPanels();
-          const nextIdx = curTabs.findIndex((t) => t.dataset.kilnTab === name);
+          const byNode = typeof target !== 'string';
+          const name = byNode ? (target.dataset.kilnTab || '') : target;
+          const nextIdx = byNode ? curTabs.indexOf(target) : curTabs.findIndex((t) => t.dataset.kilnTab === name);
           const dir = nextIdx >= currentIndex ? 1 : -1;
-          currentIndex = nextIdx >= 0 ? nextIdx : currentIndex;
+          if (nextIdx >= 0) currentIndex = nextIdx;
 
           curTabs.forEach((tab) => {
-            const active = tab.dataset.kilnTab === name;
-            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            const active = byNode ? tab === target : tab.dataset.kilnTab === name;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
             tab.setAttribute('tabindex', active ? '0' : '-1');
             tab.classList.toggle('is-active', active);
             if (active && focus) tab.focus();
           });
 
           const vertical = isVertical();
-          curPanels.forEach((panel) => {
+          getPanels().forEach((panel) => {
             const show = panel.dataset.kilnPanel === name;
             const wasHidden = panel.hidden;
             panel.hidden = !show;
             if (show && wasHidden && animate && !reducedMotion() && typeof panel.animate === 'function') {
-              const fromTransform = vertical ? `translateY(${dir * 6}px)` : `translateX(${dir * 8}px)`;
-              const toTransform = vertical ? 'translateY(0)' : 'translateX(0)';
+              const axis = vertical ? 'Y' : 'X';
               panel.animate(
-                [
-                  { opacity: 0, transform: fromTransform },
-                  { opacity: 1, transform: toTransform },
-                ],
+                [{ opacity: 0, transform: `translate${axis}(${dir * (vertical ? 6 : 8)}px)` }, { opacity: 1, transform: `translate${axis}(0)` }],
                 { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
               );
             }
           });
 
+          if (!emit) return;
           syncInk(!animate);
-
           if (updateHash && group.hasAttribute('data-kiln-tabs-hash')) {
-            try {
-              window.history.replaceState(null, '', `#${encodeURIComponent(name)}`);
-            } catch {
-              // Ignore history restrictions in opaque origins.
-            }
+            try { window.history.replaceState(null, '', `#${encodeURIComponent(name)}`); } catch { /* opaque origin */ }
           }
           group.dispatchEvent(new CustomEvent('kiln:tab-change', { bubbles: true, detail: { tab: name } }));
         };
@@ -2951,13 +3032,13 @@
         const delegateRoot = list || group;
         delegateRoot.addEventListener('click', (event) => {
           const tab = event.target instanceof Element ? event.target.closest('[role="tab"][data-kiln-tab]') : null;
-          if (!tab || tab.closest('[data-kiln-tabs]') !== group || tab.disabled) return;
-          activate(tab.dataset.kilnTab || '', { updateHash: true });
+          if (!tab || (tab.closest('[data-kiln-tabs]') || group) !== group || tab.disabled) return;
+          activate(tab.dataset.kilnTab || '', false, true);
         }, { signal });
 
         delegateRoot.addEventListener('keydown', (event) => {
           const tab = event.target instanceof Element ? event.target.closest('[role="tab"][data-kiln-tab]') : null;
-          if (!tab || tab.closest('[data-kiln-tabs]') !== group) return;
+          if (!tab || (tab.closest('[data-kiln-tabs]') || group) !== group) return;
           const vertical = isVertical();
           const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft';
           const nextKey = vertical ? 'ArrowDown' : 'ArrowRight';
@@ -2971,50 +3052,116 @@
             : event.key === 'End' ? enabledTabs.length - 1
             : event.key === nextKey ? (cur + 1) % enabledTabs.length
             : (cur - 1 + enabledTabs.length) % enabledTabs.length;
-          activate(enabledTabs[nextIdx].dataset.kilnTab || '', { focus: true, updateHash: true });
+          activate(enabledTabs[nextIdx].dataset.kilnTab || '', true, true);
         }, { signal });
-
-        if (list) watchSize(list, () => syncInk(true));
 
         if (group.hasAttribute('data-kiln-tabs-hash')) {
           const syncFromHash = (animate = false) => {
             if (!window.location.hash) return false;
             let hashName = '';
-            try {
-              hashName = decodeURIComponent(window.location.hash.slice(1));
-            } catch {
-              return false;
-            }
+            try { hashName = decodeURIComponent(window.location.hash.slice(1)); } catch { return false; }
             if (getTabs().some((tab) => tab.dataset.kilnTab === hashName && !tab.disabled)) {
-              activate(hashName, { animate });
+              activate(hashName, false, false, animate);
               return true;
             }
             return false;
           };
-          window.addEventListener('hashchange', () => {
-            if (group.isConnected) syncFromHash(true);
-          }, { signal });
-          if (syncFromHash(false)) return;
+          window.addEventListener('hashchange', () => { if (group.isConnected) syncFromHash(true); }, { signal });
+          if (syncFromHash(false)) {
+            syncs.set(group, mountInkWatcher(list, signal, state, syncInk));
+            return;
+          }
         }
+
         const curTabs = getTabs();
         const initialActive = curTabs.find((tab) => tab.classList.contains('is-active') && !tab.disabled)
           || curTabs.find((tab) => tab.getAttribute('aria-selected') === 'true' && !tab.disabled)
           || curTabs.find((tab) => !tab.disabled);
-        if (initialActive) {
-          const initialName = initialActive.dataset.kilnTab || '';
-          currentIndex = curTabs.indexOf(initialActive);
-          curTabs.forEach((tab) => {
-            const isMatch = tab === initialActive;
-            tab.setAttribute('aria-selected', String(isMatch));
-            tab.tabIndex = isMatch ? 0 : -1;
-            tab.classList.toggle('is-active', isMatch);
-          });
-          getPanels().forEach((panel) => {
-            panel.hidden = panel.dataset.kilnPanel !== initialName;
-          });
+        if (initialActive) activate(initialActive, false, false, false, false);
+        syncs.set(group, mountInkWatcher(list, signal, state, syncInk));
+      });
+
+      // Progressive GPU sliding ink bar for .kiln-section-nav
+      queryAllWithSelf(scope, '.kiln-section-nav').forEach((nav) => {
+        if (nav.dataset.kilnSectionNavReady === 'true') {
+          resizeMounts.get(nav)?.();
+          syncs.get(nav)?.();
+          return;
         }
-        syncInk(true);
-        window.requestAnimationFrame(() => syncInk(true));
+        const getLinks = () => ownEls(nav, '.kiln-section-nav__link', '.kiln-section-nav');
+        if (!getLinks().length) return;
+
+        nav.dataset.kilnSectionNavReady = 'true';
+        const controller = new AbortController();
+        const { signal } = controller;
+        const ink = createInk(nav);
+        const state = { until: 0 };
+        let lastActive = null;
+        let observer = null;
+
+        cleanups.set(nav, () => {
+          controller.abort();
+          observer?.disconnect();
+          ink.remove();
+          nav.classList.remove('has-ink');
+          syncs.delete(nav);
+          delete nav.dataset.kilnSectionNavReady;
+        });
+
+        const getActiveLink = () => {
+          const links = getLinks();
+          return links.find((el) => el.classList.contains('is-active'))
+            || links.find((el) => ['page', 'true'].includes(el.getAttribute('aria-current')))
+            || links.find((el) => el.getAttribute('aria-selected') === 'true')
+            || null;
+        };
+
+        const syncInk = (instant = false) => {
+          if (signal.aborted) return;
+          lastActive = getActiveLink();
+          applyInkGeometry(nav, ink, lastActive, instant, false, true, state);
+        };
+
+        nav.addEventListener('click', (event) => {
+          if ((event.button && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const link = event.target?.closest?.('.kiln-section-nav__link');
+          if (!link || !nav.contains(link) || (link.closest('.kiln-section-nav') || nav) !== nav) return;
+          if (link.disabled || link.getAttribute('aria-disabled') === 'true') return;
+          if (getActiveLink() === link) { syncInk(false); return; }
+          const href = link.getAttribute('href') || '';
+          if (event.defaultPrevented || link.tagName === 'BUTTON' || !link.hasAttribute('href') || href.startsWith('#')) {
+            const links = getLinks();
+            const hadCurrent = links.some((el) => el.hasAttribute('aria-current'));
+            links.forEach((item) => {
+              const active = item === link;
+              item.classList.toggle('is-active', active);
+              if (hadCurrent) {
+                if (active) item.setAttribute('aria-current', 'page');
+                else item.removeAttribute('aria-current');
+              }
+              if (item.getAttribute('role') === 'tab') item.setAttribute('aria-selected', String(active));
+            });
+            syncInk(false);
+          } else {
+            queueMicrotask(() => { if (!signal.aborted && getActiveLink() !== lastActive) syncInk(false); });
+          }
+        }, { signal });
+
+        if (typeof MutationObserver === 'function') {
+          observer = new MutationObserver((records) => {
+            if (signal.aborted) return;
+            const relevant = !Array.isArray(records) || !records.length || records.some((m) =>
+              m.type === 'childList'
+                ? [...(m.addedNodes || []), ...(m.removedNodes || [])].some((n) => n !== ink)
+                : (m.target !== ink && m.target !== nav)
+            );
+            if (relevant) syncInk(false);
+          });
+          observer.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-current', 'aria-selected'] });
+        }
+
+        const watcher = mountInkWatcher(nav, signal, state, syncInk);
+        syncs.set(nav, () => (nav.classList.contains('has-ink') && getActiveLink() !== lastActive ? syncInk(false) : watcher()));
       });
     });
   })();
@@ -3425,37 +3572,67 @@
     const formEntries = new Map();
     const tableSelectCleanups = new Map();
     const controlCleanups = new Map();
+    const segmentedSyncs = new WeakMap();
+    const getNow = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+    const qsa = (el, sel) => [...(el?.querySelectorAll?.(sel) || [])];
+    const resolveEl = (f) => (typeof f === 'string' ? document.querySelector(f) : f);
+    const mk = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (tag === 'button') el.type = 'button';
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const fireInputChange = (el) => {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const mountCtrl = (el, key, extra) => {
+      el.dataset[key] = 'true';
+      const ctrl = new AbortController();
+      controlCleanups.set(el, () => {
+        ctrl.abort();
+        extra?.();
+        delete el.dataset[key];
+      });
+      return ctrl.signal;
+    };
+    const onResetSoon = (form, signal, fn) => form?.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) fn(); }, 0), { signal });
     let leaving = false;
     let beforeUnloadBound = false;
     let globalListenersBound = false;
 
     function serializeForm(form) {
       const params = new URLSearchParams();
-      for (const [k, v] of new FormData(form).entries()) {
-        if (typeof File !== 'undefined' && v instanceof File) {
-          params.append(k, v.name ? `${v.name}:${v.size}:${v.lastModified}` : '');
-        } else {
-          params.append(k, String(v));
-        }
+      const fileSig = (f) => (f?.name ? `${f.name}:${f.size}:${f.lastModified}` : '');
+      let usedFormData = false;
+      if (typeof FormData === 'function') {
+        try {
+          for (const [k, v] of new FormData(form).entries()) {
+            params.append(k, typeof File !== 'undefined' && v instanceof File ? fileSig(v) : String(v));
+          }
+          usedFormData = true;
+        } catch { /* fallback for non-native form mocks */ }
       }
-      const unnamed = form.elements ? Array.from(form.elements) : [];
-      for (let i = 0; i < unnamed.length; i += 1) {
-        const el = unnamed[i];
-        if (!el || el.disabled || el.name) continue;
+      const fields = form.elements ? Array.from(form.elements) : qsa(form, 'input, select, textarea');
+      for (let i = 0; i < fields.length; i += 1) {
+        const el = fields[i];
+        if (!el || el.disabled || el.hasAttribute?.('disabled')) continue;
+        const fieldName = el.name || el.getAttribute?.('name') || '';
+        if (usedFormData && fieldName) continue;
         const tag = el.tagName;
         if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') continue;
-        const type = (el.type || '').toLowerCase();
-        if (type === 'button' || type === 'submit' || type === 'reset' || type === 'image') continue;
-        const key = `__kiln_unnamed_${el.id || i}`;
+        const type = (el.type || el.getAttribute?.('type') || '').toLowerCase();
+        if (/^(?:button|submit|reset|image)$/.test(type)) continue;
+        const key = fieldName || `__kiln_unnamed_${el.id || i}`;
         if (type === 'file') {
-          const files = el.files ? Array.from(el.files) : [];
-          params.append(key, files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|'));
+          params.append(key, Array.from(el.files || []).map(fileSig).join('|'));
         } else if (type === 'checkbox' || type === 'radio') {
           if (el.checked) params.append(key, el.value || 'on');
         } else if (tag === 'SELECT' && el.multiple) {
-          for (const opt of Array.from(el.selectedOptions)) params.append(key, opt.value);
+          for (const opt of Array.from(el.selectedOptions || [])) params.append(key, opt.value);
         } else {
-          params.append(key, el.value);
+          params.append(key, el.value ?? '');
         }
       }
       params.sort();
@@ -3538,11 +3715,7 @@
       document.body.appendChild(helper);
       helper.select();
       let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch {
-        ok = false;
-      }
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
       helper.remove();
       return ok;
     }
@@ -3550,45 +3723,30 @@
     function smoothRemove(el) {
       if (!el) return;
       const isTag = el.classList.contains('kiln-tag');
-      smoothCollapse(el, {
-        axis: isTag ? 'x' : 'y',
-        duration: isTag ? 180 : 220,
-      });
+      smoothCollapse(el, { axis: isTag ? 'x' : 'y', duration: isTag ? 180 : 220 });
     }
 
     function syncTableWrapOverflow(wrap) {
-      if (!(wrap instanceof HTMLElement)) return;
-      if (wrap.clientWidth <= 0) return;
+      if (!(wrap instanceof HTMLElement) || wrap.clientWidth <= 0) return;
       const overflows = wrap.scrollWidth > wrap.clientWidth + 1;
       if (overflows) wrap.setAttribute('tabindex', '0');
       else wrap.removeAttribute('tabindex');
-      // Only reveal adjacent scroll hint when table genuinely overflows!
       const prev = wrap.previousElementSibling;
-      if (prev && prev.classList.contains('kiln-table-scroll-hint')) {
+      if (prev?.classList.contains('kiln-table-scroll-hint')) {
         prev.classList.toggle('is-visible', overflows);
         prev.classList.toggle('is-hidden', !overflows);
       }
     }
 
     registerCleanup((scope) => {
-      for (const [form] of [...formEntries]) {
-        if (!form.isConnected || (scope && scope.contains(form))) {
-          formEntries.get(form).controller.abort();
-          formEntries.delete(form);
+      const sweep = (map, fn) => {
+        for (const [el, val] of [...map]) {
+          if (!el.isConnected || (scope && scope.contains(el))) { fn(val); map.delete(el); }
         }
-      }
-      for (const [container, cleanup] of [...tableSelectCleanups]) {
-        if (!container.isConnected || (scope && scope.contains(container))) {
-          cleanup();
-          tableSelectCleanups.delete(container);
-        }
-      }
-      for (const [el, cleanup] of [...controlCleanups]) {
-        if (!el.isConnected || (scope && scope.contains(el))) {
-          cleanup();
-          controlCleanups.delete(el);
-        }
-      }
+      };
+      sweep(formEntries, (entry) => entry.controller.abort());
+      sweep(tableSelectCleanups, (fn) => fn());
+      sweep(controlCleanups, (fn) => fn());
       syncBeforeUnload();
     });
 
@@ -3603,7 +3761,38 @@
         // Dismissible notice (smooth fade)
         const dismissBtn = target.closest('[data-kiln-notice-dismiss]');
         if (dismissBtn) {
-          smoothRemove(dismissBtn.closest('.kiln-notice'));
+          const notice = dismissBtn.closest('.kiln-notice');
+          if (notice) {
+            notice.dispatchEvent(new CustomEvent('kiln:notice-dismiss', { bubbles: true }));
+            if (notice.contains(document.activeElement)) {
+              const focusSel = 'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+              const parentOf = (n) => n?.parentElement || (n?.parentNode?.tagName ? n.parentNode : null);
+              const isVisibleFocusable = (el) => {
+                if (!el || el.disabled || el.hasAttribute?.('disabled') || el.getAttribute?.('tabindex') === '-1') return false;
+                if (el.tagName === 'INPUT' && String(el.type || el.getAttribute?.('type') || '').toLowerCase() === 'hidden') return false;
+                for (let cur = el; cur?.tagName; cur = parentOf(cur)) {
+                  if (cur.hidden || cur.hasAttribute?.('hidden') || cur.getAttribute?.('aria-hidden') === 'true') return false;
+                }
+                return true;
+              };
+              const findIn = (node) => (node?.matches?.(focusSel) && isVisibleFocusable(node) ? node : qsa(node, focusSel).find(isVisibleFocusable) || null);
+              const parentEl = parentOf(notice);
+              const sibs = [...(parentEl?.children || [])];
+              const idx = sibs.indexOf(notice);
+              const orderedSibs = idx >= 0 ? [...sibs.slice(idx + 1), ...sibs.slice(0, idx).reverse()] : [];
+              let nextFocus = null;
+              for (const sib of orderedSibs) {
+                nextFocus = findIn(sib);
+                if (nextFocus) break;
+              }
+              if (!nextFocus) {
+                nextFocus = parentEl?.closest?.('[tabindex], .kiln-admin') || parentEl;
+                if (nextFocus && !nextFocus.hasAttribute?.('tabindex')) nextFocus.setAttribute?.('tabindex', '-1');
+              }
+              nextFocus?.focus?.({ preventScroll: true });
+            }
+            smoothRemove(notice);
+          }
           return;
         }
 
@@ -3629,25 +3818,19 @@
             errorMessage: copyBtn.dataset.copyError || t('copyError', copyBtn),
           });
           if (ok) {
-            if (copyBtn._kilnCopyTimer) {
-              window.clearTimeout(copyBtn._kilnCopyTimer);
-              copyBtn._kilnCopyTimer = null;
-            }
+            if (copyBtn._kilnCopyTimer) window.clearTimeout(copyBtn._kilnCopyTimer);
             copyBtn.classList.add('is-copied');
             const useEl = copyBtn.querySelector('use');
             if (useEl) {
-              if (!copyBtn.dataset.kilnOrigIcon) {
+              if (!copyBtn._origIcon) {
                 const cur = useEl.getAttribute('href') || '';
-                if (cur) copyBtn.dataset.kilnOrigIcon = cur.replace(/#circle-check$/, '#copy');
+                if (cur) copyBtn._origIcon = cur.replace(/#circle-check$/, '#copy');
               }
-              const orig = copyBtn.dataset.kilnOrigIcon || '';
-              if (orig) useEl.setAttribute('href', orig.replace(/#[^#]+$/, '#circle-check'));
+              if (copyBtn._origIcon) useEl.setAttribute('href', copyBtn._origIcon.replace(/#[^#]+$/, '#circle-check'));
             }
             copyBtn._kilnCopyTimer = window.setTimeout(() => {
               copyBtn._kilnCopyTimer = null;
-              if (useEl && copyBtn.dataset.kilnOrigIcon) {
-                useEl.setAttribute('href', copyBtn.dataset.kilnOrigIcon);
-              }
+              if (useEl && copyBtn._origIcon) useEl.setAttribute('href', copyBtn._origIcon);
               copyBtn.classList.remove('is-copied');
             }, 1600);
           }
@@ -3660,11 +3843,8 @@
           const th = sortBtn.closest('th');
           const table = sortBtn.closest('table');
           if (th && table) {
-            const current = th.getAttribute('aria-sort');
-            const next = current === 'ascending' ? 'descending' : 'ascending';
-            table.querySelectorAll('th[aria-sort]').forEach((cell) => {
-              if (cell !== th) cell.setAttribute('aria-sort', 'none');
-            });
+            const next = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+            qsa(table, 'th[aria-sort]').forEach((cell) => { if (cell !== th) cell.setAttribute('aria-sort', 'none'); });
             th.setAttribute('aria-sort', next);
             const colIdx = [...th.parentElement.children].indexOf(th);
             const key = sortBtn.dataset.sortKey || String(colIdx);
@@ -3672,27 +3852,20 @@
               const tbody = table.tBodies[0];
               const rows = [...tbody.rows];
               const sortLocale = getSortLocale(table);
+              const isEmpty = (raw) => !raw || /^(?:-|—|–|--)$/.test(raw);
               const parseSortNum = (raw) => {
                 const cleaned = raw.replace(/[,¥$€£￥%\s]/g, '');
-                if (cleaned === '' || cleaned === '-' || cleaned === '—' || cleaned === '–' || cleaned === '--') return NaN;
-                return Number(cleaned);
+                return isEmpty(cleaned) ? NaN : Number(cleaned);
               };
-              const isEmpty = (raw) => raw === '' || raw === '-' || raw === '—' || raw === '–' || raw === '--';
               rows.sort((a, b) => {
                 const va = a.cells[colIdx]?.dataset.sortValue ?? a.cells[colIdx]?.textContent?.trim() ?? '';
                 const vb = b.cells[colIdx]?.dataset.sortValue ?? b.cells[colIdx]?.textContent?.trim() ?? '';
-                const ea = isEmpty(va);
-                const eb = isEmpty(vb);
+                const ea = isEmpty(va), eb = isEmpty(vb);
                 if (ea !== eb) return ea ? 1 : -1;
                 if (ea && eb) return 0;
-                const na = parseSortNum(va);
-                const nb = parseSortNum(vb);
-                const aNum = !Number.isNaN(na);
-                const bNum = !Number.isNaN(nb);
-                let cmp;
-                if (aNum && bNum) cmp = na - nb;
-                else if (aNum !== bNum) cmp = aNum ? -1 : 1;
-                else cmp = va.localeCompare(vb, sortLocale);
+                const na = parseSortNum(va), nb = parseSortNum(vb);
+                const aNum = !Number.isNaN(na), bNum = !Number.isNaN(nb);
+                const cmp = aNum && bNum ? na - nb : aNum !== bNum ? (aNum ? -1 : 1) : va.localeCompare(vb, sortLocale);
                 return next === 'ascending' ? cmp : -cmp;
               });
               rows.forEach((r) => tbody.appendChild(r));
@@ -3713,8 +3886,7 @@
         if (dest.hash && dest.origin === curr.origin && dest.pathname === curr.pathname && dest.search === curr.search) return;
 
         event.preventDefault();
-        const firstDirtyForm = [...formEntries.values()].find((entry) => entry.form.isConnected && entry.dirty && !entry.submitting)?.form;
-        const msgRoot = firstDirtyForm || link;
+        const msgRoot = [...formEntries.values()].find((entry) => entry.form.isConnected && entry.dirty && !entry.submitting)?.form || link;
         const confirmed = await overlayEngine.confirm({
           root: msgRoot,
           title: t('unsavedLeaveTitle', msgRoot),
@@ -3732,54 +3904,42 @@
     }
 
     const aiUndoHistory = new WeakMap();
-
-    function getAiFieldInput(field) {
-      return field ? field.querySelector('input.kiln-input, textarea.kiln-textarea') : null;
-    }
+    const getAiFieldInput = (field) => field?.querySelector('input.kiln-input, textarea.kiln-textarea') || null;
 
     function setAiFieldLoading(field, loading, statusText) {
-      const el = typeof field === 'string' ? document.querySelector(field) : field;
+      const el = resolveEl(field);
       if (!el) return;
       const isBusy = Boolean(loading);
       el.classList.toggle('is-loading', isBusy);
-      el.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+      el.setAttribute('aria-busy', String(isBusy));
       const liveHint = el.closest('.kiln-field')?.querySelector('.kiln-hint[aria-live]');
       if (liveHint && typeof statusText === 'string') {
-        if (isBusy && !liveHint.hasAttribute('data-kiln-ai-orig-hint')) {
-          liveHint.setAttribute('data-kiln-ai-orig-hint', liveHint.textContent || '');
-        }
+        if (isBusy && liveHint._origHint === undefined) liveHint._origHint = liveHint.textContent || '';
         liveHint.textContent = statusText;
-      } else if (liveHint && !isBusy && liveHint.hasAttribute('data-kiln-ai-orig-hint') && statusText === undefined) {
-        liveHint.textContent = liveHint.getAttribute('data-kiln-ai-orig-hint') || '';
-        liveHint.removeAttribute('data-kiln-ai-orig-hint');
+      } else if (liveHint && !isBusy && liveHint._origHint !== undefined && statusText === undefined) {
+        liveHint.textContent = liveHint._origHint;
+        delete liveHint._origHint;
       }
       const input = getAiFieldInput(el);
       if (input) {
         if (isBusy) {
-          if (!input.hasAttribute('data-kiln-ai-prev-ro')) {
-            input.setAttribute('data-kiln-ai-prev-ro', input.readOnly ? '1' : '0');
-          }
+          if (input._prevRo === undefined) input._prevRo = input.readOnly;
           input.readOnly = true;
-        } else {
-          const prevRo = input.getAttribute('data-kiln-ai-prev-ro');
-          if (prevRo !== null) {
-            input.readOnly = prevRo === '1';
-            input.removeAttribute('data-kiln-ai-prev-ro');
-          }
+        } else if (input._prevRo !== undefined) {
+          input.readOnly = input._prevRo;
+          delete input._prevRo;
         }
       }
-      el.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action], [data-kiln-ai-undo]').forEach((btn) => {
-        btn.disabled = isBusy;
-      });
+      const actionBtns = qsa(el, '[data-kiln-ai-trigger], [data-kiln-ai-action], [data-kiln-ai-undo]');
+      if (isBusy && input && actionBtns.includes(document.activeElement)) input.focus({ preventScroll: true });
+      actionBtns.forEach((btn) => { btn.disabled = isBusy; });
     }
 
     function applyAiFieldResult(field, nextValue) {
-      const el = typeof field === 'string' ? document.querySelector(field) : field;
-      if (!el) return;
+      const el = resolveEl(field);
       const input = getAiFieldInput(el);
-      if (!input) return;
-      const prevValue = input.value;
-      aiUndoHistory.set(el, prevValue);
+      if (!el || !input) return;
+      aiUndoHistory.set(el, input.value);
       input.value = String(nextValue ?? '');
       const undoBtn = el.querySelector('[data-kiln-ai-undo]');
       if (undoBtn) {
@@ -3790,28 +3950,24 @@
       flashTarget.classList.remove('kiln-ai-flash');
       void flashTarget.offsetWidth;
       flashTarget.classList.add('kiln-ai-flash');
-      const clearTimer = Number(flashTarget.dataset.kilnAiFlashTimer || 0);
-      if (clearTimer) window.clearTimeout(clearTimer);
-      flashTarget.dataset.kilnAiFlashTimer = String(window.setTimeout(() => {
+      if (flashTarget._aiTimer) window.clearTimeout(flashTarget._aiTimer);
+      flashTarget._aiTimer = window.setTimeout(() => {
         flashTarget.classList.remove('kiln-ai-flash');
-        delete flashTarget.dataset.kilnAiFlashTimer;
-      }, 1200));
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+        delete flashTarget._aiTimer;
+      }, 1200);
+      fireInputChange(input);
     }
 
     function undoAiField(field) {
-      const el = typeof field === 'string' ? document.querySelector(field) : field;
-      if (!el || !aiUndoHistory.has(el)) return;
+      const el = resolveEl(field);
       const input = getAiFieldInput(el);
-      if (!input) return;
+      if (!el || !input || !aiUndoHistory.has(el)) return;
       input.value = aiUndoHistory.get(el);
       aiUndoHistory.delete(el);
       const undoBtn = el.querySelector('[data-kiln-ai-undo]');
       if (undoBtn) undoBtn.hidden = true;
       el.classList.remove('has-undo');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      fireInputChange(input);
     }
 
     registerModule((scope) => {
@@ -3819,13 +3975,34 @@
 
       // 1. Progress bars
       queryAllWithSelf(scope, '[data-kiln-progress], [data-progress-value]').forEach((el) => {
-        const raw = el.dataset.kilnProgress ?? el.dataset.progressValue ?? '0';
-        const val = Math.min(100, Math.max(0, Number(raw) || 0));
+        const val = Math.min(100, Math.max(0, Number(el.dataset.kilnProgress ?? el.dataset.progressValue) || 0));
         el.style.setProperty('--kiln-progress', `${val}%`);
+        if (!el.closest('.kiln-progress')?.classList.contains('kiln-progress--indeterminate')) {
+          const track = el.closest('[role="progressbar"], .kiln-progress__track') || (el.classList.contains('kiln-progress') ? el : null);
+          if (track) {
+            for (const [k, v] of [['role', 'progressbar'], ['aria-valuemin', '0'], ['aria-valuemax', '100']]) {
+              if (!track.hasAttribute(k)) track.setAttribute(k, v);
+            }
+            track.setAttribute('aria-valuenow', String(Math.round(val)));
+          }
+        }
+      });
+
+      // 1b. Clickable table rows (keyboard Enter / Space parity)
+      queryAllWithSelf(scope, 'tr[data-kiln-row-click]').forEach((row) => {
+        if (row.dataset.kilnRowClickReady === 'true') return;
+        const addedTabIndex = !row.hasAttribute('tabindex');
+        if (addedTabIndex) row.tabIndex = 0;
+        const signal = mountCtrl(row, 'kilnRowClickReady', () => { if (addedTabIndex) row.removeAttribute('tabindex'); });
+        row.addEventListener('keydown', (event) => {
+          if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          row.click();
+        }, { signal });
       });
 
       // 2. Table overflow tabindex & real-overflow scroll hint
-      queryAllWithSelf(scope, '.kiln-table-wrap').forEach(wrap => {
+      queryAllWithSelf(scope, '.kiln-table-wrap').forEach((wrap) => {
         syncTableWrapOverflow(wrap);
         watchSize(wrap, () => syncTableWrapOverflow(wrap));
         const table = wrap.querySelector('.kiln-table');
@@ -3852,27 +4029,21 @@
         const countEl = container.querySelector('[data-kiln-bulk-count]');
         const clearBtn = container.querySelector('[data-kiln-bulk-clear]');
 
-        const getVisibleChecks = () =>
-          [...container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]')].filter(
-            (c) => !c.disabled && !c.closest('tr[hidden]')
-          );
+        const getAllChecks = () => qsa(container, 'tbody input[type="checkbox"][data-kiln-row-check]');
+        const getVisibleChecks = () => getAllChecks().filter((c) => !c.disabled && !c.closest('tr[hidden]'));
 
         let savedPartial = null;
         const rememberPartialIfAny = () => {
           const vis = getVisibleChecks();
           const chk = vis.filter((c) => c.checked);
-          if (chk.length > 0 && chk.length < vis.length) {
-            savedPartial = new Set(chk);
-          } else {
-            savedPartial = null;
-          }
+          savedPartial = chk.length > 0 && chk.length < vis.length ? new Set(chk) : null;
         };
 
         let transition;
         const syncSelection = () => {
           const visibleChecks = getVisibleChecks();
           const checked = visibleChecks.filter((c) => c.checked);
-          container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => {
+          getAllChecks().forEach((c) => {
             c.closest('tr')?.classList.toggle('is-selected', !c.disabled && c.checked && !c.closest('tr[hidden]'));
           });
           if (master) {
@@ -3881,7 +4052,6 @@
           }
           if (bulkBar) {
             const show = checked.length > 0;
-            // A re-selection must invalidate the pending hide, even if the bar is still visible.
             if (transition && transition.show !== show) {
               transition.animation.cancel();
               transition = null;
@@ -3893,25 +4063,14 @@
                 bulkBar.hidden = !show;
               } else {
                 const styles = getComputedStyle(bulkBar);
-                const full = {
-                  height: `${bulkBar.offsetHeight}px`,
-                  paddingTop: styles.paddingTop,
-                  paddingBottom: styles.paddingBottom,
-                  borderTopWidth: styles.borderTopWidth,
-                  borderBottomWidth: styles.borderBottomWidth,
-                  opacity: 1,
+                const mkFrame = (full) => ({
+                  height: full ? `${bulkBar.offsetHeight}px` : '0px',
+                  paddingTop: full ? styles.paddingTop : '0px',
+                  paddingBottom: full ? styles.paddingBottom : '0px',
+                  opacity: full ? 1 : 0,
                   overflow: 'hidden',
-                };
-                const empty = {
-                  height: '0px',
-                  paddingTop: '0px',
-                  paddingBottom: '0px',
-                  borderTopWidth: '0px',
-                  borderBottomWidth: '0px',
-                  opacity: 0,
-                  overflow: 'hidden',
-                };
-                const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
+                });
+                const animation = bulkBar.animate([mkFrame(!show), mkFrame(show)], {
                   duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
                 });
                 transition = { animation, show };
@@ -3932,10 +4091,7 @@
 
         master?.addEventListener('change', () => {
           const vis = getVisibleChecks();
-          if (!vis.length) {
-            syncSelection();
-            return;
-          }
+          if (!vis.length) { syncSelection(); return; }
           const prevChecked = vis.filter((c) => c.checked);
           if (prevChecked.length > 0 && prevChecked.length < vis.length) {
             savedPartial = new Set(prevChecked);
@@ -3944,11 +4100,8 @@
             vis.forEach((c) => { c.checked = false; });
           } else {
             const restorable = savedPartial ? vis.filter((c) => savedPartial.has(c)) : [];
-            if (restorable.length > 0 && restorable.length < vis.length) {
-              vis.forEach((c) => { c.checked = savedPartial.has(c); });
-            } else {
-              vis.forEach((c) => { c.checked = true; });
-            }
+            const useSaved = restorable.length > 0 && restorable.length < vis.length;
+            vis.forEach((c) => { c.checked = useSaved ? savedPartial.has(c) : true; });
           }
           syncSelection();
         }, { signal });
@@ -3988,8 +4141,7 @@
           const resolveRowIndex = (ev) => {
             const tr = ev.target instanceof Element ? ev.target.closest('tbody tr') : null;
             if (tr && container.contains(tr)) {
-              const chk = tr.querySelector('input[type="checkbox"][data-kiln-row-check]');
-              const idx = vis.indexOf(chk);
+              const idx = vis.indexOf(tr.querySelector('input[type="checkbox"][data-kiln-row-check]'));
               if (idx >= 0) return idx;
             }
             if (typeof ev.clientY === 'number') {
@@ -4003,30 +4155,18 @@
 
           document.addEventListener('pointermove', (ev) => {
             const idx = resolveRowIndex(ev);
-            if (idx < 0) return;
-            if (!swiping && idx === startIdx) return;
+            if (idx < 0 || (!swiping && idx === startIdx)) return;
             let changed = false;
             if (!swiping) {
               swiping = true;
               container.classList.add('is-swiping-check');
-              if (startCheck.checked !== targetState) {
-                startCheck.checked = targetState;
-                changed = true;
-              }
+              if (startCheck.checked !== targetState) { startCheck.checked = targetState; changed = true; }
             }
-            const lo = Math.min(lastIdx, idx);
-            const hi = Math.max(lastIdx, idx);
-            for (let i = lo; i <= hi; i += 1) {
-              if (vis[i].checked !== targetState) {
-                vis[i].checked = targetState;
-                changed = true;
-              }
+            for (let i = Math.min(lastIdx, idx), hi = Math.max(lastIdx, idx); i <= hi; i += 1) {
+              if (vis[i].checked !== targetState) { vis[i].checked = targetState; changed = true; }
             }
             lastIdx = idx;
-            if (changed) {
-              rememberPartialIfAny();
-              syncSelection();
-            }
+            if (changed) { rememberPartialIfAny(); syncSelection(); }
           }, { signal: dragCtrl.signal });
 
           const finishSwipe = () => {
@@ -4040,15 +4180,14 @@
             syncSelection();
           };
 
-          document.addEventListener('pointerup', finishSwipe, { signal: dragCtrl.signal });
-          document.addEventListener('pointercancel', finishSwipe, { signal: dragCtrl.signal });
+          ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, finishSwipe, { signal: dragCtrl.signal }));
         }, { signal });
 
         container.addEventListener('kiln:table-sync', syncSelection, { signal });
 
         clearBtn?.addEventListener('click', () => {
           savedPartial = null;
-          container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => { c.checked = false; });
+          getAllChecks().forEach((c) => { c.checked = false; });
           syncSelection();
         }, { signal });
 
@@ -4063,19 +4202,13 @@
         const input = wrap.querySelector('input');
         const clearBtn = wrap.querySelector('.kiln-search__clear');
         if (!input || !clearBtn) return;
-        const ctrl = new AbortController();
-        const { signal } = ctrl;
-        controlCleanups.set(wrap, () => {
-          ctrl.abort();
-          delete wrap.dataset.kilnSearchReady;
-        });
+        const signal = mountCtrl(wrap, 'kilnSearchReady');
         const sync = () => { clearBtn.hidden = input.value.length === 0; };
-        input.addEventListener('input', sync, { signal });
-        input.form?.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) sync(); }, 0), { signal });
+        input?.addEventListener('input', sync, { signal });
+        onResetSoon(input.form, signal, sync);
         clearBtn.addEventListener('click', () => {
           input.value = '';
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.dispatchEvent(new Event('change', { bubbles: true }));
+          fireInputChange(input);
           input.focus();
         }, { signal });
         sync();
@@ -4088,12 +4221,7 @@
         const input = wrap.querySelector('input');
         const toggle = wrap.querySelector('[data-kiln-secret-toggle]');
         if (!input || !toggle) return;
-        const ctrl = new AbortController();
-        const { signal } = ctrl;
-        controlCleanups.set(wrap, () => {
-          ctrl.abort();
-          delete wrap.dataset.kilnSecretReady;
-        });
+        const signal = mountCtrl(wrap, 'kilnSecretReady');
         const useEl = toggle.querySelector('use');
 
         const sync = () => {
@@ -4102,10 +4230,9 @@
           toggle.disabled = Boolean(input.disabled);
           wrap.classList.toggle('has-toggle', hasContent);
           const visible = input.type === 'text';
-          const label = visible
-            ? (toggle.dataset.hideLabel || t('hideSecret'))
-            : (toggle.dataset.showLabel || t('showSecret'));
+          const label = toggle.dataset[visible ? 'hideLabel' : 'showLabel'] || t(visible ? 'hideSecret' : 'showSecret', wrap);
           toggle.setAttribute('aria-label', label);
+          toggle.setAttribute('aria-pressed', String(visible));
           toggle.setAttribute('title', label);
           if (useEl) {
             const href = useEl.getAttribute('href') || `${resolveSpriteUrl()}#eye`;
@@ -4113,79 +4240,143 @@
           }
         };
 
-        toggle.addEventListener('click', () => {
+        toggle?.addEventListener('click', () => {
           if (!input.value || input.disabled) return;
           input.type = input.type === 'text' ? 'password' : 'text';
           sync();
         }, { signal });
-        input.addEventListener('input', () => {
+        input?.addEventListener('input', () => {
           if (!input.value) input.type = 'password';
           sync();
         }, { signal });
-        input.form?.addEventListener('reset', () => {
-          window.setTimeout(() => {
-            if (signal.aborted) return;
-            input.type = 'password';
-            sync();
-          }, 0);
-        }, { signal });
+        onResetSoon(input.form, signal, () => { input.type = 'password'; sync(); });
         sync();
       });
 
       // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
       queryAllWithSelf(scope, '[data-kiln-segmented]').forEach((group) => {
-        if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
-        group.dataset.kilnSegmentedReady = 'true';
-        const items = [...group.querySelectorAll('.kiln-segmented__item')];
-        if (!items.length) return;
-        const ctrl = new AbortController();
-        const { signal } = ctrl;
-
-        const thumb = document.createElement('span');
-        thumb.className = 'kiln-segmented__thumb is-instant';
+        if (group.dataset.kilnSegmentedReady === 'true') {
+          resizeMounts.get(group)?.();
+          segmentedSyncs.get(group)?.();
+          return;
+        }
+        const thumb = mk('span', 'kiln-segmented__thumb is-instant');
         thumb.setAttribute('aria-hidden', 'true');
         group.prepend(thumb);
 
-        controlCleanups.set(group, () => {
-          ctrl.abort();
+        const signal = mountCtrl(group, 'kilnSegmentedReady', () => {
           thumb.remove();
           group.classList.remove('has-thumb');
-          delete group.dataset.kilnSegmentedReady;
+          segmentedSyncs.delete(group);
         });
+
+        let animUntil = 0;
+        const getItems = () => qsa(group, '.kiln-segmented__item');
+        const getItemValue = (btn) => (btn ? (btn.dataset.value ?? btn.getAttribute?.('data-value') ?? btn.textContent?.trim() ?? '') : '');
+        const getHiddenInput = () => group.querySelector('[data-kiln-segmented-value]');
+        const setActiveBtn = (targetBtn) => {
+          getItems().forEach((other) => {
+            const active = other === targetBtn;
+            other.classList.toggle('is-active', active);
+            other.setAttribute('aria-pressed', String(active));
+          });
+        };
+
+        const initItems = getItems();
+        const initHidden = getHiddenInput();
+        let initialActiveBtn = initItems.find(
+          (b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true'
+        ) || null;
+        if (!initialActiveBtn && initHidden?.value) {
+          initialActiveBtn = initItems.find((b) => getItemValue(b) === initHidden.value) || null;
+          if (initialActiveBtn) setActiveBtn(initialActiveBtn);
+        }
+        const initialActiveIdx = initialActiveBtn ? initItems.indexOf(initialActiveBtn) : -1;
+        const initialValue = initialActiveBtn ? getItemValue(initialActiveBtn) : (initHidden?.value ?? '');
+        if (initHidden && initialActiveBtn) initHidden.value = initialValue;
 
         const syncThumb = (instant = false) => {
           if (signal.aborted) return;
-          const activeBtn = items.find((b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true');
-          if (!activeBtn || activeBtn.offsetWidth === 0) return;
+          const activeBtn = getItems().find((b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true');
+          if (!activeBtn) { group.classList.remove('has-thumb'); return; }
+          if (activeBtn.offsetWidth === 0) return;
+          const useInstant = instant || !group.classList.contains('has-thumb') || reducedMotion();
+          if (!useInstant) animUntil = getNow() + 260;
           group.classList.add('has-thumb');
-          thumb.classList.toggle('is-instant', instant || reducedMotion());
+          thumb.classList.toggle('is-instant', useInstant);
           thumb.style.width = `${activeBtn.offsetWidth}px`;
           thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
-          if (instant) {
+          if (useInstant && !reducedMotion()) {
             void thumb.offsetWidth;
             thumb.classList.remove('is-instant');
           }
         };
 
-        items.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
-            items.forEach((other) => {
-              const active = other === btn;
-              other.classList.toggle('is-active', active);
-              other.setAttribute('aria-pressed', String(active));
-            });
-            syncThumb(false);
-            group.dispatchEvent(new CustomEvent('kiln:change', {
-              bubbles: true,
-              detail: { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' },
-            }));
-          }, { signal });
-        });
+        const syncSmart = () => syncThumb(!(group.classList.contains('has-thumb') && getNow() < animUntil));
+        segmentedSyncs.set(group, syncSmart);
 
-        watchSize(group, () => syncThumb(true));
+        const activateItem = (btn, moveFocus = false) => {
+          if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+          setActiveBtn(btn);
+          const nextVal = getItemValue(btn);
+          const hidden = getHiddenInput();
+          if (hidden) {
+            hidden.value = nextVal;
+            fireInputChange(hidden);
+          }
+          if (moveFocus) btn.focus({ preventScroll: true });
+          syncThumb(false);
+          group.dispatchEvent(new CustomEvent('kiln:change', { bubbles: true, detail: { value: nextVal } }));
+        };
+
+        const ownerForm = group.closest?.('form') || initHidden?.form || null;
+        if (ownerForm) {
+          let resetPending = false;
+          const restoreInitial = () => {
+            if (!resetPending || signal.aborted) return;
+            resetPending = false;
+            const curItems = getItems();
+            const targetBtn =
+              (initialActiveBtn && curItems.includes(initialActiveBtn) ? initialActiveBtn : null)
+              || curItems.find((b) => getItemValue(b) === initialValue)
+              || curItems[initialActiveIdx] || null;
+            setActiveBtn(targetBtn);
+            const hidden = getHiddenInput();
+            if (hidden) hidden.value = targetBtn ? getItemValue(targetBtn) : initialValue;
+            syncThumb(false);
+            ownerForm.dispatchEvent(new CustomEvent('kiln:form-sync'));
+          };
+          ownerForm?.addEventListener('reset', (ev) => {
+            if (ev.defaultPrevented) return;
+            resetPending = true;
+            queueMicrotask(restoreInitial);
+            window.setTimeout(restoreInitial, 0);
+          }, { signal });
+        }
+
+        group.addEventListener('click', (event) => {
+          const btn = event.target?.closest?.('.kiln-segmented__item');
+          if (!btn || !group.contains(btn) || (btn.closest('[data-kiln-segmented]') || group) !== group) return;
+          activateItem(btn, false);
+        }, { signal });
+
+        group.addEventListener('keydown', (event) => {
+          if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+          const enabled = getItems().filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+          const idx = enabled.indexOf(document.activeElement);
+          if (!enabled.length || idx === -1) return;
+          event.preventDefault();
+          const nextIdx =
+            event.key === 'Home' ? 0
+            : event.key === 'End' ? enabled.length - 1
+            : (event.key === 'ArrowRight' || event.key === 'ArrowDown') ? (idx + 1) % enabled.length
+            : (idx - 1 + enabled.length) % enabled.length;
+          activateItem(enabled[nextIdx], true);
+        }, { signal });
+
+        watchSize(group, syncSmart);
         syncThumb(true);
-        window.requestAnimationFrame(() => syncThumb(true));
+        window.requestAnimationFrame(() => { if (!signal.aborted) syncSmart(); });
       });
 
       // 7. File Dropzones
@@ -4195,29 +4386,17 @@
         const input = zone.querySelector('input[type="file"]');
         const fileList = zone.querySelector('[data-kiln-dropzone-files]');
         if (!input) return;
-        const ctrl = new AbortController();
-        const { signal } = ctrl;
-        controlCleanups.set(zone, () => {
-          ctrl.abort();
-          zone.classList.remove('is-dragover');
-          delete zone.dataset.kilnDropzoneReady;
-        });
+        const signal = mountCtrl(zone, 'kilnDropzoneReady', () => zone.classList.remove('is-dragover'));
 
         const renderFiles = () => {
           if (!fileList) return;
           fileList.replaceChildren();
           const files = [...(input.files || [])];
           files.forEach((file, idx) => {
-            const tag = document.createElement('span');
-            tag.className = 'kiln-tag kiln-tag--primary';
-            const kb = Math.max(1, Math.round(file.size / 1024));
-            const text = document.createElement('span');
-            text.textContent = `${file.name} (${kb} KB)`;
-            tag.appendChild(text);
+            const tag = mk('span', 'kiln-tag kiln-tag--primary');
+            tag.appendChild(mk('span', '', `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`));
             if (typeof DataTransfer === 'function') {
-              const rmBtn = document.createElement('button');
-              rmBtn.type = 'button';
-              rmBtn.className = 'kiln-tag__remove';
+              const rmBtn = mk('button', 'kiln-tag__remove');
               rmBtn.setAttribute('aria-label', getI18n(zone).removeLabel);
               rmBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', zone));
               rmBtn.disabled = Boolean(input.disabled);
@@ -4237,28 +4416,16 @@
         };
 
         const matchesAccept = (file, acceptStr) => {
-          if (!acceptStr || !acceptStr.trim()) return true;
+          if (!acceptStr?.trim()) return true;
           const rules = acceptStr.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
           if (!rules.length) return true;
           const name = (file.name || '').toLowerCase();
           const type = (file.type || '').toLowerCase();
-          return rules.some((rule) => {
-            if (rule.startsWith('.')) return name.endsWith(rule);
-            if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
-            return type === rule;
-          });
+          return rules.some((rule) => (rule.startsWith('.') ? name.endsWith(rule) : rule.endsWith('/*') ? type.startsWith(rule.slice(0, -1)) : type === rule));
         };
 
-        ['dragenter', 'dragover'].forEach((ev) => {
-          zone.addEventListener(ev, (e) => {
-            e.preventDefault();
-            if (input.disabled) return;
-            zone.classList.add('is-dragover');
-          }, { signal });
-        });
-        ['dragleave', 'drop'].forEach((ev) => {
-          zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('is-dragover'); }, { signal });
-        });
+        ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); if (!input.disabled) zone.classList.add('is-dragover'); }, { signal }));
+        ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('is-dragover'); }, { signal }));
         zone.addEventListener('drop', (e) => {
           if (input.disabled) return;
           const dropped = [...(e.dataTransfer?.files || [])];
@@ -4268,11 +4435,8 @@
           if (!allowed.length) {
             const dict = getI18n(zone);
             const baseMsg = dict.dropzoneInvalidType || enI18n.dropzoneInvalidType;
-            const hint = accept
-              ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept })
-              : '';
-            const isZh = getSortLocale(zone) === 'zh-CN';
-            const title = hint ? (isZh ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
+            const hint = accept ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept }) : '';
+            const title = hint ? (getSortLocale(zone) === 'zh-CN' ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
             toastApi.show({ type: 'error', title, root: zone });
             return;
           }
@@ -4286,10 +4450,8 @@
           }
           input.dispatchEvent(new Event('change', { bubbles: true }));
         }, { signal });
-        input.addEventListener('change', renderFiles, { signal });
-        input.form?.addEventListener('reset', () => {
-          window.setTimeout(() => { if (!signal.aborted) renderFiles(); }, 0);
-        }, { signal });
+        input?.addEventListener('change', renderFiles, { signal });
+        onResetSoon(input.form, signal, renderFiles);
       });
 
       // 8. Unsaved form guard
@@ -4305,20 +4467,19 @@
           const changed = dirty !== entry.dirty;
           entry.dirty = dirty;
           form.classList.toggle('is-dirty', dirty);
-          form.dataset.dirty = dirty ? 'true' : 'false';
-          if (changed) {
-            form.dispatchEvent(new CustomEvent('kiln:dirty-change', { bubbles: true, detail: { dirty } }));
-          }
+          form.dataset.dirty = String(dirty);
+          if (changed) form.dispatchEvent(new CustomEvent('kiln:dirty-change', { bubbles: true, detail: { dirty } }));
           syncBeforeUnload();
         };
 
-        form.addEventListener('input', sync, { signal });
-        form.addEventListener('change', sync, { signal });
-        form.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) sync(); }, 0), { signal });
+        ['input', 'change'].forEach((ev) => form.addEventListener(ev, sync, { signal }));
+        form.addEventListener('reset', () => {
+          if (typeof queueMicrotask === 'function') queueMicrotask(() => { if (!signal.aborted) sync(); });
+          window.setTimeout(() => { if (!signal.aborted) sync(); }, 0);
+        }, { signal });
+        form.addEventListener('kiln:form-sync', () => { if (!signal.aborted) sync(); }, { signal });
         form.addEventListener('kiln:form-clean', () => markClean(form), { signal });
         form.addEventListener('kiln:modal-discard', () => form.reset(), { signal });
-        // A successful native navigation skips only the form being submitted.
-        // Never clear the dirty baseline just because a submit event fired.
         form.addEventListener('submit', (event) => {
           if (event.defaultPrevented || (form.target && form.target !== '_self')) return;
           entry.submitting = true;
@@ -4327,39 +4488,24 @@
         }, { signal });
         sync();
       });
+
       // 9. AI-assisted input & textarea fields
       queryAllWithSelf(scope, '[data-kiln-ai-field]').forEach((field) => {
         if (field.dataset.kilnAiReady === 'true') return;
-        field.dataset.kilnAiReady = 'true';
         const input = getAiFieldInput(field);
-        const ctrl = new AbortController();
-        const { signal } = ctrl;
-        controlCleanups.set(field, () => {
-          ctrl.abort();
-          delete field.dataset.kilnAiReady;
-        });
+        const signal = mountCtrl(field, 'kilnAiReady');
 
-        field.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action]').forEach((btn) => {
+        qsa(field, '[data-kiln-ai-trigger], [data-kiln-ai-action]').forEach((btn) => {
           btn.addEventListener('click', () => {
             if (field.classList.contains('is-loading') || btn.disabled) return;
-            const action = btn.getAttribute('data-kiln-ai-action') || 'assist';
             field.dispatchEvent(new CustomEvent('kiln:ai-trigger', {
               bubbles: true,
-              detail: {
-                action,
-                field,
-                input,
-                trigger: btn,
-                value: input ? input.value : '',
-              },
+              detail: { action: btn.getAttribute('data-kiln-ai-action') || 'assist', field, input, trigger: btn, value: input ? input.value : '' },
             }));
           }, { signal });
         });
 
-        const undoBtn = field.querySelector('[data-kiln-ai-undo]');
-        if (undoBtn) {
-          undoBtn.addEventListener('click', () => undoAiField(field), { signal });
-        }
+        field.querySelector('[data-kiln-ai-undo]')?.addEventListener('click', () => undoAiField(field), { signal });
       });
     });
 
@@ -4387,6 +4533,29 @@
   (() => {
     const saveBarAnims = new WeakMap();
     const patternCleanups = new Map();
+    const cardTabsSyncs = new WeakMap();
+    const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+    const emitCustom = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    const fire = (el, type) => el?.dispatchEvent(new Event(type, { bubbles: true }));
+    const qsa = (el, sel) => [...(el?.querySelectorAll?.(sel) || [])];
+    const iconSm = (name, root) => createIconSvg(name, 'kiln-icon kiln-icon--sm', root);
+    const mk = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (tag === 'button') el.type = 'button';
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const mountPattern = (el, key, extra) => {
+      el.dataset[key] = 'true';
+      const ctrl = new AbortController();
+      patternCleanups.set(el, () => {
+        ctrl.abort();
+        extra?.();
+        delete el.dataset[key];
+      });
+      return { signal: ctrl.signal };
+    };
 
     registerCleanup((scope) => {
       for (const [node, abort] of [...patternCleanups]) {
@@ -4399,64 +4568,37 @@
 
     function setSaveBarVisible(bar, show) {
       if (!bar) return;
-      const prev = saveBarAnims.get(bar);
-      if (prev) {
-        prev.cancel();
+      saveBarAnims.get(bar)?.cancel();
+      saveBarAnims.delete(bar);
+      if (bar.hidden !== show) return;
+      if (show) bar.hidden = false;
+      if (reducedMotion() || typeof bar.animate !== 'function') {
+        bar.hidden = !show;
+        return;
+      }
+      const anim = bar.animate(
+        show
+          ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }]
+          : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(10px)' }],
+        show
+          ? { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+          : { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
+      );
+      saveBarAnims.set(bar, anim);
+      anim.onfinish = () => {
+        if (!show) bar.hidden = true;
         saveBarAnims.delete(bar);
-      }
-      if (show) {
-        if (!bar.hidden) return;
-        bar.hidden = false;
-        if (reducedMotion() || typeof bar.animate !== 'function') return;
-        const anim = bar.animate(
-          [
-            { opacity: 0, transform: 'translateY(14px)' },
-            { opacity: 1, transform: 'translateY(0)' },
-          ],
-          { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-        );
-        saveBarAnims.set(bar, anim);
-        anim.onfinish = () => saveBarAnims.delete(bar);
-      } else {
-        if (bar.hidden) return;
-        if (reducedMotion() || typeof bar.animate !== 'function') {
-          bar.hidden = true;
-          return;
-        }
-        const anim = bar.animate(
-          [
-            { opacity: 1, transform: 'translateY(0)' },
-            { opacity: 0, transform: 'translateY(10px)' },
-          ],
-          { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
-        );
-        saveBarAnims.set(bar, anim);
-        anim.onfinish = () => {
-          bar.hidden = true;
-          saveBarAnims.delete(bar);
-        };
-      }
+      };
     }
 
     function normalizeHex(raw) {
-      const clean = String(raw || '').trim().replace(/^#/, '');
-      if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-        return `#${clean.split('').map((c) => c + c).join('').toLowerCase()}`;
-      }
-      if (/^[0-9a-fA-F]{6}$/.test(clean)) {
-        return `#${clean.toLowerCase()}`;
-      }
-      return null;
+      const c = String(raw || '').trim().replace(/^#/, '').toLowerCase();
+      return /^[0-9a-f]{3}$/.test(c) ? `#${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}` : /^[0-9a-f]{6}$/.test(c) ? `#${c}` : null;
     }
 
     function hexToRgb(hex) {
       const norm = normalizeHex(hex);
-      if (!norm) return null;
-      return [
-        parseInt(norm.slice(1, 3), 16),
-        parseInt(norm.slice(3, 5), 16),
-        parseInt(norm.slice(5, 7), 16),
-      ];
+      return norm ? [1, 3, 5].map((i) => parseInt(norm.slice(i, i + 2), 16)) : null;
     }
 
     function whiteContrastRatio(hex) {
@@ -4466,68 +4608,21 @@
         const s = c / 255;
         return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
       });
-      const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-      return 1.05 / (lum + 0.05);
-    }
-
-    function rgbToHsl(r, g, b) {
-      const rn = r / 255;
-      const gn = g / 255;
-      const bn = b / 255;
-      const max = Math.max(rn, gn, bn);
-      const min = Math.min(rn, gn, bn);
-      const l = (max + min) / 2;
-      if (max === min) return [0, 0, l];
-      const d = max - min;
-      const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      let h = 0;
-      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
-      else if (max === gn) h = (bn - rn) / d + 2;
-      else h = (rn - gn) / d + 4;
-      return [h / 6, s, l];
-    }
-
-    function hslToHex(h, s, l) {
-      const hue2rgb = (p, q, tVal) => {
-        let tv = tVal;
-        if (tv < 0) tv += 1;
-        if (tv > 1) tv -= 1;
-        if (tv < 1 / 6) return p + (q - p) * 6 * tv;
-        if (tv < 1 / 2) return q;
-        if (tv < 2 / 3) return p + (q - p) * (2 / 3 - tv) * 6;
-        return p;
-      };
-      let r = l;
-      let g = l;
-      let b = l;
-      if (s !== 0) {
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        r = hue2rgb(p, q, h + 1 / 3);
-        g = hue2rgb(p, q, h);
-        b = hue2rgb(p, q, h - 1 / 3);
-      }
-      const toHex = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
-      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      return 1.05 / (0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] + 0.05);
     }
 
     function darkenToWhiteAA(hex) {
       const rgb = hexToRgb(hex);
       if (!rgb) return '#3b5bdb';
-      const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-      let lo = 0;
-      let hi = l;
+      const scaleHex = (k) => `#${rgb.map((c) => Math.max(0, Math.min(255, Math.round(c * k))).toString(16).padStart(2, '0')).join('')}`;
+      let lo = 0, hi = 1;
       for (let i = 0; i < 18; i += 1) {
         const mid = (lo + hi) / 2;
-        if (whiteContrastRatio(hslToHex(h, s, mid)) >= 4.55) lo = mid;
+        if (whiteContrastRatio(scaleHex(mid)) >= 4.55) lo = mid;
         else hi = mid;
       }
-      let candidate = hslToHex(h, s, lo);
-      while (lo > 0.01 && whiteContrastRatio(candidate) < 4.5) {
-        lo = Math.max(0, lo - 0.005);
-        candidate = hslToHex(h, s, lo);
-      }
-      return candidate;
+      while (lo > 0.01 && whiteContrastRatio(scaleHex(lo)) < 4.5) lo = Math.max(0, lo - 0.005);
+      return scaleHex(lo);
     }
 
     function insertNodeBefore(parent, node, ref) {
@@ -4550,30 +4645,24 @@
         bar.dataset.kilnSaveBarReady = 'true';
         const form = bar.closest('form[data-kiln-unsaved-guard]');
         if (!form) return;
-        const barCtrl = new AbortController();
-        patternCleanups.set(bar, () => {
-          barCtrl.abort();
-          delete bar.dataset.kilnSaveBarReady;
-        });
+        const sig = mountPattern(bar, 'kilnSaveBarReady');
         bar.hidden = form.dataset.dirty !== 'true';
-        form.addEventListener('kiln:dirty-change', (e) => {
-          setSaveBarVisible(bar, Boolean(e.detail?.dirty));
-        }, { signal: barCtrl.signal });
+        form.addEventListener('kiln:dirty-change', (e) => setSaveBarVisible(bar, Boolean(e.detail?.dirty)), sig);
       });
 
       // 2. Tag Input / Token Field (with in-place 3.2s undo slot on click removal)
       queryAllWithSelf(scope, '[data-kiln-tag-input]').forEach((wrap) => {
         if (wrap.dataset.kilnTagInputReady === 'true') return;
-        wrap.dataset.kilnTagInputReady = 'true';
-        const tagCtrl = new AbortController();
-        const tagSig = { signal: tagCtrl.signal };
         const undoTimers = new Set();
-        patternCleanups.set(wrap, () => {
-          tagCtrl.abort();
-          undoTimers.forEach((id) => window.clearTimeout(id));
-          undoTimers.clear();
-          wrap.querySelectorAll('[data-kiln-tag-undo]').forEach((el) => el.remove());
-          delete wrap.dataset.kilnTagInputReady;
+        const clearUndoTimers = () => { undoTimers.forEach((id) => window.clearTimeout(id)); undoTimers.clear(); };
+        const popIn = (el, dur = 180) => {
+          if (!reducedMotion() && typeof el.animate === 'function') {
+            el.animate([{ opacity: 0, transform: 'scale(0.88)' }, { opacity: 1, transform: 'scale(1)' }], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+          }
+        };
+        const tagSig = mountPattern(wrap, 'kilnTagInputReady', () => {
+          clearUndoTimers();
+          qsa(wrap, '[data-kiln-tag-undo]').forEach((el) => el.remove());
         });
 
         const list = wrap.querySelector('.kiln-tag-input__list') || wrap;
@@ -4587,33 +4676,20 @@
         const syncHidden = (emit = true) => {
           if (hiddenInput) {
             hiddenInput.value = values.join(',');
-            if (emit) {
-              hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-              hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-            }
+            if (emit) { fire(hiddenInput, 'input'); fire(hiddenInput, 'change'); }
           }
-          if (emit) {
-            wrap.dispatchEvent(new CustomEvent('kiln:tags-change', { bubbles: true, detail: { values: [...values] } }));
-          }
+          if (emit) emitCustom(wrap, 'kiln:tags-change', { values: [...values] });
         };
 
         const buildTagEl = (clean) => {
-          const tag = document.createElement('span');
-          tag.className = 'kiln-tag kiln-tag--primary';
+          const tag = mk('span', 'kiln-tag kiln-tag--primary');
           tag.dataset.tagVal = clean;
-          const textSpan = document.createElement('span');
-          textSpan.textContent = clean;
-          const removeBtn = document.createElement('button');
-          removeBtn.type = 'button';
-          removeBtn.className = 'kiln-tag__remove';
+          const removeBtn = mk('button', 'kiln-tag__remove');
           removeBtn.disabled = Boolean(entry.disabled);
           removeBtn.setAttribute('aria-label', getI18n(wrap).removeLabel);
-          removeBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
-          removeBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            removeTag(tag, undoEnabled());
-          }, tagSig);
-          tag.appendChild(textSpan);
+          removeBtn.appendChild(iconSm('x', wrap));
+          removeBtn?.addEventListener('click', (ev) => { ev.stopPropagation(); removeTag(tag, undoEnabled()); }, tagSig);
+          tag.appendChild(mk('span', '', clean));
           tag.appendChild(removeBtn);
           return tag;
         };
@@ -4625,19 +4701,11 @@
           const tag = buildTagEl(clean);
           if (list === wrap) insertNodeBefore(wrap, tag, entry);
           else list.appendChild(tag);
-          if (animate && !reducedMotion() && typeof tag.animate === 'function') {
-            tag.animate(
-              [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'scale(1)' }],
-              { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-            );
-          }
+          if (animate) popIn(tag, 180);
           return true;
         };
 
-        const collapseNode = (el) => {
-          if (!el || !el.isConnected) return;
-          smoothCollapse(el, { axis: 'x', duration: 180 });
-        };
+        const collapseNode = (el) => { if (el?.isConnected) smoothCollapse(el, { axis: 'x', duration: 180 }); };
 
         const removeTag = (tagEl, withUndo = false) => {
           if (entry.disabled || entry.readOnly) return;
@@ -4646,33 +4714,21 @@
           const restoreIdx = idx >= 0 ? idx : values.length;
           if (idx >= 0) values.splice(idx, 1);
           syncHidden(true);
+          if (!withUndo) { collapseNode(tagEl); return; }
 
-          if (!withUndo) {
-            collapseNode(tagEl);
-            return;
-          }
-
-          const rect = tagEl.getBoundingClientRect();
-          const slotWidth = Math.max(58, Math.round(rect.width || tagEl.offsetWidth || 64));
+          const slotWidth = Math.max(58, Math.round(tagEl.getBoundingClientRect().width || tagEl.offsetWidth || 64));
           const i18n = getI18n(wrap);
-          const undoBtn = document.createElement('button');
-          undoBtn.type = 'button';
-          undoBtn.className = 'kiln-tag-undo';
+          const undoBtn = mk('button', 'kiln-tag-undo');
           undoBtn.setAttribute('data-kiln-tag-undo', '');
           undoBtn.setAttribute('aria-label', `${i18n.tagUndoLabel} ${val}`);
           undoBtn.style.width = `${slotWidth}px`;
-          undoBtn.appendChild(createIconSvg('rotate-ccw', 'kiln-icon kiln-icon--sm', wrap));
-          const labelSpan = document.createElement('span');
-          labelSpan.textContent = i18n.tagUndoLabel;
-          undoBtn.appendChild(labelSpan);
+          undoBtn.appendChild(iconSm('rotate-ccw', wrap));
+          undoBtn.appendChild(mk('span', '', i18n.tagUndoLabel));
 
           insertNodeBefore(tagEl.parentNode || list, undoBtn, tagEl);
           tagEl.remove();
 
-          const timerId = window.setTimeout(() => {
-            undoTimers.delete(timerId);
-            collapseNode(undoBtn);
-          }, 3200);
+          const timerId = window.setTimeout(() => { undoTimers.delete(timerId); collapseNode(undoBtn); }, 3200);
           undoTimers.add(timerId);
 
           undoBtn.addEventListener('click', (ev) => {
@@ -4680,17 +4736,11 @@
             window.clearTimeout(timerId);
             undoTimers.delete(timerId);
             if (!values.includes(val)) {
-              const insertAt = Math.min(restoreIdx, values.length);
-              values.splice(insertAt, 0, val);
+              values.splice(Math.min(restoreIdx, values.length), 0, val);
               const restored = buildTagEl(val);
               insertNodeBefore(undoBtn.parentNode || list, restored, undoBtn);
               undoBtn.remove();
-              if (!reducedMotion() && typeof restored.animate === 'function') {
-                restored.animate(
-                  [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }],
-                  { duration: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-                );
-              }
+              popIn(restored, 160);
               syncHidden(true);
             } else {
               undoBtn.remove();
@@ -4699,30 +4749,30 @@
         };
 
         // Adopt any server-rendered tags first (zero hydration CLS), then hydrate missing values from hidden input
-        list.querySelectorAll('.kiln-tag[data-tag-val]').forEach((tagEl) => {
+        qsa(list, '.kiln-tag[data-tag-val]').forEach((tagEl) => {
           const clean = (tagEl.dataset.tagVal || tagEl.textContent || '').trim();
           if (!clean || values.includes(clean)) return;
           values.push(clean);
           const rmBtn = tagEl.querySelector('.kiln-tag__remove');
           if (rmBtn) {
             rmBtn.disabled = Boolean(entry.disabled || entry.readOnly);
-            rmBtn.addEventListener('click', (ev) => {
-              ev.stopPropagation();
-              removeTag(tagEl, undoEnabled());
-            }, tagSig);
+            const customLabel = (rmBtn.dataset?.removeLabel || rmBtn.getAttribute('data-remove-label') || '').trim();
+            const curAria = (rmBtn.getAttribute('aria-label') || '').trim();
+            if (customLabel || !curAria || curAria === enI18n.removeLabel || curAria === defaultI18n.removeLabel) {
+              rmBtn.setAttribute('aria-label', customLabel || getI18n(wrap).removeLabel);
+            }
+            rmBtn.addEventListener('click', (ev) => { ev.stopPropagation(); removeTag(tagEl, undoEnabled()); }, tagSig);
           }
         });
-        const initial = (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
-        initial.forEach((v) => mountTag(v, false));
+        (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean).forEach((v) => mountTag(v, false));
         const initialValues = [...values];
         syncHidden(false);
 
-        wrap.closest?.('form')?.addEventListener('reset', () => {
+        (wrap.closest?.('form'))?.addEventListener('reset', () => {
           queueMicrotask(() => {
-            if (tagCtrl.signal.aborted) return;
-            undoTimers.forEach((id) => window.clearTimeout(id));
-            undoTimers.clear();
-            list.querySelectorAll('.kiln-tag[data-tag-val], .kiln-tag-undo').forEach((el) => el.remove());
+            if (tagSig.signal.aborted) return;
+            clearUndoTimers();
+            qsa(list, '.kiln-tag[data-tag-val], .kiln-tag-undo').forEach((el) => el.remove());
             values.length = 0;
             initialValues.forEach((v) => mountTag(v, false));
             entry.value = '';
@@ -4735,60 +4785,129 @@
           const raw = entry.value.trim();
           if (!raw) return;
           let added = false;
-          raw.split(/[,，\n]+/).forEach((part) => {
-            if (mountTag(part, true)) added = true;
-          });
+          raw.split(/[,，\n]+/).forEach((part) => { if (mountTag(part, true)) added = true; });
           entry.value = '';
           if (added) syncHidden(true);
         };
 
-        wrap.addEventListener('click', (e) => {
-          if (e.target === wrap) entry.focus();
-        }, tagSig);
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) entry.focus(); }, tagSig);
         entry.addEventListener('keydown', (e) => {
           if (entry.disabled || entry.readOnly || e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
             e.preventDefault();
             commitEntry();
           } else if (e.key === 'Backspace' && entry.value === '') {
-            const tags = [...wrap.querySelectorAll('.kiln-tag[data-tag-val]')];
-            const last = tags[tags.length - 1];
-            if (last) removeTag(last, false);
+            const tags = qsa(wrap, '.kiln-tag[data-tag-val]');
+            if (tags.length) removeTag(tags[tags.length - 1], false);
           }
         }, tagSig);
         entry.addEventListener('blur', commitEntry, tagSig);
       });
 
       // 3. Repeater (Dynamic Rules / 301 Redirects / Glossary Rows)
+      function snapshotDeclarativeNode(node, replaceIdx = '') {
+        if (!node) return null;
+        if (node.nodeType === 3) return document.createTextNode?.(node.nodeValue || '') || null;
+        if ((node.nodeType && node.nodeType !== 1) || !node.tagName) return null;
+        if (node.classList?.contains('kiln-listbox') || node.classList?.contains('kiln-combobox')) {
+          const inner = [...(node.children || [])].find((c) => c.tagName === 'SELECT') || node.querySelector?.('select');
+          if (inner) return snapshotDeclarativeNode(inner, replaceIdx);
+        }
+        if (
+          node.hasAttribute?.('data-kiln-tag-undo') ||
+          ['segmented__thumb', 'tabs__ink', 'card__tabs-thumb', 'date-picker__trigger', 'date-picker__clear', 'date-range__trigger', 'date-range__clear']
+            .some((s) => node.classList?.contains('kiln-' + s))
+        ) return null;
+
+        const tag = node.tagName;
+        const clone = node.namespaceURI === 'http://www.w3.org/2000/svg' && document.createElementNS
+          ? document.createElementNS('http://www.w3.org/2000/svg', tag.toLowerCase())
+          : document.createElement(tag.toLowerCase());
+        const stripHydrated =
+          (tag === 'SELECT' && (node.hasAttribute?.('data-kiln-listbox') || node.hasAttribute?.('data-kiln-combobox'))) ||
+          (tag === 'INPUT' && (node.type || node.getAttribute?.('type') || '').toLowerCase() !== 'hidden' && Boolean(node.closest?.('[data-kiln-date-picker], [data-kiln-date-range]')));
+
+        const copyAttr = (k, v) => {
+          if (k && !/^(?:data-kiln-(?:.*-ready|rm-bound)|data-removing|class)$/i.test(k) && !(stripHydrated && /^(?:aria-hidden|tabindex|hidden)$/.test(k))) {
+            clone.setAttribute(k, replaceIdx && typeof v === 'string' && v.includes('__INDEX__') ? v.replace(/__INDEX__/g, replaceIdx) : v);
+          }
+        };
+        const attrs = typeof node.attributes?.entries === 'function' && typeof node.attributes?.get === 'function'
+          ? node.attributes.entries()
+          : (node.attributes?.[Symbol.iterator] ? node.attributes : []);
+        for (const a of attrs) {
+          if (Array.isArray(a)) copyAttr(a[0], a[1]);
+          else copyAttr(a.name, a.value);
+        }
+
+        const rawCls = (typeof node.className === 'string' ? node.className : (node.getAttribute?.('class') || node.className?.baseVal)) || '';
+        if (rawCls) {
+          const cls = rawCls.split(/\s+/).filter((c) => c && !/^(?:has-thumb|has-ink|is-removing|is-dirty)$/.test(c)).join(' ');
+          if (cls) {
+            clone.setAttribute('class', cls);
+            if (typeof clone.className === 'string') {
+              try { clone.className = cls; } catch { /* readonly className getter */ }
+            }
+          } else {
+            clone.removeAttribute?.('class');
+          }
+        }
+        if (!stripHydrated && (node.hidden || node.hasAttribute?.('hidden'))) clone.hidden = true;
+        if (node.disabled || node.hasAttribute?.('disabled')) clone.disabled = true;
+        if (typeof node._text === 'string' && node._text) clone._text = node._text;
+
+        for (const child of node.childNodes || node.children || []) {
+          if (child?.parentNode && child.parentNode !== node) continue;
+          const c = snapshotDeclarativeNode(child, replaceIdx);
+          if (c) clone.appendChild(c);
+        }
+
+        if (tag === 'INPUT' || tag === 'TEXTAREA') {
+          const val = node.value ?? node.getAttribute?.('value') ?? '';
+          clone.value = clone.defaultValue = val;
+          if (tag === 'INPUT') clone.checked = clone.defaultChecked = Boolean(node.checked || node.hasAttribute?.('checked'));
+        } else if (tag === 'OPTION') {
+          const sel = node.selected !== undefined ? Boolean(node.selected) : Boolean(node.hasAttribute?.('selected'));
+          clone.selected = clone.defaultSelected = sel;
+          if (sel) clone.setAttribute('selected', ''); else clone.removeAttribute('selected');
+        } else if (tag === 'SELECT' && node.value !== undefined) {
+          clone.value = node.value;
+        }
+        return clone;
+      }
+
       queryAllWithSelf(scope, '[data-kiln-repeater]').forEach((repeater) => {
         if (repeater.dataset.kilnRepeaterReady === 'true') return;
         const list = repeater.querySelector('.kiln-repeater__list');
         const tpl = repeater.querySelector('template[data-kiln-repeater-template]');
         const addBtn = repeater.querySelector('[data-kiln-repeater-add]');
         const countEl = repeater.querySelector('[data-kiln-repeater-count]');
-        const minRows = Number(repeater.dataset.minRows || 0);
         if (!list || !tpl) return;
-        repeater.dataset.kilnRepeaterReady = 'true';
-        const repCtrl = new AbortController();
-        const repSig = { signal: repCtrl.signal };
-        patternCleanups.set(repeater, () => {
-          repCtrl.abort();
-          delete repeater.dataset.kilnRepeaterReady;
-          repeater.querySelectorAll('[data-kiln-rm-bound]').forEach((b) => delete b.dataset.kilnRmBound);
+        const getMinRows = () => Math.max(0, Number(repeater.dataset.minRows || 0) || 0);
+        const getMaxRows = () => {
+          const raw = Number(repeater.dataset.maxRows);
+          return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : Infinity;
+        };
+        const repSig = mountPattern(repeater, 'kilnRepeaterReady', () => {
+          qsa(repeater, '[data-kiln-rm-bound]').forEach((b) => delete b.dataset.kilnRmBound);
         });
 
-        let seq = list.querySelectorAll('.kiln-repeater__row').length;
+        const getActiveRows = () => qsa(list, '.kiln-repeater__row:not([data-removing="true"])');
+        const initialRowSnapshots = qsa(list, '.kiln-repeater__row').map((r) => snapshotDeclarativeNode(r)).filter(Boolean);
+        let seq = initialRowSnapshots.length;
 
         const syncRows = (emit = false) => {
-          const rows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
+          const rows = getActiveRows();
+          const minRows = getMinRows();
           if (countEl) countEl.textContent = String(rows.length);
           rows.forEach((row) => {
             const rm = row.querySelector('[data-kiln-repeater-remove]');
             if (rm) rm.disabled = rows.length <= minRows;
           });
+          if (addBtn) addBtn.disabled = repeater.hasAttribute('data-disabled') || rows.length >= getMaxRows();
           if (emit) {
-            repeater.dispatchEvent(new Event('change', { bubbles: true }));
-            repeater.dispatchEvent(new CustomEvent('kiln:repeater-change', { bubbles: true, detail: { count: rows.length } }));
+            fire(repeater, 'change');
+            emitCustom(repeater, 'kiln:repeater-change', { count: rows.length });
           }
         };
 
@@ -4798,34 +4917,69 @@
           btn.dataset.kilnRmBound = 'true';
           btn.addEventListener('click', () => {
             if (row.dataset.removing === 'true') return;
-            const activeRows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
-            if (activeRows.length <= minRows) return;
+            const activeRows = getActiveRows();
+            if (activeRows.length <= getMinRows()) return;
             const idx = activeRows.indexOf(row);
             row.dataset.removing = 'true';
             btn.disabled = true;
             syncRows(false);
-            const finishRemove = () => {
-              destroyScope(row);
-              row.remove();
-              syncRows(true);
-              const remaining = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
-              const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
-              const focusTarget = nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn;
-              focusTarget?.focus?.({ preventScroll: true });
-            };
-            smoothCollapse(row, { axis: 'y', duration: 220, onComplete: finishRemove });
+            smoothCollapse(row, {
+              axis: 'y',
+              duration: 220,
+              onComplete: () => {
+                destroyScope(row);
+                row.remove();
+                syncRows(true);
+                const remaining = getActiveRows();
+                const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
+                (nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn)
+                  ?.focus?.({ preventScroll: true });
+              },
+            });
           }, repSig);
         };
 
-        list.querySelectorAll('.kiln-repeater__row').forEach(bindRemove);
+        qsa(list, '.kiln-repeater__row').forEach(bindRemove);
         syncRows(false);
 
+        const ownerForm = repeater.closest?.('form') || null;
+        if (ownerForm) {
+          let resetPending = false;
+          const restoreInitialRows = () => {
+            if (!resetPending || repSig.signal.aborted) return;
+            resetPending = false;
+            qsa(list, '.kiln-repeater__row').forEach((row) => { destroyScope(row); row.remove(); });
+            seq = initialRowSnapshots.length;
+            initialRowSnapshots.forEach((snap) => {
+              const freshRow = snapshotDeclarativeNode(snap);
+              if (!freshRow) return;
+              list.appendChild(freshRow);
+              initAll(freshRow);
+              bindRemove(freshRow);
+            });
+            syncRows(false);
+            ownerForm.dispatchEvent(new CustomEvent('kiln:form-sync'));
+          };
+          ownerForm?.addEventListener('reset', (ev) => {
+            if (ev.defaultPrevented) return;
+            resetPending = true;
+            queueMicrotask(restoreInitialRows);
+            window.setTimeout(restoreInitialRows, 0);
+          }, repSig);
+        }
+
         addBtn?.addEventListener('click', () => {
-          const idx = ++seq;
-          const html = tpl.innerHTML.replace(/__INDEX__/g, String(idx));
-          const holder = document.createElement('div');
-          holder.innerHTML = html.trim();
-          const row = holder.firstElementChild;
+          if (addBtn.disabled || getActiveRows().length >= getMaxRows()) return;
+          const idx = String(++seq);
+          let row = null;
+          if (typeof tpl.innerHTML === 'string' && tpl.innerHTML.trim()) {
+            const holder = mk('div');
+            holder.innerHTML = tpl.innerHTML.replace(/__INDEX__/g, idx).trim();
+            row = holder.firstElementChild || holder.children?.[0] || null;
+          } else {
+            const tplChild = tpl.content?.firstElementChild || tpl.firstElementChild || tpl.children?.[0] || null;
+            if (tplChild) row = snapshotDeclarativeNode(tplChild, idx);
+          }
           if (!row) return;
           list.appendChild(row);
           initAll(row);
@@ -4833,47 +4987,16 @@
           syncRows(true);
 
           if (!reducedMotion() && typeof row.animate === 'function') {
-            const cs = window.getComputedStyle(row);
-            const pcs = window.getComputedStyle(list);
-            const rowGap = /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || '') ? (parseFloat(pcs.rowGap) || 0) : 0;
-            const hasPrev = Boolean(row.previousElementSibling);
-            const mt = parseFloat(cs.marginTop) || 0;
-            const rect = row.getBoundingClientRect();
             row.style.overflow = 'hidden';
-            row.style.boxSizing = 'border-box';
             const anim = row.animate(
               [
-                {
-                  opacity: 0,
-                  height: '0px',
-                  minHeight: '0px',
-                  paddingTop: '0px',
-                  paddingBottom: '0px',
-                  borderTopWidth: '0px',
-                  borderBottomWidth: '0px',
-                  marginTop: hasPrev && rowGap > 0 ? `${mt - rowGap}px` : `${mt}px`,
-                  transform: 'translate3d(0, -4px, 0)',
-                },
-                {
-                  opacity: 1,
-                  height: `${rect.height}px`,
-                  minHeight: '0px',
-                  paddingTop: cs.paddingTop,
-                  paddingBottom: cs.paddingBottom,
-                  borderTopWidth: cs.borderTopWidth,
-                  borderBottomWidth: cs.borderBottomWidth,
-                  marginTop: `${mt}px`,
-                  transform: 'translate3d(0, 0, 0)',
-                },
+                { opacity: 0, height: '0px', transform: 'translate3d(0, -4px, 0)' },
+                { opacity: 1, height: `${row.getBoundingClientRect().height}px`, transform: 'translate3d(0, 0, 0)' },
               ],
               { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
             );
-            const clean = () => {
-              row.style.overflow = '';
-              row.style.boxSizing = '';
-            };
-            anim.onfinish = clean;
-            anim.oncancel = clean;
+            const clean = () => { row.style.overflow = ''; };
+            anim.onfinish = anim.oncancel = clean;
           }
           row.querySelector('input, select, textarea')?.focus?.({ preventScroll: true });
         }, repSig);
@@ -4882,7 +5005,6 @@
       // 4. Media picker with host-provided selection, drag-drop, clipboard paste, lightbox zoom & size guard
       queryAllWithSelf(scope, '[data-kiln-media-picker]').forEach((picker) => {
         if (picker.dataset.kilnMediaReady === 'true') return;
-        picker.dataset.kilnMediaReady = 'true';
         if (!picker.hasAttribute('tabindex')) picker.setAttribute('tabindex', '0');
 
         const thumb = picker.querySelector('.kiln-media-picker__thumb');
@@ -4898,18 +5020,12 @@
         const maxMb = Number(picker.dataset.kilnMaxMb || 0);
 
         let objectUrl = null;
-        const mediaCtrl = new AbortController();
-        const mediaSig = { signal: mediaCtrl.signal };
         const cleanup = () => {
           if (objectUrl) URL.revokeObjectURL(objectUrl);
           objectUrl = null;
           localPreviews.delete(picker);
         };
-        patternCleanups.set(picker, () => {
-          mediaCtrl.abort();
-          cleanup();
-          delete picker.dataset.kilnMediaReady;
-        });
+        const mediaSig = mountPattern(picker, 'kilnMediaReady', cleanup);
 
         const applyMedia = ({ id = '', url = '', filename = '', meta = '' } = {}, emit = true) => {
           if (objectUrl && url !== objectUrl) cleanup();
@@ -4922,7 +5038,7 @@
 
           if (thumb) {
             if (hasMedia) {
-              const image = document.createElement('img');
+              const image = mk('img');
               image.src = url;
               image.alt = '';
               thumb.replaceChildren(image);
@@ -4936,14 +5052,15 @@
           if (clearBtn) clearBtn.hidden = !hasMedia;
 
           if (emit) {
-            (urlInput || idInput || picker).dispatchEvent(new Event('change', { bubbles: true }));
-            picker.dispatchEvent(new CustomEvent('kiln:media-change', { bubbles: true, detail: { id, url, filename } }));
+            fire(urlInput || idInput || picker, 'change');
+            emitCustom(picker, 'kiln:media-change', { id, url, filename });
           }
         };
 
+        const getImgSrc = () => urlInput?.value || thumb?.querySelector('img')?.getAttribute('src') || '';
         const handleLocalFile = (file) => {
           if (!file) return;
-          if (!file.type || !file.type.startsWith('image/')) {
+          if (!file.type?.startsWith('image/')) {
             picker.classList.add('is-error');
             toastApi.show({ type: 'error', title: getI18n(picker).mediaInvalidType, root: picker });
             return;
@@ -4957,32 +5074,23 @@
           objectUrl = URL.createObjectURL(file);
           localPreviews.set(picker, cleanup);
           const kb = Math.max(1, Math.round(file.size / 1024));
-          const fname = file.name || 'clipboard-image.png';
-          const fallbackMeta = `${kb} KB · ${getI18n(picker).mediaLocalPreview}`;
-          applyMedia({ id: 'local', url: objectUrl, filename: fname, meta: fallbackMeta });
+          applyMedia({ id: 'local', url: objectUrl, filename: file.name || 'clipboard-image.png', meta: `${kb} KB · ${getI18n(picker).mediaLocalPreview}` });
           if (typeof Image === 'function') {
             const probe = new Image();
             probe.onload = () => {
-              const currentUrl = urlInput ? urlInput.value : (thumb?.querySelector('img')?.getAttribute('src') || '');
-              if (currentUrl === objectUrl && hintEl) {
-                hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
-              }
+              if (getImgSrc() === objectUrl && hintEl) hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
             };
             probe.src = objectUrl;
           }
         };
 
-        // Sync initial media state and clear button visibility
-        const initHasMedia = Boolean(urlInput?.value || thumb?.querySelector('img'));
+        const initHasMedia = Boolean(getImgSrc());
         picker.classList.toggle('has-media', initHasMedia);
         if (clearBtn) clearBtn.hidden = !initHasMedia;
 
         const triggerPick = () => {
-          const ev = new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } });
-          if (!picker.dispatchEvent(ev)) return;
-
-          // Static / standalone browser fallback
-          const fileInput = document.createElement('input');
+          if (!picker.dispatchEvent(new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } }))) return;
+          const fileInput = mk('input');
           fileInput.type = 'file';
           fileInput.accept = 'image/*';
           fileInput.addEventListener('change', () => handleLocalFile(fileInput.files?.[0]));
@@ -4990,41 +5098,23 @@
         };
 
         pickBtn?.addEventListener('click', triggerPick, mediaSig);
-
         thumb?.addEventListener('click', () => {
-          const img = thumb.querySelector('img');
-          const src = urlInput?.value || img?.getAttribute('src') || '';
-          if (src) {
-            lightboxApi.open([{ src, caption: nameEl?.textContent?.trim() || '' }], 0, thumb);
-          } else {
-            triggerPick();
-          }
+          const src = getImgSrc();
+          if (src) lightboxApi.open([{ src, caption: nameEl?.textContent?.trim() || '' }], 0, thumb);
+          else triggerPick();
         }, mediaSig);
 
-        const initialMedia = {
-          id: idInput?.value || '',
-          url: urlInput?.value || '',
-          filename: nameEl?.textContent?.trim() || '',
-          meta: hintEl?.textContent?.trim() || '',
-        };
-        picker.closest?.('form')?.addEventListener('reset', () => {
+        const initialMedia = { id: idInput?.value || '', url: urlInput?.value || '', filename: nameEl?.textContent?.trim() || '', meta: hintEl?.textContent?.trim() || '' };
+        (picker.closest?.('form'))?.addEventListener('reset', () => {
           queueMicrotask(() => {
-            if (mediaCtrl.signal.aborted) return;
+            if (mediaSig.signal.aborted) return;
             cleanup();
             applyMedia(initialMedia, false);
           });
         }, mediaSig);
 
-        clearBtn?.addEventListener('click', () => {
-          cleanup();
-          applyMedia({ id: '', url: '' });
-        }, mediaSig);
-
-        picker.addEventListener('dragover', (event) => {
-          if (!event.dataTransfer) return;
-          event.preventDefault();
-          picker.classList.add('is-dragover');
-        }, mediaSig);
+        clearBtn?.addEventListener('click', () => { cleanup(); applyMedia({ id: '', url: '' }); }, mediaSig);
+        picker.addEventListener('dragover', (event) => { if (event.dataTransfer) { event.preventDefault(); picker.classList.add('is-dragover'); } }, mediaSig);
         picker.addEventListener('dragleave', () => picker.classList.remove('is-dragover'), mediaSig);
         picker.addEventListener('drop', (event) => {
           event.preventDefault();
@@ -5033,21 +5123,29 @@
           if (file) handleLocalFile(file);
         }, mediaSig);
         picker.addEventListener('paste', (event) => {
-          const item = [...(event.clipboardData?.items || [])].find((it) => it.type && it.type.startsWith('image/'));
-          if (!item) return;
-          event.preventDefault();
-          handleLocalFile(item.getAsFile());
+          const item = [...(event.clipboardData?.items || [])].find((it) => it.type?.startsWith('image/'));
+          if (item) { event.preventDefault(); handleLocalFile(item.getAsFile()); }
         }, mediaSig);
       });
 
       // 4b. Sortable Gallery Grid ([data-kiln-gallery])
       queryAllWithSelf(scope, '[data-kiln-gallery]').forEach((grid) => {
         if (grid.dataset.kilnGalleryReady === 'true') return;
-        grid.dataset.kilnGalleryReady = 'true';
+        const tilesOf = (extra = '') => qsa(grid, `.kiln-gallery-tile${extra}`);
+        const ownTile = (ev) => {
+          const t = ev.target.closest('.kiln-gallery-tile');
+          return t && grid.contains(t) ? t : null;
+        };
+        const gallerySig = mountPattern(grid, 'kilnGalleryReady', () => {
+          tilesOf().forEach((t) => {
+            t.classList.remove('is-active', 'is-dragging', 'is-drop-target');
+            delete t.dataset.kilnTouchJustRevealed;
+          });
+        });
         let draggingTile = null;
 
         const syncTiles = (emit = false) => {
-          const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
+          const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
           tiles.forEach((tile, idx) => {
             tile.setAttribute('draggable', 'true');
             const badge = tile.querySelector('.kiln-gallery-tile__badge');
@@ -5055,31 +5153,25 @@
             if (badge) badge.hidden = idx !== 0;
             if (action) action.hidden = idx === 0;
           });
-          if (emit) {
-            grid.dispatchEvent(new CustomEvent('kiln:gallery-change', { bubbles: true, detail: { count: tiles.length, tiles } }));
-          }
+          if (emit) emitCustom(grid, 'kiln:gallery-change', { count: tiles.length, tiles });
         };
 
         grid.addEventListener('pointerdown', (event) => {
           if (event.pointerType !== 'touch') return;
-          const tile = event.target.closest('.kiln-gallery-tile');
-          if (!tile || !grid.contains(tile)) return;
-          if (event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
+          const tile = ownTile(event);
+          if (!tile || event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
           const ctrlEl = tile.querySelector('.kiln-gallery-tile__del, .kiln-gallery-tile__action:not([hidden])');
           if (ctrlEl && typeof window.getComputedStyle === 'function' && window.getComputedStyle(ctrlEl).opacity === '0' && !tile.classList.contains('is-active')) {
-            grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+            tilesOf('.is-active').forEach((t) => t.classList.remove('is-active'));
             tile.classList.add('is-active');
             tile.dataset.kilnTouchJustRevealed = 'true';
             window.setTimeout(() => { delete tile.dataset.kilnTouchJustRevealed; }, 350);
           }
-        });
+        }, gallerySig);
 
         document.addEventListener('pointerdown', (event) => {
-          if (!grid.isConnected) return;
-          if (!grid.contains(event.target)) {
-            grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
-          }
-        });
+          if (grid.isConnected && !grid.contains(event.target)) tilesOf('.is-active').forEach((t) => t.classList.remove('is-active'));
+        }, gallerySig);
 
         grid.addEventListener('click', (event) => {
           const revealedTile = event.target.closest('.kiln-gallery-tile[data-kiln-touch-just-revealed="true"]');
@@ -5093,43 +5185,34 @@
           if (!actionBtn || !grid.contains(actionBtn)) return;
           const tile = actionBtn.closest('.kiln-gallery-tile');
           const first = grid.querySelector(':scope > .kiln-gallery-tile');
-          if (tile && first && tile !== first) {
-            grid.insertBefore(tile, first);
-            syncTiles(true);
-          }
-        });
+          if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+        }, gallerySig);
 
         grid.addEventListener('dragstart', (event) => {
-          const tile = event.target.closest('.kiln-gallery-tile');
-          if (!tile || !grid.contains(tile)) return;
+          const tile = ownTile(event);
+          if (!tile) return;
           draggingTile = tile;
           tile.classList.add('is-dragging');
           if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-        });
+        }, gallerySig);
         grid.addEventListener('dragend', () => {
           draggingTile = null;
-          grid.querySelectorAll('.kiln-gallery-tile').forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
-        });
+          tilesOf().forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
+        }, gallerySig);
         grid.addEventListener('dragover', (event) => {
-          if (!draggingTile) return;
-          const target = event.target.closest('.kiln-gallery-tile');
-          if (!target || target === draggingTile || !grid.contains(target)) return;
+          const target = draggingTile && ownTile(event);
+          if (!target || target === draggingTile) return;
           event.preventDefault();
-          grid.querySelectorAll('.kiln-gallery-tile.is-drop-target').forEach((t) => { if (t !== target) t.classList.remove('is-drop-target'); });
+          tilesOf('.is-drop-target').forEach((t) => { if (t !== target) t.classList.remove('is-drop-target'); });
           target.classList.add('is-drop-target');
-        });
-        grid.addEventListener('dragleave', (event) => {
-          const target = event.target.closest('.kiln-gallery-tile');
-          if (target) target.classList.remove('is-drop-target');
-        });
+        }, gallerySig);
+        grid.addEventListener('dragleave', (event) => { ownTile(event)?.classList.remove('is-drop-target'); }, gallerySig);
         grid.addEventListener('drop', (event) => {
-          if (!draggingTile) return;
-          const target = event.target.closest('.kiln-gallery-tile');
-          if (!target || target === draggingTile || !grid.contains(target)) return;
+          const target = draggingTile && ownTile(event);
+          if (!target || target === draggingTile) return;
           event.preventDefault();
-          const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
-          const fromIdx = tiles.indexOf(draggingTile);
-          const toIdx = tiles.indexOf(target);
+          const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
+          const fromIdx = tiles.indexOf(draggingTile), toIdx = tiles.indexOf(target);
           if (fromIdx !== -1 && toIdx !== -1) {
             grid.insertBefore(draggingTile, fromIdx < toIdx ? target.nextSibling : target);
             syncTiles(true);
@@ -5137,7 +5220,7 @@
           draggingTile.classList.remove('is-dragging');
           target.classList.remove('is-drop-target');
           draggingTile = null;
-        });
+        }, gallerySig);
 
         syncTiles(false);
       });
@@ -5145,24 +5228,17 @@
       // 5. Color Input (Native Swatch + Hex Input + Preset Dots + WCAG White-Text Contrast Guard)
       queryAllWithSelf(scope, '[data-kiln-color]').forEach((wrap) => {
         if (wrap.dataset.kilnColorReady === 'true') return;
-        wrap.dataset.kilnColorReady = 'true';
-        const colorCtrl = new AbortController();
-        const colorSig = { signal: colorCtrl.signal };
-
         const native = wrap.querySelector('input[type="color"]');
         const hexInput = wrap.querySelector('.kiln-color__hex');
         const swatch = wrap.querySelector('.kiln-color__swatch');
-        const presets = [...wrap.querySelectorAll('[data-kiln-color-preset]')];
+        const presets = qsa(wrap, '[data-kiln-color-preset]');
         let currentHex = '#3b5bdb';
         let guardEl = null;
         let guardTextEl = null;
 
-        patternCleanups.set(wrap, () => {
-          colorCtrl.abort();
+        const colorSig = mountPattern(wrap, 'kilnColorReady', () => {
           guardEl?.remove();
-          guardEl = null;
-          guardTextEl = null;
-          delete wrap.dataset.kilnColorReady;
+          guardEl = guardTextEl = null;
         });
 
         const isColorDisabled = () => Boolean(hexInput?.disabled || native?.disabled);
@@ -5175,32 +5251,21 @@
 
         const ensureGuardEl = () => {
           if (guardEl) return guardEl;
-          const i18n = getI18n(wrap);
-          guardEl = document.createElement('div');
-          guardEl.className = 'kiln-color__guard';
+          guardEl = mk('div', 'kiln-color__guard');
           guardEl.hidden = true;
-          guardEl.appendChild(createIconSvg('triangle-alert', 'kiln-icon kiln-icon--sm', wrap));
-          guardTextEl = document.createElement('span');
+          guardEl.appendChild(iconSm('triangle-alert', wrap));
+          guardTextEl = mk('span');
           guardEl.appendChild(guardTextEl);
-          const fixBtn = document.createElement('button');
-          fixBtn.type = 'button';
-          fixBtn.className = 'kiln-color__fix';
-          fixBtn.textContent = i18n.colorContrastFix;
+          const fixBtn = mk('button', 'kiln-color__fix', getI18n(wrap).colorContrastFix);
           fixBtn.disabled = isColorDisabled();
-          fixBtn.addEventListener('click', () => {
-            if (isColorDisabled()) return;
-            setColor(darkenToWhiteAA(currentHex), true);
-          }, colorSig);
+          fixBtn.addEventListener('click', () => { if (!isColorDisabled()) setColor(darkenToWhiteAA(currentHex), true); }, colorSig);
           guardEl.appendChild(fixBtn);
           wrap.appendChild(guardEl);
           return guardEl;
         };
 
         const syncContrastGuard = (hex) => {
-          if (wrap.getAttribute('data-kiln-color-guard') === 'off') {
-            if (guardEl) guardEl.hidden = true;
-            return;
-          }
+          if (wrap.getAttribute('data-kiln-color-guard') === 'off') { if (guardEl) guardEl.hidden = true; return; }
           const ratio = whiteContrastRatio(hex);
           if (ratio < 4.5) {
             const el = ensureGuardEl();
@@ -5215,16 +5280,13 @@
           const hex = normalizeHex(raw);
           if (!hex) return;
           currentHex = hex;
-          if (native && native.value.toLowerCase() !== hex) native.value = hex;
-          if (hexInput && hexInput.value.toLowerCase() !== hex) hexInput.value = hex;
+          [native, hexInput].forEach((inp) => { if (inp && inp.value.toLowerCase() !== hex) inp.value = hex; });
           if (swatch) swatch.style.setProperty('--kiln-swatch', hex);
-          presets.forEach((btn) => {
-            btn.classList.toggle('is-active', normalizeHex(btn.dataset.kilnColorPreset) === hex);
-          });
+          presets.forEach((btn) => btn.classList.toggle('is-active', normalizeHex(btn.dataset.kilnColorPreset) === hex));
           syncContrastGuard(hex);
           if (emit) {
-            (hexInput || native)?.dispatchEvent(new Event('change', { bubbles: true }));
-            wrap.dispatchEvent(new CustomEvent('kiln:color-change', { bubbles: true, detail: { value: hex } }));
+            fire(hexInput || native, 'change');
+            emitCustom(wrap, 'kiln:color-change', { value: hex });
           }
         };
 
@@ -5232,21 +5294,15 @@
         setColor(initialColor, false);
         syncDisabled();
 
-        wrap.closest?.('form')?.addEventListener('reset', () => {
-          queueMicrotask(() => {
-            if (colorCtrl.signal.aborted) return;
-            setColor(hexInput?.value || native?.value || initialColor, false);
-          });
+        (wrap.closest?.('form'))?.addEventListener('reset', () => {
+          queueMicrotask(() => { if (!colorSig.signal.aborted) setColor(hexInput?.value || native?.value || initialColor, false); });
         }, colorSig);
 
         native?.addEventListener('input', () => { if (!isColorDisabled()) setColor(native.value, true); }, colorSig);
         hexInput?.addEventListener('input', () => {
           if (isColorDisabled()) return;
           const raw = hexInput.value.trim();
-          if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
-            const hex = normalizeHex(raw);
-            if (hex) setColor(hex, true);
-          }
+          if (/^#?[0-9a-fA-F]{6}$/.test(raw)) setColor(raw, true);
         }, colorSig);
         hexInput?.addEventListener('blur', () => {
           if (isColorDisabled()) return;
@@ -5254,19 +5310,13 @@
           if (hex) setColor(hex, true);
           else hexInput.value = native?.value || '#3b5bdb';
         }, colorSig);
-        presets.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (isColorDisabled()) return;
-            setColor(btn.dataset.kilnColorPreset, true);
-          }, colorSig);
-        });
+        presets.forEach((btn) => btn.addEventListener('click', () => { if (!isColorDisabled()) setColor(btn.dataset.kilnColorPreset, true); }, colorSig));
       });
 
       // 6. SEO Character Length Meter
       queryAllWithSelf(scope, '[data-kiln-meter-for]').forEach((meter) => {
         if (meter.dataset.kilnMeterReady === 'true') return;
         meter.dataset.kilnMeterReady = 'true';
-
         const target = document.getElementById(meter.dataset.kilnMeterFor || '');
         if (!target) return;
 
@@ -5280,42 +5330,26 @@
         const update = () => {
           const i18n = getI18n(meter);
           const len = (target.value || '').trim().length;
-          const pct = Math.min(100, Math.round((len / max) * 100));
-          let state = 'low';
-          let label = i18n.meterLow;
-          if (len > max) {
-            state = 'over';
-            label = i18n.meterOver;
-          } else if (len > idealMax) {
-            state = 'warn';
-            label = i18n.meterWarn;
-          } else if (len >= min) {
-            state = 'good';
-            label = i18n.meterGood;
-          } else if (len === 0) {
-            label = i18n.meterEmpty;
-          }
+          const [state, label] =
+            len > max ? ['over', i18n.meterOver]
+            : len > idealMax ? ['warn', i18n.meterWarn]
+            : len >= min ? ['good', i18n.meterGood]
+            : ['low', len === 0 ? i18n.meterEmpty : i18n.meterLow];
           meter.dataset.state = state;
           if (countEl) countEl.textContent = `${len} / ${idealMax} ${i18n.meterCharsUnit}`;
           if (statusEl) statusEl.textContent = label;
-          if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${pct}%`);
+          if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${Math.min(100, Math.round((len / max) * 100))}%`);
         };
 
-        const meterCtrl = new AbortController();
-        patternCleanups.set(meter, () => {
-          meterCtrl.abort();
-          delete meter.dataset.kilnMeterReady;
-        });
-        target.addEventListener('input', update, { signal: meterCtrl.signal });
-        target.form?.addEventListener('reset', () => window.setTimeout(() => { if (!meterCtrl.signal.aborted) update(); }, 0), { signal: meterCtrl.signal });
+        const sig = mountPattern(meter, 'kilnMeterReady');
+        target.addEventListener('input', update, sig);
+        target.form?.addEventListener('reset', () => window.setTimeout(() => { if (!sig.signal.aborted) update(); }, 0), sig);
         update();
       });
 
       // 7. Live SEO SERP Preview Card
       queryAllWithSelf(scope, '[data-kiln-serp]').forEach((serp) => {
         if (serp.dataset.kilnSerpReady === 'true') return;
-        serp.dataset.kilnSerpReady = 'true';
-
         const titleSrc = document.getElementById(serp.dataset.serpTitleFor || '');
         const slugSrc = document.getElementById(serp.dataset.serpSlugFor || '');
         const descSrc = document.getElementById(serp.dataset.serpDescFor || '');
@@ -5326,76 +5360,67 @@
 
         const sync = () => {
           const i18n = getI18n(serp);
-          if (titleSrc && titleOut) {
-            titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || i18n.serpFallbackTitle;
-          }
-          if (slugSrc && urlOut) {
-            const slug = slugSrc.value.trim().replace(/^\/+/, '');
-            urlOut.textContent = `${baseUrl}${slug}`;
-          }
-          if (descSrc && descOut) {
-            descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || i18n.serpFallbackDesc;
-          }
+          if (titleSrc && titleOut) titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || i18n.serpFallbackTitle;
+          if (slugSrc && urlOut) urlOut.textContent = `${baseUrl}${slugSrc.value.trim().replace(/^\/+/, '')}`;
+          if (descSrc && descOut) descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || i18n.serpFallbackDesc;
         };
 
-        const serpCtrl = new AbortController();
-        patternCleanups.set(serp, () => {
-          serpCtrl.abort();
-          delete serp.dataset.kilnSerpReady;
-        });
-        [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync, { signal: serpCtrl.signal }));
-        (titleSrc?.form || slugSrc?.form || descSrc?.form)?.addEventListener('reset', () => window.setTimeout(() => { if (!serpCtrl.signal.aborted) sync(); }, 0), { signal: serpCtrl.signal });
+        const sig = mountPattern(serp, 'kilnSerpReady');
+        [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync, sig));
+        (titleSrc?.form || slugSrc?.form || descSrc?.form)?.addEventListener('reset', () => window.setTimeout(() => { if (!sig.signal.aborted) sync(); }, 0), sig);
         sync();
       });
 
       // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs]) with GPU Sliding Pill Thumb
       queryAllWithSelf(scope, '[data-kiln-card-tabs]').forEach((group) => {
         const list = group.querySelector('.kiln-card__tabs-list');
-        if (group.dataset.kilnCardTabsReady === 'true') return resizeMounts.get(list)?.();
-        group.dataset.kilnCardTabsReady = 'true';
-        const tabs = [...group.querySelectorAll('.kiln-card__tab')];
-        if (!tabs.length) {
-          delete group.dataset.kilnCardTabsReady;
+        if (group.dataset.kilnCardTabsReady === 'true') {
+          if (list) resizeMounts.get(list)?.();
+          cardTabsSyncs.get(group)?.();
           return;
         }
+        const getTabs = () => qsa(group, '.kiln-card__tab');
+        if (!getTabs().length) return;
 
-        const cardTabsCtrl = new AbortController();
-        const cardTabsSig = { signal: cardTabsCtrl.signal };
         let thumb = null;
+        let animUntil = 0;
         if (list) {
-          thumb = document.createElement('span');
-          thumb.className = 'kiln-card__tabs-thumb is-instant';
+          thumb = mk('span', 'kiln-card__tabs-thumb is-instant');
           thumb.setAttribute('aria-hidden', 'true');
           list.appendChild(thumb);
         }
 
-        patternCleanups.set(group, () => {
-          cardTabsCtrl.abort();
+        const cardTabsSig = mountPattern(group, 'kilnCardTabsReady', () => {
           thumb?.remove();
           list?.classList.remove('has-thumb');
-          delete group.dataset.kilnCardTabsReady;
+          cardTabsSyncs.delete(group);
         });
 
         const syncThumb = (instant = false) => {
-          if (!thumb || !list) return;
-          const activeBtn = tabs.find(
+          if (!thumb || !list || cardTabsSig.signal.aborted) return;
+          const activeBtn = getTabs().find(
             (b) => b.classList.contains('is-active') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true'
           );
           if (!activeBtn || (activeBtn.offsetWidth === 0 && activeBtn.offsetHeight === 0)) return;
+          const useInstant = instant || !list.classList.contains('has-thumb') || reducedMotion();
+          if (!useInstant) animUntil = nowMs() + 260;
           list.classList.add('has-thumb');
-          thumb.classList.toggle('is-instant', instant || reducedMotion());
+          thumb.classList.toggle('is-instant', useInstant);
           thumb.style.width = `${activeBtn.offsetWidth}px`;
           thumb.style.height = `${activeBtn.offsetHeight}px`;
           thumb.style.transform = `translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px)`;
-          if (instant) {
+          if (useInstant && !reducedMotion()) {
             void thumb.offsetWidth;
             thumb.classList.remove('is-instant');
           }
         };
 
+        const syncSmart = () => syncThumb(!(Boolean(list?.classList.contains('has-thumb')) && nowMs() < animUntil));
+        cardTabsSyncs.set(group, syncSmart);
+
         const selectTab = (btn, focus = false) => {
           if (!btn || btn.disabled) return;
-          tabs.forEach((other) => {
+          getTabs().forEach((other) => {
             const active = other === btn;
             other.classList.toggle('is-active', active);
             other.setAttribute('aria-pressed', String(active));
@@ -5406,67 +5431,67 @@
           });
           syncThumb(false);
           if (focus) btn.focus();
-          group.dispatchEvent(new CustomEvent('kiln:change', {
-            bubbles: true,
-            detail: { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' },
-          }));
+          emitCustom(group, 'kiln:change', { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' });
         };
 
-        tabs.forEach((btn) => {
-          btn.addEventListener('click', () => selectTab(btn), cardTabsSig);
-          btn.addEventListener('keydown', (event) => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            const enabled = tabs.filter((t) => !t.disabled);
-            if (!enabled.length) return;
-            event.preventDefault();
-            const cur = enabled.indexOf(btn);
-            const nextIdx =
-              event.key === 'Home' ? 0
-              : event.key === 'End' ? enabled.length - 1
-              : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
-              : (cur - 1 + enabled.length) % enabled.length;
-            selectTab(enabled[nextIdx], true);
-          }, cardTabsSig);
-        });
+        group.addEventListener('click', (event) => {
+          const btn = event.target?.closest?.('.kiln-card__tab');
+          if (btn && group.contains(btn)) selectTab(btn);
+        }, cardTabsSig);
+        group.addEventListener('keydown', (event) => {
+          const btn = event.target?.closest?.('.kiln-card__tab');
+          if (!btn || !group.contains(btn) || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const enabled = getTabs().filter((t) => !t.disabled);
+          const cur = enabled.indexOf(btn);
+          if (!enabled.length || cur < 0) return;
+          event.preventDefault();
+          const nextIdx =
+            event.key === 'Home' ? 0
+            : event.key === 'End' ? enabled.length - 1
+            : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
+            : (cur - 1 + enabled.length) % enabled.length;
+          selectTab(enabled[nextIdx], true);
+        }, cardTabsSig);
 
-        if (list) watchSize(list, () => syncThumb(true));
+        if (list) watchSize(list, syncSmart);
         syncThumb(true);
-        window.requestAnimationFrame(() => syncThumb(true));
+        window.requestAnimationFrame(() => { if (!cardTabsSig.signal.aborted) syncSmart(); });
       });
 
       // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
       queryAllWithSelf(scope, '[data-kiln-lightbox]').forEach((el) => {
         if (el.dataset.kilnLightboxReady === 'true') return;
-        el.dataset.kilnLightboxReady = 'true';
+        let addedTabIndex = false, addedRole = false;
+        const lbSig = mountPattern(el, 'kilnLightboxReady', () => {
+          if (addedTabIndex) el.removeAttribute('tabindex');
+          if (addedRole) el.removeAttribute('role');
+        });
         if (!el.matches('button, a, input')) {
-          if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-          if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) el.setAttribute('role', 'button');
-          el.addEventListener('keydown', (event) => {
-            if (event.target !== el || !['Enter', ' '].includes(event.key)) return;
-            event.preventDefault();
-            el.click();
-          });
+          if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; addedTabIndex = true; }
+          if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) { el.setAttribute('role', 'button'); addedRole = true; }
+          el?.addEventListener('keydown', (event) => {
+            if (event.target === el && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); el.click(); }
+          }, lbSig);
         }
-        el.addEventListener('click', (event) => {
+        el?.addEventListener('click', (event) => {
           if (el.classList.contains('is-error')) return;
           const control = event.target.closest('button, a, input, [data-kiln-lightbox-ignore]');
           if (control && control !== el) return;
           event.preventDefault();
-          const src = el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '';
-          if (!src) return;
+          const readItem = (n) => ({
+            src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
+            caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
+          });
+          const own = readItem(el);
+          if (!own.src) return;
           const group = el.getAttribute('data-kiln-lightbox-group');
           if (group) {
-            const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)].filter((n) => !n.classList.contains('is-error'));
-            const items = nodes.map((n) => ({
-              src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
-              caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
-            })).filter((it) => it.src);
-            const idx = Math.max(0, nodes.indexOf(el));
-            lightboxApi.open(items, idx, el);
+            const nodes = qsa(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document, `[data-kiln-lightbox-group="${CSS.escape(group)}"]`).filter((n) => !n.classList.contains('is-error'));
+            lightboxApi.open(nodes.map(readItem).filter((it) => it.src), Math.max(0, nodes.indexOf(el)), el);
           } else {
-            lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0, el);
+            lightboxApi.open([own], 0, el);
           }
-        });
+        }, lbSig);
       });
 
       // 11. Avatar broken-image fallback (.kiln-avatar[data-kiln-fallback] img)
@@ -5474,20 +5499,26 @@
         if (avatar.dataset.kilnFallbackReady === 'true') return;
         const img = avatar.querySelector('img');
         if (!img) return;
-        avatar.dataset.kilnFallbackReady = 'true';
+        const sig = mountPattern(avatar, 'kilnFallbackReady');
         const applyFallback = () => {
           const text = (avatar.getAttribute('data-kiln-fallback') || '').trim();
           if (!text) return;
           img.hidden = true;
           if (!avatar.querySelector('[data-kiln-avatar-text]')) {
-            const span = document.createElement('span');
+            const span = mk('span', '', text);
             span.setAttribute('data-kiln-avatar-text', 'true');
-            span.textContent = text;
             avatar.appendChild(span);
           }
         };
+        const clearFallback = () => {
+          if (img.naturalWidth > 0) {
+            img.hidden = false;
+            avatar.querySelector('[data-kiln-avatar-text]')?.remove();
+          }
+        };
         if (img.complete && img.naturalWidth === 0) applyFallback();
-        img.addEventListener('error', applyFallback, { once: true });
+        img.addEventListener('error', applyFallback, sig);
+        img.addEventListener('load', clearFallback, sig);
       });
 
       // 12. Image broken-image fallback (.kiln-image img)
@@ -5495,12 +5526,11 @@
         if (frame.dataset.kilnImageReady === 'true') return;
         const img = frame.querySelector('img');
         if (!img) return;
-        frame.dataset.kilnImageReady = 'true';
+        const sig = mountPattern(frame, 'kilnImageReady');
         const markError = () => frame.classList.add('is-error');
-        const clearError = () => frame.classList.remove('is-error');
         if (img.complete && img.naturalWidth === 0) markError();
-        img.addEventListener('error', markError);
-        img.addEventListener('load', clearError);
+        img.addEventListener('error', markError, sig);
+        img.addEventListener('load', () => frame.classList.remove('is-error'), sig);
       });
     });
   })();
@@ -5512,13 +5542,24 @@
     let index = 0;
     let scale = 1;
     let rotate = 0;
-    const MIN_SCALE = 0.5;
-    const MAX_SCALE = 4;
+    const lb = (k) => root?.querySelector(`[data-lb-${k}]`);
+    const resetTransform = () => { scale = 1; rotate = 0; applyTransform(); };
+    const zoomBy = (delta) => { scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100)); applyTransform(); };
+    const rotateStep = () => { rotate = (rotate - 90) % 360; applyTransform(); };
+    const LB_CONTROLS = [
+      ['close', 'closeDialog', () => close()],
+      ['prev', 'previousImage', () => step(-1)],
+      ['next', 'nextImage', () => step(1)],
+      ['zoom-in', 'zoomIn', () => zoomBy(0.25)],
+      ['zoom-out', 'zoomOut', () => zoomBy(-0.25)],
+      ['rotate', 'rotateLeft', rotateStep],
+      ['reset', 'resetZoom', resetTransform],
+    ];
 
     function applyTransform() {
       if (!root) return;
-      const img = root.querySelector('[data-lb-img]');
-      const label = root.querySelector('[data-lb-scale]');
+      const img = lb('img');
+      const label = lb('scale');
       if (img) {
         img.style.transform = `scale(${scale}) rotate(${rotate}deg)`;
         img.classList.toggle('is-zoomed', scale > 1);
@@ -5526,24 +5567,10 @@
       if (label) label.textContent = `${Math.round(scale * 100)}%`;
     }
 
-    function resetTransform() {
-      scale = 1;
-      rotate = 0;
-      applyTransform();
-    }
-
-    function zoomBy(delta) {
-      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round((scale + delta) * 100) / 100));
-      applyTransform();
-    }
-
-    function rotateStep() {
-      rotate = (rotate - 90) % 360;
-      applyTransform();
-    }
-
     function ensureRoot() {
       if (root && root.isConnected) return root;
+      const lbBtn = (cls, attr, key, icon, extra = '') =>
+        `<button type="button" class="kiln-lightbox__${cls}" data-lb-${attr} aria-label="${t(key)}"${extra}>${iconMarkup(icon)}</button>`;
       root = document.createElement('div');
       root.className = 'kiln-lightbox';
       root.setAttribute('role', 'dialog');
@@ -5552,77 +5579,51 @@
       root.setAttribute('aria-hidden', 'true');
       root.setAttribute('inert', '');
       root.innerHTML =
-        `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>` +
-        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="${t('previousImage')}" hidden>${iconMarkup('chevron-left')}</button>` +
-        `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
-        `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="${t('nextImage')}" hidden>${iconMarkup('chevron-right')}</button>` +
-        `<div class="kiln-lightbox__bar">` +
-          `<span class="kiln-lightbox__caption" data-lb-caption></span>` +
-          `<span class="kiln-lightbox__counter" data-lb-counter></span>` +
-          `<div class="kiln-lightbox__tools">` +
-            `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-out aria-label="${t('zoomOut')}">${iconMarkup('minus')}</button>` +
-            `<span class="kiln-lightbox__scale" data-lb-scale>100%</span>` +
-            `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-in aria-label="${t('zoomIn')}">${iconMarkup('plus')}</button>` +
-            `<button type="button" class="kiln-lightbox__tool" data-lb-rotate aria-label="${t('rotateLeft')}">${iconMarkup('rotate-ccw')}</button>` +
-            `<button type="button" class="kiln-lightbox__tool" data-lb-reset aria-label="${t('resetZoom')}">${iconMarkup('refresh-cw')}</button>` +
-          `</div>` +
-        `</div>`;
+        lbBtn('close', 'close', 'closeDialog', 'x') +
+        lbBtn('nav kiln-lightbox__nav--prev', 'prev', 'previousImage', 'chevron-left', ' hidden') +
+        '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>' +
+        lbBtn('nav kiln-lightbox__nav--next', 'next', 'nextImage', 'chevron-right', ' hidden') +
+        '<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span><div class="kiln-lightbox__tools">' +
+        lbBtn('tool', 'zoom-out', 'zoomOut', 'minus') +
+        '<span class="kiln-lightbox__scale" data-lb-scale>100%</span>' +
+        lbBtn('tool', 'zoom-in', 'zoomIn', 'plus') +
+        lbBtn('tool', 'rotate', 'rotateLeft', 'rotate-ccw') +
+        lbBtn('tool', 'reset', 'resetZoom', 'refresh-cw') +
+        '</div></div>';
 
       root.addEventListener('click', (event) => {
-        if (event.target === root || event.target.closest('[data-lb-close]')) {
-          close();
-        } else if (event.target.closest('[data-lb-prev]')) {
-          step(-1);
-        } else if (event.target.closest('[data-lb-next]')) {
-          step(1);
-        } else if (event.target.closest('[data-lb-zoom-in]')) {
-          zoomBy(0.25);
-        } else if (event.target.closest('[data-lb-zoom-out]')) {
-          zoomBy(-0.25);
-        } else if (event.target.closest('[data-lb-rotate]')) {
-          rotateStep();
-        } else if (event.target.closest('[data-lb-reset]')) {
-          resetTransform();
+        if (event.target === root) { close(); return; }
+        for (const [ctl, , fn] of LB_CONTROLS) {
+          if (event.target.closest(`[data-lb-${ctl}]`)) { fn(); return; }
         }
       });
 
-      root.querySelector('[data-lb-img]')?.addEventListener('dblclick', () => {
-        scale = scale > 1 ? 1 : 2;
-        applyTransform();
-      });
-
+      lb('img')?.addEventListener('dblclick', () => { scale = scale > 1 ? 1 : 2; applyTransform(); });
       root.addEventListener('wheel', (event) => {
         if (root.getAttribute('aria-hidden') !== 'false') return;
         event.preventDefault();
         zoomBy(event.deltaY < 0 ? 0.25 : -0.25);
       }, { passive: false });
 
+      const keyActions = {
+        ArrowLeft: () => step(-1),
+        ArrowRight: () => step(1),
+        '+': () => zoomBy(0.25),
+        '=': () => zoomBy(0.25),
+        '-': () => zoomBy(-0.25),
+        r: rotateStep,
+        R: rotateStep,
+        '0': resetTransform,
+      };
       root.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          step(-1);
-        } else if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          step(1);
-        } else if (event.key === '+' || event.key === '=') {
-          event.preventDefault();
-          zoomBy(0.25);
-        } else if (event.key === '-') {
-          event.preventDefault();
-          zoomBy(-0.25);
-        } else if (event.key === 'r' || event.key === 'R') {
-          event.preventDefault();
-          rotateStep();
-        } else if (event.key === '0') {
-          event.preventDefault();
-          resetTransform();
-        }
+        const fn = keyActions[event.key];
+        if (fn) { event.preventDefault(); fn(); }
       });
 
       root.addEventListener('kiln:modal-close', () => {
         items = [];
         resetTransform();
-        root.querySelector('[data-lb-img]').removeAttribute('src');
+        lb('img').removeAttribute('src');
       });
       getPortal().appendChild(root);
       return root;
@@ -5631,15 +5632,8 @@
     function render() {
       if (!root || !items.length) return;
       const cur = items[index] || items[0];
-      const img = root.querySelector('[data-lb-img]');
-      const cap = root.querySelector('[data-lb-caption]');
-      const cnt = root.querySelector('[data-lb-counter]');
-      const prev = root.querySelector('[data-lb-prev]');
-      const next = root.querySelector('[data-lb-next]');
-      if (img) {
-        img.src = cur.src;
-        img.alt = cur.caption || '';
-      }
+      const img = lb('img'), cap = lb('caption'), cnt = lb('counter'), prev = lb('prev'), next = lb('next');
+      if (img) { img.src = cur.src; img.alt = cur.caption || ''; }
       if (cap) cap.textContent = cur.caption || cur.src.split('/').pop().split('?')[0] || '';
       if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
       if (prev) prev.hidden = items.length <= 1;
@@ -5664,17 +5658,7 @@
       render();
       const owner = feedbackRoot(sourceRoot(trigger));
       el.setAttribute('aria-label', t('previewLabel', owner));
-      for (const [control, key] of [
-        ['close', 'closeDialog'],
-        ['prev', 'previousImage'],
-        ['next', 'nextImage'],
-        ['zoom-in', 'zoomIn'],
-        ['zoom-out', 'zoomOut'],
-        ['rotate', 'rotateLeft'],
-        ['reset', 'resetZoom'],
-      ]) {
-        el.querySelector('[data-lb-' + control + ']').setAttribute('aria-label', t(key, owner));
-      }
+      for (const [control, key] of LB_CONTROLS) lb(control).setAttribute('aria-label', t(key, owner));
       overlayEngine.modal.open(el, trigger, owner);
     }
 
@@ -6350,6 +6334,17 @@
       if (text != null) el.textContent = text;
       return el;
     };
+    const setAttr = (el, k, v) => el?.setAttribute(k, v);
+    const getAttr = (el, k) => el?.getAttribute(k);
+    const clearChildren = (el) => { while (el.children.length) el.children[el.children.length - 1].remove(); };
+    const iconSm = (name, wrap) => createIconSvg(name, 'kiln-icon kiln-icon--sm', wrap);
+    const wd = (dt) => (dt.getDay() + 6) % 7;
+    const outOfBounds = (d, min, max) => Boolean((min && d < min) || (max && d > max));
+    const fireField = (inp) => {
+      if (!inp) return;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    };
 
     /* Shared Calendar & Date/Time Engine */
     const pad2 = (n) => String(n).padStart(2, '0');
@@ -6381,8 +6376,7 @@
       if (!dt) return '';
       const day = dt.getDate();
       const first = new Date(dt.getFullYear(), dt.getMonth() + delta, 1);
-      const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-      first.setDate(Math.min(day, lastDay));
+      first.setDate(Math.min(day, new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()));
       return fmtIso(first);
     }
 
@@ -6415,21 +6409,27 @@
     }
 
     function todayOf(wrap) {
-      const p = parseDateTime(wrap.getAttribute('data-now'));
-      return (p && p.date) || normIso(wrap.getAttribute('data-today')) || fmtIso(new Date());
+      return parseDateTime(getAttr(wrap, 'data-now'))?.date || normIso(getAttr(wrap, 'data-today')) || fmtIso(new Date());
     }
 
     function nowOf(wrap) {
-      const p = parseDateTime(wrap.getAttribute('data-now'));
-      if (p && p.hasTimePart) return `${p.date}T${p.time}`;
+      const p = parseDateTime(getAttr(wrap, 'data-now'));
+      if (p?.hasTimePart) return `${p.date}T${p.time}`;
       const dt = new Date();
-      return `${normIso(wrap.getAttribute('data-today')) || fmtIso(dt)}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+      return `${todayOf(wrap)}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+    }
+
+    function emitCommitted(inst, inputs, evName, detail) {
+      inst.emitting = true;
+      try {
+        inputs.forEach(fireField);
+        inst.wrap.dispatchEvent(new CustomEvent(evName, { bubbles: true, detail }));
+      } finally { inst.emitting = false; }
     }
 
     function placePanel(inst) {
       if (!inst || inst.panel.hidden) return;
-      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-      if (vw <= 600) {
+      if ((window.innerWidth || document.documentElement.clientWidth || 1280) <= 600) {
         inst.panel.dataset.placement = 'sheet';
         inst.panel.style.left = '';
         inst.panel.style.top = '';
@@ -6437,7 +6437,7 @@
         return;
       }
       positionFloating(inst.wrap, inst.panel, {
-        align: inst.wrap.getAttribute('data-kiln-align') || 'start',
+        align: getAttr(inst.wrap, 'data-kiln-align') || 'start',
         gap: 6,
         edge: 12,
       });
@@ -6445,11 +6445,11 @@
 
     function hideInputs(els) {
       return els.filter(Boolean).map((el) => {
-        const rec = { el, hidden: Boolean(el.hidden), ah: el.getAttribute('aria-hidden'), ti: el.getAttribute('tabindex') };
-        if (el.getAttribute('type') !== 'hidden') {
+        const rec = { el, hidden: Boolean(el.hidden), ah: getAttr(el, 'aria-hidden'), ti: getAttr(el, 'tabindex') };
+        if (getAttr(el, 'type') !== 'hidden') {
           el.hidden = true;
-          el.setAttribute('aria-hidden', 'true');
-          el.setAttribute('tabindex', '-1');
+          setAttr(el, 'aria-hidden', 'true');
+          setAttr(el, 'tabindex', '-1');
         }
         return rec;
       });
@@ -6458,61 +6458,109 @@
     function restoreInputs(saved) {
       saved.forEach(({ el, hidden, ah, ti }) => {
         el.hidden = hidden;
-        if (ah == null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', ah);
-        if (ti == null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', ti);
+        if (ah == null) el.removeAttribute('aria-hidden'); else setAttr(el, 'aria-hidden', ah);
+        if (ti == null) el.removeAttribute('tabindex'); else setAttr(el, 'tabindex', ti);
       });
     }
 
-    function renderCalendarGrid(inst, { dayClass, minDate, maxDate }) {
+    function syncPresetBtns(inst, cls, presets, isActive) {
+      if (inst.presetsEl && !inst.pBtns.length) {
+        presets.forEach((p) => {
+          const b = mk('button', cls, p.label);
+          b.dataset.preset = p.key;
+          inst.presetsEl.appendChild(b);
+          inst.pBtns.push(b);
+        });
+      }
+      inst.pBtns.forEach((b, i) => {
+        const p = presets[i];
+        if (!p) return;
+        b.textContent = p.label;
+        if ('disabled' in p) b.disabled = p.disabled;
+        b.classList.toggle('is-active', Boolean(isActive(p)));
+      });
+    }
+
+    function renderCalendarGrid(inst, dayClass, minDate, maxDate) {
       const i18n = getI18n(inst.wrap);
       const months = String(i18n.dateRangeMonths || defaultI18n.dateRangeMonths).split(',');
       const mNum = inst.vm + 1;
       inst.titleEl.textContent = formatI18n(i18n.dateRangeMonthTitle || defaultI18n.dateRangeMonthTitle, {
         year: inst.vy, month: mNum, month2: pad2(mNum), monthName: (months[inst.vm] || String(mNum)).trim(),
       });
-      inst.prevBtn.setAttribute('aria-label', i18n.dateRangePrevMonth);
-      inst.nextBtn.setAttribute('aria-label', i18n.dateRangeNextMonth);
+      setAttr(inst.prevBtn, 'aria-label', i18n.dateRangePrevMonth);
+      setAttr(inst.nextBtn, 'aria-label', i18n.dateRangeNextMonth);
 
       const wdKey = String(i18n.dateRangeWeekdays || defaultI18n.dateRangeWeekdays);
       if (inst.weekdaysKey !== wdKey || inst.weekdaysEl.children.length !== 7) {
         inst.weekdaysKey = wdKey;
-        while (inst.weekdaysEl.children.length) inst.weekdaysEl.children[inst.weekdaysEl.children.length - 1].remove();
+        clearChildren(inst.weekdaysEl);
         wdKey.split(',').slice(0, 7).forEach((w) => inst.weekdaysEl.appendChild(mk('span', '', w.trim())));
       }
 
-      while (inst.gridEl.children.length) inst.gridEl.children[inst.gridEl.children.length - 1].remove();
+      clearChildren(inst.gridEl);
       inst.days = [];
-      const offset = (new Date(inst.vy, inst.vm, 1).getDay() + 6) % 7;
+      const offset = wd(new Date(inst.vy, inst.vm, 1));
       const today = todayOf(inst.wrap);
       for (let i = 0; i < 42; i += 1) {
         const dt = new Date(inst.vy, inst.vm, 1 - offset + i);
         const iso = fmtIso(dt);
         const b = mk('button', dayClass, String(dt.getDate()));
         b.dataset.date = iso;
-        b.setAttribute('aria-label', iso);
+        setAttr(b, 'aria-label', iso);
         if (dt.getMonth() !== inst.vm) b.classList.add('is-outside');
-        if (iso === today) { b.classList.add('is-today'); b.setAttribute('aria-current', 'date'); }
-        if ((minDate && iso < minDate) || (maxDate && iso > maxDate)) b.disabled = true;
+        if (iso === today) { b.classList.add('is-today'); setAttr(b, 'aria-current', 'date'); }
+        if (outOfBounds(iso, minDate, maxDate)) b.disabled = true;
+        b.tabIndex = -1;
+        setAttr(b, 'tabindex', '-1');
         inst.gridEl.appendChild(b);
         inst.days.push(b);
       }
+      syncRovingDay(inst);
     }
 
-    function createCalendarShell(wrap, prefix, { hasBadge = false, hasPresets = false, panelMod = '', defaultLabel = '' }) {
+    function syncRovingDay(inst, preferredIso) {
+      if (!inst?.days?.length) return null;
+      const findDay = (iso, inMonthOnly = false) =>
+        iso ? inst.days.find((b) => b.dataset.date === iso && !b.disabled && (!inMonthOnly || !b.classList.contains('is-outside'))) : null;
+      const activeDay = inst.days.includes(document.activeElement) && !document.activeElement.disabled ? document.activeElement : null;
+      const selIso = inst.getAnchorDate?.() || '';
+      const today = todayOf(inst.wrap);
+      const anchor =
+        findDay(preferredIso) ||
+        activeDay ||
+        findDay(inst.rovingDate, true) ||
+        findDay(selIso, true) ||
+        findDay(selIso) ||
+        findDay(today, true) ||
+        findDay(today) ||
+        inst.days.find((b) => !b.disabled && !b.classList.contains('is-outside')) ||
+        inst.days.find((b) => !b.disabled) ||
+        null;
+      inst.rovingDate = anchor ? (anchor.dataset.date || '') : '';
+      inst.days.forEach((b) => {
+        const val = b === anchor ? 0 : -1;
+        b.tabIndex = val;
+        setAttr(b, 'tabindex', String(val));
+      });
+      return anchor;
+    }
+
+    function createCalendarShell(wrap, prefix, hasBadge, hasPresets, panelMod, defaultLabel) {
       const id = `${prefix}-panel-${++serial}`;
       const i18n = getI18n(wrap);
-      const label = wrap.getAttribute('aria-label');
-      const labelledBy = wrap.getAttribute('aria-labelledby');
+      const label = getAttr(wrap, 'aria-label');
+      const labelledBy = getAttr(wrap, 'aria-labelledby');
 
       const trigger = mk('button', `${prefix}__trigger`);
-      trigger.setAttribute('aria-haspopup', 'dialog');
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.setAttribute('aria-controls', id);
-      if (label) trigger.setAttribute('aria-label', label);
-      if (labelledBy) trigger.setAttribute('aria-labelledby', labelledBy);
+      setAttr(trigger, 'aria-haspopup', 'dialog');
+      setAttr(trigger, 'aria-expanded', 'false');
+      setAttr(trigger, 'aria-controls', id);
+      if (label) setAttr(trigger, 'aria-label', label);
+      if (labelledBy) setAttr(trigger, 'aria-labelledby', labelledBy);
 
       const valueEl = mk('span', `${prefix}__value`);
-      trigger.appendChild(createIconSvg('calendar', 'kiln-icon kiln-icon--sm', wrap));
+      trigger.appendChild(iconSm('calendar', wrap));
       trigger.appendChild(valueEl);
       let badgeEl = null;
       if (hasBadge) {
@@ -6523,15 +6571,15 @@
 
       const clearBtn = mk('button', `${prefix}__clear`);
       clearBtn.hidden = true;
-      clearBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
+      clearBtn.appendChild(iconSm('x', wrap));
       wrap.appendChild(trigger);
       wrap.appendChild(clearBtn);
 
       const panel = mk('div', panelMod ? `${prefix}__panel ${panelMod}` : `${prefix}__panel`);
       panel.id = id;
-      panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-modal', 'false');
-      panel.setAttribute('aria-label', label || defaultLabel);
+      setAttr(panel, 'role', 'dialog');
+      setAttr(panel, 'aria-modal', 'false');
+      setAttr(panel, 'aria-label', label || defaultLabel);
       panel.hidden = true;
 
       let presetsEl = null;
@@ -6542,13 +6590,15 @@
 
       const mainEl = mk('div', `${prefix}__main`);
       const headEl = mk('div', `${prefix}__head`);
-      const prevBtn = mk('button', `${prefix}__nav`);
-      prevBtn.setAttribute('aria-label', i18n.dateRangePrevMonth);
-      prevBtn.appendChild(createIconSvg('chevron-left', 'kiln-icon kiln-icon--sm', wrap));
+      const mkNav = (lbl, ic) => {
+        const b = mk('button', `${prefix}__nav`);
+        setAttr(b, 'aria-label', lbl);
+        b.appendChild(iconSm(ic, wrap));
+        return b;
+      };
+      const prevBtn = mkNav(i18n.dateRangePrevMonth, 'chevron-left');
       const titleEl = mk('div', `${prefix}__title`);
-      const nextBtn = mk('button', `${prefix}__nav`);
-      nextBtn.setAttribute('aria-label', i18n.dateRangeNextMonth);
-      nextBtn.appendChild(createIconSvg('chevron-right', 'kiln-icon kiln-icon--sm', wrap));
+      const nextBtn = mkNav(i18n.dateRangeNextMonth, 'chevron-right');
       headEl.appendChild(prevBtn);
       headEl.appendChild(titleEl);
       headEl.appendChild(nextBtn);
@@ -6568,14 +6618,14 @@
       return { trigger, valueEl, badgeEl, clearBtn, panel, presetsEl, mainEl, prevBtn, nextBtn, titleEl, weekdaysEl, gridEl, footEl };
     }
 
-    function bindShellLifecycle(inst, { readyKey, daySelector, onOpenSeed, onBeforeClose, onClear, onRender, getBounds, onFocusDate, onActivateDate }) {
+    function bindShellLifecycle(inst, readyKey, daySelector, onOpenSeed, onClear, getBounds, onActivateDate, onBeforeClose, onFocusDate) {
       const { wrap, trigger, clearBtn, panel, prevBtn, nextBtn, ctrl } = inst;
       const { signal } = ctrl;
 
       inst.close = (restoreFocus = false, immediate = false) => {
-        if (onBeforeClose) onBeforeClose();
+        onBeforeClose?.();
         hideFloatingPanel(panel, immediate);
-        trigger.setAttribute('aria-expanded', 'false');
+        setAttr(trigger, 'aria-expanded', 'false');
         if (openInst === inst) openInst = null;
         if (restoreFocus && trigger.isConnected) trigger.focus();
       };
@@ -6591,15 +6641,12 @@
         const dt = parseIso(viewDate) || new Date();
         inst.vy = dt.getFullYear();
         inst.vm = dt.getMonth();
-        onRender();
+        inst.rovingDate = focusDate || '';
+        inst.render();
         openInst = inst;
-        trigger.setAttribute('aria-expanded', 'true');
+        setAttr(trigger, 'aria-expanded', 'true');
         showFloatingPanel(panel, () => placePanel(inst));
-        const target =
-          (focusDate && inst.days.find((b) => b.dataset.date === focusDate && !b.disabled)) ||
-          inst.days.find((b) => b.dataset.date === todayOf(wrap) && !b.disabled) ||
-          inst.days.find((b) => !b.disabled && !b.classList.contains('is-outside')) ||
-          inst.days.find((b) => !b.disabled);
+        const target = syncRovingDay(inst, focusDate);
         window.requestAnimationFrame(() => target?.focus());
       };
 
@@ -6616,15 +6663,12 @@
         instances.delete(inst);
       };
 
-      const wrappingLabel = wrap.closest('label');
-      if (wrappingLabel) {
-        wrappingLabel.addEventListener('click', (e) => {
-          if (trigger.contains(e.target) || clearBtn.contains(e.target) || panel.contains(e.target)) return;
-          e.preventDefault();
-          trigger.focus();
-          if (panel.hidden || !panel.classList.contains('is-open')) inst.open();
-        }, { signal });
-      }
+      wrap.closest('label')?.addEventListener('click', (e) => {
+        if (trigger.contains(e.target) || clearBtn.contains(e.target) || panel.contains(e.target)) return;
+        e.preventDefault();
+        trigger.focus();
+        if (panel.hidden || !panel.classList.contains('is-open')) inst.open();
+      }, { signal });
 
       trigger.addEventListener('click', () => ((panel.hidden || !panel.classList.contains('is-open')) ? inst.open() : inst.close()));
       trigger.addEventListener('keydown', (e) => {
@@ -6641,11 +6685,21 @@
         const nx = new Date(inst.vy, inst.vm + d, 1);
         inst.vy = nx.getFullYear();
         inst.vm = nx.getMonth();
-        onRender();
+        inst.rovingDate = '';
+        inst.render();
         placePanel(inst);
       };
       prevBtn.addEventListener('click', () => stepMo(-1));
       nextBtn.addEventListener('click', () => stepMo(1));
+
+      inst.gridEl.addEventListener('focusin', (e) => {
+        const b = e.target instanceof Element ? e.target.closest(daySelector) : null;
+        if (b && !b.disabled && inst.gridEl.contains(b)) syncRovingDay(inst, b.dataset.date || '');
+      });
+      inst.gridEl.addEventListener('click', (e) => {
+        const b = e.target instanceof Element ? e.target.closest(daySelector) : null;
+        if (b && !b.disabled) onActivateDate(b.dataset.date || '');
+      });
 
       panel.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inst.close(true); return; }
@@ -6662,8 +6716,8 @@
         if (step) nextIso = addDays(curIso, step);
         else if (e.key === 'PageUp') nextIso = addMonths(curIso, e.shiftKey ? -12 : -1);
         else if (e.key === 'PageDown') nextIso = addMonths(curIso, e.shiftKey ? 12 : 1);
-        else if (e.key === 'Home') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, -((dt.getDay() + 6) % 7)); }
-        else if (e.key === 'End') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, 6 - ((dt.getDay() + 6) % 7)); }
+        else if (e.key === 'Home') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, -wd(dt)); }
+        else if (e.key === 'End') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, 6 - wd(dt)); }
         else return;
 
         e.preventDefault();
@@ -6671,18 +6725,33 @@
         nextIso = clamp(nextIso, minDate, maxDate);
         const dt = parseIso(nextIso);
         if (!dt) return;
+        inst.rovingDate = nextIso;
         if (dt.getFullYear() !== inst.vy || dt.getMonth() !== inst.vm) {
           inst.vy = dt.getFullYear();
           inst.vm = dt.getMonth();
-          onRender();
+          inst.render();
           placePanel(inst);
         }
         const target = inst.days.find((b) => b.dataset.date === nextIso && !b.disabled);
-        if (target) { if (onFocusDate) onFocusDate(nextIso); target.focus(); }
+        if (target) {
+          target.focus();
+          syncRovingDay(inst, nextIso);
+          onFocusDate?.(nextIso);
+        }
       });
 
       instByWrap.set(wrap, inst);
       instances.add(inst);
+    }
+
+    function reuseReady(wrap, key) {
+      if (wrap.dataset[key] !== 'true') {
+        wrap.dataset[key] = 'true';
+        return false;
+      }
+      const existing = instByWrap.get(wrap);
+      if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
+      return true;
     }
 
     registerFloatingController({
@@ -6707,38 +6776,30 @@
         if (openInst.panel.dataset.placement !== 'sheet' && !isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
         placePanel(openInst);
       });
-      const onRouteChange = () => { if (openInst) openInst.close(false, true); };
       window.addEventListener('resize', repos, { passive: true });
       document.addEventListener('scroll', repos, { capture: true, passive: true });
-      window.addEventListener('hashchange', onRouteChange);
-      window.addEventListener('popstate', onRouteChange);
+      ['hashchange', 'popstate'].forEach((ev) => window.addEventListener(ev, () => openInst?.close(false, true)));
     }
 
     /* 1. Date Range Picker ([data-kiln-date-range]) */
     function mountDateRange(wrap) {
-      if (wrap.dataset.kilnDateRangeReady === 'true') {
-        const existing = instByWrap.get(wrap);
-        if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
-        return;
-      }
-      wrap.dataset.kilnDateRangeReady = 'true';
+      if (reuseReady(wrap, 'kilnDateRangeReady')) return;
       const ctrl = new AbortController();
       const { signal } = ctrl;
       const inputs = [...wrap.querySelectorAll('input')];
       const sIn = wrap.querySelector('[data-kiln-date-start]') || inputs[0] || null;
       const eIn = wrap.querySelector('[data-kiln-date-end]') || inputs[1] || null;
       const saved = hideInputs([sIn, eIn]);
-      const shell = createCalendarShell(wrap, 'kiln-date-range', {
-        hasBadge: true, hasPresets: true, defaultLabel: getI18n(wrap).dateRangePlaceholder,
-      });
+      const shell = createCalendarShell(wrap, 'kiln-date-range', true, true, '', getI18n(wrap).dateRangePlaceholder);
       const hintEl = mk('span', 'kiln-date-range__hint');
       shell.footEl.appendChild(hintEl);
 
       const inst = {
         ...shell, ctrl, wrap, sIn, eIn, saved, hintEl, pBtns: [], days: [], weekdaysKey: '',
-        min: normIso(sIn?.getAttribute('min') || wrap.getAttribute('data-min')),
-        max: normIso(eIn?.getAttribute('max') || wrap.getAttribute('data-max')),
-        start: '', end: '', draft: '', hover: '', vy: 2026, vm: 0, emitting: false,
+        min: normIso(getAttr(sIn, 'min') || getAttr(wrap, 'data-min')),
+        max: normIso(getAttr(eIn, 'max') || getAttr(wrap, 'data-max')),
+        start: '', end: '', draft: '', hover: '', rovingDate: '', vy: 2026, vm: 0, emitting: false,
+        getAnchorDate: () => inst.draft || inst.start || inst.end,
       };
 
       const getPresets = () => {
@@ -6764,11 +6825,11 @@
         const hasVal = Boolean(inst.start && inst.end);
         inst.trigger.disabled = disabled;
         wrap.classList.toggle('has-value', hasVal);
-        inst.valueEl.textContent = hasVal ? `${inst.start} ~ ${inst.end}` : (wrap.getAttribute('data-placeholder') || i18n.dateRangePlaceholder);
+        inst.valueEl.textContent = hasVal ? `${inst.start} ~ ${inst.end}` : (getAttr(wrap, 'data-placeholder') || i18n.dateRangePlaceholder);
         inst.badgeEl.textContent = hasVal ? `${countDays(inst.start, inst.end)} ${i18n.dateRangeDaysUnit}` : '';
         inst.badgeEl.hidden = !hasVal;
         inst.clearBtn.hidden = !hasVal || disabled;
-        inst.clearBtn.setAttribute('aria-label', i18n.dateRangeClearLabel);
+        setAttr(inst.clearBtn, 'aria-label', i18n.dateRangeClearLabel);
       };
 
       const syncGrid = () => {
@@ -6786,31 +6847,19 @@
           btn.classList.toggle('is-range-end', isE);
           btn.classList.toggle('is-in-range', Boolean(span && d > rs && d < re));
           btn.classList.toggle('has-span', span && (isS || isE));
-          btn.setAttribute('aria-pressed', String(isS || isE));
+          setAttr(btn, 'aria-pressed', String(isS || isE));
         });
-        const presets = getPresets();
-        inst.pBtns.forEach((btn, i) => {
-          const p = presets[i];
-          btn.classList.toggle('is-active', Boolean(!inst.draft && p && inst.start && inst.start === p.start && inst.end === p.end));
-        });
+        syncPresetBtns(inst, 'kiln-date-range__preset', getPresets(), (p) => !inst.draft && inst.start && inst.start === p.start && inst.end === p.end);
+        const fmtSpan = (a, b) => `${a} ~ ${b} · ${countDays(a, b)} ${i18n.dateRangeDaysUnit}`;
         hintEl.textContent = inst.draft
-          ? (inst.hover ? `${rs} ~ ${re} · ${countDays(rs, re)} ${i18n.dateRangeDaysUnit}` : `${inst.draft} · ${i18n.dateRangePickEndHint}`)
-          : (inst.start && inst.end ? `${inst.start} ~ ${inst.end} · ${countDays(inst.start, inst.end)} ${i18n.dateRangeDaysUnit}` : i18n.dateRangeEmptyHint);
+          ? (inst.hover ? fmtSpan(rs, re) : `${inst.draft} · ${i18n.dateRangePickEndHint}`)
+          : (inst.start && inst.end ? fmtSpan(inst.start, inst.end) : i18n.dateRangeEmptyHint);
+        syncRovingDay(inst);
       };
 
       inst.render = () => {
-        const presets = getPresets();
-        if (!inst.pBtns.length) {
-          presets.forEach((p) => {
-            const b = mk('button', 'kiln-date-range__preset', p.label);
-            b.dataset.preset = p.key;
-            inst.presetsEl.appendChild(b);
-            inst.pBtns.push(b);
-          });
-        } else {
-          inst.pBtns.forEach((b, i) => { if (presets[i]) b.textContent = presets[i].label; });
-        }
-        renderCalendarGrid(inst, { dayClass: 'kiln-date-range__day', minDate: inst.min, maxDate: inst.max });
+        syncPresetBtns(inst, 'kiln-date-range__preset', getPresets(), () => false);
+        renderCalendarGrid(inst, 'kiln-date-range__day', inst.min, inst.max);
         syncGrid();
       };
 
@@ -6825,44 +6874,33 @@
         if (eIn) eIn.value = e;
         inst.syncUi();
         if (!inst.panel.hidden) syncGrid();
-        if (emit) {
-          inst.emitting = true;
-          try {
-            [sIn, eIn].forEach((inp) => {
-              if (!inp) return;
-              inp.dispatchEvent(new Event('input', { bubbles: true }));
-              inp.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-            wrap.dispatchEvent(new CustomEvent('kiln:date-range-change', {
-              bubbles: true, detail: { start: s, end: e, days: s && e ? countDays(s, e) : 0 },
-            }));
-          } finally { inst.emitting = false; }
-        }
+        if (emit) emitCommitted(inst, [sIn, eIn], 'kiln:date-range-change', { start: s, end: e, days: s && e ? countDays(s, e) : 0 });
       };
 
       const pickDay = (iso) => {
         if (!iso) return;
+        inst.rovingDate = iso;
         if (!inst.draft) { inst.draft = iso; inst.hover = iso; syncGrid(); }
         else { commit(inst.draft, iso, true); inst.close(true); }
       };
 
-      bindShellLifecycle(inst, {
-        readyKey: 'kilnDateRangeReady',
-        daySelector: '.kiln-date-range__day',
-        onOpenSeed: () => { inst.draft = ''; inst.hover = ''; return { viewDate: inst.end || inst.start || todayOf(wrap), focusDate: inst.start || todayOf(wrap) }; },
-        onBeforeClose: () => { inst.draft = ''; inst.hover = ''; },
-        onClear: () => commit('', '', true),
-        onRender: inst.render,
-        getBounds: () => ({ minDate: inst.min, maxDate: inst.max }),
-        onFocusDate: (nextIso) => { if (inst.draft) { inst.hover = nextIso; syncGrid(); } },
-        onActivateDate: pickDay,
-      });
+      bindShellLifecycle(
+        inst,
+        'kilnDateRangeReady',
+        '.kiln-date-range__day',
+        () => { inst.draft = ''; inst.hover = ''; return { viewDate: inst.end || inst.start || todayOf(wrap), focusDate: inst.start || todayOf(wrap) }; },
+        () => commit('', '', true),
+        () => ({ minDate: inst.min, maxDate: inst.max }),
+        pickDay,
+        () => { inst.draft = ''; inst.hover = ''; },
+        (nextIso) => { if (inst.draft) { inst.hover = nextIso; syncGrid(); } },
+      );
 
       const initialStart = sIn?.value || '';
       const initialEnd = eIn?.value || '';
       commit(initialStart, initialEnd, false);
 
-      inst.presetsEl.addEventListener('click', (e) => {
+      inst.presetsEl?.addEventListener('click', (e) => {
         const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__preset') : null;
         const p = b && getPresets().find((it) => it.key === b.dataset.preset);
         if (p?.start && p?.end) { commit(p.start, p.end, true); inst.close(true); }
@@ -6872,10 +6910,6 @@
         const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__day') : null;
         if (b && !b.disabled && b.dataset.date !== inst.hover) { inst.hover = b.dataset.date || ''; syncGrid(); }
       });
-      inst.gridEl.addEventListener('click', (e) => {
-        const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__day') : null;
-        if (b && !b.disabled) pickDay(b.dataset.date || '');
-      });
 
       const syncExt = () => { if (!inst.emitting) commit(sIn?.value || '', eIn?.value || '', false); };
       sIn?.addEventListener('change', syncExt, { signal });
@@ -6884,8 +6918,8 @@
         queueMicrotask(() => {
           if (signal.aborted) return;
           commit(
-            sIn && sIn.getAttribute('type') !== 'hidden' ? (sIn.value || '') : initialStart,
-            eIn && eIn.getAttribute('type') !== 'hidden' ? (eIn.value || '') : initialEnd,
+            sIn && getAttr(sIn, 'type') !== 'hidden' ? (sIn.value || '') : initialStart,
+            eIn && getAttr(eIn, 'type') !== 'hidden' ? (eIn.value || '') : initialEnd,
             false,
           );
         });
@@ -6896,45 +6930,42 @@
     const SINGLE_PRESETS = new Set(['yesterday', 'today', 'tomorrow', 'next7', 'next30', 'now']);
 
     function mountDatePicker(wrap) {
-      if (wrap.dataset.kilnDatePickerReady === 'true') {
-        const existing = instByWrap.get(wrap);
-        if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
-        return;
-      }
-      wrap.dataset.kilnDatePickerReady = 'true';
+      if (reuseReady(wrap, 'kilnDatePickerReady')) return;
       const ctrl = new AbortController();
       const { signal } = ctrl;
       const input = wrap.querySelector('input') || null;
       const saved = hideInputs([input]);
-      const hasTime = wrap.hasAttribute('data-kiln-time') && String(wrap.getAttribute('data-kiln-time')).trim().toLowerCase() !== 'false';
-      const rawStep = parseInt(wrap.getAttribute('data-kiln-minute-step') || '1', 10);
+      const hasTime = wrap.hasAttribute('data-kiln-time') && String(getAttr(wrap, 'data-kiln-time')).trim().toLowerCase() !== 'false';
+      const rawStep = parseInt(getAttr(wrap, 'data-kiln-minute-step') || '1', 10);
       const minuteStep = Number.isFinite(rawStep) && rawStep >= 1 ? Math.min(30, rawStep) : 1;
-      const rawPresets = wrap.hasAttribute('data-kiln-presets') ? String(wrap.getAttribute('data-kiln-presets') || '').trim().toLowerCase() : 'false';
+      const rawPresets = wrap.hasAttribute('data-kiln-presets') ? String(getAttr(wrap, 'data-kiln-presets') || '').trim().toLowerCase() : 'false';
       const presetKeys = rawPresets === 'false' || rawPresets === 'none'
         ? []
         : (!rawPresets || rawPresets === 'true' ? ['yesterday', 'today', 'tomorrow'] : [...new Set(rawPresets.split(',').map((s) => s.trim()).filter((k) => SINGLE_PRESETS.has(k)))]);
 
       const i18nInit = getI18n(wrap);
-      const shell = createCalendarShell(wrap, 'kiln-date-picker', {
-        hasPresets: presetKeys.length > 0,
-        panelMod: presetKeys.length > 0 ? 'kiln-date-picker__panel--presets' : '',
-        defaultLabel: hasTime ? i18nInit.datePickerTimePlaceholder : i18nInit.datePickerPlaceholder,
-      });
+      const shell = createCalendarShell(
+        wrap,
+        'kiln-date-picker',
+        false,
+        presetKeys.length > 0,
+        presetKeys.length > 0 ? 'kiln-date-picker__panel--presets' : '',
+        hasTime ? i18nInit.datePickerTimePlaceholder : i18nInit.datePickerPlaceholder,
+      );
 
       let hourSel = null, minSel = null, timeLabelText = null;
       if (hasTime) {
+        const mkTimeSel = (part) => { const s = mk('select', 'kiln-date-picker__time-select'); setAttr(s, 'data-part', part); return s; };
         const timeEl = mk('div', 'kiln-date-picker__time');
         const timeLabelEl = mk('span', 'kiln-date-picker__time-label');
-        timeLabelEl.appendChild(createIconSvg('clock', 'kiln-icon kiln-icon--sm', wrap));
+        timeLabelEl.appendChild(iconSm('clock', wrap));
         timeLabelText = mk('span', '', i18nInit.datePickerTimeLabel);
         timeLabelEl.appendChild(timeLabelText);
         const controlsEl = mk('div', 'kiln-date-picker__time-controls');
-        hourSel = mk('select', 'kiln-date-picker__time-select');
-        hourSel.setAttribute('data-part', 'hour');
+        hourSel = mkTimeSel('hour');
         const sepEl = mk('span', 'kiln-date-picker__time-sep', ':');
-        sepEl.setAttribute('aria-hidden', 'true');
-        minSel = mk('select', 'kiln-date-picker__time-select');
-        minSel.setAttribute('data-part', 'minute');
+        setAttr(sepEl, 'aria-hidden', 'true');
+        minSel = mkTimeSel('minute');
         controlsEl.appendChild(hourSel);
         controlsEl.appendChild(sepEl);
         controlsEl.appendChild(minSel);
@@ -6944,17 +6975,17 @@
       }
 
       const quickBtn = mk('button', 'kiln-date-picker__action', hasTime ? i18nInit.datePickerNow : i18nInit.datePickerToday);
-      quickBtn.setAttribute('data-action', hasTime ? 'now' : 'today');
+      setAttr(quickBtn, 'data-action', hasTime ? 'now' : 'today');
       shell.footEl.appendChild(quickBtn);
 
       let confirmBtn = null, footClearBtn = null;
       if (hasTime) {
         confirmBtn = mk('button', 'kiln-date-picker__confirm', i18nInit.datePickerConfirm);
-        confirmBtn.setAttribute('data-action', 'confirm');
+        setAttr(confirmBtn, 'data-action', 'confirm');
         shell.footEl.appendChild(confirmBtn);
       } else {
         footClearBtn = mk('button', 'kiln-date-picker__action', i18nInit.datePickerClear);
-        footClearBtn.setAttribute('data-action', 'clear');
+        setAttr(footClearBtn, 'data-action', 'clear');
         footClearBtn.hidden = true;
         shell.footEl.appendChild(footClearBtn);
       }
@@ -6963,15 +6994,16 @@
         ...shell, ctrl, wrap, input, saved, hasTime, minuteStep, presetKeys,
         hourSel, minSel, timeLabelText, quickBtn, confirmBtn, footClearBtn,
         pBtns: [], days: [], weekdaysKey: '', minOptionsSig: '',
-        value: '', date: '', time: '', draftDate: '', draftHour: '00', draftMinute: '00',
+        value: '', date: '', time: '', draftDate: '', draftHour: '00', draftMinute: '00', rovingDate: '',
         vy: 2026, vm: 0, emitting: false,
+        getAnchorDate: () => (hasTime ? (inst.draftDate || inst.date) : inst.date),
       };
 
-      const isClearable = () => String(wrap.getAttribute('data-kiln-clearable') || '').trim().toLowerCase() !== 'false';
+      const isClearable = () => String(getAttr(wrap, 'data-kiln-clearable') || '').trim().toLowerCase() !== 'false';
 
       const getBounds = () => {
-        const rMin = input?.getAttribute('min') || wrap.getAttribute('data-min') || '';
-        const rMax = input?.getAttribute('max') || wrap.getAttribute('data-max') || '';
+        const rMin = getAttr(input, 'min') || getAttr(wrap, 'data-min') || '';
+        const rMax = getAttr(input, 'max') || getAttr(wrap, 'data-max') || '';
         if (!hasTime) {
           const minDate = normPickerVal(rMin, false), maxDate = normPickerVal(rMax, false);
           return { minDate, maxDate, minVal: minDate, maxVal: maxDate };
@@ -6987,25 +7019,25 @@
       const getPresets = (bounds) => {
         const i18n = getI18n(wrap);
         const today = todayOf(wrap);
-        const map = {
-          yesterday: [i18n.datePickerPresetYesterday, addDays(today, -1), false],
-          today: [i18n.datePickerToday, today, false],
-          tomorrow: [i18n.datePickerPresetTomorrow, addDays(today, 1), false],
-          next7: [i18n.datePickerPresetNext7, addDays(today, 7), false],
-          next30: [i18n.datePickerPresetNext30, addDays(today, 30), false],
-          now: [i18n.datePickerNow, today, true],
+        const defs = {
+          yesterday: ['datePickerPresetYesterday', -1],
+          today: ['datePickerToday', 0],
+          tomorrow: ['datePickerPresetTomorrow', 1],
+          next7: ['datePickerPresetNext7', 7],
+          next30: ['datePickerPresetNext30', 30],
+          now: ['datePickerNow', 0, true],
         };
         return presetKeys.map((key) => {
-          const [label, date, isNow] = map[key];
-          return { key, label, date, isNow, disabled: Boolean((bounds.minDate && date < bounds.minDate) || (bounds.maxDate && date > bounds.maxDate)) };
+          const [i18nKey, offset, isNow = false] = defs[key];
+          const date = offset ? addDays(today, offset) : today;
+          return { key, label: i18n[i18nKey], date, isNow, disabled: outOfBounds(date, bounds.minDate, bounds.maxDate) };
         });
       };
 
       const syncTimeSelects = () => {
         if (!hasTime) return;
-        if (!hourSel.children.length) {
-          for (let h = 0; h < 24; h += 1) { const v = pad2(h); const o = mk('option', '', v); o.value = v; hourSel.appendChild(o); }
-        }
+        const addOpt = (sel, n) => { const v = pad2(n); const o = mk('option', '', v); o.value = v; sel.appendChild(o); };
+        if (!hourSel.children.length) for (let h = 0; h < 24; h += 1) addOpt(hourSel, h);
         const mins = [];
         for (let m = 0; m < 60; m += minuteStep) mins.push(m);
         const curM = +inst.draftMinute;
@@ -7013,8 +7045,8 @@
         const sig = mins.join(',');
         if (inst.minOptionsSig !== sig) {
           inst.minOptionsSig = sig;
-          while (minSel.children.length) minSel.children[minSel.children.length - 1].remove();
-          mins.forEach((m) => { const v = pad2(m); const o = mk('option', '', v); o.value = v; minSel.appendChild(o); });
+          clearChildren(minSel);
+          mins.forEach((m) => addOpt(minSel, m));
         }
         hourSel.value = inst.draftHour;
         minSel.value = inst.draftMinute;
@@ -7031,13 +7063,13 @@
         const i18n = getI18n(wrap);
         const disabled = Boolean(wrap.hasAttribute('data-disabled') || input?.disabled);
         const hasVal = Boolean(inst.value);
-        const placeholder = wrap.getAttribute('data-kiln-placeholder') || wrap.getAttribute('data-placeholder') || (hasTime ? i18n.datePickerTimePlaceholder : i18n.datePickerPlaceholder);
+        const placeholder = getAttr(wrap, 'data-kiln-placeholder') || getAttr(wrap, 'data-placeholder') || (hasTime ? i18n.datePickerTimePlaceholder : i18n.datePickerPlaceholder);
         inst.trigger.disabled = disabled;
         wrap.classList.toggle('has-value', hasVal);
         inst.valueEl.textContent = hasVal ? (hasTime ? `${inst.date} ${inst.time}` : inst.date) : placeholder;
         inst.clearBtn.hidden = !hasVal || disabled || !isClearable();
-        inst.clearBtn.setAttribute('aria-label', i18n.datePickerClearLabel);
-        if (!wrap.getAttribute('aria-label')) inst.panel.setAttribute('aria-label', placeholder);
+        setAttr(inst.clearBtn, 'aria-label', i18n.datePickerClearLabel);
+        if (!getAttr(wrap, 'aria-label')) setAttr(inst.panel, 'aria-label', placeholder);
       };
 
       const syncGrid = () => {
@@ -7047,45 +7079,31 @@
         inst.days.forEach((btn) => {
           const isSel = Boolean(activeDate && btn.dataset.date === activeDate);
           btn.classList.toggle('is-selected', isSel);
-          btn.setAttribute('aria-pressed', String(isSel));
+          setAttr(btn, 'aria-pressed', String(isSel));
         });
         if (inst.pBtns.length) {
-          const presets = getPresets(bounds);
-          inst.pBtns.forEach((btn, i) => {
-            const p = presets[i];
-            if (!p) return;
-            btn.textContent = p.label;
-            btn.disabled = p.disabled;
-            btn.classList.toggle('is-active', Boolean(activeDate && !p.isNow && activeDate === p.date));
-          });
+          syncPresetBtns(inst, 'kiln-date-picker__preset', getPresets(bounds), (p) => activeDate && !p.isNow && activeDate === p.date);
         }
         const today = todayOf(wrap);
         quickBtn.textContent = hasTime ? i18n.datePickerNow : i18n.datePickerToday;
-        quickBtn.disabled = Boolean((bounds.minDate && today < bounds.minDate) || (bounds.maxDate && today > bounds.maxDate));
+        quickBtn.disabled = outOfBounds(today, bounds.minDate, bounds.maxDate);
         if (hasTime) {
           timeLabelText.textContent = i18n.datePickerTimeLabel;
-          hourSel.setAttribute('aria-label', i18n.datePickerHourLabel);
-          minSel.setAttribute('aria-label', i18n.datePickerMinuteLabel);
+          setAttr(hourSel, 'aria-label', i18n.datePickerHourLabel);
+          setAttr(minSel, 'aria-label', i18n.datePickerMinuteLabel);
           confirmBtn.textContent = i18n.datePickerConfirm;
           syncTimeSelects();
         } else if (footClearBtn) {
           footClearBtn.textContent = i18n.datePickerClear;
           footClearBtn.hidden = !inst.value || !isClearable();
         }
+        syncRovingDay(inst);
       };
 
       inst.render = () => {
         const bounds = getBounds();
-        if (inst.presetsEl && !inst.pBtns.length) {
-          getPresets(bounds).forEach((p) => {
-            const b = mk('button', 'kiln-date-picker__preset', p.label);
-            b.dataset.preset = p.key;
-            b.disabled = p.disabled;
-            inst.presetsEl.appendChild(b);
-            inst.pBtns.push(b);
-          });
-        }
-        renderCalendarGrid(inst, { dayClass: 'kiln-date-picker__day', minDate: bounds.minDate, maxDate: bounds.maxDate });
+        if (inst.presetsEl) syncPresetBtns(inst, 'kiln-date-picker__preset', getPresets(bounds), () => false);
+        renderCalendarGrid(inst, 'kiln-date-picker__day', bounds.minDate, bounds.maxDate);
         syncGrid();
       };
 
@@ -7107,86 +7125,66 @@
           if (hasTime && inst.time) [inst.draftHour, inst.draftMinute] = inst.time.split(':');
           syncGrid();
         }
-        if (emit) {
-          inst.emitting = true;
-          try {
-            if (input) {
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-              input.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            wrap.dispatchEvent(new CustomEvent('kiln:date-change', {
-              bubbles: true, detail: { value: inst.value, date: inst.date, time: inst.time },
-            }));
-          } finally { inst.emitting = false; }
-        }
+        if (emit) emitCommitted(inst, [input], 'kiln:date-change', { value: inst.value, date: inst.date, time: inst.time });
       };
 
       const pickDay = (iso) => {
         if (!iso) return;
+        inst.rovingDate = iso;
         if (!hasTime) { commit(iso, true); inst.close(true); }
         else { inst.draftDate = iso; clampDraft(); syncGrid(); }
       };
 
-      bindShellLifecycle(inst, {
-        readyKey: 'kilnDatePickerReady',
-        daySelector: '.kiln-date-picker__day',
-        onOpenSeed: () => {
+      const clampedToday = (b = getBounds()) => clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
+
+      bindShellLifecycle(
+        inst,
+        'kilnDatePickerReady',
+        '.kiln-date-picker__day',
+        () => {
           inst.draftDate = inst.date;
           if (hasTime) [inst.draftHour, inst.draftMinute] = inst.time ? inst.time.split(':') : ['00', '00'];
-          const b = getBounds();
-          return { viewDate: inst.date || clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap), focusDate: inst.date || todayOf(wrap) };
+          return { viewDate: inst.date || clampedToday(), focusDate: inst.date || todayOf(wrap) };
         },
-        onClear: () => commit('', true),
-        onRender: inst.render,
+        () => commit('', true),
         getBounds,
-        onActivateDate: pickDay,
-      });
+        pickDay,
+      );
 
       const initialDefault = input && 'defaultValue' in input ? input.defaultValue : null;
-      commit(input?.value || input?.getAttribute('value') || wrap.getAttribute('data-value') || '', false);
+      commit(input?.value || getAttr(input, 'value') || getAttr(wrap, 'data-value') || '', false);
       const initialVal = inst.value;
 
-      inst.gridEl.addEventListener('click', (e) => {
-        const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__day') : null;
-        if (b && !b.disabled) pickDay(b.dataset.date || '');
+      inst.presetsEl?.addEventListener('click', (e) => {
+        const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__preset') : null;
+        if (!b || b.disabled) return;
+        const p = getPresets(getBounds()).find((it) => it.key === b.dataset.preset);
+        if (!p || p.disabled) return;
+        if (p.isNow && hasTime) { commit(nowOf(wrap), true); inst.close(true); }
+        else if (!hasTime) { commit(p.date, true); inst.close(true); }
+        else {
+          inst.draftDate = p.date;
+          clampDraft();
+          const dt = parseIso(inst.draftDate);
+          if (dt) { inst.vy = dt.getFullYear(); inst.vm = dt.getMonth(); }
+          inst.render();
+          placePanel(inst);
+        }
       });
-
-      if (inst.presetsEl) {
-        inst.presetsEl.addEventListener('click', (e) => {
-          const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__preset') : null;
-          if (!b || b.disabled) return;
-          const p = getPresets(getBounds()).find((it) => it.key === b.dataset.preset);
-          if (!p || p.disabled) return;
-          if (p.isNow && hasTime) { commit(nowOf(wrap), true); inst.close(true); }
-          else if (!hasTime) { commit(p.date, true); inst.close(true); }
-          else {
-            inst.draftDate = p.date;
-            clampDraft();
-            const dt = parseIso(inst.draftDate);
-            if (dt) { inst.vy = dt.getFullYear(); inst.vm = dt.getMonth(); }
-            inst.render();
-            placePanel(inst);
-          }
-        });
-      }
 
       if (hasTime) {
         const onTimeChange = () => {
           const h = parseInt(hourSel.value, 10), m = parseInt(minSel.value, 10);
           if (Number.isFinite(h) && h >= 0 && h <= 23) inst.draftHour = pad2(h);
           if (Number.isFinite(m) && m >= 0 && m <= 59) inst.draftMinute = pad2(m);
-          if (!inst.draftDate) {
-            const b = getBounds();
-            inst.draftDate = clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
-          }
+          if (!inst.draftDate) inst.draftDate = clampedToday();
           clampDraft();
           syncGrid();
         };
         hourSel.addEventListener('change', onTimeChange);
         minSel.addEventListener('change', onTimeChange);
         confirmBtn.addEventListener('click', () => {
-          const b = getBounds();
-          const d = inst.draftDate || clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
+          const d = inst.draftDate || clampedToday();
           if (!d) return;
           commit(`${d}T${inst.draftHour}:${inst.draftMinute}`, true);
           inst.close(true);
@@ -7204,7 +7202,7 @@
       (input?.form || wrap.closest('form'))?.addEventListener('reset', () => {
         queueMicrotask(() => {
           if (signal.aborted) return;
-          const nextRaw = input && 'defaultValue' in input && (input.defaultValue !== '' || initialDefault !== '' || input.getAttribute('type') !== 'hidden')
+          const nextRaw = input && 'defaultValue' in input && (input.defaultValue !== '' || initialDefault !== '' || getAttr(input, 'type') !== 'hidden')
             ? input.defaultValue
             : initialVal;
           commit(nextRaw, false);
@@ -10558,6 +10556,7 @@
   const countUpApi = (() => {
     const NUM_RE = /^(.*?)([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(.*)$/;
     const activeFrames = new Map();
+    const activeFinishers = new Map();
     const pendingObservers = new Map();
     const readyElements = new Set();
 
@@ -10598,6 +10597,7 @@
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
         activeFrames.delete(el);
       }
+      activeFinishers.delete(el);
     }
 
     function disconnectObserver(el) {
@@ -10678,6 +10678,7 @@
 
       const firstId = requestAnimationFrame(tick);
       activeFrames.set(el, firstId);
+      activeFinishers.set(el, finish);
 
       return { finish, cancel };
     }
@@ -10707,8 +10708,11 @@
 
     registerCleanup((scope) => {
       const matches = (el) =>
-        !scope || scope === document || el === scope || (typeof scope.contains === 'function' && scope.contains(el));
+        !el.isConnected || !scope || scope === document || el === scope || (typeof scope.contains === 'function' && scope.contains(el));
 
+      for (const [el, finish] of [...activeFinishers.entries()]) {
+        if (matches(el)) finish();
+      }
       for (const el of [...activeFrames.keys()]) {
         if (matches(el)) cancelElement(el);
       }

@@ -2285,3 +2285,107 @@ input[type="checkbox"].kiln-switch:disabled:checked {
     height: 22px;
   }
 }
+
+@media (forced-colors: active) {
+  .kiln-checkbox,
+  .kiln-radio {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .kiln-checkbox:checked,
+  .kiln-checkbox:indeterminate,
+  .kiln-radio:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .kiln-checkbox:checked::after {
+    border-color: HighlightText;
+  }
+
+  .kiln-checkbox:indeterminate::after,
+  .kiln-radio:checked::after {
+    background: HighlightText;
+  }
+
+  .kiln-checkbox:disabled,
+  .kiln-radio:disabled {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  .kiln-checkbox:disabled:is(:checked, :indeterminate),
+  .kiln-radio:disabled:checked {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch,
+  .kiln-switch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  input[type="checkbox"].kiln-switch::after,
+  .kiln-switch::after {
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  input[type="checkbox"].kiln-switch:checked,
+  .kiln-switch:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  input[type="checkbox"].kiln-switch:checked::after,
+  .kiln-switch:checked::after {
+    background: HighlightText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled,
+  .kiln-switch:disabled {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled::after,
+  .kiln-switch:disabled::after {
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled:checked,
+  .kiln-switch:disabled:checked {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled:checked::after,
+  .kiln-switch:disabled:checked::after {
+    background: Canvas;
+  }
+
+  .kiln-checkbox:focus-visible,
+  .kiln-radio:focus-visible,
+  input[type="checkbox"].kiln-switch:focus-visible,
+  .kiln-switch:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .kiln-choice-card:has(:checked),
+  .kiln-choice-card:has(input:checked) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .kiln-segmented__thumb {
+    border: 1px solid Highlight;
+  }
+}

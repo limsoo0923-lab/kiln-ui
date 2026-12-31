@@ -248,10 +248,10 @@ test('tabs support self-matching initAll(el) and clean up hashchange/click liste
   group.appendChild(panelA);
   group.appendChild(panelB);
 
-  group._qs = (sel) => (sel === '.kiln-tabs__list' ? list : null);
+  group._qs = (sel) => (sel.includes('.kiln-tabs__list') ? list : null);
   group._qsa = (sel) => {
     if (sel === '[data-kiln-tabs]') return [];
-    if (sel === '.kiln-tabs__list') return [list];
+    if (sel.includes('.kiln-tabs__list')) return [list];
     if (sel === '[role="tab"][data-kiln-tab]') return [tabA, tabB];
     if (sel === '[role="tabpanel"][data-kiln-panel]') return [panelA, panelB];
     return [];
@@ -428,7 +428,7 @@ test('Batch 2/3 CSS, JS, gallery, and template cleanup invariants hold', () => {
 });
 
 /* --- Selector-aware DOM helper for micro-interaction & Date Range regressions --- */
-function matchSimplePart(el, part) {
+function matchSimplePart(el, part, scopeEl = null) {
   let rem = part.trim();
   if (!rem) return true;
   if (rem.startsWith('#')) {
@@ -456,10 +456,16 @@ function matchSimplePart(el, part) {
       if (!el.hasAttribute(attrName)) return false;
       if (attrVal !== undefined && el.getAttribute(attrName) !== attrVal) return false;
       rem = rem.slice(attrMatch[0].length);
+    } else if (rem.startsWith(':scope')) {
+      if (scopeEl && el !== scopeEl) return false;
+      rem = rem.slice(':scope'.length);
+    } else if (rem.startsWith(':disabled')) {
+      if (!el.disabled && !el.hasAttribute('disabled')) return false;
+      rem = rem.slice(':disabled'.length);
     } else if (rem.startsWith(':not(')) {
       const notMatch = /^:not\(([^)]+)\)/.exec(rem);
       if (!notMatch) return false;
-      if (matchSimplePart(el, notMatch[1])) return false;
+      if (matchSimplePart(el, notMatch[1], scopeEl)) return false;
       rem = rem.slice(notMatch[0].length);
     } else {
       return false;
@@ -468,18 +474,24 @@ function matchSimplePart(el, part) {
   return true;
 }
 
-function matchSelector(el, selector) {
+function matchSelector(el, selector, scopeEl = null) {
   return String(selector || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
     .some((branch) => {
-      const parts = branch.split(/\s+/).filter(Boolean);
+      const parts = branch.replace(/>/g, ' > ').split(/\s+/).filter(Boolean);
       if (!parts.length) return false;
-      if (!matchSimplePart(el, parts[parts.length - 1])) return false;
+      if (!matchSimplePart(el, parts[parts.length - 1], scopeEl)) return false;
       let cur = el.parentNode;
       for (let i = parts.length - 2; i >= 0; i -= 1) {
-        while (cur && cur.tagName && !matchSimplePart(cur, parts[i])) {
+        if (parts[i] === '>') {
+          i -= 1;
+          if (i < 0 || !cur || !cur.tagName || !matchSimplePart(cur, parts[i], scopeEl)) return false;
+          cur = cur.parentNode;
+          continue;
+        }
+        while (cur && cur.tagName && !matchSimplePart(cur, parts[i], scopeEl)) {
           cur = cur.parentNode;
         }
         if (!cur || !cur.tagName) return false;
@@ -494,9 +506,14 @@ class RichElement extends FakeElement {
     super(tagName);
     this.nodeType = 1;
     this.id = '';
+    this.name = '';
     this.value = '';
+    this.defaultValue = '';
     this.type = '';
     this.checked = false;
+    this.defaultChecked = false;
+    this.selected = false;
+    this.defaultSelected = false;
     this.indeterminate = false;
     this._text = '';
     const self = this;
@@ -522,6 +539,40 @@ class RichElement extends FakeElement {
   get childNodes() {
     return this.children;
   }
+  get firstElementChild() {
+    return this.children[0] || null;
+  }
+  get parentElement() {
+    return this.parentNode && this.parentNode.tagName ? this.parentNode : null;
+  }
+  get form() {
+    return this.closest('form');
+  }
+  get elements() {
+    return this.tagName === 'FORM' ? this.querySelectorAll('input, select, textarea, button') : undefined;
+  }
+  get options() {
+    if (this._options !== undefined) return this._options;
+    return this.tagName === 'SELECT' ? this.querySelectorAll('option') : undefined;
+  }
+  set options(v) {
+    this._options = v;
+  }
+  get selectedOptions() {
+    if (this._selectedOptions !== undefined) return this._selectedOptions;
+    if (this.tagName !== 'SELECT') return undefined;
+    const opts = this.options;
+    const bySelected = opts.filter((o) => o.selected);
+    if (bySelected.length) return this.multiple ? bySelected : [bySelected[0]];
+    if (this.value) {
+      const byVal = opts.find((o) => (o.value || o.getAttribute('value') || '') === this.value);
+      if (byVal) return [byVal];
+    }
+    return opts[0] ? [opts[0]] : [];
+  }
+  set selectedOptions(v) {
+    this._selectedOptions = v;
+  }
   get textContent() {
     if (this.children.length === 0) return this._text;
     return this._text + this.children.map((c) => c.textContent || '').join('');
@@ -533,9 +584,48 @@ class RichElement extends FakeElement {
 
   setAttribute(name, value) {
     super.setAttribute(name, value);
+    if (name === 'class') {
+      this.classList = makeClassList(String(value || '').split(/\s+/).filter(Boolean));
+    }
     if (name === 'id') this.id = String(value);
+    if (name === 'name') this.name = String(value);
     if (name === 'type') this.type = String(value);
-    if (name === 'value' && !this._dirtyVal) this.value = String(value);
+    if (name === 'disabled') this.disabled = true;
+    if (name === 'checked') {
+      this.checked = true;
+      this.defaultChecked = true;
+    }
+    if (name === 'selected') {
+      this.selected = true;
+      this.defaultSelected = true;
+    }
+    if (name === 'value' && !this._dirtyVal) {
+      this.value = String(value);
+      this.defaultValue = String(value);
+    }
+  }
+
+  removeAttribute(name) {
+    super.removeAttribute(name);
+    if (name === 'class') this.classList = makeClassList();
+    if (name === 'disabled') this.disabled = false;
+    if (name === 'selected') this.selected = false;
+  }
+
+  reset() {
+    if (this.tagName !== 'FORM') return;
+    this.querySelectorAll('input, select, textarea').forEach((el) => {
+      if (el.tagName === 'SELECT') {
+        const opts = el.options || [];
+        opts.forEach((o) => { o.selected = Boolean(o.defaultSelected); });
+        const def = opts.find((o) => o.defaultSelected) || opts[0];
+        el.value = def ? (def.value || def.getAttribute('value') || '') : '';
+      } else {
+        if (el.defaultValue !== undefined) el.value = el.defaultValue;
+        if (el.defaultChecked !== undefined) el.checked = el.defaultChecked;
+      }
+    });
+    this.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }));
   }
 
   insertBefore(node, ref) {
@@ -551,6 +641,13 @@ class RichElement extends FakeElement {
   append(...nodes) {
     nodes.forEach((n) => {
       if (n && typeof n === 'object') this.appendChild(n);
+    });
+  }
+
+  prepend(...nodes) {
+    const first = this.children[0] || null;
+    nodes.forEach((n) => {
+      if (n && typeof n === 'object') this.insertBefore(n, first);
     });
   }
 
@@ -589,12 +686,24 @@ class RichElement extends FakeElement {
     const out = [];
     const walk = (node) => {
       for (const child of node.children) {
-        if (matchSelector(child, selector)) out.push(child);
+        if (matchSelector(child, selector, this)) out.push(child);
         walk(child);
       }
     };
     walk(this);
     return out;
+  }
+
+  get tabIndex() {
+    return this.hasAttribute('tabindex') ? Number(this.getAttribute('tabindex')) : -1;
+  }
+
+  set tabIndex(v) {
+    this.setAttribute('tabindex', String(v));
+  }
+
+  click() {
+    this.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
   }
 
   querySelector(selector) {
@@ -631,7 +740,17 @@ function createRichSandbox(extraWin = {}) {
       el.focus = () => { doc.activeElement = el; };
       return el;
     },
-    createElementNS: (_ns, tag) => new RichElement(tag),
+    createElementNS: (_ns, tag) => {
+      const el = new RichElement(tag);
+      el.namespaceURI = _ns;
+      if (_ns === 'http://www.w3.org/2000/svg') {
+        Object.defineProperty(el, 'className', {
+          configurable: true,
+          get: () => ({ baseVal: el.getAttribute('class') || '' }),
+        });
+      }
+      return el;
+    },
     createComment: () => new RichElement('#comment'),
     getElementById: (id) => documentElement.querySelector(`#${id}`),
     querySelector: (sel) => documentElement.querySelector(sel),
@@ -674,6 +793,26 @@ function createRichSandbox(extraWin = {}) {
     disconnect() {}
   }
 
+  class FakeFormData {
+    constructor(form) {
+      this._entries = [];
+      const fields = form.querySelectorAll('input, select, textarea');
+      for (const el of fields) {
+        if (!el.name || el.disabled) continue;
+        const type = (el.type || '').toLowerCase();
+        if (type === 'button' || type === 'submit' || type === 'reset') continue;
+        if ((type === 'checkbox' || type === 'radio') && !el.checked) continue;
+        const val = el.tagName === 'SELECT' && !el.value
+          ? (el.selectedOptions?.[0]?.value ?? '')
+          : String(el.value ?? '');
+        this._entries.push([el.name, val]);
+      }
+    }
+    entries() {
+      return this._entries[Symbol.iterator]();
+    }
+  }
+
   return {
     doc,
     win,
@@ -689,12 +828,15 @@ function createRichSandbox(extraWin = {}) {
       Event,
       CustomEvent,
       AbortController,
+      FormData: FakeFormData,
+      URLSearchParams,
       ResizeObserver: FakeResizeObserver,
       MutationObserver: class { observe() {} disconnect() {} },
       URL,
       console,
       setTimeout: fakeSetTimeout,
       clearTimeout: fakeClearTimeout,
+      queueMicrotask,
     },
   };
 }
@@ -2501,13 +2643,15 @@ test('KilnUI.countUp preserves format, transitions old-to-new, respects reduced 
   assert.equal(stat1.textContent, '¥12,345');
   assert.equal(rafQueue.size, 0);
 
-  // Destroy cancels active rAF and clears ready flag
+  // Destroy cancels active rAF, settles final value immediately via finish(), and clears ready flag
   reduced = false;
   api.countUp(stat1, '¥99,999', { duration: 400 });
   assert.equal(rafQueue.size, 1);
+  assert.notEqual(stat1.textContent, '¥99,999');
   api.destroy(root);
   assert.equal(rafQueue.size, 0);
   assert.equal(stat1.dataset.kilnCountupReady, undefined);
+  assert.equal(stat1.textContent, '¥99,999');
 });
 
 test('CSS compat invariants: vh fallbacks before dvh, backdrop-filter order, appearance: textfield, safe-area & WP guards', () => {
@@ -3005,6 +3149,795 @@ test('Apple HIG refinements: rem typography scaling, >=3:1 high-contrast control
   assert.equal(hint.textContent, 'Generating product copy…');
   win.KilnUI.aiField.setLoading(aiField, false);
   assert.equal(hint.textContent, 'Original helper text');
+});
+
+test('06-listbox.css pre-hydration reservation uses :where() low specificity so filter-bar and pagination-bar widths win', () => {
+  const listboxCss = fs.readFileSync(path.join(rootDir, 'src/css/06-listbox.css'), 'utf8');
+  const tableCss = fs.readFileSync(path.join(rootDir, 'src/css/07-table.css'), 'utf8');
+
+  assert.match(
+    listboxCss,
+    /:where\(\.kiln-admin\)\s+select:where\(\[data-kiln-listbox\],\s*\[data-kiln-combobox\]\):not\(\[aria-hidden="true"\]\)\s*\{/,
+    'Base pre-hydration select reservation must lower specificity via :where()',
+  );
+  assert.match(
+    listboxCss,
+    /:where\(\.kiln-admin\)\s+select\.kiln-select--sm:where\(\[data-kiln-listbox\],\s*\[data-kiln-combobox\]\):not\(\[aria-hidden="true"\]\)\s*\{([^}]*)\}/,
+    '--sm pre-hydration select reservation must lower specificity via :where()',
+  );
+  const smBlock = listboxCss.match(
+    /:where\(\.kiln-admin\)\s+select\.kiln-select--sm:where\(\[data-kiln-listbox\],\s*\[data-kiln-combobox\]\):not\(\[aria-hidden="true"\]\)\s*\{([^}]*)\}/,
+  )?.[1] || '';
+  assert.doesNotMatch(smBlock, /\bwidth\s*:/, '--sm pre-hydration reservation must not re-declare width');
+  assert.doesNotMatch(
+    listboxCss,
+    /(?<!:where\()\.kiln-admin\s+select(?:\.kiln-select--sm)?\[data-kiln-(?:listbox|combobox)\]/,
+    '06-listbox.css must not use high-specificity (0,3,1) .kiln-admin select[data-kiln-listbox/combobox] selectors',
+  );
+
+  // Confirm contextual width rules remain present at (0,2,0) > base reservation (0,1,1), including unclassed select[data-kiln-listbox/combobox]
+  assert.match(tableCss, /\.kiln-filter-bar__controls\s+\.kiln-select[\s\S]*?:where\(select\[data-kiln-listbox\],\s*select\[data-kiln-combobox\]\)[\s\S]*?\{[\s\S]*?width:\s*152px;/);
+  assert.match(tableCss, /\.kiln-pagination-bar__controls\s+:is\(\.kiln-select,\s*\.kiln-listbox,\s*:where\(select\[data-kiln-listbox\],\s*select\[data-kiln-combobox\]\)[\s\S]*?\{[\s\S]*?width:\s*auto;/);
+
+  // Confirm 12-wp-compat.css pairs contextual (0,4,1) rules so .wp-core-ui .kiln-admin select.kiln-select (0,3,1) does not force 100% width in filter/pagination bars
+  const wpCss = fs.readFileSync(path.join(rootDir, 'src/css/12-wp-compat.css'), 'utf8');
+  assert.match(
+    wpCss,
+    /\.wp-core-ui\s+\.kiln-admin\s+\.kiln-filter-bar__controls\s+select\.kiln-select,[\s\S]*?\.wp-core-ui\s+\.kiln-admin\s+\.kiln-filter-bar__controls\s+select\[data-kiln-listbox\],[\s\S]*?\.wp-core-ui\s+\.kiln-admin\s+\.kiln-filter-bar__controls\s+select\[data-kiln-combobox\][\s\S]*?\{[\s\S]*?width:\s*152px;[\s\S]*?min-width:\s*136px;/,
+    '12-wp-compat.css must preserve 152px width for filter-bar selects in WP host',
+  );
+  assert.match(
+    wpCss,
+    /\.wp-core-ui\s+\.kiln-admin\s+\.kiln-pagination-bar__controls\s+select\.kiln-select,[\s\S]*?\.wp-core-ui\s+\.kiln-admin\s+\.kiln-pagination-bar__controls\s+select\[data-kiln-listbox\],[\s\S]*?\.wp-core-ui\s+\.kiln-admin\s+\.kiln-pagination-bar__controls\s+select\[data-kiln-combobox\][\s\S]*?\{[\s\S]*?width:\s*auto;[\s\S]*?min-width:\s*0;/,
+    '12-wp-compat.css must preserve auto width for pagination-bar selects in WP host',
+  );
+  const wpMobileBlock = wpCss.split('@media (max-width: 600px)')[1] || '';
+  assert.match(
+    wpMobileBlock,
+    /\.wp-core-ui\s+\.kiln-admin\s+\.kiln-filter-bar__controls\s+select\.kiln-select[\s\S]*?\{[\s\S]*?width:\s*100%;[\s\S]*?min-width:\s*0;/,
+    '12-wp-compat.css <=600px block must restore 100% width for filter-bar selects on mobile WP',
+  );
+});
+
+test('Dropdown closes on Tab / external focusin, and Popover assigns dialog ARIA, auto-focuses on open, and closes on boundary Tab', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  sandbox.Node = sandbox.Element;
+  win.Node = sandbox.Element;
+  win.matchMedia = () => ({ matches: true }); // reduced motion -> synchronous hide
+  sandbox.matchMedia = win.matchMedia;
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    el.getClientRects = () => [{ width: 100, height: 32 }];
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+
+  // 1. Dropdown fixture
+  const dd = mk('div', { class: 'kiln-dropdown', 'data-kiln-dropdown': '' });
+  const ddTrigger = mk('button', { type: 'button', 'data-kiln-dropdown-trigger': '' }, 'Actions');
+  const ddMenu = mk('div', { class: 'kiln-dropdown__menu', 'data-kiln-dropdown-menu': '' });
+  const ddItem1 = mk('button', { type: 'button', class: 'kiln-dropdown__item', role: 'menuitem' }, 'Edit');
+  const ddItem2 = mk('button', { type: 'button', class: 'kiln-dropdown__item', role: 'menuitem' }, 'Archive');
+  ddMenu.append(ddItem1, ddItem2);
+  dd.append(ddTrigger, ddMenu);
+
+  // 2. Interactive popover fixture (disabled button skipped -> 2 enabled buttons)
+  const pop = mk('div', { class: 'kiln-popover', 'data-kiln-popover': '' });
+  const popTrigger = mk('button', { type: 'button', 'data-kiln-popover-trigger': '' }, 'Filter');
+  const popPanel = mk('div', { class: 'kiln-popover__panel', 'data-kiln-popover-panel': '' });
+  const popDisabled = mk('button', { type: 'button', class: 'kiln-btn', disabled: '' }, 'Disabled');
+  popDisabled.disabled = true;
+  const popFirstBtn = mk('button', { type: 'button', class: 'kiln-btn' }, 'Reset');
+  const popLastBtn = mk('button', { type: 'button', class: 'kiln-btn kiln-btn--primary' }, 'Apply');
+  popPanel.append(popDisabled, popFirstBtn, popLastBtn);
+  pop.append(popTrigger, popPanel);
+
+  // 3. Static popover fixture (no inner focusable controls -> fallback tabindex="-1")
+  const plainPop = mk('div', { class: 'kiln-popover', 'data-kiln-popover': '' });
+  const plainTrigger = mk('button', { type: 'button', 'data-kiln-popover-trigger': '' }, 'Help');
+  const plainPanel = mk('div', { class: 'kiln-popover__panel', 'data-kiln-popover-panel': '' }, 'Read-only hint');
+  plainPop.append(plainTrigger, plainPanel);
+
+  const outsideBtn = mk('button', { type: 'button' }, 'Outside');
+  root.append(dd, pop, plainPop, outsideBtn);
+
+  const consoleErrors = [];
+  sandbox.console = { ...console, error: (...args) => consoleErrors.push(args) };
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  doc.body.appendChild(root);
+  const api = win.KilnUI;
+  api.init(root);
+  assert.equal(consoleErrors.length, 0, `Expected 0 module init errors with read-only SVGElement.className, got: ${JSON.stringify(consoleErrors)}`);
+
+  // Popover ARIA defaults
+  assert.equal(popTrigger.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(popPanel.getAttribute('role'), 'dialog');
+  assert.equal(plainTrigger.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(plainPanel.getAttribute('role'), 'dialog');
+
+  // Dropdown closes on Tab (restoring trigger focus when focus was inside menu)
+  ddTrigger.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(ddMenu.hidden, false);
+  assert.equal(ddTrigger.getAttribute('aria-expanded'), 'true');
+  ddItem1.focus();
+  doc.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab', shiftKey: false }));
+  assert.equal(ddMenu.hidden, true);
+  assert.equal(ddTrigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(doc.activeElement, ddTrigger);
+
+  // Dropdown closes when focusin moves to an external element
+  ddTrigger.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(ddMenu.hidden, false);
+  outsideBtn.dispatchEvent(new Event('focusin', { bubbles: true }));
+  assert.equal(ddMenu.hidden, true);
+  assert.equal(ddTrigger.getAttribute('aria-expanded'), 'false');
+
+  // Popover moves focus to first enabled button inside panel on open
+  popTrigger.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(popPanel.hidden, false);
+  assert.equal(doc.activeElement, popFirstBtn);
+
+  // Forward Tab from first button (not at end) keeps popover open; Shift+Tab at first button closes and restores trigger
+  doc.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab', shiftKey: false }));
+  assert.equal(popPanel.hidden, false);
+  const shiftTabAtStart = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab', shiftKey: true });
+  doc.dispatchEvent(shiftTabAtStart);
+  assert.equal(shiftTabAtStart.defaultPrevented, true);
+  assert.equal(popPanel.hidden, true);
+  assert.equal(doc.activeElement, popTrigger);
+
+  // Forward Tab from last button closes popover
+  popTrigger.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(popPanel.hidden, false);
+  popLastBtn.focus();
+  doc.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab', shiftKey: false }));
+  assert.equal(popPanel.hidden, true);
+  assert.equal(popTrigger.getAttribute('aria-expanded'), 'false');
+
+  // Popover without inner focusable controls falls back to panel tabindex="-1" and closes on Tab
+  plainTrigger.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(plainPanel.hidden, false);
+  assert.equal(plainPanel.getAttribute('tabindex'), '-1');
+  assert.equal(doc.activeElement, plainPanel);
+  doc.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Tab', shiftKey: false }));
+  assert.equal(plainPanel.hidden, true);
+});
+
+test('Forms & patterns a11y/lifecycle: progress ARIA, clickable rows, per-root secret i18n, segmented roving keys, notice-dismiss event, and gallery destroy cleanup', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  win.matchMedia = () => ({ matches: true });
+  sandbox.matchMedia = win.matchMedia;
+
+  const docPointerDownSignals = [];
+  const origDocAddEventListener = doc.addEventListener.bind(doc);
+  doc.addEventListener = (type, listener, options) => {
+    if (type === 'pointerdown' && options && typeof options === 'object' && options.signal) {
+      docPointerDownSignals.push(options.signal);
+    }
+    return origDocAddEventListener(type, listener, options);
+  };
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  // Root A (zh) & Root B (en)
+  const rootZh = mk('div', { class: 'kiln-admin', id: 'root-zh' });
+  const rootEn = mk('div', { class: 'kiln-admin', id: 'root-en' });
+
+  // 1. Progress bars (determinate vs indeterminate)
+  const progWrap = mk('div', { class: 'kiln-progress' });
+  const progTrack = mk('div', { class: 'kiln-progress__track' });
+  const progBar = mk('div', { class: 'kiln-progress__bar', 'data-kiln-progress': '64' });
+  progTrack.appendChild(progBar);
+  progWrap.appendChild(progTrack);
+
+  const indetWrap = mk('div', { class: 'kiln-progress kiln-progress--indeterminate' });
+  const indetTrack = mk('div', { class: 'kiln-progress__track' });
+  const indetBar = mk('div', { class: 'kiln-progress__bar', 'data-kiln-progress': '40' });
+  indetTrack.appendChild(indetBar);
+  indetWrap.appendChild(indetTrack);
+
+  // 2. Clickable table row
+  const table = mk('table', { class: 'kiln-table' });
+  const tbody = mk('tbody');
+  const row = mk('tr', { 'data-kiln-row-click': '' });
+  const cell = mk('td');
+  const innerBtn = mk('button', { type: 'button', class: 'kiln-btn' }, 'Action');
+  cell.appendChild(innerBtn);
+  row.appendChild(cell);
+  tbody.appendChild(row);
+  table.appendChild(tbody);
+
+  // 3. Multi-root secret toggles
+  const buildSecret = (val) => {
+    const wrap = mk('div', { class: 'kiln-secret' });
+    const input = mk('input', { type: 'password', class: 'kiln-input', value: val });
+    input.value = val;
+    const toggle = mk('button', { type: 'button', class: 'kiln-secret__toggle', 'data-kiln-secret-toggle': '' });
+    wrap.append(input, toggle);
+    return { wrap, input, toggle };
+  };
+  const secretZh = buildSecret('sk_zh_123');
+  const secretEn = buildSecret('sk_en_456');
+
+  // 4. Segmented control keyboard roving
+  const seg = mk('div', { class: 'kiln-segmented', 'data-kiln-segmented': '' });
+  const segDay = mk('button', { type: 'button', class: 'kiln-segmented__item is-active', 'data-value': 'day', 'aria-pressed': 'true' }, 'Day');
+  const segWeek = mk('button', { type: 'button', class: 'kiln-segmented__item', 'data-value': 'week', 'aria-pressed': 'false' }, 'Week');
+  const segMonth = mk('button', { type: 'button', class: 'kiln-segmented__item', 'data-value': 'month', 'aria-pressed': 'false' }, 'Month');
+  seg.append(segDay, segWeek, segMonth);
+
+  // 5. Dismissible notice
+  const notice = mk('div', { class: 'kiln-notice' });
+  const dismissBtn = mk('button', { type: 'button', class: 'kiln-notice__close', 'data-kiln-notice-dismiss': '' }, 'Close');
+  notice.appendChild(dismissBtn);
+
+  // 6. Gallery grid
+  const gallery = mk('div', { class: 'kiln-gallery-grid', 'data-kiln-gallery': '' });
+  const tile = mk('div', { class: 'kiln-gallery-tile is-active' });
+  gallery.appendChild(tile);
+
+  // 7. SSR pre-rendered Tag Input (hardcoded English aria-label="Remove" vs custom data-remove-label)
+  const buildSsrTagInput = (val1, defaultAria, customLabel = '') => {
+    const wrap = mk('div', { class: 'kiln-tag-input', 'data-kiln-tag-input': '' });
+    const list = mk('div', { class: 'kiln-tag-input__list' });
+    const tag1 = mk('span', { class: 'kiln-tag kiln-tag--primary', 'data-tag-val': val1 });
+    tag1.appendChild(mk('span', {}, val1));
+    const rm1 = mk('button', { type: 'button', class: 'kiln-tag__remove', 'aria-label': defaultAria });
+    tag1.appendChild(rm1);
+    list.appendChild(tag1);
+
+    let rmCustom = null;
+    let hiddenVal = val1;
+    if (customLabel) {
+      const tag2 = mk('span', { class: 'kiln-tag kiln-tag--primary', 'data-tag-val': 'Pinned' });
+      tag2.appendChild(mk('span', {}, 'Pinned'));
+      rmCustom = mk('button', { type: 'button', class: 'kiln-tag__remove', 'aria-label': 'Remove', 'data-remove-label': customLabel });
+      tag2.appendChild(rmCustom);
+      list.appendChild(tag2);
+      hiddenVal = `${val1},Pinned`;
+    }
+    const entry = mk('input', { type: 'text', class: 'kiln-tag-input__entry' });
+    const hidden = mk('input', { type: 'hidden', 'data-kiln-tag-value': '', value: hiddenVal });
+    hidden.value = hiddenVal;
+    wrap.append(list, entry, hidden);
+    return { wrap, list, rm1, rmCustom };
+  };
+  const ssrTagsZh = buildSsrTagInput('GIFT-', 'Remove', '取消固定');
+  const ssrTagsEn = buildSsrTagInput('VIP-', '移除');
+
+  const outsideArea = mk('div', { id: 'outside' });
+
+  rootZh.append(progWrap, indetWrap, table, secretZh.wrap, seg, notice, gallery, ssrTagsZh.wrap);
+  rootEn.append(secretEn.wrap, ssrTagsEn.wrap);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  doc.body.append(rootZh, rootEn, outsideArea);
+  const api = win.KilnUI;
+  api.configure({ root: rootZh, locale: 'zh' });
+  api.configure({ root: rootEn, locale: 'en' });
+  api.init(doc);
+
+  // (1) Progress ARIA attributes
+  assert.equal(progTrack.getAttribute('role'), 'progressbar');
+  assert.equal(progTrack.getAttribute('aria-valuemin'), '0');
+  assert.equal(progTrack.getAttribute('aria-valuemax'), '100');
+  assert.equal(progTrack.getAttribute('aria-valuenow'), '64');
+  progBar.dataset.kilnProgress = '88';
+  api.init(rootZh);
+  assert.equal(progTrack.getAttribute('aria-valuenow'), '88');
+  assert.equal(indetTrack.hasAttribute('role'), false, 'Indeterminate progress track must not receive numeric progressbar ARIA');
+  assert.equal(indetTrack.hasAttribute('aria-valuenow'), false);
+
+  // (2) tr[data-kiln-row-click] tabindex, Enter/Space activation, and inner-control isolation
+  assert.equal(row.getAttribute('tabindex'), '0');
+  let rowClicks = 0;
+  row.addEventListener('click', (e) => {
+    if (e.target === row) rowClicks += 1;
+  });
+  const enterOnRow = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter' });
+  row.dispatchEvent(enterOnRow);
+  assert.equal(enterOnRow.defaultPrevented, true);
+  assert.equal(rowClicks, 1);
+
+  const spaceOnRow = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: ' ' });
+  row.dispatchEvent(spaceOnRow);
+  assert.equal(spaceOnRow.defaultPrevented, true);
+  assert.equal(rowClicks, 2);
+
+  // Keydown originating on nested button must not trigger row.click()
+  innerBtn.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter' }));
+  assert.equal(rowClicks, 2);
+
+  // (3) Per-root secret toggle locale & aria-pressed sync
+  const zhDict = api.getI18n(rootZh);
+  const enDict = api.getI18n(rootEn);
+  assert.match(zhDict.showSecret, /[\u4e00-\u9fff]/);
+  assert.match(enDict.showSecret, /^[A-Za-z\s]+$/);
+  assert.equal(secretZh.toggle.getAttribute('aria-label'), zhDict.showSecret);
+  assert.equal(secretZh.toggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(secretEn.toggle.getAttribute('aria-label'), enDict.showSecret);
+  assert.equal(secretEn.toggle.getAttribute('aria-pressed'), 'false');
+
+  secretZh.toggle.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(secretZh.input.type, 'text');
+  assert.equal(secretZh.toggle.getAttribute('aria-label'), zhDict.hideSecret);
+  assert.equal(secretZh.toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(secretEn.toggle.getAttribute('aria-pressed'), 'false');
+
+  secretEn.toggle.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(secretEn.input.type, 'text');
+  assert.equal(secretEn.toggle.getAttribute('aria-label'), enDict.hideSecret);
+  assert.equal(secretEn.toggle.getAttribute('aria-pressed'), 'true');
+
+  secretZh.toggle.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(secretZh.input.type, 'password');
+  assert.equal(secretZh.toggle.getAttribute('aria-label'), zhDict.showSecret);
+  assert.equal(secretZh.toggle.getAttribute('aria-pressed'), 'false');
+
+  // (4) Segmented ArrowRight / ArrowLeft / Home / End roving & kiln:change
+  const segChanges = [];
+  rootZh.addEventListener('kiln:change', (e) => segChanges.push(e.detail?.value));
+  segDay.focus();
+
+  seg.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'ArrowRight' }));
+  assert.equal(doc.activeElement, segWeek);
+  assert.equal(segWeek.classList.contains('is-active'), true);
+  assert.equal(segWeek.getAttribute('aria-pressed'), 'true');
+
+  seg.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'End' }));
+  assert.equal(doc.activeElement, segMonth);
+
+  seg.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Home' }));
+  assert.equal(doc.activeElement, segDay);
+
+  seg.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'ArrowLeft' }));
+  assert.equal(doc.activeElement, segMonth);
+  assert.deepEqual(segChanges, ['week', 'month', 'day', 'month']);
+
+  // Dynamically appended segmented item responds to delegated click and syncs sliding thumb geometry
+  const segYear = mk('button', { type: 'button', class: 'kiln-segmented__item', 'data-value': 'year', 'aria-pressed': 'false' }, 'Year');
+  segYear.offsetWidth = 96;
+  segYear.offsetLeft = 240;
+  seg.appendChild(segYear);
+  segYear.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(segYear.classList.contains('is-active'), true);
+  assert.equal(segYear.getAttribute('aria-pressed'), 'true');
+  assert.equal(segMonth.classList.contains('is-active'), false);
+  assert.equal(segChanges.at(-1), 'year');
+  const segThumb = seg.querySelector('.kiln-segmented__thumb');
+  assert.ok(segThumb, 'Segmented thumb element must exist');
+  assert.equal(segThumb.style.width, '96px');
+  assert.equal(segThumb.style.transform, 'translateX(240px)');
+
+  // (4b) SSR pre-rendered .kiln-tag__remove syncs localized removeLabel per root without duplicating tags
+  assert.equal(ssrTagsZh.list.querySelectorAll('.kiln-tag[data-tag-val]').length, 2);
+  assert.equal(ssrTagsZh.rm1.getAttribute('aria-label'), '移除');
+  assert.equal(ssrTagsZh.rmCustom.getAttribute('aria-label'), '取消固定');
+  assert.equal(ssrTagsEn.list.querySelectorAll('.kiln-tag[data-tag-val]').length, 1);
+  assert.equal(ssrTagsEn.rm1.getAttribute('aria-label'), 'Remove');
+
+  // (5) [data-kiln-notice-dismiss] dispatches bubbling kiln:notice-dismiss
+  let dismissedCount = 0;
+  rootZh.addEventListener('kiln:notice-dismiss', (e) => {
+    if (e.target === notice) dismissedCount += 1;
+  });
+  dismissBtn.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(dismissedCount, 1);
+
+  // (6) Gallery ready flag + document pointerdown listener & row-click cleanup on destroy(rootZh)
+  assert.equal(gallery.dataset.kilnGalleryReady, 'true');
+  assert.ok(docPointerDownSignals.length >= 1, 'Expected gallery to register abortable document pointerdown listener');
+  assert.equal(docPointerDownSignals.every((s) => s.aborted === false), true);
+  outsideArea.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  assert.equal(tile.classList.contains('is-active'), false, 'Active gallery tile should clear on outside pointerdown while mounted');
+
+  api.destroy(rootZh);
+  assert.equal(gallery.dataset.kilnGalleryReady, undefined);
+  assert.equal(docPointerDownSignals.every((s) => s.aborted === true), true, 'destroy(root) must abort gallery document pointerdown listener');
+  tile.classList.add('is-active');
+  outsideArea.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  assert.equal(tile.classList.contains('is-active'), true, 'Aborted document pointerdown listener must no longer fire after destroy');
+
+  assert.equal(row.hasAttribute('tabindex'), false, 'destroy(root) must remove auto-added row tabindex');
+  assert.equal(row.dataset.kilnRowClickReady, undefined);
+  row.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter' }));
+  assert.equal(rowClicks, 2, 'Destroyed row must not trigger click on Enter');
+});
+
+test('02-layout.css .kiln-breadcrumb a compensates negative horizontal margin in max-width and enforces nowrap ellipsis to prevent CJK two-line wrapping', () => {
+  const layoutCss = fs.readFileSync(path.join(rootDir, 'src/css/02-layout.css'), 'utf8');
+  const linkBlock = layoutCss.match(/\.kiln-breadcrumb\s+a\s*\{([^}]*)\}/)?.[1] || '';
+  assert.ok(linkBlock.length > 0, 'Missing .kiln-breadcrumb a rule in src/css/02-layout.css');
+
+  const marginMatch = linkBlock.match(/\bmargin:\s*(-?\d+)px\s+-(\d+)px\s*;/);
+  assert.ok(marginMatch, '.kiln-breadcrumb a should declare negative hit-area margin');
+  const horizBleed = Number(marginMatch[2]) * 2;
+  assert.doesNotMatch(
+    linkBlock,
+    /\bmax-width:\s*100%\s*;/,
+    '.kiln-breadcrumb a must not use uncompensated max-width: 100% alongside negative horizontal margin (squeezes CJK text by 2*pad)',
+  );
+  assert.match(
+    linkBlock,
+    new RegExp(`\\bmax-width:\\s*calc\\(100%\\s*\\+\\s*${horizBleed}px\\)\\s*;`),
+    `.kiln-breadcrumb a max-width must compensate +${horizBleed}px negative horizontal margin`,
+  );
+  assert.match(linkBlock, /\bwhite-space:\s*nowrap\s*;/, '.kiln-breadcrumb a must enforce white-space: nowrap');
+  assert.match(linkBlock, /\boverflow:\s*hidden\s*;/, '.kiln-breadcrumb a must set overflow: hidden for long-crumb truncation');
+  assert.match(linkBlock, /\btext-overflow:\s*ellipsis\s*;/, '.kiln-breadcrumb a must set text-overflow: ellipsis');
+
+  const iconBlock = layoutCss.match(/\.kiln-breadcrumb\s+a\s+\.kiln-icon\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(iconBlock, /\bflex-shrink:\s*0\s*;/, '.kiln-breadcrumb a .kiln-icon must not shrink');
+
+  const stepperMobileBlock = layoutCss.match(
+    /\.kiln-stepper:not\(\.kiln-stepper--compact\)\.kiln-stepper--interactive\s+\.kiln-stepper__btn\s*\{([^}]*)\}/,
+  )?.[1] || '';
+  assert.doesNotMatch(stepperMobileBlock, /\bwidth:\s*100%\s*;/);
+  assert.match(stepperMobileBlock, /\bwidth:\s*calc\(100%\s*\+\s*16px\)\s*;/);
+});
+
+test('.kiln-section-nav and .kiln-canvas-tabs mount .kiln-tabs__ink, slide non-instantaneously on active switch (preserving mid-flight resize), and clean up on destroy', () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  sandbox.Element = RichElement;
+  win.Element = RichElement;
+
+  // Enable full motion so syncInk distinguishes instant=true vs smooth (instant=false)
+  win.matchMedia = (q) => ({ matches: q === '(hover: hover)' });
+  sandbox.matchMedia = win.matchMedia;
+
+  let now = 1000;
+  sandbox.performance = { now: () => now };
+  win.performance = sandbox.performance;
+
+  const mutationObservers = [];
+  class ControllableMutationObserver {
+    constructor(cb) {
+      this.cb = cb;
+      this.target = null;
+      this.disconnected = false;
+      mutationObservers.push(this);
+    }
+    observe(target) {
+      this.target = target;
+    }
+    disconnect() {
+      this.disconnected = true;
+    }
+    trigger(records) {
+      if (!this.disconnected) this.cb(records);
+    }
+  }
+  sandbox.MutationObserver = ControllableMutationObserver;
+  win.MutationObserver = ControllableMutationObserver;
+
+  const resizeObservers = new Map();
+  class ControllableResizeObserver {
+    constructor(cb) {
+      this.cb = cb;
+    }
+    observe(target) {
+      resizeObservers.set(target, this.cb);
+    }
+    disconnect() {}
+  }
+  sandbox.ResizeObserver = ControllableResizeObserver;
+  win.ResizeObserver = ControllableResizeObserver;
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+
+  // 1. .kiln-section-nav fixture (including a wrapped second-row link)
+  const nav = mk('nav', { class: 'kiln-section-nav', 'aria-label': 'Section navigation' });
+  const link1 = mk('a', { class: 'kiln-section-nav__link is-active', href: '#rules', 'aria-current': 'page' }, 'All rules');
+  Object.assign(link1, { offsetLeft: 0, offsetTop: 0, offsetWidth: 88, offsetHeight: 36 });
+  const link2 = mk('a', { class: 'kiln-section-nav__link', href: '#logs' }, 'Delivery logs');
+  Object.assign(link2, { offsetLeft: 104, offsetTop: 0, offsetWidth: 96, offsetHeight: 36 });
+  const link3 = mk('a', { class: 'kiln-section-nav__link', href: '#keys' }, 'Signing keys');
+  Object.assign(link3, { offsetLeft: 12, offsetTop: 40, offsetWidth: 84, offsetHeight: 36 });
+  nav.append(link1, link2, link3);
+
+  // 2. .kiln-canvas-tabs fixture inside [data-kiln-tabs]
+  const canvasGroup = mk('div', { 'data-kiln-tabs': '' });
+  const canvasList = mk('div', { class: 'kiln-canvas-tabs', role: 'tablist' });
+  const cTab1 = mk('button', { type: 'button', class: 'kiln-card__tab is-active', role: 'tab', 'data-kiln-tab': 'desktop', 'aria-selected': 'true' }, 'Desktop');
+  Object.assign(cTab1, { offsetLeft: 0, offsetTop: 0, offsetWidth: 82, offsetHeight: 38 });
+  const cTab2 = mk('button', { type: 'button', class: 'kiln-card__tab', role: 'tab', 'data-kiln-tab': 'mobile', 'aria-selected': 'false' }, 'Mobile');
+  Object.assign(cTab2, { offsetLeft: 90, offsetTop: 0, offsetWidth: 74, offsetHeight: 38 });
+  canvasList.append(cTab1, cTab2);
+  const cPanel1 = mk('div', { role: 'tabpanel', 'data-kiln-panel': 'desktop' }, 'Desktop preview');
+  const cPanel2 = mk('div', { role: 'tabpanel', 'data-kiln-panel': 'mobile', hidden: '' }, 'Mobile preview');
+  cPanel2.hidden = true;
+  canvasGroup.append(canvasList, cPanel1, cPanel2);
+
+  root.append(nav, canvasGroup);
+
+  const consoleErrors = [];
+  sandbox.console = { ...console, error: (...args) => consoleErrors.push(args) };
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  doc.body.appendChild(root);
+  const api = win.KilnUI;
+  api.init(root);
+  assert.equal(consoleErrors.length, 0, `Expected 0 module init errors with read-only SVGElement.className, got: ${JSON.stringify(consoleErrors)}`);
+
+  // (A) .kiln-section-nav mounts .kiln-tabs__ink with initial geometry
+  const navInk = nav.querySelector('.kiln-tabs__ink');
+  assert.ok(navInk, '.kiln-section-nav must auto-mount .kiln-tabs__ink');
+  assert.equal(nav.classList.contains('has-ink'), true);
+  assert.equal(navInk.getAttribute('aria-hidden'), 'true');
+  assert.equal(navInk.style.width, '88px');
+  assert.equal(navInk.style.transform, 'translateX(0px)');
+  assert.equal(navInk.style.top, '35px');
+
+  // Track is-instant toggles on navInk to prove active switches animate smoothly (instant=false)
+  const navInstantCalls = [];
+  const origNavToggle = navInk.classList.toggle.bind(navInk.classList);
+  navInk.classList.toggle = (name, force) => {
+    if (name === 'is-instant') navInstantCalls.push(Boolean(force));
+    return origNavToggle(name, force);
+  };
+
+  // Click link2 -> updates is-active & aria-current and slides smoothly (useInstant === false)
+  now = 2000;
+  link2.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(link2.classList.contains('is-active'), true);
+  assert.equal(link2.getAttribute('aria-current'), 'page');
+  assert.equal(link1.classList.contains('is-active'), false);
+  assert.equal(link1.hasAttribute('aria-current'), false);
+  assert.equal(navInk.style.width, '96px');
+  assert.equal(navInk.style.transform, 'translateX(104px)');
+  assert.equal(navInk.style.top, '35px');
+  assert.deepEqual(navInstantCalls, [false], 'Click switch on .kiln-section-nav must slide with is-instant=false');
+
+  // Mid-flight ResizeObserver callback (<260ms after switch) must NOT snap with is-instant=true
+  now = 2120;
+  const navResizeCb = resizeObservers.get(nav);
+  assert.equal(typeof navResizeCb, 'function');
+  navResizeCb();
+  assert.equal(navInstantCalls.at(-1), false, 'Mid-flight resize on .kiln-section-nav must preserve smooth transition');
+
+  // External class mutation (e.g. app/docs toggling .is-active directly to wrapped row link3) triggers smooth slide via MutationObserver
+  navInstantCalls.length = 0;
+  now = 3000;
+  link2.classList.remove('is-active');
+  link2.removeAttribute('aria-current');
+  link3.classList.add('is-active');
+  const navObserver = mutationObservers.find((o) => o.target === nav);
+  assert.ok(navObserver, 'Expected MutationObserver attached to .kiln-section-nav');
+  navObserver.trigger([{ type: 'attributes', target: link3, attributeName: 'class' }]);
+  assert.equal(navInk.style.width, '84px');
+  assert.equal(navInk.style.transform, 'translateX(12px)');
+  assert.equal(navInk.style.top, '75px', 'Wrapped second-row .kiln-section-nav__link must compute vertical top offset');
+  assert.deepEqual(navInstantCalls, [false], 'External .is-active mutation must slide smoothly with is-instant=false');
+
+  // (B) .kiln-canvas-tabs inside [data-kiln-tabs] mounts and slides .kiln-tabs__ink
+  const canvasInk = canvasList.querySelector('.kiln-tabs__ink');
+  assert.ok(canvasInk, '.kiln-canvas-tabs must mount .kiln-tabs__ink');
+  assert.equal(canvasList.classList.contains('has-ink'), true);
+  assert.equal(canvasInk.style.width, '82px');
+  assert.equal(canvasInk.style.transform, 'translateX(0px)');
+
+  const canvasInstantCalls = [];
+  const origCanvasToggle = canvasInk.classList.toggle.bind(canvasInk.classList);
+  canvasInk.classList.toggle = (name, force) => {
+    if (name === 'is-instant') canvasInstantCalls.push(Boolean(force));
+    return origCanvasToggle(name, force);
+  };
+
+  now = 4000;
+  cTab2.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(cTab2.classList.contains('is-active'), true);
+  assert.equal(cPanel2.hidden, false);
+  assert.equal(cPanel1.hidden, true);
+  assert.equal(canvasInk.style.width, '74px');
+  assert.equal(canvasInk.style.transform, 'translateX(90px)');
+  assert.deepEqual(canvasInstantCalls, [false], '.kiln-canvas-tabs switch must slide with is-instant=false');
+
+  // (C) destroy(root) cleans up both .kiln-section-nav and .kiln-canvas-tabs ink, state, and observers
+  api.destroy(root);
+  assert.equal(nav.querySelector('.kiln-tabs__ink'), null);
+  assert.equal(nav.classList.contains('has-ink'), false);
+  assert.equal(nav.dataset.kilnSectionNavReady, undefined);
+  assert.equal(navObserver.disconnected, true, 'destroy(root) must disconnect .kiln-section-nav MutationObserver');
+  assert.equal(canvasList.querySelector('.kiln-tabs__ink'), null);
+  assert.equal(canvasList.classList.contains('has-ink'), false);
+  assert.equal(canvasGroup.dataset.kilnTabsReady, undefined);
+});
+
+test('Repeater data-max-rows + form.reset() (no double listbox), Segmented hidden value + form.reset(), and forced-colors CSS contracts', async () => {
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, flushTimers, sandbox } = createRichSandbox();
+  sandbox.Element = RichElement;
+  win.Element = RichElement;
+  win.matchMedia = () => ({ matches: true });
+  sandbox.matchMedia = win.matchMedia;
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const buildShippingRow = (idxToken, carrierVal, feeVal) => {
+    const row = mk('div', { class: 'kiln-repeater__row' });
+    const sel = mk('select', { class: 'kiln-select', name: `carrier_${idxToken}`, 'data-kiln-listbox': '', 'aria-label': 'Carrier' });
+    const optSf = mk('option', carrierVal === 'sf' ? { value: 'sf', selected: '' } : { value: 'sf' }, 'SF Express');
+    const optDhl = mk('option', carrierVal === 'dhl' ? { value: 'dhl', selected: '' } : { value: 'dhl' }, 'DHL');
+    sel.append(optSf, optDhl);
+    sel.value = carrierVal;
+    const fee = mk('input', { type: 'text', class: 'kiln-input', name: `fee_${idxToken}`, value: feeVal });
+    const rm = mk('button', { type: 'button', class: 'kiln-btn kiln-btn--ghost', 'data-kiln-repeater-remove': '' }, 'Remove');
+    const svgEl = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgEl.setAttribute('class', 'kiln-icon');
+    svgEl.setAttribute('aria-hidden', 'true');
+    Object.defineProperty(svgEl, 'className', {
+      get: () => ({ baseVal: svgEl.getAttribute('class') || 'kiln-icon' }),
+    });
+    const useEl = doc.createElementNS('http://www.w3.org/2000/svg', 'use');
+    useEl.setAttribute('href', '#trash-2');
+    svgEl.appendChild(useEl);
+    rm.appendChild(svgEl);
+    row.append(sel, fee, rm);
+    return row;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+  const form = mk('form', { 'data-kiln-unsaved-guard': '' });
+
+  // (1) Repeater with data-min-rows="1", data-max-rows="3", and 2 initial rows containing select[data-kiln-listbox]
+  const rep = mk('div', { class: 'kiln-repeater', 'data-kiln-repeater': '', 'data-min-rows': '1', 'data-max-rows': '3' });
+  const repList = mk('div', { class: 'kiln-repeater__list' });
+  repList.append(buildShippingRow('1', 'sf', '12'), buildShippingRow('2', 'dhl', '25'));
+  const repTpl = mk('template', { 'data-kiln-repeater-template': '' });
+  repTpl.appendChild(buildShippingRow('__INDEX__', 'sf', '0'));
+  const addBtn = mk('button', { type: 'button', class: 'kiln-btn', 'data-kiln-repeater-add': '' }, 'Add row');
+  const countEl = mk('span', { 'data-kiln-repeater-count': '' }, '2');
+  rep.append(repList, repTpl, addBtn, countEl);
+
+  // (2) Segmented control with [data-kiln-segmented-value] hidden input inside the same guarded form
+  const seg = mk('div', { class: 'kiln-segmented', 'data-kiln-segmented': '' });
+  const segHidden = mk('input', { type: 'hidden', name: 'payout_cycle', 'data-kiln-segmented-value': '', value: 'weekly' });
+  const segDaily = mk('button', { type: 'button', class: 'kiln-segmented__item', 'data-value': 'daily', 'aria-pressed': 'false' }, 'Daily');
+  segDaily.offsetLeft = 4;
+  segDaily.offsetWidth = 64;
+  const segWeekly = mk('button', { type: 'button', class: 'kiln-segmented__item is-active', 'data-value': 'weekly', 'aria-pressed': 'true' }, 'Weekly');
+  segWeekly.offsetLeft = 72;
+  segWeekly.offsetWidth = 76;
+  const segMonthly = mk('button', { type: 'button', class: 'kiln-segmented__item', 'data-value': 'monthly', 'aria-pressed': 'false' }, 'Monthly');
+  segMonthly.offsetLeft = 152;
+  segMonthly.offsetWidth = 80;
+  seg.append(segHidden, segDaily, segWeekly, segMonthly);
+
+  form.append(rep, seg);
+  root.appendChild(form);
+
+  const consoleErrors = [];
+  sandbox.console = { ...console, error: (...args) => consoleErrors.push(args) };
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  doc.body.appendChild(root);
+  const api = win.KilnUI;
+  api.init(root);
+  assert.equal(consoleErrors.length, 0, `Expected 0 module init errors with read-only SVGElement.className, got: ${JSON.stringify(consoleErrors)}`);
+
+  // Initial baseline: 2 rows, each with 1 hydrated .kiln-listbox, addBtn enabled, segHidden='weekly', form clean
+  assert.equal(api.forms.isDirty(form), false);
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 2);
+  assert.equal(repList.querySelectorAll('.kiln-listbox').length, 2);
+  assert.equal(repList.querySelectorAll('.kiln-listbox .kiln-listbox').length, 0);
+  assert.equal(repList.querySelectorAll('[data-kiln-repeater-remove] svg.kiln-icon').length, 2, 'Restored rows must preserve <svg class="kiln-icon">');
+  assert.equal(consoleErrors.length, 0);
+  assert.equal(addBtn.disabled, false);
+  assert.equal(segHidden.value, 'weekly');
+
+  // Adding 3rd row reaches data-max-rows="3", locks addBtn, and marks form dirty
+  addBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 3);
+  assert.equal(countEl.textContent, '3');
+  assert.equal(addBtn.disabled, true, 'addBtn must lock when data-max-rows="3" is reached');
+  assert.equal(api.forms.isDirty(form), true);
+
+  // Clicking addBtn while locked at max-rows does not exceed 3 rows
+  addBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 3);
+
+  // Deleting a row drops below max-rows (to 2) and unlocks addBtn
+  repList.querySelectorAll('[data-kiln-repeater-remove]')[2].dispatchEvent(new Event('click', { bubbles: true }));
+  flushTimers(300);
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 2);
+  assert.equal(addBtn.disabled, false, 'addBtn must unlock once row count drops below data-max-rows');
+
+  // Mutate Repeater (add row + edit row 1 fee) AND switch Segmented to 'monthly', then form.reset()
+  addBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  const firstFee = repList.querySelector('input[name="fee_1"]');
+  firstFee.value = '99';
+  firstFee.dispatchEvent(new Event('input', { bubbles: true }));
+
+  segMonthly.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(segHidden.value, 'monthly');
+  assert.equal(segMonthly.classList.contains('is-active'), true);
+  assert.equal(api.forms.isDirty(form), true);
+
+  form.reset();
+  await Promise.resolve();
+  flushTimers(50);
+
+  // Repeater restored to clean initial 2 rows without double-wrapping .kiln-listbox
+  assert.equal(repList.querySelectorAll('.kiln-repeater__row').length, 2);
+  assert.equal(countEl.textContent, '2');
+  assert.equal(addBtn.disabled, false);
+  assert.equal(repList.querySelector('input[name="fee_1"]').value, '12');
+  assert.equal(repList.querySelectorAll('.kiln-listbox').length, 2);
+  assert.equal(repList.querySelectorAll('.kiln-listbox .kiln-listbox').length, 0, 'form.reset() must never double-wrap .kiln-listbox');
+
+  // Segmented restored to initial 'weekly' item, hidden value, and thumb position
+  assert.equal(segHidden.value, 'weekly');
+  assert.equal(segWeekly.classList.contains('is-active'), true);
+  assert.equal(segWeekly.getAttribute('aria-pressed'), 'true');
+  assert.equal(segMonthly.classList.contains('is-active'), false);
+  assert.equal(segMonthly.getAttribute('aria-pressed'), 'false');
+  const segThumb = seg.querySelector('.kiln-segmented__thumb');
+  assert.equal(segThumb.style.width, '76px');
+  assert.equal(segThumb.style.transform, 'translateX(72px)');
+
+  // Guarded form returns to clean state after native form.reset()
+  assert.equal(api.forms.isDirty(form), false, 'Guarded form with Repeater + Segmented must return to isDirty=false after form.reset()');
+
+  // Second reset cycle stays idempotent with zero nested .kiln-listbox wrappers
+  form.reset();
+  await Promise.resolve();
+  flushTimers(50);
+  assert.equal(repList.querySelectorAll('.kiln-listbox').length, 2);
+  assert.equal(repList.querySelectorAll('.kiln-listbox .kiln-listbox').length, 0);
+  assert.equal(repList.querySelectorAll('[data-kiln-repeater-remove] svg.kiln-icon').length, 2, 'Restored rows must preserve <svg class="kiln-icon">');
+  assert.equal(consoleErrors.length, 0);
+
+  // (3) @media (forced-colors: active) visibility contracts in 05-forms.css and 08-data-display.css
+  const formsCss = fs.readFileSync(path.join(rootDir, 'src/css/05-forms.css'), 'utf8');
+  const formsForced = formsCss.split('@media (forced-colors: active)')[1] || '';
+  assert.ok(formsForced.length > 0, '05-forms.css must declare @media (forced-colors: active)');
+  for (const needle of ['.kiln-checkbox', '.kiln-radio', '.kiln-switch', '.kiln-choice-card:has(', 'Highlight', 'CanvasText', 'GrayText']) {
+    assert.ok(formsForced.includes(needle), `05-forms.css forced-colors block missing "${needle}"`);
+  }
+
+  const dataCss = fs.readFileSync(path.join(rootDir, 'src/css/08-data-display.css'), 'utf8');
+  const dataForced = dataCss.split('@media (forced-colors: active)')[1] || '';
+  assert.ok(dataForced.length > 0, '08-data-display.css must declare @media (forced-colors: active)');
+  for (const needle of ['.kiln-status::before', '.kiln-indicator__dot', '.kiln-progress__bar', 'forced-color-adjust: none', 'Highlight']) {
+    assert.ok(dataForced.includes(needle), `08-data-display.css forced-colors block missing "${needle}"`);
+  }
 });
 
 

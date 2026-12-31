@@ -142,6 +142,7 @@ const DEMO_ATTR_NAMES = [
   'data-kiln-empty-hint',
   'data-kiln-popconfirm',
   'data-gallery-thumb',
+  'data-tag-val',
 ];
 const DEMO_ATTR_RE = new RegExp(`\\b(${DEMO_ATTR_NAMES.join('|')})="([^"]*)"`, 'g');
 const AUDIT_ATTR_NAMES = [
@@ -166,6 +167,7 @@ const AUDIT_ATTR_NAMES = [
   'data-kiln-empty-hint',
   'data-kiln-popconfirm',
   'data-gallery-thumb',
+  'data-tag-val',
 ];
 const AUDIT_ATTR_RE = new RegExp(`\\b(${AUDIT_ATTR_NAMES.join('|')})="([^"]*)"`, 'g');
 const ONCLICK_MSG_RE = /\b(title|body|description|confirmLabel|cancelLabel|text)\s*:\s*'((?:\\.|[^'\\])*)'/g;
@@ -195,7 +197,7 @@ function isAllowedTechToken(raw) {
   if (!/[A-Za-z]{2,}/.test(s)) return true;
   // Already contains Chinese — check only if long untranslated English phrase slips through
   if (/[\u4e00-\u9fff]/.test(s)) return true;
-  if (/^(?:ORD|SKU|GAP|INV|REF|REQ|TXN|PAY|USER|LOG|JOB|RUN|DOC|MEM|ITEM|RULE|KEY|ID|MC|BATCH)(?:-[\w-]+|\d[\w-]*)$/.test(s)) return true;
+  if (/^(?:ORD|SKU|GAP|INV|REF|REQ|TXN|PAY|USER|LOG|JOB|RUN|DOC|MEM|ITEM|RULE|KEY|ID|MC|BATCH|GIFT)(?:-[\w-]*|\d[\w-]*)$/.test(s)) return true;
   const allowFull = /^(?:--kiln-[\w-]+|\.kiln-[\w-]+|kiln-[\w-]+|data-kiln-[\w-]+|KilnUI(?:\.[\w$]+)*|#[0-9a-fA-F]{3,8}|#MC-[\d-]+|(?:https?:\/\/|mailto:)\S+|[\w.-]+\.(?:example\.com|test|invalid)(?:\/\S*)?|[\w.+-]+@[\w.-]+\.\w+|[\w./-]+\.(?:md|html|htm|css|js|mjs|cjs|ts|tsx|jsx|svg|png|jpe?g|webp|gif|pdf|csv|json|php|xml|zip|gz|pem|crt)(?:\s*\(\d+\s*[KMG]?B\))?|\/[\w./*-]+(?:\s+\/[\w./*-]+)*|\{\s*"[^"]+"\s*:\s*"[^"]+"\s*\}|[a-z0-9_]+:\s*(?:true|false|\d+)|[a-z]+(?:[._-][a-z]+)+|(?:sk|pk|whsec|tok|ak|secret)_[A-Za-z0-9_*•.-]+|\d+(?:\.\d+)?\s*(?:px|rem|em|ms|s|m|h|d|KB|MB|GB|dB|%|deg|mL\/h)?|v\d+(?:\.\d+)*|20\d{2}-\d{2}-\d{2}|(?:⌘|Ctrl|Alt|Shift|Opt|Enter|Esc|Tab|Space|Backspace)(?:[\s+/+-]+(?:[A-Z]|Enter|Esc|Tab|K|F|P))*|Kiln UI|WordPress|WooCommerce|GitHub|Lucide Icons|Simple Icons|Studio K|English\s+\(en\)|Webhooks?|webhook|INFO|WARN|ERROR|DEBUG|LN|CH|GU|EV|KL|JX|Google|Chrome|Safari|Firefox|Edge|Figma|Notion|Slack|Stripe|PayPal|Alipay|WeChat|OpenAI|Claude|Gemini|Looma|Alex|Alex Chen|Pro|Plus|VIP|Enterprise|MIT|ISC|CC0(?:\s+1\.0)?|ISC\s*\/\s*MIT|USD|CNY|EUR|GBP|JPY|OK|N\/A|TBD|WIP|ETA|MoM|YoY|QoQ|PII|HSTS|ETag|TTL|CORS|CDN|CTA|KPI|SEO|SERP|SSE|OTP|MFA|2FA|CSV|PDF|PNG|JPG|JPEG|WEBP|GIF|SVG|CSS|HTML|JS|JSON|XML|YAML|URL|URI|API|REST|SDK|CLI|MCP|DOM|SPA|SSR|CSP|ARIA|WCAG|AA|AAA|UI|UX|AI|WP|ID|IP|OS|RGB|RGBA|HEX|HSL|HSLA|UTF-8|HTTP|HTTPS|TLS|SSL|DNS|SMTP|IMAP|SKU|GMT|UTC|AM|PM|MD|TXT|PHP|SQL|JSON-RPC|NDJSON|WebGL2|GPU|CPU|RAM|FAQ|DOC|DOCS|HTML|EN|ZH|CN|US|UK|EU|JP|iOS|macOS|Linux|Windows|Android|React|Vue|Svelte|Next\.js|Node\.js|npm|npx|git|bash|zsh|curl|ssh|nginx)$/i;
   if (allowFull.test(s)) return true;
   // Numbers/units/punctuation mixed with short codes like "14:22 UTC", "SKU-1042", "512 KB", "EN", "ORD #2048"
@@ -249,6 +251,20 @@ export function applyDemoPhraseDict(html, phraseDict) {
           tag = tag.replace(/\bvalue="([^"]*)"/i, (match, val) => {
             const replaced = lookup(val, { isAttr: true });
             return replaced !== null ? `value="${replaced}"` : match;
+          });
+        } else if (/\bdata-kiln-tag-value\b/i.test(tag)) {
+          tag = tag.replace(/\bvalue="([^"]*)"/i, (match, val) => {
+            if (!val) return match;
+            let changed = false;
+            const parts = val.split(',').map((part) => {
+              const replaced = lookup(part, { isAttr: true });
+              if (replaced !== null) {
+                changed = true;
+                return replaced.trim();
+              }
+              return part;
+            });
+            return changed ? `value="${parts.join(',')}"` : match;
           });
         }
       }

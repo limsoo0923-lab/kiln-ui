@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -119,7 +119,20 @@
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
-                <div class="kiln-gallery-grid" id="wb-gallery-grid"></div>
+                <div class="kiln-gallery-grid" id="wb-gallery-grid" data-kiln-gallery>
+                  <div class="kiln-gallery-tile">
+                    <span class="kiln-gallery-tile__badge">Cover</span>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240' viewBox='0 0 320 240'%3E%3Crect width='320' height='240' fill='%231e293b'/%3E%3Ccircle cx='160' cy='120' r='46' fill='none' stroke='%23e2e8f0' stroke-width='10'/%3E%3C/svg%3E" alt="Matte Obsidian">
+                    <button type="button" class="kiln-gallery-tile__action" hidden>Set cover</button>
+                    <button type="button" class="kiln-gallery-tile__del" aria-label="Remove photo"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+                  </div>
+                  <div class="kiln-gallery-tile">
+                    <span class="kiln-gallery-tile__badge" hidden>Cover</span>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240' viewBox='0 0 320 240'%3E%3Crect width='320' height='240' fill='%23785a28'/%3E%3Ccircle cx='160' cy='120' r='46' fill='none' stroke='%23fde68a' stroke-width='10'/%3E%3C/svg%3E" alt="Brushed Gold">
+                    <button type="button" class="kiln-gallery-tile__action">Set cover</button>
+                    <button type="button" class="kiln-gallery-tile__del" aria-label="Remove photo"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -204,16 +217,16 @@
               </div>
             </section>
 
-            <div class="kiln-serp">
+            <div class="kiln-serp" id="wb-serp" data-kiln-serp data-serp-base-url="https://shop.looma.example/products/" data-serp-title-for="wb-title" data-serp-slug-for="wb-slug" data-serp-desc-for="wb-subtitle" data-fallback-title="Untitled new product" data-fallback-desc="Curated quality · Ready to ship">
               <div class="kiln-serp__site">
                 <span class="kiln-serp__favicon">L</span>
                 <div class="kiln-serp__site-copy">
                   <span class="kiln-serp__site-name" id="wb-serp-store">Looma Living</span>
-                  <span class="kiln-serp__url" id="wb-serp-url">https://shop.looma.example/products/aura</span>
+                  <span class="kiln-serp__url" id="wb-serp-url">https://shop.looma.example/products/aura-thermostatic-shower</span>
                 </div>
               </div>
-              <h3 class="kiln-serp__title" id="wb-serp-title">Product title</h3>
-              <p class="kiln-serp__desc" id="wb-serp-desc">Product selling point summary</p>
+              <h3 class="kiln-serp__title" id="wb-serp-title">Aura Thermostatic Concealed Shower System</h3>
+              <p class="kiln-serp__desc" id="wb-serp-desc">38°C precision ceramic valve · Air-infused rain head</p>
             </div>
           </div>
 
@@ -230,7 +243,7 @@
                   <div class="kiln-phone__screen">
                     <div class="kiln-phone-gallery">
                       <div class="kiln-phone-gallery__stage" id="ph-main-stage">
-                        <img class="kiln-phone-gallery__img" id="ph-main-img" src="" alt="Product preview image">
+                        <img class="kiln-phone-gallery__img" id="ph-main-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240' viewBox='0 0 320 240'%3E%3Crect width='320' height='240' fill='%231e293b'/%3E%3Ccircle cx='160' cy='120' r='46' fill='none' stroke='%23e2e8f0' stroke-width='10'/%3E%3C/svg%3E" alt="Product preview image">
                         <span class="kiln-phone-gallery__tag" id="ph-img-tag">Main preview</span>
                       </div>
                       <div class="kiln-phone-gallery__thumbs" id="ph-thumbs"></div>
@@ -295,13 +308,15 @@
           gallery = [store.PRESET_GALLERY_POOL[0]];
         }
         activePhotoIdx = Math.min(activePhotoIdx, gallery.length - 1);
+        KilnUI.destroy(galleryGrid);
         galleryGrid.innerHTML = gallery.map((img, idx) => `
-          <div class="kiln-gallery-tile" data-gidx="${idx}">
-            ${idx === 0 ? '<span class="kiln-gallery-tile__badge">Cover</span>' : ''}
-            <img src='${esc(img.url)}' alt="${esc(img.label)}" data-gview="${idx}">
-            ${idx > 0 ? `<button type="button" class="kiln-gallery-tile__action" data-gprimary="${idx}">Set cover</button>` : ''}
-            ${gallery.length > 1 ? `<button type="button" class="kiln-gallery-tile__del" data-gdel="${idx}" aria-label="Remove photo"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>` : ''}
+          <div class="kiln-gallery-tile" data-gurl='${esc(img.url)}' data-glabel="${esc(img.label)}">
+            <span class="kiln-gallery-tile__badge"${idx === 0 ? '' : ' hidden'}>Cover</span>
+            <img src='${esc(img.url)}' alt="${esc(img.label)}" data-gview>
+            <button type="button" class="kiln-gallery-tile__action"${idx === 0 ? ' hidden' : ''}>Set cover</button>
+            ${gallery.length > 1 ? '<button type="button" class="kiln-gallery-tile__del" data-gdel aria-label="Remove photo"><svg class="kiln-icon kiln-icon--sm"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg></button>' : ''}
           </div>`).join('');
+        KilnUI.init(galleryGrid);
       }
 
       function readVariantsFromDom() {
@@ -341,9 +356,6 @@
         badge.className = status === 'active' ? 'kiln-badge kiln-badge--success' : 'kiln-badge kiln-badge--warning';
 
         document.getElementById('wb-serp-store').textContent = db.settings.storeName;
-        document.getElementById('wb-serp-url').textContent = `https://shop.looma.example/products/${slug}`;
-        document.getElementById('wb-serp-title').textContent = `${title} — $${minPrice} | ${db.settings.storeName}`;
-        document.getElementById('wb-serp-desc').textContent = `${subtitle}. ${shipFree ? 'Free express shipping. ' : ''}${totalStock} units currently in stock.`;
 
         document.getElementById('ph-url').textContent = `shop.looma.example/products/${slug}`;
         const currentPhoto = gallery[activePhotoIdx] || gallery[0] || store.PRESET_GALLERY_POOL[0];
@@ -447,6 +459,9 @@
         }
 
         renderGalleryEditor();
+        const serpCard = document.getElementById('wb-serp');
+        KilnUI.destroy(serpCard);
+        KilnUI.init(serpCard);
         KilnUI.forms.markClean(form);
         syncLivePreview();
       }
@@ -508,30 +523,37 @@
         }
       });
 
+      galleryGrid.addEventListener('kiln:gallery-change', () => {
+        gallery = [...galleryGrid.querySelectorAll(':scope > .kiln-gallery-tile')].map((tile) => ({
+          url: tile.dataset.gurl || tile.querySelector('img')?.getAttribute('src') || '',
+          label: tile.dataset.glabel || tile.querySelector('img')?.getAttribute('alt') || 'Product photo',
+        }));
+        activePhotoIdx = 0;
+        syncLivePreview();
+        form.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
       galleryGrid.addEventListener('click', (e) => {
-        const prim = e.target.closest('[data-gprimary]');
-        if (prim) {
-          const i = Number(prim.dataset.gprimary);
-          const [picked] = gallery.splice(i, 1);
-          gallery.unshift(picked);
-          activePhotoIdx = 0;
-          renderGalleryEditor();
-          syncLivePreview();
-          form.dispatchEvent(new Event('change', { bubbles: true }));
-          return;
-        }
         const del = e.target.closest('[data-gdel]');
         if (del && gallery.length > 1) {
-          gallery.splice(Number(del.dataset.gdel), 1);
-          renderGalleryEditor();
-          syncLivePreview();
-          form.dispatchEvent(new Event('change', { bubbles: true }));
+          const tile = del.closest('.kiln-gallery-tile');
+          const tiles = [...galleryGrid.querySelectorAll(':scope > .kiln-gallery-tile')];
+          const idx = tiles.indexOf(tile);
+          if (idx !== -1) {
+            gallery.splice(idx, 1);
+            renderGalleryEditor();
+            syncLivePreview();
+            form.dispatchEvent(new Event('change', { bubbles: true }));
+          }
           return;
         }
         const view = e.target.closest('[data-gview]');
         if (view) {
+          const tile = view.closest('.kiln-gallery-tile');
+          const tiles = [...galleryGrid.querySelectorAll(':scope > .kiln-gallery-tile')];
+          const idx = Math.max(0, tiles.indexOf(tile));
           const items = gallery.map((g) => ({ src: g.url, caption: g.label }));
-          KilnUI.lightbox.open(items, Number(view.dataset.gview));
+          KilnUI.lightbox.open(items, idx);
         }
       });
 

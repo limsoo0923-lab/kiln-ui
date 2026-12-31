@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -69,7 +69,44 @@
             <p class="kiln-card__desc">Share of collected sales across WeChat Pay, Alipay, Stripe Card, and Apple Pay.</p>
           </div>
         </header>
-        <div class="kiln-card__body kiln-grid" id="fin-channel-bars"></div>
+        <div class="kiln-card__body kiln-grid" id="fin-channel-bars">
+          <div class="kiln-progress">
+            <div class="kiln-progress__head">
+              <span><strong>WeChat Pay</strong></span>
+              <strong class="kiln-num">$0 (0%)</strong>
+            </div>
+            <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="WeChat Pay revenue share">
+              <div class="kiln-progress__bar" data-kiln-progress="0"></div>
+            </div>
+          </div>
+          <div class="kiln-progress">
+            <div class="kiln-progress__head">
+              <span><strong>Alipay</strong></span>
+              <strong class="kiln-num">$0 (0%)</strong>
+            </div>
+            <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Alipay revenue share">
+              <div class="kiln-progress__bar" data-kiln-progress="0"></div>
+            </div>
+          </div>
+          <div class="kiln-progress">
+            <div class="kiln-progress__head">
+              <span><strong>Stripe Card</strong></span>
+              <strong class="kiln-num">$0 (0%)</strong>
+            </div>
+            <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Stripe Card revenue share">
+              <div class="kiln-progress__bar" data-kiln-progress="0"></div>
+            </div>
+          </div>
+          <div class="kiln-progress">
+            <div class="kiln-progress__head">
+              <span><strong>Apple Pay</strong></span>
+              <strong class="kiln-num">$0 (0%)</strong>
+            </div>
+            <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Apple Pay revenue share">
+              <div class="kiln-progress__bar" data-kiln-progress="0"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="kiln-card" data-kiln-table="adaptive">
@@ -106,7 +143,63 @@
                 <th scope="col" class="is-numeric">Amount</th>
               </tr>
             </thead>
-            <tbody id="fin-tbody"></tbody>
+            <tbody id="fin-tbody">
+              <tr>
+                <th scope="row">
+                  <div class="kiln-mono">TRX-5008</div>
+                  <div class="kiln-hint">Today 10:29</div>
+                </th>
+                <td>Sale · Claire Xu (Aura Shower &amp; 2 more)</td>
+                <td>WeChat Pay</td>
+                <td><a class="kiln-mono tpl-nowrap" href="detail-drawer.html#SN2026121901">#SN2026121901</a></td>
+                <td><span class="kiln-status kiln-status--success">Sale</span></td>
+                <td class="is-numeric kiln-num"><strong>+$1,976</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-mono">TRX-5007</div>
+                  <div class="kiln-hint">Today 10:05</div>
+                </th>
+                <td>Sale · Noah Zhou (Nordic Humidifier x2)</td>
+                <td>Alipay</td>
+                <td><a class="kiln-mono tpl-nowrap" href="detail-drawer.html#SN2026121902">#SN2026121902</a></td>
+                <td><span class="kiln-status kiln-status--success">Sale</span></td>
+                <td class="is-numeric kiln-num"><strong>+$1,278</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-mono">TRX-5006</div>
+                  <div class="kiln-hint">Today 09:43</div>
+                </th>
+                <td>Sale · Liam Gu (Brev Espresso Machine &amp; Kettle)</td>
+                <td>Stripe Card</td>
+                <td><a class="kiln-mono tpl-nowrap" href="detail-drawer.html#SN2026121903">#SN2026121903</a></td>
+                <td><span class="kiln-status kiln-status--success">Sale</span></td>
+                <td class="is-numeric kiln-num"><strong>+$4,893</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-mono">TRX-5005</div>
+                  <div class="kiln-hint">Today 08:36</div>
+                </th>
+                <td>Sale · Grace Song (Organic Sleep Sack x2)</td>
+                <td>WeChat Pay</td>
+                <td><a class="kiln-mono tpl-nowrap" href="detail-drawer.html#SN2026121807">#SN2026121807</a></td>
+                <td><span class="kiln-status kiln-status--success">Sale</span></td>
+                <td class="is-numeric kiln-num"><strong>+$746</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-mono">TRX-5004</div>
+                  <div class="kiln-hint">Yesterday 19:52</div>
+                </th>
+                <td>Sale · Ethan Shen (ProDock TB5 Hub x2)</td>
+                <td>Stripe Card</td>
+                <td><a class="kiln-mono tpl-nowrap" href="detail-drawer.html#SN2026121806">#SN2026121806</a></td>
+                <td><span class="kiln-status kiln-status--success">Sale</span></td>
+                <td class="is-numeric kiln-num"><strong>+$3,330</strong></td>
+              </tr>
+            </tbody>
           </table>
         </div>
 
@@ -201,9 +294,10 @@
                 <span><strong>${esc(ch)}</strong></span>
                 <strong class="kiln-num">$${sum.toLocaleString()} (${pct}%)</strong>
               </div>
-              <div class="kiln-progress__track"><div class="kiln-progress__bar" style="width: ${Math.max(4, pct)}%"></div></div>
+              <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(ch)} revenue share"><div class="kiln-progress__bar" data-kiln-progress="${Math.max(4, pct)}"></div></div>
             </div>`;
         }).join('');
+        window.KilnUI?.init(document.getElementById('fin-channel-bars'));
 
         tabs.querySelectorAll('[data-value]').forEach((b) => {
           const v = b.dataset.value;

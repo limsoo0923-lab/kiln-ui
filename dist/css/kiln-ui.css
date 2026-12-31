@@ -556,12 +556,15 @@ body.kiln-standalone > .kiln-admin {
   align-items: center;
   gap: var(--kiln-space-1);
   min-width: 0;
-  max-width: 100%;
+  max-width: calc(100% + 10px);
   padding: 2px 5px;
   margin: -2px -5px;
   border-radius: var(--kiln-radius-xs);
   color: var(--kiln-text-muted);
   text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition:
     color var(--kiln-duration-fast) ease,
     background-color var(--kiln-duration-fast) ease;
@@ -570,7 +573,14 @@ body.kiln-standalone > .kiln-admin {
 .kiln-breadcrumb a .kiln-icon {
   width: 13px;
   height: 13px;
+  flex-shrink: 0;
   transition: transform var(--kiln-duration-fast) var(--kiln-ease-out);
+}
+
+.kiln-breadcrumb a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kiln-breadcrumb a:hover {
@@ -1387,7 +1397,7 @@ body.kiln-standalone > .kiln-admin {
 
   .kiln-stepper:not(.kiln-stepper--compact).kiln-stepper--interactive .kiln-stepper__btn {
     align-items: flex-start;
-    width: 100%;
+    width: calc(100% + 16px);
     text-align: left;
   }
 
@@ -5081,10 +5091,113 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   }
 }
 
+@media (forced-colors: active) {
+  .kiln-checkbox,
+  .kiln-radio {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .kiln-checkbox:checked,
+  .kiln-checkbox:indeterminate,
+  .kiln-radio:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .kiln-checkbox:checked::after {
+    border-color: HighlightText;
+  }
+
+  .kiln-checkbox:indeterminate::after,
+  .kiln-radio:checked::after {
+    background: HighlightText;
+  }
+
+  .kiln-checkbox:disabled,
+  .kiln-radio:disabled {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  .kiln-checkbox:disabled:is(:checked, :indeterminate),
+  .kiln-radio:disabled:checked {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch,
+  .kiln-switch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  input[type="checkbox"].kiln-switch::after,
+  .kiln-switch::after {
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  input[type="checkbox"].kiln-switch:checked,
+  .kiln-switch:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  input[type="checkbox"].kiln-switch:checked::after,
+  .kiln-switch:checked::after {
+    background: HighlightText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled,
+  .kiln-switch:disabled {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled::after,
+  .kiln-switch:disabled::after {
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled:checked,
+  .kiln-switch:disabled:checked {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  input[type="checkbox"].kiln-switch:disabled:checked::after,
+  .kiln-switch:disabled:checked::after {
+    background: Canvas;
+  }
+
+  .kiln-checkbox:focus-visible,
+  .kiln-radio:focus-visible,
+  input[type="checkbox"].kiln-switch:focus-visible,
+  .kiln-switch:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .kiln-choice-card:has(:checked),
+  .kiln-choice-card:has(input:checked) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .kiln-segmented__thumb {
+    border: 1px solid Highlight;
+  }
+}
+
 /* === 06-listbox.css === */
 /* Pre-hydration geometry reservation so <select data-kiln-listbox/combobox> causes 0 CLS before JS mounts */
-.kiln-admin select[data-kiln-listbox]:not([aria-hidden="true"]),
-.kiln-admin select[data-kiln-combobox]:not([aria-hidden="true"]) {
+:where(.kiln-admin) select:where([data-kiln-listbox], [data-kiln-combobox]):not([aria-hidden="true"]) {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -5096,8 +5209,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   background: var(--kiln-bg-surface);
 }
 
-.kiln-admin select[data-kiln-listbox].kiln-select--sm:not([aria-hidden="true"]),
-.kiln-admin select[data-kiln-combobox].kiln-select--sm:not([aria-hidden="true"]) {
+:where(.kiln-admin) select.kiln-select--sm:where([data-kiln-listbox], [data-kiln-combobox]):not([aria-hidden="true"]) {
   height: var(--kiln-h-sm);
   min-height: var(--kiln-h-sm);
 }
@@ -5603,7 +5715,8 @@ input[type="checkbox"].kiln-switch:disabled:checked {
 }
 
 .kiln-filter-bar__controls .kiln-select,
-.kiln-filter-bar__controls .kiln-listbox {
+.kiln-filter-bar__controls .kiln-listbox,
+.kiln-filter-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))) {
   width: 152px;
   min-width: 136px;
 }
@@ -5819,6 +5932,7 @@ input[type="checkbox"].kiln-switch:disabled:checked {
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -5910,13 +6024,24 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 /* Clickable Table Rows (whole-row drawer/detail affordance) */
 .kiln-table--clickable tbody tr[data-kiln-row-click],
+.kiln-table tbody tr[data-kiln-row-click],
 .kiln-table tbody tr.is-clickable {
   cursor: pointer;
 }
 
 .kiln-table--clickable tbody tr[data-kiln-row-click]:hover .kiln-table__cell-main,
-.kiln-table tbody tr.is-clickable:hover .kiln-table__cell-main {
+.kiln-table tbody tr[data-kiln-row-click]:hover .kiln-table__cell-main,
+.kiln-table tbody tr[data-kiln-row-click]:focus-visible .kiln-table__cell-main,
+.kiln-table tbody tr.is-clickable:hover .kiln-table__cell-main,
+.kiln-table tbody tr.is-clickable:focus-visible .kiln-table__cell-main {
   color: var(--kiln-primary-hover);
+}
+
+.kiln-table tbody tr[data-kiln-row-click]:focus-visible,
+.kiln-table tbody tr.is-clickable:focus-visible {
+  outline: 2px solid var(--kiln-primary);
+  outline-offset: -2px;
+  background: var(--kiln-bg-subtle);
 }
 
 /* Compact Density */
@@ -6073,6 +6198,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   margin-left: auto;
 }
 
+.kiln-pagination-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))),
 .kiln-pagination-bar__controls :is(.kiln-select, .kiln-listbox) {
   width: auto;
   min-width: 0;
@@ -6266,6 +6392,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-filter-bar__controls .kiln-search,
   .kiln-filter-bar__controls .kiln-select,
   .kiln-filter-bar__controls .kiln-listbox,
+  .kiln-filter-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))),
   .kiln-filter-bar__controls .kiln-date-range {
     width: 100%;
     min-width: 0;
@@ -6325,7 +6452,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
     gap: var(--kiln-space-2);
   }
 
-  .kiln-pagination-bar__controls :is(.kiln-select, .kiln-select--sm, .kiln-listbox__trigger, .kiln-input, .kiln-input--sm) {
+  .kiln-pagination-bar__controls :is(.kiln-select, .kiln-select--sm, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"])), .kiln-listbox__trigger, .kiln-input, .kiln-input--sm) {
     height: 36px;
     min-height: 36px;
   }
@@ -6707,6 +6834,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   line-height: 1.2;
+  white-space: nowrap;
   transition:
     border-color var(--kiln-duration-fast) ease,
     box-shadow var(--kiln-duration-fast) ease,
@@ -6726,11 +6854,18 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
+.kiln-tag > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .kiln-tag__remove {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   margin-right: -3px;
@@ -8127,10 +8262,48 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-avatar-group .kiln-avatar { transition: none; }
 }
 
+@media (forced-colors: active) {
+  .kiln-status::before {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .kiln-status--neutral::before {
+    background: CanvasText;
+  }
+
+  .kiln-indicator__dot {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .kiln-indicator__count {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 1px solid CanvasText;
+  }
+
+  .kiln-progress__track {
+    border: 1px solid CanvasText;
+  }
+
+  .kiln-progress__bar {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid Highlight;
+  }
+}
+
 /* === 09-navigation.css === */
 /* Navigation: Section Nav, Tabs (with gentle panel fade) & Disclosure / Accordion (generous breathing room) */
 
 .kiln-section-nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -8150,6 +8323,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   font-size: var(--kiln-text-md);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
 }
 
@@ -8162,6 +8336,18 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-section-nav__link[aria-current="page"] {
   border-bottom-color: var(--kiln-primary);
   color: var(--kiln-text);
+}
+
+.kiln-section-nav.has-ink .kiln-section-nav__link,
+.kiln-section-nav.has-ink .kiln-section-nav__link.is-active,
+.kiln-section-nav.has-ink .kiln-section-nav__link[aria-current="page"] {
+  border-bottom-color: transparent;
+}
+
+.kiln-section-nav > .kiln-tabs__ink {
+  top: 0;
+  bottom: auto;
+  margin-top: -1px;
 }
 
 /* Tabs (with GPU-accelerated sliding ink bar / pill indicator) */
@@ -8691,6 +8877,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 @media (prefers-reduced-motion: reduce) {
   .kiln-tabs__ink,
   .kiln-tabs__tab,
+  .kiln-section-nav__link,
   .kiln-disclosure > summary,
   .kiln-disclosure > summary::after {
     transition: none;
@@ -13400,12 +13587,14 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 /* External canvas-level underline tabs (for multi-card editor layouts) */
 .kiln-canvas-tabs {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--kiln-space-5);
   margin: 0 0 var(--kiln-space-4);
   border-bottom: 1px solid var(--kiln-border);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 
@@ -13430,6 +13619,17 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 .kiln-canvas-tabs .kiln-card__tab[aria-pressed="true"] {
   border-bottom-color: var(--kiln-primary);
   background: transparent;
+}
+
+.kiln-canvas-tabs > .kiln-tabs__ink {
+  bottom: 0;
+}
+
+.kiln-canvas-tabs.has-ink .kiln-card__tab,
+.kiln-canvas-tabs.has-ink .kiln-card__tab.is-active,
+.kiln-canvas-tabs.has-ink .kiln-card__tab[aria-selected="true"],
+.kiln-canvas-tabs.has-ink .kiln-card__tab[aria-pressed="true"] {
+  border-bottom-color: transparent;
 }
 
 /* Ensure sticky sidebar & phone preview clear the sticky .kiln-editor-bar */

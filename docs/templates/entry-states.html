@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -191,18 +191,30 @@
                     <div class="kiln-entry__body kiln-stack">
                       <div>
                         <h2 class="kiln-title">Verify staff session</h2>
-                        <p class="kiln-subtitle">Choose an active staff account and enter the 4-digit passcode (demo code: <code>2468</code>) to open the dashboard.</p>
+                        <p class="kiln-subtitle">Choose an active staff account and enter the 6-digit verification code (demo code: <code>246810</code>) to open the dashboard.</p>
                       </div>
                       <form id="tpl-login-form" class="kiln-stack" autocomplete="off" novalidate>
                         <label class="kiln-field">
                           <span class="kiln-label">Staff account</span>
-                          <select class="kiln-select" id="login-staff-select"></select>
+                          <select class="kiln-select" id="login-staff-select">
+                            <option value="STF-01">Hannah Lin (Owner)</option>
+                          </select>
                         </label>
-                        <label class="kiln-field">
-                          <span class="kiln-label">4-digit passcode <span class="kiln-label__required">*</span></span>
-                          <input class="kiln-input kiln-input--mono" id="tpl-login-code" value="2468" maxlength="4" required>
-                          <span class="kiln-error" id="tpl-login-error" role="alert" hidden>Invalid passcode. Enter the demo code 2468.</span>
-                        </label>
+                        <div class="kiln-field">
+                          <span class="kiln-label" id="tpl-login-otp-label">6-digit verification code <span class="kiln-label__required">*</span></span>
+                          <div class="kiln-otp" id="tpl-login-otp" data-kiln-otp data-kiln-otp-mode="numeric" role="group" aria-labelledby="tpl-login-otp-label">
+                            <input type="hidden" name="otpCode" id="tpl-login-code" data-kiln-otp-value>
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1" placeholder="·">
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Digit 2" placeholder="·">
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Digit 3" placeholder="·">
+                            <span class="kiln-otp__sep" aria-hidden="true"></span>
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Digit 4" placeholder="·">
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Digit 5" placeholder="·">
+                            <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Digit 6" placeholder="·">
+                          </div>
+                          <span class="kiln-hint" id="tpl-login-hint">Type or paste 6 digits (demo: <code>246810</code>) to verify automatically.</span>
+                          <span class="kiln-error" id="tpl-login-error" role="alert" hidden>Invalid verification code. Enter the 6-digit demo code 246810.</span>
+                        </div>
                         <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">Verify and continue</button>
                         <a class="kiln-btn kiln-btn--secondary kiln-btn--block" href="dashboard.html">Back to dashboard</a>
                       </form>
@@ -265,22 +277,39 @@
               </div>
             </section>
 
-            <div class="docs-entry-stage">
-              <div class="kiln-entry">
-                <section class="kiln-card">
-                  <div class="kiln-card__body kiln-stack">
-                    <div class="kiln-app__brand">
-                      <span class="kiln-app__mark" aria-hidden="true">L</span>
-                      <span id="maint-brand-title">Looma Living</span>
+            <div class="kiln-grid">
+              <section class="kiln-card" aria-labelledby="res-503-title">
+                <div class="kiln-card__body">
+                  <div class="kiln-result kiln-result--sm kiln-result--warning">
+                    <div class="kiln-result__icon" aria-hidden="true">
+                      <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#triangle-alert"></use></svg>
                     </div>
-                    <div>
-                      <h2 class="kiln-title">Store temporarily paused</h2>
-                      <p class="kiln-subtitle">We are updating inventory and campaign pricing. Ordering will resume in about 15 minutes; existing shipments are unaffected.</p>
+                    <p class="kiln-kicker">503 · SERVICE UNAVAILABLE</p>
+                    <h3 class="kiln-result__title" id="res-503-title">Store temporarily paused</h3>
+                    <p class="kiln-result__desc"><span id="maint-brand-title">Looma Living</span> is updating inventory and campaign pricing. Ordering resumes in about 15 minutes; existing shipments are unaffected.</p>
+                    <div class="kiln-result__actions">
+                      <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="stf-maint-preview-restore">Reopen storefront</button>
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-entry-fullscreen="503">Full-screen 503</button>
                     </div>
-                    <button type="button" class="kiln-btn kiln-btn--primary" id="stf-maint-preview-restore">Reopen storefront</button>
                   </div>
-                </section>
-              </div>
+                </div>
+              </section>
+
+              <section class="kiln-card" aria-labelledby="res-403-title">
+                <div class="kiln-card__body">
+                  <div class="kiln-result kiln-result--sm kiln-result--danger">
+                    <div class="kiln-result__icon" aria-hidden="true">
+                      <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#lock"></use></svg>
+                    </div>
+                    <p class="kiln-kicker">403 · FORBIDDEN</p>
+                    <h3 class="kiln-result__title" id="res-403-title">Role permission required</h3>
+                    <p class="kiln-result__desc">Fulfillment and Catalog accounts cannot release bank payouts or reset store data. Switch to an Owner account to continue.</p>
+                    <div class="kiln-result__actions">
+                      <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="stf-restore-owner-btn">Switch to Owner (Hannah Lin)</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
         </div>
@@ -298,18 +327,27 @@
           <div class="kiln-entry__body kiln-stack">
             <div>
               <h1 class="kiln-title">Staff sign in</h1>
-              <p class="kiln-subtitle">Enter an active staff email and the 4-digit passcode to access the store admin.</p>
+              <p class="kiln-subtitle">Enter an active staff email and the 6-digit verification code (demo: <code>246810</code>) to access the store admin.</p>
             </div>
             <form id="fs-login-form" class="kiln-stack" autocomplete="off" novalidate>
               <label class="kiln-field">
                 <span class="kiln-label">Work email</span>
                 <input class="kiln-input" id="fs-login-email" type="email" value="hannah@looma-store.example" required>
               </label>
-              <label class="kiln-field">
-                <span class="kiln-label">4-digit passcode <span class="kiln-label__required">*</span></span>
-                <input class="kiln-input kiln-input--mono" id="fs-login-code" value="2468" maxlength="4" required>
-                <span class="kiln-error" id="fs-login-error" role="alert" hidden>Invalid passcode. Enter the demo code 2468.</span>
-              </label>
+              <div class="kiln-field">
+                <span class="kiln-label" id="fs-login-otp-label">6-digit verification code <span class="kiln-label__required">*</span></span>
+                <div class="kiln-otp" id="fs-login-otp" data-kiln-otp data-kiln-otp-mode="numeric" role="group" aria-labelledby="fs-login-otp-label">
+                  <input type="hidden" name="otpCode" id="fs-login-code" data-kiln-otp-value>
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" autocomplete="one-time-code" aria-label="Full-screen digit 1" placeholder="·">
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Full-screen digit 2" placeholder="·">
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Full-screen digit 3" placeholder="·">
+                  <span class="kiln-otp__sep" aria-hidden="true"></span>
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Full-screen digit 4" placeholder="·">
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Full-screen digit 5" placeholder="·">
+                  <input type="text" class="kiln-otp__cell" inputmode="numeric" maxlength="1" aria-label="Full-screen digit 6" placeholder="·">
+                </div>
+                <span class="kiln-error" id="fs-login-error" role="alert" hidden>Invalid verification code. Enter the 6-digit demo code 246810.</span>
+              </div>
               <button type="submit" class="kiln-btn kiln-btn--primary kiln-btn--block">Sign in to admin</button>
               <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--block" data-entry-exit>Exit full-screen preview</button>
             </form>
@@ -354,17 +392,18 @@
 
     <div class="kiln-entry" id="entry-fullscreen-503" hidden>
       <section class="kiln-card">
-        <div class="kiln-card__body kiln-stack">
-          <div class="kiln-app__brand">
-            <span class="kiln-app__mark" aria-hidden="true">L</span>
-            <span id="fs-maint-brand">Looma Living</span>
-          </div>
-          <div>
+        <div class="kiln-card__body">
+          <div class="kiln-result kiln-result--warning">
+            <div class="kiln-result__icon" aria-hidden="true">
+              <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#triangle-alert"></use></svg>
+            </div>
             <p class="kiln-kicker">503 · SERVICE UNAVAILABLE</p>
-            <h1 class="kiln-title">Scheduled maintenance</h1>
-            <p class="kiln-subtitle">We are syncing campaign inventory and shipping rates. Access will resume in about 15 minutes. Contact support for urgent order lookups.</p>
+            <h1 class="kiln-result__title">Scheduled maintenance</h1>
+            <p class="kiln-result__desc"><span id="fs-maint-brand">Looma Living</span> is syncing campaign inventory and shipping rates. Access will resume in about 15 minutes.</p>
+            <div class="kiln-result__actions">
+              <button type="button" class="kiln-btn kiln-btn--primary" data-entry-exit>Exit full-screen preview</button>
+            </div>
           </div>
-          <button type="button" class="kiln-btn kiln-btn--primary" data-entry-exit>Exit full-screen preview</button>
         </div>
       </section>
     </div>
@@ -504,19 +543,39 @@
         KilnUI.toast.show({ type: 'warning', title: 'Signed out of staff session' });
       });
 
+      const loginOtp = document.getElementById('tpl-login-otp');
+      const loginHint = document.getElementById('tpl-login-hint');
+      const DEMO_OTP = '246810';
+
+      function verifyInlineOtp(rawVal, redirectOnPass = false) {
+        const err = document.getElementById('tpl-login-error');
+        const ok = String(rawVal || '').trim() === DEMO_OTP;
+        err.hidden = ok;
+        loginOtp?.classList.toggle('is-valid', ok);
+        loginOtp?.classList.toggle('is-invalid', !ok);
+        if (!ok) {
+          loginOtp?.querySelector('.kiln-otp__cell')?.focus();
+          return false;
+        }
+        if (loginHint) loginHint.textContent = '6-digit verification code confirmed — staff session authenticated.';
+        store.login(staffSelect.value);
+        if (redirectOnPass) {
+          KilnUI.toast.show({ type: 'success', title: 'Verified — opening dashboard…' });
+          window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
+        } else {
+          KilnUI.toast.show({ type: 'success', title: '6-digit code verified', message: 'Staff session authenticated. Click Verify and continue to open dashboard.' });
+        }
+        return true;
+      }
+
+      loginOtp?.addEventListener('kiln:otp-complete', (e) => {
+        verifyInlineOtp(e.detail?.value, false);
+      });
+
       document.getElementById('tpl-login-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const code = document.getElementById('tpl-login-code');
-        const err = document.getElementById('tpl-login-error');
-        const ok = code.value.trim() === '2468';
-        err.hidden = ok;
-        if (!ok) {
-          code.focus();
-          return;
-        }
-        store.login(staffSelect.value);
-        KilnUI.toast.show({ type: 'success', title: 'Verified — opening dashboard…' });
-        window.setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
+        verifyInlineOtp(code.value, true);
       });
 
       document.getElementById('stf-open-add').addEventListener('click', (e) => {
@@ -549,6 +608,12 @@
         store.setMaintenance(false);
         KilnUI.toast.show({ type: 'success', title: 'Storefront reopened' });
       });
+      document.getElementById('stf-restore-owner-btn')?.addEventListener('click', () => {
+        const owner = store.switchStaff('STF-01');
+        if (owner) {
+          KilnUI.toast.show({ type: 'success', title: `Switched to ${owner.name} · Owner`, message: 'Full store permissions restored.' });
+        }
+      });
 
       const adminShell = document.querySelector('main.kiln-admin > .kiln-shell');
       const fsLogin = document.getElementById('entry-fullscreen-login');
@@ -568,17 +633,26 @@
       document.querySelectorAll('[data-entry-exit]').forEach((btn) => {
         btn.addEventListener('click', () => setEntryFullscreen(''));
       });
+      const fsLoginOtp = document.getElementById('fs-login-otp');
+      fsLoginOtp?.addEventListener('kiln:otp-complete', (e) => {
+        const ok = String(e.detail?.value || '').trim() === DEMO_OTP;
+        fsLoginOtp.classList.toggle('is-valid', ok);
+        fsLoginOtp.classList.toggle('is-invalid', !ok);
+        document.getElementById('fs-login-error').hidden = ok;
+        if (ok) KilnUI.toast.show({ type: 'success', title: '6-digit code verified' });
+      });
       document.getElementById('fs-login-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const emailVal = document.getElementById('fs-login-email').value.trim().toLowerCase();
         const code = document.getElementById('fs-login-code');
         const err = document.getElementById('fs-login-error');
         const staffHit = store.getState().staff.find((s) => s.email.toLowerCase() === emailVal && s.active !== false);
-        const ok = Boolean(staffHit) && code.value.trim() === '2468';
-        err.textContent = !staffHit ? 'No active staff account matches that email.' : 'Invalid passcode. Enter the demo code 2468.';
+        const ok = Boolean(staffHit) && code.value.trim() === DEMO_OTP;
+        err.textContent = !staffHit ? 'No active staff account matches that email.' : 'Invalid verification code. Enter the 6-digit demo code 246810.';
         err.hidden = ok;
+        fsLoginOtp?.classList.toggle('is-invalid', Boolean(staffHit) && !ok);
         if (!ok) {
-          (!staffHit ? document.getElementById('fs-login-email') : code).focus();
+          (!staffHit ? document.getElementById('fs-login-email') : fsLoginOtp?.querySelector('.kiln-otp__cell'))?.focus();
           return;
         }
         store.login(staffHit.id);

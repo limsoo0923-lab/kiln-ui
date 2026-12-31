@@ -13,6 +13,17 @@
     if (text != null) el.textContent = text;
     return el;
   };
+  const setAttr = (el, k, v) => el?.setAttribute(k, v);
+  const getAttr = (el, k) => el?.getAttribute(k);
+  const clearChildren = (el) => { while (el.children.length) el.children[el.children.length - 1].remove(); };
+  const iconSm = (name, wrap) => createIconSvg(name, 'kiln-icon kiln-icon--sm', wrap);
+  const wd = (dt) => (dt.getDay() + 6) % 7;
+  const outOfBounds = (d, min, max) => Boolean((min && d < min) || (max && d > max));
+  const fireField = (inp) => {
+    if (!inp) return;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  };
 
   /* Shared Calendar & Date/Time Engine */
   const pad2 = (n) => String(n).padStart(2, '0');
@@ -44,8 +55,7 @@
     if (!dt) return '';
     const day = dt.getDate();
     const first = new Date(dt.getFullYear(), dt.getMonth() + delta, 1);
-    const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-    first.setDate(Math.min(day, lastDay));
+    first.setDate(Math.min(day, new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()));
     return fmtIso(first);
   }
 
@@ -78,21 +88,27 @@
   }
 
   function todayOf(wrap) {
-    const p = parseDateTime(wrap.getAttribute('data-now'));
-    return (p && p.date) || normIso(wrap.getAttribute('data-today')) || fmtIso(new Date());
+    return parseDateTime(getAttr(wrap, 'data-now'))?.date || normIso(getAttr(wrap, 'data-today')) || fmtIso(new Date());
   }
 
   function nowOf(wrap) {
-    const p = parseDateTime(wrap.getAttribute('data-now'));
-    if (p && p.hasTimePart) return `${p.date}T${p.time}`;
+    const p = parseDateTime(getAttr(wrap, 'data-now'));
+    if (p?.hasTimePart) return `${p.date}T${p.time}`;
     const dt = new Date();
-    return `${normIso(wrap.getAttribute('data-today')) || fmtIso(dt)}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+    return `${todayOf(wrap)}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+  }
+
+  function emitCommitted(inst, inputs, evName, detail) {
+    inst.emitting = true;
+    try {
+      inputs.forEach(fireField);
+      inst.wrap.dispatchEvent(new CustomEvent(evName, { bubbles: true, detail }));
+    } finally { inst.emitting = false; }
   }
 
   function placePanel(inst) {
     if (!inst || inst.panel.hidden) return;
-    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-    if (vw <= 600) {
+    if ((window.innerWidth || document.documentElement.clientWidth || 1280) <= 600) {
       inst.panel.dataset.placement = 'sheet';
       inst.panel.style.left = '';
       inst.panel.style.top = '';
@@ -100,7 +116,7 @@
       return;
     }
     positionFloating(inst.wrap, inst.panel, {
-      align: inst.wrap.getAttribute('data-kiln-align') || 'start',
+      align: getAttr(inst.wrap, 'data-kiln-align') || 'start',
       gap: 6,
       edge: 12,
     });
@@ -108,11 +124,11 @@
 
   function hideInputs(els) {
     return els.filter(Boolean).map((el) => {
-      const rec = { el, hidden: Boolean(el.hidden), ah: el.getAttribute('aria-hidden'), ti: el.getAttribute('tabindex') };
-      if (el.getAttribute('type') !== 'hidden') {
+      const rec = { el, hidden: Boolean(el.hidden), ah: getAttr(el, 'aria-hidden'), ti: getAttr(el, 'tabindex') };
+      if (getAttr(el, 'type') !== 'hidden') {
         el.hidden = true;
-        el.setAttribute('aria-hidden', 'true');
-        el.setAttribute('tabindex', '-1');
+        setAttr(el, 'aria-hidden', 'true');
+        setAttr(el, 'tabindex', '-1');
       }
       return rec;
     });
@@ -121,61 +137,109 @@
   function restoreInputs(saved) {
     saved.forEach(({ el, hidden, ah, ti }) => {
       el.hidden = hidden;
-      if (ah == null) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', ah);
-      if (ti == null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', ti);
+      if (ah == null) el.removeAttribute('aria-hidden'); else setAttr(el, 'aria-hidden', ah);
+      if (ti == null) el.removeAttribute('tabindex'); else setAttr(el, 'tabindex', ti);
     });
   }
 
-  function renderCalendarGrid(inst, { dayClass, minDate, maxDate }) {
+  function syncPresetBtns(inst, cls, presets, isActive) {
+    if (inst.presetsEl && !inst.pBtns.length) {
+      presets.forEach((p) => {
+        const b = mk('button', cls, p.label);
+        b.dataset.preset = p.key;
+        inst.presetsEl.appendChild(b);
+        inst.pBtns.push(b);
+      });
+    }
+    inst.pBtns.forEach((b, i) => {
+      const p = presets[i];
+      if (!p) return;
+      b.textContent = p.label;
+      if ('disabled' in p) b.disabled = p.disabled;
+      b.classList.toggle('is-active', Boolean(isActive(p)));
+    });
+  }
+
+  function renderCalendarGrid(inst, dayClass, minDate, maxDate) {
     const i18n = getI18n(inst.wrap);
     const months = String(i18n.dateRangeMonths || defaultI18n.dateRangeMonths).split(',');
     const mNum = inst.vm + 1;
     inst.titleEl.textContent = formatI18n(i18n.dateRangeMonthTitle || defaultI18n.dateRangeMonthTitle, {
       year: inst.vy, month: mNum, month2: pad2(mNum), monthName: (months[inst.vm] || String(mNum)).trim(),
     });
-    inst.prevBtn.setAttribute('aria-label', i18n.dateRangePrevMonth);
-    inst.nextBtn.setAttribute('aria-label', i18n.dateRangeNextMonth);
+    setAttr(inst.prevBtn, 'aria-label', i18n.dateRangePrevMonth);
+    setAttr(inst.nextBtn, 'aria-label', i18n.dateRangeNextMonth);
 
     const wdKey = String(i18n.dateRangeWeekdays || defaultI18n.dateRangeWeekdays);
     if (inst.weekdaysKey !== wdKey || inst.weekdaysEl.children.length !== 7) {
       inst.weekdaysKey = wdKey;
-      while (inst.weekdaysEl.children.length) inst.weekdaysEl.children[inst.weekdaysEl.children.length - 1].remove();
+      clearChildren(inst.weekdaysEl);
       wdKey.split(',').slice(0, 7).forEach((w) => inst.weekdaysEl.appendChild(mk('span', '', w.trim())));
     }
 
-    while (inst.gridEl.children.length) inst.gridEl.children[inst.gridEl.children.length - 1].remove();
+    clearChildren(inst.gridEl);
     inst.days = [];
-    const offset = (new Date(inst.vy, inst.vm, 1).getDay() + 6) % 7;
+    const offset = wd(new Date(inst.vy, inst.vm, 1));
     const today = todayOf(inst.wrap);
     for (let i = 0; i < 42; i += 1) {
       const dt = new Date(inst.vy, inst.vm, 1 - offset + i);
       const iso = fmtIso(dt);
       const b = mk('button', dayClass, String(dt.getDate()));
       b.dataset.date = iso;
-      b.setAttribute('aria-label', iso);
+      setAttr(b, 'aria-label', iso);
       if (dt.getMonth() !== inst.vm) b.classList.add('is-outside');
-      if (iso === today) { b.classList.add('is-today'); b.setAttribute('aria-current', 'date'); }
-      if ((minDate && iso < minDate) || (maxDate && iso > maxDate)) b.disabled = true;
+      if (iso === today) { b.classList.add('is-today'); setAttr(b, 'aria-current', 'date'); }
+      if (outOfBounds(iso, minDate, maxDate)) b.disabled = true;
+      b.tabIndex = -1;
+      setAttr(b, 'tabindex', '-1');
       inst.gridEl.appendChild(b);
       inst.days.push(b);
     }
+    syncRovingDay(inst);
   }
 
-  function createCalendarShell(wrap, prefix, { hasBadge = false, hasPresets = false, panelMod = '', defaultLabel = '' }) {
+  function syncRovingDay(inst, preferredIso) {
+    if (!inst?.days?.length) return null;
+    const findDay = (iso, inMonthOnly = false) =>
+      iso ? inst.days.find((b) => b.dataset.date === iso && !b.disabled && (!inMonthOnly || !b.classList.contains('is-outside'))) : null;
+    const activeDay = inst.days.includes(document.activeElement) && !document.activeElement.disabled ? document.activeElement : null;
+    const selIso = inst.getAnchorDate?.() || '';
+    const today = todayOf(inst.wrap);
+    const anchor =
+      findDay(preferredIso) ||
+      activeDay ||
+      findDay(inst.rovingDate, true) ||
+      findDay(selIso, true) ||
+      findDay(selIso) ||
+      findDay(today, true) ||
+      findDay(today) ||
+      inst.days.find((b) => !b.disabled && !b.classList.contains('is-outside')) ||
+      inst.days.find((b) => !b.disabled) ||
+      null;
+    inst.rovingDate = anchor ? (anchor.dataset.date || '') : '';
+    inst.days.forEach((b) => {
+      const val = b === anchor ? 0 : -1;
+      b.tabIndex = val;
+      setAttr(b, 'tabindex', String(val));
+    });
+    return anchor;
+  }
+
+  function createCalendarShell(wrap, prefix, hasBadge, hasPresets, panelMod, defaultLabel) {
     const id = `${prefix}-panel-${++serial}`;
     const i18n = getI18n(wrap);
-    const label = wrap.getAttribute('aria-label');
-    const labelledBy = wrap.getAttribute('aria-labelledby');
+    const label = getAttr(wrap, 'aria-label');
+    const labelledBy = getAttr(wrap, 'aria-labelledby');
 
     const trigger = mk('button', `${prefix}__trigger`);
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-controls', id);
-    if (label) trigger.setAttribute('aria-label', label);
-    if (labelledBy) trigger.setAttribute('aria-labelledby', labelledBy);
+    setAttr(trigger, 'aria-haspopup', 'dialog');
+    setAttr(trigger, 'aria-expanded', 'false');
+    setAttr(trigger, 'aria-controls', id);
+    if (label) setAttr(trigger, 'aria-label', label);
+    if (labelledBy) setAttr(trigger, 'aria-labelledby', labelledBy);
 
     const valueEl = mk('span', `${prefix}__value`);
-    trigger.appendChild(createIconSvg('calendar', 'kiln-icon kiln-icon--sm', wrap));
+    trigger.appendChild(iconSm('calendar', wrap));
     trigger.appendChild(valueEl);
     let badgeEl = null;
     if (hasBadge) {
@@ -186,15 +250,15 @@
 
     const clearBtn = mk('button', `${prefix}__clear`);
     clearBtn.hidden = true;
-    clearBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
+    clearBtn.appendChild(iconSm('x', wrap));
     wrap.appendChild(trigger);
     wrap.appendChild(clearBtn);
 
     const panel = mk('div', panelMod ? `${prefix}__panel ${panelMod}` : `${prefix}__panel`);
     panel.id = id;
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'false');
-    panel.setAttribute('aria-label', label || defaultLabel);
+    setAttr(panel, 'role', 'dialog');
+    setAttr(panel, 'aria-modal', 'false');
+    setAttr(panel, 'aria-label', label || defaultLabel);
     panel.hidden = true;
 
     let presetsEl = null;
@@ -205,13 +269,15 @@
 
     const mainEl = mk('div', `${prefix}__main`);
     const headEl = mk('div', `${prefix}__head`);
-    const prevBtn = mk('button', `${prefix}__nav`);
-    prevBtn.setAttribute('aria-label', i18n.dateRangePrevMonth);
-    prevBtn.appendChild(createIconSvg('chevron-left', 'kiln-icon kiln-icon--sm', wrap));
+    const mkNav = (lbl, ic) => {
+      const b = mk('button', `${prefix}__nav`);
+      setAttr(b, 'aria-label', lbl);
+      b.appendChild(iconSm(ic, wrap));
+      return b;
+    };
+    const prevBtn = mkNav(i18n.dateRangePrevMonth, 'chevron-left');
     const titleEl = mk('div', `${prefix}__title`);
-    const nextBtn = mk('button', `${prefix}__nav`);
-    nextBtn.setAttribute('aria-label', i18n.dateRangeNextMonth);
-    nextBtn.appendChild(createIconSvg('chevron-right', 'kiln-icon kiln-icon--sm', wrap));
+    const nextBtn = mkNav(i18n.dateRangeNextMonth, 'chevron-right');
     headEl.appendChild(prevBtn);
     headEl.appendChild(titleEl);
     headEl.appendChild(nextBtn);
@@ -231,14 +297,14 @@
     return { trigger, valueEl, badgeEl, clearBtn, panel, presetsEl, mainEl, prevBtn, nextBtn, titleEl, weekdaysEl, gridEl, footEl };
   }
 
-  function bindShellLifecycle(inst, { readyKey, daySelector, onOpenSeed, onBeforeClose, onClear, onRender, getBounds, onFocusDate, onActivateDate }) {
+  function bindShellLifecycle(inst, readyKey, daySelector, onOpenSeed, onClear, getBounds, onActivateDate, onBeforeClose, onFocusDate) {
     const { wrap, trigger, clearBtn, panel, prevBtn, nextBtn, ctrl } = inst;
     const { signal } = ctrl;
 
     inst.close = (restoreFocus = false, immediate = false) => {
-      if (onBeforeClose) onBeforeClose();
+      onBeforeClose?.();
       hideFloatingPanel(panel, immediate);
-      trigger.setAttribute('aria-expanded', 'false');
+      setAttr(trigger, 'aria-expanded', 'false');
       if (openInst === inst) openInst = null;
       if (restoreFocus && trigger.isConnected) trigger.focus();
     };
@@ -254,15 +320,12 @@
       const dt = parseIso(viewDate) || new Date();
       inst.vy = dt.getFullYear();
       inst.vm = dt.getMonth();
-      onRender();
+      inst.rovingDate = focusDate || '';
+      inst.render();
       openInst = inst;
-      trigger.setAttribute('aria-expanded', 'true');
+      setAttr(trigger, 'aria-expanded', 'true');
       showFloatingPanel(panel, () => placePanel(inst));
-      const target =
-        (focusDate && inst.days.find((b) => b.dataset.date === focusDate && !b.disabled)) ||
-        inst.days.find((b) => b.dataset.date === todayOf(wrap) && !b.disabled) ||
-        inst.days.find((b) => !b.disabled && !b.classList.contains('is-outside')) ||
-        inst.days.find((b) => !b.disabled);
+      const target = syncRovingDay(inst, focusDate);
       window.requestAnimationFrame(() => target?.focus());
     };
 
@@ -279,15 +342,12 @@
       instances.delete(inst);
     };
 
-    const wrappingLabel = wrap.closest('label');
-    if (wrappingLabel) {
-      wrappingLabel.addEventListener('click', (e) => {
-        if (trigger.contains(e.target) || clearBtn.contains(e.target) || panel.contains(e.target)) return;
-        e.preventDefault();
-        trigger.focus();
-        if (panel.hidden || !panel.classList.contains('is-open')) inst.open();
-      }, { signal });
-    }
+    wrap.closest('label')?.addEventListener('click', (e) => {
+      if (trigger.contains(e.target) || clearBtn.contains(e.target) || panel.contains(e.target)) return;
+      e.preventDefault();
+      trigger.focus();
+      if (panel.hidden || !panel.classList.contains('is-open')) inst.open();
+    }, { signal });
 
     trigger.addEventListener('click', () => ((panel.hidden || !panel.classList.contains('is-open')) ? inst.open() : inst.close()));
     trigger.addEventListener('keydown', (e) => {
@@ -304,11 +364,21 @@
       const nx = new Date(inst.vy, inst.vm + d, 1);
       inst.vy = nx.getFullYear();
       inst.vm = nx.getMonth();
-      onRender();
+      inst.rovingDate = '';
+      inst.render();
       placePanel(inst);
     };
     prevBtn.addEventListener('click', () => stepMo(-1));
     nextBtn.addEventListener('click', () => stepMo(1));
+
+    inst.gridEl.addEventListener('focusin', (e) => {
+      const b = e.target instanceof Element ? e.target.closest(daySelector) : null;
+      if (b && !b.disabled && inst.gridEl.contains(b)) syncRovingDay(inst, b.dataset.date || '');
+    });
+    inst.gridEl.addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest(daySelector) : null;
+      if (b && !b.disabled) onActivateDate(b.dataset.date || '');
+    });
 
     panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); inst.close(true); return; }
@@ -325,8 +395,8 @@
       if (step) nextIso = addDays(curIso, step);
       else if (e.key === 'PageUp') nextIso = addMonths(curIso, e.shiftKey ? -12 : -1);
       else if (e.key === 'PageDown') nextIso = addMonths(curIso, e.shiftKey ? 12 : 1);
-      else if (e.key === 'Home') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, -((dt.getDay() + 6) % 7)); }
-      else if (e.key === 'End') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, 6 - ((dt.getDay() + 6) % 7)); }
+      else if (e.key === 'Home') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, -wd(dt)); }
+      else if (e.key === 'End') { const dt = parseIso(curIso); if (dt) nextIso = addDays(curIso, 6 - wd(dt)); }
       else return;
 
       e.preventDefault();
@@ -334,18 +404,33 @@
       nextIso = clamp(nextIso, minDate, maxDate);
       const dt = parseIso(nextIso);
       if (!dt) return;
+      inst.rovingDate = nextIso;
       if (dt.getFullYear() !== inst.vy || dt.getMonth() !== inst.vm) {
         inst.vy = dt.getFullYear();
         inst.vm = dt.getMonth();
-        onRender();
+        inst.render();
         placePanel(inst);
       }
       const target = inst.days.find((b) => b.dataset.date === nextIso && !b.disabled);
-      if (target) { if (onFocusDate) onFocusDate(nextIso); target.focus(); }
+      if (target) {
+        target.focus();
+        syncRovingDay(inst, nextIso);
+        onFocusDate?.(nextIso);
+      }
     });
 
     instByWrap.set(wrap, inst);
     instances.add(inst);
+  }
+
+  function reuseReady(wrap, key) {
+    if (wrap.dataset[key] !== 'true') {
+      wrap.dataset[key] = 'true';
+      return false;
+    }
+    const existing = instByWrap.get(wrap);
+    if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
+    return true;
   }
 
   registerFloatingController({
@@ -370,38 +455,30 @@
       if (openInst.panel.dataset.placement !== 'sheet' && !isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
       placePanel(openInst);
     });
-    const onRouteChange = () => { if (openInst) openInst.close(false, true); };
     window.addEventListener('resize', repos, { passive: true });
     document.addEventListener('scroll', repos, { capture: true, passive: true });
-    window.addEventListener('hashchange', onRouteChange);
-    window.addEventListener('popstate', onRouteChange);
+    ['hashchange', 'popstate'].forEach((ev) => window.addEventListener(ev, () => openInst?.close(false, true)));
   }
 
   /* 1. Date Range Picker ([data-kiln-date-range]) */
   function mountDateRange(wrap) {
-    if (wrap.dataset.kilnDateRangeReady === 'true') {
-      const existing = instByWrap.get(wrap);
-      if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
-      return;
-    }
-    wrap.dataset.kilnDateRangeReady = 'true';
+    if (reuseReady(wrap, 'kilnDateRangeReady')) return;
     const ctrl = new AbortController();
     const { signal } = ctrl;
     const inputs = [...wrap.querySelectorAll('input')];
     const sIn = wrap.querySelector('[data-kiln-date-start]') || inputs[0] || null;
     const eIn = wrap.querySelector('[data-kiln-date-end]') || inputs[1] || null;
     const saved = hideInputs([sIn, eIn]);
-    const shell = createCalendarShell(wrap, 'kiln-date-range', {
-      hasBadge: true, hasPresets: true, defaultLabel: getI18n(wrap).dateRangePlaceholder,
-    });
+    const shell = createCalendarShell(wrap, 'kiln-date-range', true, true, '', getI18n(wrap).dateRangePlaceholder);
     const hintEl = mk('span', 'kiln-date-range__hint');
     shell.footEl.appendChild(hintEl);
 
     const inst = {
       ...shell, ctrl, wrap, sIn, eIn, saved, hintEl, pBtns: [], days: [], weekdaysKey: '',
-      min: normIso(sIn?.getAttribute('min') || wrap.getAttribute('data-min')),
-      max: normIso(eIn?.getAttribute('max') || wrap.getAttribute('data-max')),
-      start: '', end: '', draft: '', hover: '', vy: 2026, vm: 0, emitting: false,
+      min: normIso(getAttr(sIn, 'min') || getAttr(wrap, 'data-min')),
+      max: normIso(getAttr(eIn, 'max') || getAttr(wrap, 'data-max')),
+      start: '', end: '', draft: '', hover: '', rovingDate: '', vy: 2026, vm: 0, emitting: false,
+      getAnchorDate: () => inst.draft || inst.start || inst.end,
     };
 
     const getPresets = () => {
@@ -427,11 +504,11 @@
       const hasVal = Boolean(inst.start && inst.end);
       inst.trigger.disabled = disabled;
       wrap.classList.toggle('has-value', hasVal);
-      inst.valueEl.textContent = hasVal ? `${inst.start} ~ ${inst.end}` : (wrap.getAttribute('data-placeholder') || i18n.dateRangePlaceholder);
+      inst.valueEl.textContent = hasVal ? `${inst.start} ~ ${inst.end}` : (getAttr(wrap, 'data-placeholder') || i18n.dateRangePlaceholder);
       inst.badgeEl.textContent = hasVal ? `${countDays(inst.start, inst.end)} ${i18n.dateRangeDaysUnit}` : '';
       inst.badgeEl.hidden = !hasVal;
       inst.clearBtn.hidden = !hasVal || disabled;
-      inst.clearBtn.setAttribute('aria-label', i18n.dateRangeClearLabel);
+      setAttr(inst.clearBtn, 'aria-label', i18n.dateRangeClearLabel);
     };
 
     const syncGrid = () => {
@@ -449,31 +526,19 @@
         btn.classList.toggle('is-range-end', isE);
         btn.classList.toggle('is-in-range', Boolean(span && d > rs && d < re));
         btn.classList.toggle('has-span', span && (isS || isE));
-        btn.setAttribute('aria-pressed', String(isS || isE));
+        setAttr(btn, 'aria-pressed', String(isS || isE));
       });
-      const presets = getPresets();
-      inst.pBtns.forEach((btn, i) => {
-        const p = presets[i];
-        btn.classList.toggle('is-active', Boolean(!inst.draft && p && inst.start && inst.start === p.start && inst.end === p.end));
-      });
+      syncPresetBtns(inst, 'kiln-date-range__preset', getPresets(), (p) => !inst.draft && inst.start && inst.start === p.start && inst.end === p.end);
+      const fmtSpan = (a, b) => `${a} ~ ${b} · ${countDays(a, b)} ${i18n.dateRangeDaysUnit}`;
       hintEl.textContent = inst.draft
-        ? (inst.hover ? `${rs} ~ ${re} · ${countDays(rs, re)} ${i18n.dateRangeDaysUnit}` : `${inst.draft} · ${i18n.dateRangePickEndHint}`)
-        : (inst.start && inst.end ? `${inst.start} ~ ${inst.end} · ${countDays(inst.start, inst.end)} ${i18n.dateRangeDaysUnit}` : i18n.dateRangeEmptyHint);
+        ? (inst.hover ? fmtSpan(rs, re) : `${inst.draft} · ${i18n.dateRangePickEndHint}`)
+        : (inst.start && inst.end ? fmtSpan(inst.start, inst.end) : i18n.dateRangeEmptyHint);
+      syncRovingDay(inst);
     };
 
     inst.render = () => {
-      const presets = getPresets();
-      if (!inst.pBtns.length) {
-        presets.forEach((p) => {
-          const b = mk('button', 'kiln-date-range__preset', p.label);
-          b.dataset.preset = p.key;
-          inst.presetsEl.appendChild(b);
-          inst.pBtns.push(b);
-        });
-      } else {
-        inst.pBtns.forEach((b, i) => { if (presets[i]) b.textContent = presets[i].label; });
-      }
-      renderCalendarGrid(inst, { dayClass: 'kiln-date-range__day', minDate: inst.min, maxDate: inst.max });
+      syncPresetBtns(inst, 'kiln-date-range__preset', getPresets(), () => false);
+      renderCalendarGrid(inst, 'kiln-date-range__day', inst.min, inst.max);
       syncGrid();
     };
 
@@ -488,44 +553,33 @@
       if (eIn) eIn.value = e;
       inst.syncUi();
       if (!inst.panel.hidden) syncGrid();
-      if (emit) {
-        inst.emitting = true;
-        try {
-          [sIn, eIn].forEach((inp) => {
-            if (!inp) return;
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
-          });
-          wrap.dispatchEvent(new CustomEvent('kiln:date-range-change', {
-            bubbles: true, detail: { start: s, end: e, days: s && e ? countDays(s, e) : 0 },
-          }));
-        } finally { inst.emitting = false; }
-      }
+      if (emit) emitCommitted(inst, [sIn, eIn], 'kiln:date-range-change', { start: s, end: e, days: s && e ? countDays(s, e) : 0 });
     };
 
     const pickDay = (iso) => {
       if (!iso) return;
+      inst.rovingDate = iso;
       if (!inst.draft) { inst.draft = iso; inst.hover = iso; syncGrid(); }
       else { commit(inst.draft, iso, true); inst.close(true); }
     };
 
-    bindShellLifecycle(inst, {
-      readyKey: 'kilnDateRangeReady',
-      daySelector: '.kiln-date-range__day',
-      onOpenSeed: () => { inst.draft = ''; inst.hover = ''; return { viewDate: inst.end || inst.start || todayOf(wrap), focusDate: inst.start || todayOf(wrap) }; },
-      onBeforeClose: () => { inst.draft = ''; inst.hover = ''; },
-      onClear: () => commit('', '', true),
-      onRender: inst.render,
-      getBounds: () => ({ minDate: inst.min, maxDate: inst.max }),
-      onFocusDate: (nextIso) => { if (inst.draft) { inst.hover = nextIso; syncGrid(); } },
-      onActivateDate: pickDay,
-    });
+    bindShellLifecycle(
+      inst,
+      'kilnDateRangeReady',
+      '.kiln-date-range__day',
+      () => { inst.draft = ''; inst.hover = ''; return { viewDate: inst.end || inst.start || todayOf(wrap), focusDate: inst.start || todayOf(wrap) }; },
+      () => commit('', '', true),
+      () => ({ minDate: inst.min, maxDate: inst.max }),
+      pickDay,
+      () => { inst.draft = ''; inst.hover = ''; },
+      (nextIso) => { if (inst.draft) { inst.hover = nextIso; syncGrid(); } },
+    );
 
     const initialStart = sIn?.value || '';
     const initialEnd = eIn?.value || '';
     commit(initialStart, initialEnd, false);
 
-    inst.presetsEl.addEventListener('click', (e) => {
+    inst.presetsEl?.addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__preset') : null;
       const p = b && getPresets().find((it) => it.key === b.dataset.preset);
       if (p?.start && p?.end) { commit(p.start, p.end, true); inst.close(true); }
@@ -535,10 +589,6 @@
       const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__day') : null;
       if (b && !b.disabled && b.dataset.date !== inst.hover) { inst.hover = b.dataset.date || ''; syncGrid(); }
     });
-    inst.gridEl.addEventListener('click', (e) => {
-      const b = e.target instanceof Element ? e.target.closest('.kiln-date-range__day') : null;
-      if (b && !b.disabled) pickDay(b.dataset.date || '');
-    });
 
     const syncExt = () => { if (!inst.emitting) commit(sIn?.value || '', eIn?.value || '', false); };
     sIn?.addEventListener('change', syncExt, { signal });
@@ -547,8 +597,8 @@
       queueMicrotask(() => {
         if (signal.aborted) return;
         commit(
-          sIn && sIn.getAttribute('type') !== 'hidden' ? (sIn.value || '') : initialStart,
-          eIn && eIn.getAttribute('type') !== 'hidden' ? (eIn.value || '') : initialEnd,
+          sIn && getAttr(sIn, 'type') !== 'hidden' ? (sIn.value || '') : initialStart,
+          eIn && getAttr(eIn, 'type') !== 'hidden' ? (eIn.value || '') : initialEnd,
           false,
         );
       });
@@ -559,45 +609,42 @@
   const SINGLE_PRESETS = new Set(['yesterday', 'today', 'tomorrow', 'next7', 'next30', 'now']);
 
   function mountDatePicker(wrap) {
-    if (wrap.dataset.kilnDatePickerReady === 'true') {
-      const existing = instByWrap.get(wrap);
-      if (existing) { existing.syncUi(); if (!existing.panel.hidden) existing.render(); }
-      return;
-    }
-    wrap.dataset.kilnDatePickerReady = 'true';
+    if (reuseReady(wrap, 'kilnDatePickerReady')) return;
     const ctrl = new AbortController();
     const { signal } = ctrl;
     const input = wrap.querySelector('input') || null;
     const saved = hideInputs([input]);
-    const hasTime = wrap.hasAttribute('data-kiln-time') && String(wrap.getAttribute('data-kiln-time')).trim().toLowerCase() !== 'false';
-    const rawStep = parseInt(wrap.getAttribute('data-kiln-minute-step') || '1', 10);
+    const hasTime = wrap.hasAttribute('data-kiln-time') && String(getAttr(wrap, 'data-kiln-time')).trim().toLowerCase() !== 'false';
+    const rawStep = parseInt(getAttr(wrap, 'data-kiln-minute-step') || '1', 10);
     const minuteStep = Number.isFinite(rawStep) && rawStep >= 1 ? Math.min(30, rawStep) : 1;
-    const rawPresets = wrap.hasAttribute('data-kiln-presets') ? String(wrap.getAttribute('data-kiln-presets') || '').trim().toLowerCase() : 'false';
+    const rawPresets = wrap.hasAttribute('data-kiln-presets') ? String(getAttr(wrap, 'data-kiln-presets') || '').trim().toLowerCase() : 'false';
     const presetKeys = rawPresets === 'false' || rawPresets === 'none'
       ? []
       : (!rawPresets || rawPresets === 'true' ? ['yesterday', 'today', 'tomorrow'] : [...new Set(rawPresets.split(',').map((s) => s.trim()).filter((k) => SINGLE_PRESETS.has(k)))]);
 
     const i18nInit = getI18n(wrap);
-    const shell = createCalendarShell(wrap, 'kiln-date-picker', {
-      hasPresets: presetKeys.length > 0,
-      panelMod: presetKeys.length > 0 ? 'kiln-date-picker__panel--presets' : '',
-      defaultLabel: hasTime ? i18nInit.datePickerTimePlaceholder : i18nInit.datePickerPlaceholder,
-    });
+    const shell = createCalendarShell(
+      wrap,
+      'kiln-date-picker',
+      false,
+      presetKeys.length > 0,
+      presetKeys.length > 0 ? 'kiln-date-picker__panel--presets' : '',
+      hasTime ? i18nInit.datePickerTimePlaceholder : i18nInit.datePickerPlaceholder,
+    );
 
     let hourSel = null, minSel = null, timeLabelText = null;
     if (hasTime) {
+      const mkTimeSel = (part) => { const s = mk('select', 'kiln-date-picker__time-select'); setAttr(s, 'data-part', part); return s; };
       const timeEl = mk('div', 'kiln-date-picker__time');
       const timeLabelEl = mk('span', 'kiln-date-picker__time-label');
-      timeLabelEl.appendChild(createIconSvg('clock', 'kiln-icon kiln-icon--sm', wrap));
+      timeLabelEl.appendChild(iconSm('clock', wrap));
       timeLabelText = mk('span', '', i18nInit.datePickerTimeLabel);
       timeLabelEl.appendChild(timeLabelText);
       const controlsEl = mk('div', 'kiln-date-picker__time-controls');
-      hourSel = mk('select', 'kiln-date-picker__time-select');
-      hourSel.setAttribute('data-part', 'hour');
+      hourSel = mkTimeSel('hour');
       const sepEl = mk('span', 'kiln-date-picker__time-sep', ':');
-      sepEl.setAttribute('aria-hidden', 'true');
-      minSel = mk('select', 'kiln-date-picker__time-select');
-      minSel.setAttribute('data-part', 'minute');
+      setAttr(sepEl, 'aria-hidden', 'true');
+      minSel = mkTimeSel('minute');
       controlsEl.appendChild(hourSel);
       controlsEl.appendChild(sepEl);
       controlsEl.appendChild(minSel);
@@ -607,17 +654,17 @@
     }
 
     const quickBtn = mk('button', 'kiln-date-picker__action', hasTime ? i18nInit.datePickerNow : i18nInit.datePickerToday);
-    quickBtn.setAttribute('data-action', hasTime ? 'now' : 'today');
+    setAttr(quickBtn, 'data-action', hasTime ? 'now' : 'today');
     shell.footEl.appendChild(quickBtn);
 
     let confirmBtn = null, footClearBtn = null;
     if (hasTime) {
       confirmBtn = mk('button', 'kiln-date-picker__confirm', i18nInit.datePickerConfirm);
-      confirmBtn.setAttribute('data-action', 'confirm');
+      setAttr(confirmBtn, 'data-action', 'confirm');
       shell.footEl.appendChild(confirmBtn);
     } else {
       footClearBtn = mk('button', 'kiln-date-picker__action', i18nInit.datePickerClear);
-      footClearBtn.setAttribute('data-action', 'clear');
+      setAttr(footClearBtn, 'data-action', 'clear');
       footClearBtn.hidden = true;
       shell.footEl.appendChild(footClearBtn);
     }
@@ -626,15 +673,16 @@
       ...shell, ctrl, wrap, input, saved, hasTime, minuteStep, presetKeys,
       hourSel, minSel, timeLabelText, quickBtn, confirmBtn, footClearBtn,
       pBtns: [], days: [], weekdaysKey: '', minOptionsSig: '',
-      value: '', date: '', time: '', draftDate: '', draftHour: '00', draftMinute: '00',
+      value: '', date: '', time: '', draftDate: '', draftHour: '00', draftMinute: '00', rovingDate: '',
       vy: 2026, vm: 0, emitting: false,
+      getAnchorDate: () => (hasTime ? (inst.draftDate || inst.date) : inst.date),
     };
 
-    const isClearable = () => String(wrap.getAttribute('data-kiln-clearable') || '').trim().toLowerCase() !== 'false';
+    const isClearable = () => String(getAttr(wrap, 'data-kiln-clearable') || '').trim().toLowerCase() !== 'false';
 
     const getBounds = () => {
-      const rMin = input?.getAttribute('min') || wrap.getAttribute('data-min') || '';
-      const rMax = input?.getAttribute('max') || wrap.getAttribute('data-max') || '';
+      const rMin = getAttr(input, 'min') || getAttr(wrap, 'data-min') || '';
+      const rMax = getAttr(input, 'max') || getAttr(wrap, 'data-max') || '';
       if (!hasTime) {
         const minDate = normPickerVal(rMin, false), maxDate = normPickerVal(rMax, false);
         return { minDate, maxDate, minVal: minDate, maxVal: maxDate };
@@ -650,25 +698,25 @@
     const getPresets = (bounds) => {
       const i18n = getI18n(wrap);
       const today = todayOf(wrap);
-      const map = {
-        yesterday: [i18n.datePickerPresetYesterday, addDays(today, -1), false],
-        today: [i18n.datePickerToday, today, false],
-        tomorrow: [i18n.datePickerPresetTomorrow, addDays(today, 1), false],
-        next7: [i18n.datePickerPresetNext7, addDays(today, 7), false],
-        next30: [i18n.datePickerPresetNext30, addDays(today, 30), false],
-        now: [i18n.datePickerNow, today, true],
+      const defs = {
+        yesterday: ['datePickerPresetYesterday', -1],
+        today: ['datePickerToday', 0],
+        tomorrow: ['datePickerPresetTomorrow', 1],
+        next7: ['datePickerPresetNext7', 7],
+        next30: ['datePickerPresetNext30', 30],
+        now: ['datePickerNow', 0, true],
       };
       return presetKeys.map((key) => {
-        const [label, date, isNow] = map[key];
-        return { key, label, date, isNow, disabled: Boolean((bounds.minDate && date < bounds.minDate) || (bounds.maxDate && date > bounds.maxDate)) };
+        const [i18nKey, offset, isNow = false] = defs[key];
+        const date = offset ? addDays(today, offset) : today;
+        return { key, label: i18n[i18nKey], date, isNow, disabled: outOfBounds(date, bounds.minDate, bounds.maxDate) };
       });
     };
 
     const syncTimeSelects = () => {
       if (!hasTime) return;
-      if (!hourSel.children.length) {
-        for (let h = 0; h < 24; h += 1) { const v = pad2(h); const o = mk('option', '', v); o.value = v; hourSel.appendChild(o); }
-      }
+      const addOpt = (sel, n) => { const v = pad2(n); const o = mk('option', '', v); o.value = v; sel.appendChild(o); };
+      if (!hourSel.children.length) for (let h = 0; h < 24; h += 1) addOpt(hourSel, h);
       const mins = [];
       for (let m = 0; m < 60; m += minuteStep) mins.push(m);
       const curM = +inst.draftMinute;
@@ -676,8 +724,8 @@
       const sig = mins.join(',');
       if (inst.minOptionsSig !== sig) {
         inst.minOptionsSig = sig;
-        while (minSel.children.length) minSel.children[minSel.children.length - 1].remove();
-        mins.forEach((m) => { const v = pad2(m); const o = mk('option', '', v); o.value = v; minSel.appendChild(o); });
+        clearChildren(minSel);
+        mins.forEach((m) => addOpt(minSel, m));
       }
       hourSel.value = inst.draftHour;
       minSel.value = inst.draftMinute;
@@ -694,13 +742,13 @@
       const i18n = getI18n(wrap);
       const disabled = Boolean(wrap.hasAttribute('data-disabled') || input?.disabled);
       const hasVal = Boolean(inst.value);
-      const placeholder = wrap.getAttribute('data-kiln-placeholder') || wrap.getAttribute('data-placeholder') || (hasTime ? i18n.datePickerTimePlaceholder : i18n.datePickerPlaceholder);
+      const placeholder = getAttr(wrap, 'data-kiln-placeholder') || getAttr(wrap, 'data-placeholder') || (hasTime ? i18n.datePickerTimePlaceholder : i18n.datePickerPlaceholder);
       inst.trigger.disabled = disabled;
       wrap.classList.toggle('has-value', hasVal);
       inst.valueEl.textContent = hasVal ? (hasTime ? `${inst.date} ${inst.time}` : inst.date) : placeholder;
       inst.clearBtn.hidden = !hasVal || disabled || !isClearable();
-      inst.clearBtn.setAttribute('aria-label', i18n.datePickerClearLabel);
-      if (!wrap.getAttribute('aria-label')) inst.panel.setAttribute('aria-label', placeholder);
+      setAttr(inst.clearBtn, 'aria-label', i18n.datePickerClearLabel);
+      if (!getAttr(wrap, 'aria-label')) setAttr(inst.panel, 'aria-label', placeholder);
     };
 
     const syncGrid = () => {
@@ -710,45 +758,31 @@
       inst.days.forEach((btn) => {
         const isSel = Boolean(activeDate && btn.dataset.date === activeDate);
         btn.classList.toggle('is-selected', isSel);
-        btn.setAttribute('aria-pressed', String(isSel));
+        setAttr(btn, 'aria-pressed', String(isSel));
       });
       if (inst.pBtns.length) {
-        const presets = getPresets(bounds);
-        inst.pBtns.forEach((btn, i) => {
-          const p = presets[i];
-          if (!p) return;
-          btn.textContent = p.label;
-          btn.disabled = p.disabled;
-          btn.classList.toggle('is-active', Boolean(activeDate && !p.isNow && activeDate === p.date));
-        });
+        syncPresetBtns(inst, 'kiln-date-picker__preset', getPresets(bounds), (p) => activeDate && !p.isNow && activeDate === p.date);
       }
       const today = todayOf(wrap);
       quickBtn.textContent = hasTime ? i18n.datePickerNow : i18n.datePickerToday;
-      quickBtn.disabled = Boolean((bounds.minDate && today < bounds.minDate) || (bounds.maxDate && today > bounds.maxDate));
+      quickBtn.disabled = outOfBounds(today, bounds.minDate, bounds.maxDate);
       if (hasTime) {
         timeLabelText.textContent = i18n.datePickerTimeLabel;
-        hourSel.setAttribute('aria-label', i18n.datePickerHourLabel);
-        minSel.setAttribute('aria-label', i18n.datePickerMinuteLabel);
+        setAttr(hourSel, 'aria-label', i18n.datePickerHourLabel);
+        setAttr(minSel, 'aria-label', i18n.datePickerMinuteLabel);
         confirmBtn.textContent = i18n.datePickerConfirm;
         syncTimeSelects();
       } else if (footClearBtn) {
         footClearBtn.textContent = i18n.datePickerClear;
         footClearBtn.hidden = !inst.value || !isClearable();
       }
+      syncRovingDay(inst);
     };
 
     inst.render = () => {
       const bounds = getBounds();
-      if (inst.presetsEl && !inst.pBtns.length) {
-        getPresets(bounds).forEach((p) => {
-          const b = mk('button', 'kiln-date-picker__preset', p.label);
-          b.dataset.preset = p.key;
-          b.disabled = p.disabled;
-          inst.presetsEl.appendChild(b);
-          inst.pBtns.push(b);
-        });
-      }
-      renderCalendarGrid(inst, { dayClass: 'kiln-date-picker__day', minDate: bounds.minDate, maxDate: bounds.maxDate });
+      if (inst.presetsEl) syncPresetBtns(inst, 'kiln-date-picker__preset', getPresets(bounds), () => false);
+      renderCalendarGrid(inst, 'kiln-date-picker__day', bounds.minDate, bounds.maxDate);
       syncGrid();
     };
 
@@ -770,86 +804,66 @@
         if (hasTime && inst.time) [inst.draftHour, inst.draftMinute] = inst.time.split(':');
         syncGrid();
       }
-      if (emit) {
-        inst.emitting = true;
-        try {
-          if (input) {
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-          wrap.dispatchEvent(new CustomEvent('kiln:date-change', {
-            bubbles: true, detail: { value: inst.value, date: inst.date, time: inst.time },
-          }));
-        } finally { inst.emitting = false; }
-      }
+      if (emit) emitCommitted(inst, [input], 'kiln:date-change', { value: inst.value, date: inst.date, time: inst.time });
     };
 
     const pickDay = (iso) => {
       if (!iso) return;
+      inst.rovingDate = iso;
       if (!hasTime) { commit(iso, true); inst.close(true); }
       else { inst.draftDate = iso; clampDraft(); syncGrid(); }
     };
 
-    bindShellLifecycle(inst, {
-      readyKey: 'kilnDatePickerReady',
-      daySelector: '.kiln-date-picker__day',
-      onOpenSeed: () => {
+    const clampedToday = (b = getBounds()) => clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
+
+    bindShellLifecycle(
+      inst,
+      'kilnDatePickerReady',
+      '.kiln-date-picker__day',
+      () => {
         inst.draftDate = inst.date;
         if (hasTime) [inst.draftHour, inst.draftMinute] = inst.time ? inst.time.split(':') : ['00', '00'];
-        const b = getBounds();
-        return { viewDate: inst.date || clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap), focusDate: inst.date || todayOf(wrap) };
+        return { viewDate: inst.date || clampedToday(), focusDate: inst.date || todayOf(wrap) };
       },
-      onClear: () => commit('', true),
-      onRender: inst.render,
+      () => commit('', true),
       getBounds,
-      onActivateDate: pickDay,
-    });
+      pickDay,
+    );
 
     const initialDefault = input && 'defaultValue' in input ? input.defaultValue : null;
-    commit(input?.value || input?.getAttribute('value') || wrap.getAttribute('data-value') || '', false);
+    commit(input?.value || getAttr(input, 'value') || getAttr(wrap, 'data-value') || '', false);
     const initialVal = inst.value;
 
-    inst.gridEl.addEventListener('click', (e) => {
-      const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__day') : null;
-      if (b && !b.disabled) pickDay(b.dataset.date || '');
+    inst.presetsEl?.addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__preset') : null;
+      if (!b || b.disabled) return;
+      const p = getPresets(getBounds()).find((it) => it.key === b.dataset.preset);
+      if (!p || p.disabled) return;
+      if (p.isNow && hasTime) { commit(nowOf(wrap), true); inst.close(true); }
+      else if (!hasTime) { commit(p.date, true); inst.close(true); }
+      else {
+        inst.draftDate = p.date;
+        clampDraft();
+        const dt = parseIso(inst.draftDate);
+        if (dt) { inst.vy = dt.getFullYear(); inst.vm = dt.getMonth(); }
+        inst.render();
+        placePanel(inst);
+      }
     });
-
-    if (inst.presetsEl) {
-      inst.presetsEl.addEventListener('click', (e) => {
-        const b = e.target instanceof Element ? e.target.closest('.kiln-date-picker__preset') : null;
-        if (!b || b.disabled) return;
-        const p = getPresets(getBounds()).find((it) => it.key === b.dataset.preset);
-        if (!p || p.disabled) return;
-        if (p.isNow && hasTime) { commit(nowOf(wrap), true); inst.close(true); }
-        else if (!hasTime) { commit(p.date, true); inst.close(true); }
-        else {
-          inst.draftDate = p.date;
-          clampDraft();
-          const dt = parseIso(inst.draftDate);
-          if (dt) { inst.vy = dt.getFullYear(); inst.vm = dt.getMonth(); }
-          inst.render();
-          placePanel(inst);
-        }
-      });
-    }
 
     if (hasTime) {
       const onTimeChange = () => {
         const h = parseInt(hourSel.value, 10), m = parseInt(minSel.value, 10);
         if (Number.isFinite(h) && h >= 0 && h <= 23) inst.draftHour = pad2(h);
         if (Number.isFinite(m) && m >= 0 && m <= 59) inst.draftMinute = pad2(m);
-        if (!inst.draftDate) {
-          const b = getBounds();
-          inst.draftDate = clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
-        }
+        if (!inst.draftDate) inst.draftDate = clampedToday();
         clampDraft();
         syncGrid();
       };
       hourSel.addEventListener('change', onTimeChange);
       minSel.addEventListener('change', onTimeChange);
       confirmBtn.addEventListener('click', () => {
-        const b = getBounds();
-        const d = inst.draftDate || clamp(todayOf(wrap), b.minDate, b.maxDate) || todayOf(wrap);
+        const d = inst.draftDate || clampedToday();
         if (!d) return;
         commit(`${d}T${inst.draftHour}:${inst.draftMinute}`, true);
         inst.close(true);
@@ -867,7 +881,7 @@
     (input?.form || wrap.closest('form'))?.addEventListener('reset', () => {
       queueMicrotask(() => {
         if (signal.aborted) return;
-        const nextRaw = input && 'defaultValue' in input && (input.defaultValue !== '' || initialDefault !== '' || input.getAttribute('type') !== 'hidden')
+        const nextRaw = input && 'defaultValue' in input && (input.defaultValue !== '' || initialDefault !== '' || getAttr(input, 'type') !== 'hidden')
           ? input.defaultValue
           : initialVal;
         commit(nextRaw, false);

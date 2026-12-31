@@ -1699,3 +1699,200 @@ test('auditPlugin catches missing-date-picker-input, missing-date-range-inputs, 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('nested-self-bordered allows .kiln-stat-grid--grouped inside .kiln-card while flagging plain .kiln-stat-grid', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-grouped-stat-grid-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const groupedHtml = path.join(tmpDir, 'grouped.html');
+    fs.writeFileSync(groupedHtml, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <dl class="kiln-stat-grid kiln-stat-grid--grouped">
+      <div class="kiln-stat">
+        <dt class="kiln-stat__label">Gross Sales</dt>
+        <dd class="kiln-stat__value kiln-num">$12,480</dd>
+      </div>
+      <div class="kiln-stat">
+        <dt class="kiln-stat__label">Paid Orders</dt>
+        <dd class="kiln-stat__value kiln-num">184</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+`);
+    const groupedReport = auditPlugin(groupedHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(groupedReport.status, 'static-pass', JSON.stringify(groupedReport.findings));
+    assert.equal(
+      groupedReport.warnings.filter(w => w.rule === 'nested-self-bordered').length,
+      0,
+      'kiln-stat-grid--grouped inside .kiln-card must not trigger nested-self-bordered',
+    );
+
+    const plainHtml = path.join(tmpDir, 'plain.html');
+    fs.writeFileSync(plainHtml, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <div class="kiln-stat-grid">
+      <div class="kiln-stat">
+        <div class="kiln-stat__label">Gross Sales</div>
+        <div class="kiln-stat__value kiln-num">$12,480</div>
+      </div>
+    </div>
+  </section>
+</div>
+`);
+    const plainReport = auditPlugin(plainHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(
+      plainReport.warnings.filter(w => w.rule === 'nested-self-bordered').length,
+      1,
+      'Plain .kiln-stat-grid inside .kiln-card must still trigger nested-self-bordered',
+    );
+    assert.equal(plainReport.status, 'review');
+
+    const paddedBodyHtml = path.join(tmpDir, 'padded-body.html');
+    fs.writeFileSync(paddedBodyHtml, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <div class="kiln-card__body">
+      <dl class="kiln-stat-grid kiln-stat-grid--grouped">
+        <div class="kiln-stat">
+          <dt class="kiln-stat__label">Gross Sales</dt>
+          <dd class="kiln-stat__value kiln-num">$12,480</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</div>
+`);
+    const paddedBodyReport = auditPlugin(paddedBodyHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(
+      paddedBodyReport.warnings.filter(w => w.rule === 'nested-card-padding').length,
+      1,
+      'kiln-stat-grid--grouped inside plain .kiln-card__body must trigger nested-card-padding',
+    );
+    assert.equal(
+      paddedBodyReport.warnings.filter(w => w.rule === 'nested-self-bordered').length,
+      0,
+      'kiln-stat-grid--grouped inside plain .kiln-card__body must not trigger nested-self-bordered',
+    );
+    assert.equal(paddedBodyReport.status, 'review');
+
+    const flushBodyHtml = path.join(tmpDir, 'flush-body.html');
+    fs.writeFileSync(flushBodyHtml, `<div class="kiln-admin">
+  <section class="kiln-card">
+    <div class="kiln-card__body kiln-card__body--flush">
+      <dl class="kiln-stat-grid kiln-stat-grid--grouped">
+        <div class="kiln-stat">
+          <dt class="kiln-stat__label">Gross Sales</dt>
+          <dd class="kiln-stat__value kiln-num">$12,480</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</div>
+`);
+    const flushBodyReport = auditPlugin(flushBodyHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(flushBodyReport.status, 'static-pass', JSON.stringify(flushBodyReport.findings));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('auditPlugin warns on all 7 *-missing-attr interactive component activation rules and passes when wired', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-missing-attrs-'));
+  try {
+    const installed = path.join(tmpDir, 'assets/kiln-ui');
+    fs.cpSync(fixture.assets, installed, { recursive: true });
+
+    const rules = [
+      'number-missing-attr',
+      'slider-missing-attr',
+      'color-missing-attr',
+      'dropzone-missing-attr',
+      'media-picker-missing-attr',
+      'gallery-missing-attr',
+      'ai-field-missing-attr',
+    ];
+
+    const missingHtml = path.join(tmpDir, 'missing.html');
+    fs.writeFileSync(missingHtml, `<div class="kiln-admin">
+  <div class="kiln-number">
+    <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="Decrease">-</button>
+    <input type="number" class="kiln-number__input" value="1" aria-label="Quantity">
+    <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="Increase">+</button>
+  </div>
+  <div class="kiln-slider">
+    <input type="range" class="kiln-slider__input" value="50" aria-label="Threshold">
+  </div>
+  <div class="kiln-color">
+    <div class="kiln-color__control">
+      <span class="kiln-color__swatch"><input type="color" value="#0f6cbd" aria-label="Brand color"></span>
+      <input type="text" class="kiln-color__hex" value="#0f6cbd" aria-label="Hex value">
+    </div>
+  </div>
+  <label class="kiln-dropzone">
+    <input type="file" aria-label="Upload CSV">
+  </label>
+  <div class="kiln-media-picker">
+    <input type="hidden" name="logo_id" value="">
+  </div>
+  <div class="kiln-gallery-grid">
+    <div class="kiln-gallery-tile"></div>
+  </div>
+  <div class="kiln-field kiln-ai-field">
+    <input type="text" class="kiln-input" aria-label="Headline">
+  </div>
+</div>
+`);
+    const enReport = auditPlugin(missingHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(enReport.errors.length, 0, JSON.stringify(enReport.errors));
+    assert.equal(enReport.status, 'review');
+    for (const rule of rules) {
+      const hits = enReport.warnings.filter((w) => w.rule === rule);
+      assert.equal(hits.length, 1, `Expected 1 warning for ${rule}, got: ${JSON.stringify(enReport.warnings)}`);
+      assert.ok(hits[0].hint && hits[0].spec, `Missing hint/spec for ${rule}`);
+    }
+
+    const zhReport = auditPlugin(missingHtml, { host: 'web', assets: installed, strict: true, lang: 'zh' });
+    for (const rule of rules) {
+      const hit = zhReport.warnings.find((w) => w.rule === rule);
+      assert.ok(hit && /[\u4e00-\u9fff]/.test(hit.message) && /[\u4e00-\u9fff]/.test(hit.hint), `Expected ZH guidance for ${rule}`);
+    }
+
+    const wiredHtml = path.join(tmpDir, 'wired.html');
+    fs.writeFileSync(wiredHtml, `<div class="kiln-admin">
+  <div class="kiln-number" data-kiln-number>
+    <button type="button" class="kiln-number__btn" data-kiln-number-dec aria-label="Decrease">-</button>
+    <input type="number" class="kiln-number__input" value="1" aria-label="Quantity">
+    <button type="button" class="kiln-number__btn" data-kiln-number-inc aria-label="Increase">+</button>
+  </div>
+  <div class="kiln-slider" data-kiln-slider>
+    <input type="range" class="kiln-slider__input" value="50" aria-label="Threshold">
+  </div>
+  <div class="kiln-color" data-kiln-color>
+    <div class="kiln-color__control">
+      <span class="kiln-color__swatch"><input type="color" value="#0f6cbd" aria-label="Brand color"></span>
+      <input type="text" class="kiln-color__hex" value="#0f6cbd" aria-label="Hex value">
+    </div>
+  </div>
+  <label class="kiln-dropzone" data-kiln-dropzone>
+    <input type="file" aria-label="Upload CSV">
+  </label>
+  <div class="kiln-media-picker" data-kiln-media-picker>
+    <input type="hidden" name="logo_id" value="">
+  </div>
+  <div class="kiln-gallery-grid" data-kiln-gallery>
+    <div class="kiln-gallery-tile"></div>
+  </div>
+  <div class="kiln-field kiln-ai-field" data-kiln-ai-field>
+    <input type="text" class="kiln-input" aria-label="Headline">
+  </div>
+</div>
+`);
+    const wiredReport = auditPlugin(wiredHtml, { host: 'web', assets: installed, strict: true, lang: 'en' });
+    assert.equal(wiredReport.status, 'static-pass', JSON.stringify(wiredReport.findings));
+    assert.equal(wiredReport.findings.length, 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

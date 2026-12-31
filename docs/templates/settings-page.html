@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -59,6 +59,24 @@
                   </div>
                 </header>
                 <div class="kiln-card__body kiln-field-group">
+                  <div class="kiln-field">
+                    <span class="kiln-label" id="set-logo-label">Store brand mark (1:1 square logo)</span>
+                    <div class="kiln-media-picker kiln-media-picker--square" id="set-logo-picker" data-kiln-media-picker data-kiln-empty-name="No custom brand logo" data-kiln-empty-hint="Square SVG or PNG (512 × 512 px). Click Choose logo for a preset brand mark, or drop an image." data-kiln-pick-label="Choose logo" data-kiln-replace-label="Replace logo" role="group" aria-labelledby="set-logo-label">
+                      <div class="kiln-media-picker__thumb">
+                        <svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#image"></use></svg>
+                      </div>
+                      <div class="kiln-media-picker__meta">
+                        <span class="kiln-media-picker__name">No custom brand logo</span>
+                        <span class="kiln-media-picker__hint">Square SVG or PNG (512 × 512 px). Click Choose logo for a preset brand mark, or drop an image.</span>
+                      </div>
+                      <div class="kiln-media-picker__actions">
+                        <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-media-pick>Choose logo</button>
+                        <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-media-clear hidden>Remove</button>
+                      </div>
+                      <input type="hidden" name="logoId" id="set-logo-id" data-kiln-media-id>
+                      <input type="hidden" name="logoUrl" id="set-logo-url" data-kiln-media-url>
+                    </div>
+                  </div>
                   <div class="kiln-grid">
                     <label class="kiln-field">
                       <span class="kiln-label">Store name <span class="kiln-label__required">*</span></span>
@@ -276,9 +294,66 @@
       const form = document.getElementById('tpl-settings-form');
       const rep = document.getElementById('ship-repeater');
       const ruleList = document.getElementById('ship-rule-list');
+      const logoPicker = document.getElementById('set-logo-picker');
+      const logoIdInput = document.getElementById('set-logo-id');
+      const logoUrlInput = document.getElementById('set-logo-url');
+
+      const BRAND_LOGOS = [
+        {
+          id: 'brand-obsidian',
+          filename: 'store-monogram-obsidian.svg',
+          meta: '512 × 512 px · SVG vector mark',
+          url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f172a'/%3E%3Ccircle cx='64' cy='54' r='22' fill='none' stroke='%23e2e8f0' stroke-width='8'/%3E%3Cpath d='M42 92h44' stroke='%2338bdf8' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+        },
+        {
+          id: 'brand-cedar',
+          filename: 'store-seal-cedar.svg',
+          meta: '512 × 512 px · SVG vector mark',
+          url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%2314532d'/%3E%3Crect x='38' y='34' width='52' height='60' rx='26' fill='%23bbf7d0'/%3E%3Ccircle cx='64' cy='64' r='12' fill='%2314532d'/%3E%3C/svg%3E",
+        },
+      ];
+
+      function syncLogoDom(logo) {
+        if (!logoPicker) return;
+        KilnUI.destroy(logoPicker);
+        const thumb = logoPicker.querySelector('.kiln-media-picker__thumb');
+        const nameEl = logoPicker.querySelector('.kiln-media-picker__name');
+        const hintEl = logoPicker.querySelector('.kiln-media-picker__hint');
+        const pickBtn = logoPicker.querySelector('[data-kiln-media-pick]');
+        const clearBtn = logoPicker.querySelector('[data-kiln-media-clear]');
+        if (logo && logo.url) {
+          logoIdInput.value = logo.id || 'brand-custom';
+          logoUrlInput.value = logo.url;
+          thumb.innerHTML = `<img src="${esc(logo.url)}" alt="">`;
+          nameEl.textContent = logo.filename || 'store-brand-logo.svg';
+          hintEl.textContent = logo.meta || '512 × 512 px · Saved store brand mark';
+          pickBtn.textContent = logoPicker.dataset.kilnReplaceLabel || 'Replace logo';
+          clearBtn.hidden = false;
+          logoPicker.classList.add('has-media');
+        } else {
+          logoIdInput.value = '';
+          logoUrlInput.value = '';
+          thumb.innerHTML = '<svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#image"></use></svg>';
+          nameEl.textContent = logoPicker.dataset.kilnEmptyName || 'No custom brand logo';
+          hintEl.textContent = logoPicker.dataset.kilnEmptyHint || '';
+          pickBtn.textContent = logoPicker.dataset.kilnPickLabel || 'Choose logo';
+          clearBtn.hidden = true;
+          logoPicker.classList.remove('has-media');
+        }
+        KilnUI.init(logoPicker);
+      }
+
+      if (logoPicker) {
+        logoPicker.addEventListener('kiln:media-pick', (e) => {
+          e.preventDefault();
+          const next = logoIdInput.value === BRAND_LOGOS[0].id ? BRAND_LOGOS[1] : BRAND_LOGOS[0];
+          e.detail.apply(next);
+        });
+      }
 
       function hydrate() {
         const s = store.getState().settings;
+        syncLogoDom(s.brandLogo || null);
         document.getElementById('set-store-name').value = s.storeName;
         document.getElementById('set-currency').value = s.currency;
         document.getElementById('set-slogan').value = s.slogan;
@@ -334,6 +409,14 @@
         });
 
         const saved = store.updateStoreSettings({
+          brandLogo: logoUrlInput?.value
+            ? {
+                id: logoIdInput.value || 'brand-custom',
+                url: logoUrlInput.value,
+                filename: logoPicker.querySelector('.kiln-media-picker__name')?.textContent?.trim() || 'store-brand-logo.svg',
+                meta: logoPicker.querySelector('.kiln-media-picker__hint')?.textContent?.trim() || '',
+              }
+            : null,
           storeName: document.getElementById('set-store-name').value.trim() || 'Looma Living',
           currency: document.getElementById('set-currency').value,
           slogan: document.getElementById('set-slogan').value.trim(),

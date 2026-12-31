@@ -10,14 +10,14 @@
   <link rel="alternate" hreflang="zh-CN" href="https://kilnui.r-66.cn/zh/docs.html">
   <link rel="alternate" hreflang="x-default" href="https://kilnui.r-66.cn/docs.html">
   <link rel="icon" type="image/svg+xml" href="../docs/assets/favicon.svg">
-  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=3dc8a579">
-  <link rel="stylesheet" href="../docs/docs.css?v=02488260">
-  <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");}catch{}</script>
+  <link rel="stylesheet" href="../dist/css/kiln-ui.css?v=8f518f82">
+  <link rel="stylesheet" href="../docs/docs.css?v=74a3ab28">
+  <script>if(location.hash&&location.hash!=="#overview")document.documentElement.setAttribute("data-doc-booting","");if(location.hash==="#icons")document.documentElement.setAttribute("data-doc-channel","icons");try{if(sessionStorage.getItem("kiln-docs-booted")==="1"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-doc-booted","");var a=sessionStorage.getItem("kiln_accent_preset");if(a&&a!=="indigo"){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return"#"+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,"0")}).join("")},hv=d(0.14),ac=d(0.26),st=document.createElement("style");st.id="kiln-boot-accent";st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute("data-kiln-accent","custom");}else{document.documentElement.setAttribute("data-kiln-accent",a);}}}catch{}</script>
   <noscript><style>#docs-boot-screen{display:none!important}</style></noscript>
-  <script src="../dist/js/kiln-ui.js?v=c3d69a27" defer></script>
-  <script src="../docs/wp-sim.js?v=cbe52c97" defer></script>
-  <script src="../docs/docs.js?v=da7d02f2" defer></script>
-  <script src="../docs/playground.js?v=502e98c3" defer></script>
+  <script src="../dist/js/kiln-ui.js?v=f8c4a23b" defer></script>
+  <script src="../docs/wp-sim.js?v=a7508a26" defer></script>
+  <script src="../docs/docs.js?v=0b91e823" defer></script>
+  <script src="../docs/playground.js?v=f0baf040" defer></script>
 </head>
 <body class="kiln-docs kiln-docs-shell">
   <div class="kiln-admin">
@@ -48,11 +48,11 @@
             <div class="kiln-spec-strip" aria-label="核心规格">
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">样式体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">48 <small>KB CSS</small></strong>
+                <strong class="kiln-spec-strip__val">49 <small>KB CSS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">脚本体积 (Gzip)</span>
-                <strong class="kiln-spec-strip__val">65 <small>KB JS</small></strong>
+                <strong class="kiln-spec-strip__val">68 <small>KB JS</small></strong>
               </div>
               <div class="kiln-spec-strip__item">
                 <span class="kiln-spec-strip__label">内置图标</span>
@@ -183,15 +183,15 @@
             <section class="kiln-card" aria-labelledby="tokens-color-head">
               <header class="kiln-card__head"><h2 class="kiln-card__title" id="tokens-color-head">色板</h2></header>
               <div class="kiln-card__body">
-                <div class="kiln-swatch-grid">
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-primary)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">主按钮</span><span class="kiln-swatch__var">--kiln-primary</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-success)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">成功</span><span class="kiln-swatch__var">--kiln-success</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-warning)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">警告</span><span class="kiln-swatch__var">--kiln-warning</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-danger)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">危险</span><span class="kiln-swatch__var">--kiln-danger</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-bg-canvas)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">画布底色</span><span class="kiln-swatch__var">--kiln-bg-canvas</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-bg-surface)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">卡片底色</span><span class="kiln-swatch__var">--kiln-bg-surface</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-border)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">边框</span><span class="kiln-swatch__var">--kiln-border</span></div></div>
-                  <div class="kiln-swatch"><span class="kiln-swatch__chip" style="--swatch:var(--kiln-border-control)"></span><div class="kiln-swatch__meta"><span class="kiln-swatch__name">控件边框</span><span class="kiln-swatch__var">--kiln-border-control</span></div></div>
+                <div class="docs-swatch-grid">
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-primary)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">主按钮</span><span class="docs-swatch__var">--kiln-primary</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-success)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">成功</span><span class="docs-swatch__var">--kiln-success</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-warning)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">警告</span><span class="docs-swatch__var">--kiln-warning</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-danger)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">危险</span><span class="docs-swatch__var">--kiln-danger</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-bg-canvas)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">画布底色</span><span class="docs-swatch__var">--kiln-bg-canvas</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-bg-surface)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">卡片底色</span><span class="docs-swatch__var">--kiln-bg-surface</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-border)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">边框</span><span class="docs-swatch__var">--kiln-border</span></div></div>
+                  <div class="docs-swatch"><span class="docs-swatch__chip" style="--swatch:var(--kiln-border-control)"></span><div class="docs-swatch__meta"><span class="docs-swatch__name">控件边框</span><span class="docs-swatch__var">--kiln-border-control</span></div></div>
                 </div>
               </div>
             </section>
@@ -377,11 +377,11 @@
                   </button>
                   <div class="kiln-dropdown__menu" role="menu" data-kiln-dropdown-menu hidden>
                     <div class="kiln-dropdown__label">规则操作</div>
-                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'info',title:'已打开编辑视图'})"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#pencil"></use></svg><span>编辑规则</span></button>
-                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'配置已导出'})"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#download"></use></svg><span>导出配置</span></button>
-                    <button type="button" class="kiln-dropdown__item" role="menuitem" disabled><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#key"></use></svg><span>轮换密钥（仅管理员）</span></button>
+                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'info',title:'已打开编辑视图'})"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#pencil"></use></svg><span>编辑规则</span></button>
+                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'配置已导出'})"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#download"></use></svg><span>导出配置</span></button>
+                    <button type="button" class="kiln-dropdown__item" role="menuitem" disabled><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#key"></use></svg><span>轮换密钥（仅管理员）</span></button>
                     <hr class="kiln-dropdown__sep">
-                    <button type="button" class="kiln-dropdown__item kiln-dropdown__item--danger" role="menuitem" onclick="KilnUI.toast.show({type:'warning',title:'已移至回收站'})"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#trash-2"></use></svg><span>删除规则</span></button>
+                    <button type="button" class="kiln-dropdown__item kiln-dropdown__item--danger" role="menuitem" onclick="KilnUI.toast.show({type:'warning',title:'已移至回收站'})"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#trash-2"></use></svg><span>删除规则</span></button>
                   </div>
                 </div>
 
@@ -391,8 +391,8 @@
                     <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#chevron-down"></use></svg>
                   </button>
                   <div class="kiln-dropdown__menu" role="menu" data-kiln-dropdown-menu hidden>
-                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'正在生成 CSV 报告…'})"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#file-text"></use></svg><span>导出 CSV</span></button>
-                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'正在生成 JSON 报告…'})"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#code"></use></svg><span>导出 JSON</span></button>
+                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'正在生成 CSV 报告…'})"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#file-text"></use></svg><span>导出 CSV</span></button>
+                    <button type="button" class="kiln-dropdown__item" role="menuitem" onclick="KilnUI.toast.show({type:'success',title:'正在生成 JSON 报告…'})"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#code"></use></svg><span>导出 JSON</span></button>
                   </div>
                 </div>
 
@@ -2009,9 +2009,13 @@
                 <div class="kiln-field">
                   <span class="kiln-label">搜索关键词标签（回车或逗号添加）</span>
                   <div class="kiln-tag-input" id="demo-seo-tags" data-kiln-tag-input>
-                    <div class="kiln-tag-input__list"></div>
+                    <div class="kiln-tag-input__list">
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="恒温卫浴"><span>恒温卫浴</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="哑光黑五金"><span>哑光黑五金</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="春季焕新"><span>春季焕新</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                    </div>
                     <input type="text" class="kiln-tag-input__entry" placeholder="输入关键词…">
-                    <input type="hidden" name="focus_keywords" data-kiln-tag-value value="thermostatic bath,matte black hardware,spring remodel">
+                    <input type="hidden" name="focus_keywords" data-kiln-tag-value value="恒温卫浴,哑光黑五金,春季焕新">
                   </div>
                   <span class="kiln-hint">输入框为空时按退格键可移除最后一个标签。</span>
                 </div>
@@ -2019,7 +2023,12 @@
                 <div class="kiln-field">
                   <span class="kiln-label">不参与优惠的编码前缀或路径</span>
                   <div class="kiln-tag-input" data-kiln-tag-input>
-                    <div class="kiln-tag-input__list"></div>
+                    <div class="kiln-tag-input__list">
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="GIFT-"><span>GIFT-</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="VIP-"><span>VIP-</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="/flash-sale/*"><span>/flash-sale/*</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                      <span class="kiln-tag kiln-tag--primary" data-tag-val="/clearance/*"><span>/clearance/*</span><button type="button" class="kiln-tag__remove" aria-label="移除"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#x"></use></svg></button></span>
+                    </div>
                     <input type="text" class="kiln-tag-input__entry" placeholder="例如 GIFT- 或 /clearance/*">
                     <input type="hidden" name="excluded_selectors" data-kiln-tag-value value="GIFT-,VIP-,/flash-sale/*,/clearance/*">
                   </div>
@@ -2383,7 +2392,7 @@
                 </div>
               </header>
               <div class="kiln-card__body kiln-stack">
-                <div class="kiln-gallery-grid kiln-gallery-grid--hero" id="demo-gallery-grid">
+                <div class="kiln-gallery-grid kiln-gallery-grid--hero" id="demo-gallery-grid" data-kiln-gallery>
                   <div class="kiln-gallery-tile" data-kiln-lightbox data-kiln-lightbox-group="demo-gallery" data-kiln-lightbox-caption="Aura Thermostatic Shower · Matte Black hero view">
                     <span class="kiln-gallery-tile__badge">主区</span>
                     <button type="button" class="kiln-gallery-tile__action" hidden>设为主图</button>
@@ -2476,7 +2485,7 @@
                 <div class="kiln-stack kiln-stack--sm">
                   <span class="kiln-hint">破图兜底</span>
                   <div class="kiln-image kiln-image--video is-error">
-                    <img class="kiln-image__img" src="" alt="Broken image example">
+                    <img class="kiln-image__img" src="data:image/svg+xml,%3Cinvalid" alt="Broken image example">
                     <div class="kiln-image__fallback"><svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#image"></use></svg><span>图片暂不可用</span></div>
                   </div>
                 </div>
@@ -2785,15 +2794,15 @@
               <div class="kiln-table-foot">
                 <span id="demo-table-page-info">第 1 / 2 页 · 共 6 条</span>
                 <nav class="kiln-pagination" id="demo-table-pagination" aria-label="任务列表分页">
-                  <button type="button" class="kiln-pagination__page" data-page-dir="-1" disabled aria-label="上一页"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#chevron-left"></use></svg></button>
+                  <button type="button" class="kiln-pagination__page" data-page-dir="-1" disabled aria-label="上一页"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#chevron-left"></use></svg></button>
                   <button type="button" class="kiln-pagination__page is-active" data-page="1" aria-current="page">1</button>
                   <button type="button" class="kiln-pagination__page" data-page="2">2</button>
-                  <button type="button" class="kiln-pagination__page" data-page-dir="1" aria-label="下一页"><svg class="kiln-icon kiln-icon--sm"><use href="../dist/icons/kiln-ui.svg#chevron-right"></use></svg></button>
+                  <button type="button" class="kiln-pagination__page" data-page-dir="1" aria-label="下一页"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#chevron-right"></use></svg></button>
                 </nav>
               </div>
             </section>
 
-            <section class="kiln-card" aria-labelledby="table-card-tabs-head">
+            <section class="kiln-card" data-kiln-table="adaptive" aria-labelledby="table-card-tabs-head">
               <div class="kiln-card__tabs" id="demo-card-tabs" data-kiln-card-tabs>
                 <div class="kiln-card__tabs-list" role="tablist" aria-label="按状态筛选订单">
                   <button type="button" class="kiln-card__tab is-active" role="tab" aria-selected="true" data-value="all">全部订单 <span class="kiln-card__tab-count">4</span></button>
@@ -2845,7 +2854,7 @@
               </div>
             </section>
 
-            <section class="kiln-card" aria-labelledby="table-quiet-head">
+            <section class="kiln-card" data-kiln-table="adaptive" aria-labelledby="table-quiet-head">
               <header class="kiln-card__head">
                 <div>
                   <h2 class="kiln-card__title" id="table-quiet-head">行内编辑</h2>
@@ -3249,7 +3258,7 @@ verify_tls: true</div>
                 <div class="kiln-log__head">
                   <span>队列运行日志（最近 4 条）</span>
                   <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-kiln-copy="[10:42:01] INFO Queue started, 200 inventory items pending&#10;[10:42:08] OK Batch #1 finished (50/50) in 6.8s&#10;[10:42:14] WARN 2 items below safety stock (< 5), flagged for restock&#10;[10:42:19] ERROR Warehouse API timeout (HTTP 504), moved to retry queue" data-copy-success="运行日志已复制">
-                    <svg class="kiln-icon"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
+                    <svg class="kiln-icon" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#copy"></use></svg>
                     <span>复制日志</span>
                   </button>
                 </div>
@@ -3435,7 +3444,7 @@ verify_tls: true</div>
               <section class="kiln-card" aria-labelledby="empty-clean-head">
                 <header class="kiln-card__head"><h2 class="kiln-card__title" id="empty-clean-head">空状态</h2></header>
                 <div class="kiln-empty">
-                  <div class="kiln-empty__icon"><svg class="kiln-icon kiln-icon--lg kiln-text-success"><use href="../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
+                  <div class="kiln-empty__icon"><svg class="kiln-icon kiln-icon--lg kiln-text-success" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
                   <div class="kiln-empty__title">暂无待处理事项</div>
                   <p class="kiln-empty__desc">过去 24 小时内所有同步队列均运行正常。</p>
                 </div>
@@ -3443,7 +3452,7 @@ verify_tls: true</div>
               <section class="kiln-card" aria-labelledby="empty-filter-head">
                 <header class="kiln-card__head"><h2 class="kiln-card__title" id="empty-filter-head">无筛选结果</h2></header>
                 <div class="kiln-empty" id="demo-empty-state">
-                  <div class="kiln-empty__icon"><svg class="kiln-icon kiln-icon--lg"><use href="../dist/icons/kiln-ui.svg#search"></use></svg></div>
+                  <div class="kiln-empty__icon"><svg class="kiln-icon kiln-icon--lg" aria-hidden="true"><use href="../dist/icons/kiln-ui.svg#search"></use></svg></div>
                   <div class="kiln-empty__title">没有匹配的日志</div>
                   <p class="kiln-empty__desc">没有符合当前筛选条件的记录，清空筛选即可查看最近条目。</p>
                   <div class="kiln-empty__actions"><button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="demo-empty-restore">清空筛选</button></div>
@@ -3620,9 +3629,9 @@ verify_tls: true</div>
                 <div class="kiln-stack">
                   <div class="kiln-cluster docs-spinner-row">
                     <span class="kiln-loading-inline"><span class="kiln-loading-dots" aria-hidden="true"><span></span></span>正在校验凭证</span>
-                    <span class="kiln-spinner kiln-spinner--sm"></span>
-                    <span class="kiln-spinner"></span>
-                    <span class="kiln-spinner kiln-spinner--lg"></span>
+                    <span class="kiln-spinner kiln-spinner--sm" aria-hidden="true"></span>
+                    <span class="kiln-spinner" aria-hidden="true"></span>
+                    <span class="kiln-spinner kiln-spinner--lg" aria-hidden="true"></span>
                   </div>
                 </div>
                 <div class="kiln-stack">
@@ -3665,12 +3674,12 @@ verify_tls: true</div>
               <div class="kiln-card__body kiln-stack">
                 <div class="kiln-progress" id="demo-live-progress">
                   <div class="kiln-progress__head"><span>商品索引构建进度</span><strong class="kiln-num" id="demo-live-progress-text">25%</strong></div>
-                  <div class="kiln-progress__track" role="progressbar" aria-label="商品索引构建进度" aria-valuenow="25"><div class="kiln-progress__bar" id="demo-live-progress-bar" data-kiln-progress="25"></div></div>
+                  <div class="kiln-progress__track" role="progressbar" aria-label="商品索引构建进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"><div class="kiln-progress__bar" id="demo-live-progress-bar" data-kiln-progress="25"></div></div>
                 </div>
                 <div class="kiln-grid kiln-grid--3">
-                  <div class="kiln-progress kiln-progress--success"><div class="kiln-progress__head"><span>迁移完成</span><strong class="kiln-num">100%</strong></div><div class="kiln-progress__track"><div class="kiln-progress__bar" data-kiln-progress="100"></div></div></div>
-                  <div class="kiln-progress kiln-progress--warning"><div class="kiln-progress__head"><span>月度配额提醒</span><strong class="kiln-num">84%</strong></div><div class="kiln-progress__track"><div class="kiln-progress__bar" data-kiln-progress="84"></div></div></div>
-                  <div class="kiln-progress kiln-progress--danger"><div class="kiln-progress__head"><span>存储空间即将耗尽</span><strong class="kiln-num">98%</strong></div><div class="kiln-progress__track"><div class="kiln-progress__bar" data-kiln-progress="98"></div></div></div>
+                  <div class="kiln-progress kiln-progress--success"><div class="kiln-progress__head"><span>迁移完成</span><strong class="kiln-num">100%</strong></div><div class="kiln-progress__track" role="progressbar" aria-label="迁移完成" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="kiln-progress__bar" data-kiln-progress="100"></div></div></div>
+                  <div class="kiln-progress kiln-progress--warning"><div class="kiln-progress__head"><span>月度配额提醒</span><strong class="kiln-num">84%</strong></div><div class="kiln-progress__track" role="progressbar" aria-label="月度配额提醒" aria-valuemin="0" aria-valuemax="100" aria-valuenow="84"><div class="kiln-progress__bar" data-kiln-progress="84"></div></div></div>
+                  <div class="kiln-progress kiln-progress--danger"><div class="kiln-progress__head"><span>存储空间即将耗尽</span><strong class="kiln-num">98%</strong></div><div class="kiln-progress__track" role="progressbar" aria-label="存储空间即将耗尽" aria-valuemin="0" aria-valuemax="100" aria-valuenow="98"><div class="kiln-progress__bar" data-kiln-progress="98"></div></div></div>
                 </div>
                 <div class="kiln-progress kiln-progress--indeterminate">
                   <div class="kiln-progress__head">正在等待远端节点快照…</div>

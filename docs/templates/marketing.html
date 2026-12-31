@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -98,7 +98,101 @@
                 <th scope="col" class="is-actions">Actions</th>
               </tr>
             </thead>
-            <tbody id="mkt-tbody"></tbody>
+            <tbody id="mkt-tbody">
+              <tr>
+                <th scope="row">
+                  <div class="kiln-cluster">
+                    <code class="kiln-mono">WELCOME50</code>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-copy="WELCOME50">Copy</button>
+                  </div>
+                  <div>$50 off first order over $500</div>
+                </th>
+                <td><span class="kiln-badge kiln-badge--info">Min $500 · $50 off</span></td>
+                <td>
+                  <div class="kiln-progress">
+                    <div class="kiln-progress__head">
+                      <span>186 redeemed / 500 total</span>
+                      <span class="kiln-num">37%</span>
+                    </div>
+                    <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="37" aria-label="WELCOME50 redemption progress">
+                      <div class="kiln-progress__bar" data-kiln-progress="37"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="kiln-num tpl-nowrap">2027-01-31</td>
+                <td>
+                  <input type="checkbox" class="kiln-switch" role="switch" data-cpn-toggle="CPN-01" checked aria-label="Enable coupon WELCOME50">
+                </td>
+                <td class="is-actions">
+                  <div class="kiln-table__row-actions">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cpn-edit="CPN-01">Edit</button>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-del="CPN-01">Delete</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-cluster">
+                    <code class="kiln-mono">WINTER120</code>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-copy="WINTER120">Copy</button>
+                  </div>
+                  <div>$120 off winter orders over $1,200</div>
+                </th>
+                <td><span class="kiln-badge kiln-badge--info">Min $1200 · $120 off</span></td>
+                <td>
+                  <div class="kiln-progress">
+                    <div class="kiln-progress__head">
+                      <span>129 redeemed / 300 total</span>
+                      <span class="kiln-num">43%</span>
+                    </div>
+                    <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="43" aria-label="WINTER120 redemption progress">
+                      <div class="kiln-progress__bar" data-kiln-progress="43"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="kiln-num tpl-nowrap">2027-01-15</td>
+                <td>
+                  <input type="checkbox" class="kiln-switch" role="switch" data-cpn-toggle="CPN-02" checked aria-label="Enable coupon WINTER120">
+                </td>
+                <td class="is-actions">
+                  <div class="kiln-table__row-actions">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cpn-edit="CPN-02">Edit</button>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-del="CPN-02">Delete</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <div class="kiln-cluster">
+                    <code class="kiln-mono">VIP88</code>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-copy="VIP88">Copy</button>
+                  </div>
+                  <div>Black VIP 12% off exclusive</div>
+                </th>
+                <td><span class="kiln-badge kiln-badge--info">Min $800 · 12% off</span></td>
+                <td>
+                  <div class="kiln-progress">
+                    <div class="kiln-progress__head">
+                      <span>67 redeemed / 200 total</span>
+                      <span class="kiln-num">34%</span>
+                    </div>
+                    <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="34" aria-label="VIP88 redemption progress">
+                      <div class="kiln-progress__bar" data-kiln-progress="34"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="kiln-num tpl-nowrap">2027-03-31</td>
+                <td>
+                  <input type="checkbox" class="kiln-switch" role="switch" data-cpn-toggle="CPN-03" checked aria-label="Enable coupon VIP88">
+                </td>
+                <td class="is-actions">
+                  <div class="kiln-table__row-actions">
+                    <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cpn-edit="CPN-03">Edit</button>
+                    <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-cpn-del="CPN-03">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
           </table>
         </div>
 
@@ -308,7 +402,7 @@
                     <span>${c.used} redeemed / ${c.totalQuota} total</span>
                     <span class="kiln-num">${pct}%</span>
                   </div>
-                  <div class="kiln-progress__track"><div class="kiln-progress__bar" style="width: ${pct}%"></div></div>
+                  <div class="kiln-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(c.code)} redemption progress"><div class="kiln-progress__bar" data-kiln-progress="${pct}"></div></div>
                 </div>
               </td>
               <td class="kiln-num tpl-nowrap">${esc(c.expireAt)}</td>
@@ -323,6 +417,7 @@
               </td>
             </tr>`;
         }).join('');
+        window.KilnUI?.init(tbody);
 
         document.getElementById('mkt-bn-badge').value = bn.badge;
         document.getElementById('mkt-bn-slug').value = bn.linkSlug;

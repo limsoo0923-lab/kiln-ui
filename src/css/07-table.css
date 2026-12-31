@@ -31,7 +31,8 @@
 }
 
 .kiln-filter-bar__controls .kiln-select,
-.kiln-filter-bar__controls .kiln-listbox {
+.kiln-filter-bar__controls .kiln-listbox,
+.kiln-filter-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))) {
   width: 152px;
   min-width: 136px;
 }
@@ -247,6 +248,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -338,13 +340,24 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
 
 /* Clickable Table Rows (whole-row drawer/detail affordance) */
 .kiln-table--clickable tbody tr[data-kiln-row-click],
+.kiln-table tbody tr[data-kiln-row-click],
 .kiln-table tbody tr.is-clickable {
   cursor: pointer;
 }
 
 .kiln-table--clickable tbody tr[data-kiln-row-click]:hover .kiln-table__cell-main,
-.kiln-table tbody tr.is-clickable:hover .kiln-table__cell-main {
+.kiln-table tbody tr[data-kiln-row-click]:hover .kiln-table__cell-main,
+.kiln-table tbody tr[data-kiln-row-click]:focus-visible .kiln-table__cell-main,
+.kiln-table tbody tr.is-clickable:hover .kiln-table__cell-main,
+.kiln-table tbody tr.is-clickable:focus-visible .kiln-table__cell-main {
   color: var(--kiln-primary-hover);
+}
+
+.kiln-table tbody tr[data-kiln-row-click]:focus-visible,
+.kiln-table tbody tr.is-clickable:focus-visible {
+  outline: 2px solid var(--kiln-primary);
+  outline-offset: -2px;
+  background: var(--kiln-bg-subtle);
 }
 
 /* Compact Density */
@@ -501,6 +514,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   margin-left: auto;
 }
 
+.kiln-pagination-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))),
 .kiln-pagination-bar__controls :is(.kiln-select, .kiln-listbox) {
   width: auto;
   min-width: 0;
@@ -694,6 +708,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   .kiln-filter-bar__controls .kiln-search,
   .kiln-filter-bar__controls .kiln-select,
   .kiln-filter-bar__controls .kiln-listbox,
+  .kiln-filter-bar__controls :is(.kiln-select, .kiln-listbox, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"]))),
   .kiln-filter-bar__controls .kiln-date-range {
     width: 100%;
     min-width: 0;
@@ -753,7 +768,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
     gap: var(--kiln-space-2);
   }
 
-  .kiln-pagination-bar__controls :is(.kiln-select, .kiln-select--sm, .kiln-listbox__trigger, .kiln-input, .kiln-input--sm) {
+  .kiln-pagination-bar__controls :is(.kiln-select, .kiln-select--sm, :where(select[data-kiln-listbox], select[data-kiln-combobox]):where(:not([aria-hidden="true"])), .kiln-listbox__trigger, .kiln-input, .kiln-input--sm) {
     height: 36px;
     min-height: 36px;
   }

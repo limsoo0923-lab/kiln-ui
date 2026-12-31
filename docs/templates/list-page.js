@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const search = document.getElementById('tpl-search');
   const payFilter = document.getElementById('ord-pay-filter');
   const channelFilter = document.getElementById('ord-channel-filter');
+  const dateRange = document.getElementById('ord-date-range');
+  const dateStartInput = document.getElementById('ord-date-start');
+  const dateEndInput = document.getElementById('ord-date-end');
   const tabs = document.getElementById('tpl-status-tabs');
   const drawer = document.getElementById('tpl-detail-drawer');
   const drawerQuickShip = document.getElementById('tpl-drawer-quick-ship');
@@ -26,6 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const PAGE_SIZE = 6;
   let filter = 'all';
+  let dateStart = '';
+  let dateEnd = '';
   let page = 1;
   let pageCount = 1;
   let pagedMinHeight = 0;
@@ -36,6 +41,29 @@ document.addEventListener('DOMContentLoaded', () => {
     pagedMinHeight = 0;
     wrap.style.minHeight = '';
   };
+
+  function localIsoOffset(daysOffset = 0) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + daysOffset);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function resolveOrderIsoDate(order) {
+    const raw = String(order.createdAt || '').trim();
+    if (/^today\b/i.test(raw)) return localIsoOffset(0);
+    if (/^yesterday\b/i.test(raw)) return localIsoOffset(-1);
+    const ago = raw.match(/^(\d+)\s+days?\s+ago\b/i);
+    if (ago) return localIsoOffset(-Number(ago[1]));
+    const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const sn = String(order.id || '').match(/^SN(\d{4})(\d{2})(\d{2})/);
+    if (sn) return `${sn[1]}-${sn[2]}-${sn[3]}`;
+    return localIsoOffset(0);
+  }
 
   function applyHash() {
     const h = window.location.hash.replace(/^#/, '').trim();
@@ -157,6 +185,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (filter !== 'all' && o.status !== filter) return false;
       if (pf !== 'all' && o.payMethod !== pf) return false;
       if (cf !== 'all' && o.channel !== cf) return false;
+      if (dateStart && dateEnd) {
+        const orderDate = resolveOrderIsoDate(o);
+        if (orderDate < dateStart || orderDate > dateEnd) return false;
+      }
       if (!q) return true;
       const itemNames = o.items.map((i) => `${i.title} ${i.spec} ${i.sku}`).join(' ');
       return `${o.id} ${o.buyerName} ${o.buyerPhone} ${o.city} ${o.trackingNo} ${itemNames}`.toLowerCase().includes(q);
@@ -220,11 +252,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const db = store.getState();
     const prod = db.products.find((p) => p.id === prodSelect.value) || db.products[0];
     if (!prod) return;
-    variantSelect.innerHTML = prod.variants.map((v, idx) =>
-      `<option value="${idx}"${v.stock <= 0 ? ' disabled' : ''}>${esc(v.name)} (${esc(v.sku)}) — $${v.price.toLocaleString()} · ${v.stock} in stock</option>`
-    ).join('');
     const firstAvail = prod.variants.findIndex((v) => v.stock > 0);
-    if (firstAvail >= 0) variantSelect.value = String(firstAvail);
+    const selectedIdx = firstAvail >= 0 ? firstAvail : 0;
+    variantSelect.innerHTML = prod.variants.map((v, idx) =>
+      `<option value="${idx}"${v.stock <= 0 ? ' disabled' : ''}${idx === selectedIdx ? ' selected' : ''}>${esc(v.name)} (${esc(v.sku)}) — $${v.price.toLocaleString()} · ${v.stock} in stock</option>`
+    ).join('');
+    variantSelect.value = String(selectedIdx);
   }
 
   function updateCreatePreview() {
@@ -266,19 +299,21 @@ document.addEventListener('DOMContentLoaded', () => {
   function openCreateOrderModal(trigger, preselectCustomerId = '') {
     const db = store.getState();
     const custSelect = document.getElementById('ord-new-customer');
+    const selectedCustId = (preselectCustomerId && db.customers.some((c) => c.id === preselectCustomerId))
+      ? preselectCustomerId
+      : (db.customers[0]?.id || '');
     custSelect.innerHTML = db.customers.map((c) =>
-      `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.city)} · ${esc(store.VIP_META[c.tier]?.label || 'Member')})</option>`
+      `<option value="${esc(c.id)}"${c.id === selectedCustId ? ' selected' : ''}>${esc(c.name)} (${esc(c.city)} · ${esc(store.VIP_META[c.tier]?.label || 'Member')})</option>`
     ).join('');
-    if (preselectCustomerId && db.customers.some((c) => c.id === preselectCustomerId)) {
-      custSelect.value = preselectCustomerId;
-    }
+    if (selectedCustId) custSelect.value = selectedCustId;
 
     const activeProds = db.products.filter((p) => p.status === 'active');
+    const firstInStock = activeProds.find((p) => p.stock > 0) || activeProds[0];
+    const selectedProdId = firstInStock ? firstInStock.id : '';
     prodSelect.innerHTML = activeProds.map((p) =>
-      `<option value="${esc(p.id)}"${p.stock <= 0 ? ' disabled' : ''}>${esc(p.title)} — from $${p.price.toLocaleString()} (${p.stock} total)</option>`
+      `<option value="${esc(p.id)}"${p.stock <= 0 ? ' disabled' : ''}${p.id === selectedProdId ? ' selected' : ''}>${esc(p.title)} — from $${p.price.toLocaleString()} (${p.stock} total)</option>`
     ).join('');
-    const firstInStock = activeProds.find((p) => p.stock > 0);
-    if (firstInStock) prodSelect.value = firstInStock.id;
+    if (selectedProdId) prodSelect.value = selectedProdId;
     populateVariantOptions();
 
     const activeCoupons = db.coupons.filter((c) => c.active);
@@ -396,12 +431,28 @@ document.addEventListener('DOMContentLoaded', () => {
   search.addEventListener('input', resetToFirst);
   payFilter.addEventListener('change', resetToFirst);
   channelFilter.addEventListener('change', resetToFirst);
+  if (dateRange) {
+    dateRange.addEventListener('kiln:date-range-change', (e) => {
+      dateStart = e.detail?.start || '';
+      dateEnd = e.detail?.end || '';
+      resetToFirst();
+    });
+  }
   tabs.addEventListener('kiln:change', (e) => { filter = e.detail.value; resetToFirst(); });
 
   document.getElementById('tpl-reset-filter').addEventListener('click', () => {
     search.value = '';
     payFilter.value = 'all';
     channelFilter.value = 'all';
+    payFilter.dispatchEvent(new Event('change'));
+    channelFilter.dispatchEvent(new Event('change'));
+    dateStart = '';
+    dateEnd = '';
+    if (dateStartInput) dateStartInput.value = '';
+    if (dateEndInput) {
+      dateEndInput.value = '';
+      dateEndInput.dispatchEvent(new Event('change'));
+    }
     filter = 'all';
     tabs.querySelector('[data-value="all"]').click();
     resetToFirst();

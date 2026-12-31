@@ -1,6 +1,5 @@
 /* Pre-hydration geometry reservation so <select data-kiln-listbox/combobox> causes 0 CLS before JS mounts */
-.kiln-admin select[data-kiln-listbox]:not([aria-hidden="true"]),
-.kiln-admin select[data-kiln-combobox]:not([aria-hidden="true"]) {
+:where(.kiln-admin) select:where([data-kiln-listbox], [data-kiln-combobox]):not([aria-hidden="true"]) {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -12,8 +11,7 @@
   background: var(--kiln-bg-surface);
 }
 
-.kiln-admin select[data-kiln-listbox].kiln-select--sm:not([aria-hidden="true"]),
-.kiln-admin select[data-kiln-combobox].kiln-select--sm:not([aria-hidden="true"]) {
+:where(.kiln-admin) select.kiln-select--sm:where([data-kiln-listbox], [data-kiln-combobox]):not([aria-hidden="true"]) {
   height: var(--kiln-h-sm);
   min-height: var(--kiln-h-sm);
 }

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -35,14 +35,18 @@
           <ol class="kiln-breadcrumb">
             <li><a href="dashboard.html">Looma Living</a></li>
             <li><a href="list-page.html">Orders</a></li>
-            <li aria-current="page"><h1 class="kiln-breadcrumb__title" id="od-title">Order Details</h1></li>
+            <li aria-current="page"><h1 class="kiln-breadcrumb__title" id="od-title">Order #SN2026121901 · Claire Xu</h1></li>
           </ol>
-          <div class="kiln-cluster" id="od-badges"></div>
+          <div class="kiln-cluster" id="od-badges">
+            <span class="kiln-status kiln-status--info">To Ship</span>
+            <span class="kiln-badge kiln-badge--info">WeChat Pay</span>
+            <span class="kiln-badge kiln-badge--success">Coupon WINTER120</span>
+          </div>
         </div>
 
         <header class="kiln-page-header">
           <div class="kiln-page-header__copy">
-            <p class="kiln-subtitle" id="od-sub">Order placement and payment summary</p>
+            <p class="kiln-subtitle" id="od-sub">Placed: Today 10:28 · Paid: Today 10:29 · Channel: WeChat Mini Program</p>
           </div>
           <div class="kiln-page-actions kiln-no-print">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-print-btn">
@@ -57,14 +61,31 @@
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-edit-track-btn" hidden>Update tracking</button>
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-refund-btn">Log refund</button>
             <button type="button" class="kiln-btn kiln-btn--danger" id="od-close-btn" hidden>Close order</button>
-            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">Ship now</button>
+            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">Enter tracking to ship</button>
           </div>
         </header>
       </div>
 
       <section class="kiln-card" aria-label="Order fulfillment progress">
         <div class="kiln-card__body">
-          <ol class="kiln-stepper" id="od-stepper"></ol>
+          <ol class="kiln-stepper" id="od-stepper">
+            <li class="kiln-stepper__step is-done">
+              <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#check"></use></svg></span>
+              <span class="kiln-stepper__label">Order Placed</span>
+            </li>
+            <li class="kiln-stepper__step is-done">
+              <span class="kiln-stepper__badge"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#check"></use></svg></span>
+              <span class="kiln-stepper__label">Payment Confirmed</span>
+            </li>
+            <li class="kiln-stepper__step is-active" aria-current="step">
+              <span class="kiln-stepper__badge">3</span>
+              <span class="kiln-stepper__label">Package Shipped</span>
+            </li>
+            <li class="kiln-stepper__step">
+              <span class="kiln-stepper__badge">4</span>
+              <span class="kiln-stepper__label">Delivered</span>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -73,7 +94,7 @@
           <section class="kiln-card" data-kiln-table="adaptive" aria-labelledby="od-items-head">
             <header class="kiln-card__head">
               <h2 class="kiln-card__title" id="od-items-head">Items &amp; Payment Breakdown</h2>
-              <span class="kiln-hint" id="od-pay-channel"></span>
+              <span class="kiln-hint" id="od-pay-channel">Payment method: WeChat Pay</span>
             </header>
             <div class="kiln-table-wrap">
               <table class="kiln-table" aria-label="Order line items">
@@ -85,12 +106,41 @@
                     <th scope="col" class="is-numeric">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody id="od-items-tbody"></tbody>
+                <tbody id="od-items-tbody">
+                  <tr>
+                    <th scope="row">
+                      <div class="kiln-cluster">
+                        <span class="kiln-avatar kiln-avatar--square">AT</span>
+                        <div>
+                          <a href="workbench.html#PRD-101"><strong>Aura Thermostatic Concealed Shower System</strong></a>
+                          <div class="kiln-hint">Brushed Gold · Gift Edition · <span class="kiln-mono">AURA-GLD-PRO</span></div>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="is-numeric kiln-num">$1,560</td>
+                    <td class="is-numeric kiln-num">× 1</td>
+                    <td class="is-numeric kiln-num"><strong>$1,560</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <div class="kiln-cluster">
+                        <span class="kiln-avatar kiln-avatar--square">SC</span>
+                        <div>
+                          <a href="workbench.html#PRD-106"><strong>Sylva Cedar &amp; Amber Lava Stone Diffuser Set</strong></a>
+                          <div class="kiln-hint">Cedar &amp; Amber · 200ml Set · <span class="kiln-mono">SEN-CED-200</span></div>
+                        </div>
+                      </div>
+                    </th>
+                    <td class="is-numeric kiln-num">$268</td>
+                    <td class="is-numeric kiln-num">× 2</td>
+                    <td class="is-numeric kiln-num"><strong>$536</strong></td>
+                  </tr>
+                </tbody>
               </table>
             </div>
             <footer class="kiln-card__foot">
-              <span class="kiln-hint" id="od-coupon-note">No coupon applied</span>
-              <strong class="kiln-num" id="od-total-line">Total Paid: $0</strong>
+              <span class="kiln-hint" id="od-coupon-note">Items $2,096 - Discount $120 + Shipping $0</span>
+              <strong class="kiln-num" id="od-total-line">Total Paid: $1,976</strong>
             </footer>
           </section>
 
@@ -111,7 +161,28 @@
               <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-no-print" id="od-copy-track" hidden>Copy tracking</button>
             </header>
             <div class="kiln-card__body">
-              <ul class="kiln-timeline" id="od-timeline"></ul>
+              <ul class="kiln-timeline" id="od-timeline">
+                <li class="kiln-timeline__item is-success">
+                  <span class="kiln-timeline__dot"></span>
+                  <div class="kiln-timeline__content">
+                    <div class="kiln-timeline__head">
+                      <span class="kiln-timeline__title">Payment received via WeChat Pay ($1,976.00)</span>
+                      <span class="kiln-timeline__time">Today 10:29</span>
+                    </div>
+                    <p class="kiln-timeline__desc">Promo code WINTER120 applied (-$120). Order moved to To Ship queue.</p>
+                  </div>
+                </li>
+                <li class="kiln-timeline__item is-primary">
+                  <span class="kiln-timeline__dot"></span>
+                  <div class="kiln-timeline__content">
+                    <div class="kiln-timeline__head">
+                      <span class="kiln-timeline__title">Order placed and inventory reserved</span>
+                      <span class="kiln-timeline__time">Today 10:28</span>
+                    </div>
+                    <p class="kiln-timeline__desc">Reserved stock for 2 products (3 units total).</p>
+                  </div>
+                </li>
+              </ul>
             </div>
           </section>
         </div>
@@ -122,14 +193,16 @@
             <div class="kiln-card__body kiln-stack">
               <label class="kiln-field kiln-no-print">
                 <span class="kiln-label">Switch Order</span>
-                <select class="kiln-select" id="od-switcher"></select>
+                <select class="kiln-select" id="od-switcher">
+                  <option value="SN2026121901">#SN2026121901 · Claire Xu (To Ship · $1976)</option>
+                </select>
               </label>
               <dl class="kiln-kv kiln-kv--stacked">
-                <div class="kiln-kv__row"><dt>Recipient</dt><dd id="od-kv-buyer"></dd></div>
-                <div class="kiln-kv__row"><dt>Shipping Address</dt><dd id="od-kv-addr"></dd></div>
-                <div class="kiln-kv__row"><dt>Carrier &amp; Tracking</dt><dd class="kiln-mono" id="od-kv-ship"></dd></div>
-                <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="od-kv-buyer-memo"></dd></div>
-                <div class="kiln-kv__row"><dt>Internal Staff Note</dt><dd id="od-kv-seller-note"></dd></div>
+                <div class="kiln-kv__row"><dt>Recipient</dt><dd id="od-kv-buyer">Claire Xu (+1 212-555-0188)</dd></div>
+                <div class="kiln-kv__row"><dt>Shipping Address</dt><dd id="od-kv-addr">450 Mercer St, Suite 28, New York, NY 10012</dd></div>
+                <div class="kiln-kv__row"><dt>Carrier &amp; Tracking</dt><dd class="kiln-mono" id="od-kv-ship">To Ship</dd></div>
+                <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="od-kv-buyer-memo">Please include two blank foil gift cards for client gifting. Thanks!</dd></div>
+                <div class="kiln-kv__row"><dt>Internal Staff Note</dt><dd id="od-kv-seller-note">Black VIP repeat buyer. Include foil gift cards when packing.</dd></div>
               </dl>
               <a class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-no-print" id="od-customer-link" href="compare.html">View customer profile →</a>
             </div>
@@ -334,7 +407,7 @@
           const icon = done
             ? '<svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#check"></use></svg>'
             : String(pos);
-          return `<li class="${cls}"><span class="kiln-stepper__badge">${icon}</span><span class="kiln-stepper__label">${esc(label)}</span></li>`;
+          return `<li class="${cls}"${active ? ' aria-current="step"' : ''}><span class="kiln-stepper__badge">${icon}</span><span class="kiln-stepper__label">${esc(label)}</span></li>`;
         }).join('');
 
         document.getElementById('od-pay-channel').textContent = `Payment method: ${o.payMethod}`;

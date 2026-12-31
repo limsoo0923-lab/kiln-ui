@@ -94,6 +94,7 @@
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   line-height: 1.2;
+  white-space: nowrap;
   transition:
     border-color var(--kiln-duration-fast) ease,
     box-shadow var(--kiln-duration-fast) ease,
@@ -113,11 +114,18 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
+.kiln-tag > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .kiln-tag__remove {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   margin-right: -3px;
@@ -1512,4 +1520,41 @@
   .kiln-batch.is-running .kiln-batch__dot,
   .kiln-indicator__dot--pulse::after { animation: none; }
   .kiln-avatar-group .kiln-avatar { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .kiln-status::before {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .kiln-status--neutral::before {
+    background: CanvasText;
+  }
+
+  .kiln-indicator__dot {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .kiln-indicator__count {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 1px solid CanvasText;
+  }
+
+  .kiln-progress__track {
+    border: 1px solid CanvasText;
+  }
+
+  .kiln-progress__bar {
+    forced-color-adjust: none;
+    background: Highlight;
+    border: 1px solid Highlight;
+  }
 }

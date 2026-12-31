@@ -243,6 +243,44 @@ export interface KilnCountUpHandle {
   cancel(): void;
 }
 
+export type KilnModalCloseReason = 'api' | 'button' | 'backdrop' | 'escape';
+export type KilnSortDirection = 'ascending' | 'descending';
+
+export interface KilnModalBeforeCloseDetail {
+  reason: KilnModalCloseReason;
+  trigger: HTMLElement | null;
+}
+
+export interface KilnTabChangeDetail {
+  tab: string;
+}
+
+export interface KilnDirtyChangeDetail {
+  dirty: boolean;
+}
+
+export interface KilnSortDetail {
+  key: string;
+  direction: KilnSortDirection;
+}
+
+export interface KilnSelectionChangeDetail {
+  count: number;
+  values: string[];
+}
+
+export interface KilnChangeDetail {
+  value: string;
+}
+
+export interface KilnTagsChangeDetail {
+  values: string[];
+}
+
+export interface KilnRepeaterChangeDetail {
+  count: number;
+}
+
 export interface KilnMediaPayload {
   id: string | number;
   url: string;
@@ -250,8 +288,71 @@ export interface KilnMediaPayload {
   meta?: string;
 }
 
+export interface KilnMediaChangeDetail {
+  id: string | number;
+  url: string;
+  filename: string;
+}
+
 export interface KilnMediaPickDetail {
   apply(payload: KilnMediaPayload): void;
+}
+
+export interface KilnGalleryChangeDetail {
+  count: number;
+  tiles: HTMLElement[];
+}
+
+export interface KilnColorChangeDetail {
+  value: string;
+}
+
+export interface KilnDateRangeChangeDetail {
+  start: string;
+  end: string;
+  days: number;
+}
+
+export interface KilnDateChangeDetail {
+  value: string;
+  date: string;
+  time: string;
+}
+
+export interface KilnCommandSelectDetail {
+  item: HTMLElement;
+  value: string;
+}
+
+export interface KilnPopconfirmEventDetail {
+  trigger: HTMLElement;
+}
+
+export interface KilnOtpChangeDetail {
+  value: string;
+  complete: boolean;
+}
+
+export interface KilnOtpCompleteDetail {
+  value: string;
+  complete: true;
+}
+
+export interface KilnTreeChangeDetail {
+  checkedValues: string[];
+  leafValues: string[];
+  target: HTMLElement;
+}
+
+export interface KilnTreeToggleDetail {
+  item: HTMLElement;
+  value: string;
+  expanded: boolean;
+}
+
+export interface KilnTreeSelectDetail {
+  item: HTMLElement;
+  value: string;
 }
 
 export interface KilnAiTriggerDetail {
@@ -265,9 +366,32 @@ export interface KilnAiTriggerDetail {
 export interface KilnCustomEventMap {
   'kiln:modal-open': CustomEvent<void>;
   'kiln:modal-close': CustomEvent<void>;
+  'kiln:modal-before-close': CustomEvent<KilnModalBeforeCloseDetail>;
   'kiln:modal-discard': CustomEvent<void>;
-  'kiln:media-pick': CustomEvent<KilnMediaPickDetail>;
+  'kiln:tab-change': CustomEvent<KilnTabChangeDetail>;
+  'kiln:dirty-change': CustomEvent<KilnDirtyChangeDetail>;
+  'kiln:notice-dismiss': CustomEvent<void>;
+  'kiln:tag-remove': CustomEvent<void>;
+  'kiln:sort': CustomEvent<KilnSortDetail>;
+  'kiln:selection-change': CustomEvent<KilnSelectionChangeDetail>;
+  'kiln:change': CustomEvent<KilnChangeDetail>;
   'kiln:ai-trigger': CustomEvent<KilnAiTriggerDetail>;
+  'kiln:tags-change': CustomEvent<KilnTagsChangeDetail>;
+  'kiln:repeater-change': CustomEvent<KilnRepeaterChangeDetail>;
+  'kiln:media-change': CustomEvent<KilnMediaChangeDetail>;
+  'kiln:media-pick': CustomEvent<KilnMediaPickDetail>;
+  'kiln:gallery-change': CustomEvent<KilnGalleryChangeDetail>;
+  'kiln:color-change': CustomEvent<KilnColorChangeDetail>;
+  'kiln:date-range-change': CustomEvent<KilnDateRangeChangeDetail>;
+  'kiln:date-change': CustomEvent<KilnDateChangeDetail>;
+  'kiln:command-select': CustomEvent<KilnCommandSelectDetail>;
+  'kiln:popconfirm-confirm': CustomEvent<KilnPopconfirmEventDetail>;
+  'kiln:popconfirm-cancel': CustomEvent<KilnPopconfirmEventDetail>;
+  'kiln:otp-change': CustomEvent<KilnOtpChangeDetail>;
+  'kiln:otp-complete': CustomEvent<KilnOtpCompleteDetail>;
+  'kiln:tree-change': CustomEvent<KilnTreeChangeDetail>;
+  'kiln:tree-toggle': CustomEvent<KilnTreeToggleDetail>;
+  'kiln:tree-select': CustomEvent<KilnTreeSelectDetail>;
 }
 
 export interface KilnUI {

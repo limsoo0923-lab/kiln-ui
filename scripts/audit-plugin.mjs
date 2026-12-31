@@ -43,13 +43,64 @@ const MARKUP_EXTS = new Set(['.php', '.html', '.htm']);
 const SFC_EXTS = new Set(['.vue', '.svelte']);
 const SCRIPT_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx']);
 const VOID_HTML_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-const FLUSH_CARD_CHILDREN = new Set(['kiln-filter-bar', 'kiln-table-wrap', 'kiln-card-list', 'kiln-card__tabs']);
+const FLUSH_CARD_CHILDREN = new Set(['kiln-filter-bar', 'kiln-table-wrap', 'kiln-card-list', 'kiln-card__tabs', 'kiln-stat-grid--grouped']);
 const SELF_BORDERED_BLOCKS = new Set(['kiln-notice', 'kiln-stat-grid', 'kiln-code-block', 'kiln-disclosure-group', 'kiln-serp']);
 const ACTION_CONTAINERS = new Set(['kiln-page-actions', 'kiln-card__actions', 'kiln-modal__foot', 'kiln-drawer__foot', 'kiln-editor-bar', 'kiln-save-bar']);
 const NON_PURE_CSS_LANGS = new Set(['scss', 'sass', 'less', 'stylus', 'styl', 'postcss', 'pcss']);
 const BARE_INPUT_IGNORED_TYPES = new Set(['hidden', 'checkbox', 'radio', 'file', 'range', 'color']);
 const BARE_INPUT_IGNORED_ANCESTORS = new Set(['kiln-checkbox', 'kiln-choice', 'kiln-radio', 'kiln-switch', 'kiln-choice-card', 'kiln-dropzone', 'kiln-otp', 'kiln-date-picker', 'kiln-date-range']);
 const DATE_PICKER_VALID_INPUT_TYPES = new Set(['', 'hidden', 'text', 'date', 'datetime-local']);
+const MISSING_ATTR_CHECKS = [
+  [
+    'kiln-number',
+    /\bdata-kiln-number(?:\s|=|>|\/)/i,
+    'number-missing-attr',
+    '".kiln-number" 缺少 "data-kiln-number" 属性，步进按钮与边界钳制将不会初始化。',
+    '".kiln-number" is missing "data-kiln-number" and will not wire up stepper buttons or min/max clamping.',
+  ],
+  [
+    'kiln-slider',
+    /\bdata-kiln-slider(?:\s|=|>|\/)/i,
+    'slider-missing-attr',
+    '".kiln-slider" 缺少 "data-kiln-slider" 属性，轨道填充进度与数值同步将不会初始化。',
+    '".kiln-slider" is missing "data-kiln-slider" and will not sync track fill progress or value readouts.',
+  ],
+  [
+    'kiln-color',
+    /\bdata-kiln-color(?:\s|=|>|\/)/i,
+    'color-missing-attr',
+    '".kiln-color" 缺少 "data-kiln-color" 属性，取色器与 Hex 双向同步及预设色点将不会初始化。',
+    '".kiln-color" is missing "data-kiln-color" and will not sync the color swatch, hex input, or presets.',
+  ],
+  [
+    'kiln-dropzone',
+    /\bdata-kiln-dropzone(?:\s|=|>|\/)/i,
+    'dropzone-missing-attr',
+    '".kiln-dropzone" 缺少 "data-kiln-dropzone" 属性，拖拽上传高亮与类型校验将不会初始化。',
+    '".kiln-dropzone" is missing "data-kiln-dropzone" and will not wire up drag-and-drop states or file validation.',
+  ],
+  [
+    'kiln-media-picker',
+    /\bdata-kiln-media-picker(?:\s|=|>|\/)/i,
+    'media-picker-missing-attr',
+    '".kiln-media-picker" 缺少 "data-kiln-media-picker" 属性，选图、拖拽粘贴与清除交互将不会初始化。',
+    '".kiln-media-picker" is missing "data-kiln-media-picker" and will not wire up media picking, paste/drop, or clearing.',
+  ],
+  [
+    'kiln-gallery-grid',
+    /\bdata-kiln-gallery(?:\s|=|>|\/)/i,
+    'gallery-missing-attr',
+    '".kiln-gallery-grid" 缺少 "data-kiln-gallery" 属性，拖拽排序与主图角标同步将不会初始化。',
+    '".kiln-gallery-grid" is missing "data-kiln-gallery" and will not wire up drag reordering or cover badge sync.',
+  ],
+  [
+    'kiln-ai-field',
+    /\bdata-kiln-ai-field(?:\s|=|>|\/)/i,
+    'ai-field-missing-attr',
+    '".kiln-ai-field" 缺少 "data-kiln-ai-field" 属性，AI 触发按钮与撤销恢复将不会初始化。',
+    '".kiln-ai-field" is missing "data-kiln-ai-field" and will not wire up AI trigger actions or undo state.',
+  ],
+];
 
 const STRONG_UTILITY_PREFIX_RE = /^(?:(?:sm|md|lg|xl|2xl|hover|focus|dark|active):)+(?:flex|grid|block|hidden|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|bg|text|border|rounded|shadow|grid-cols|col-span|items|justify)(?:$|-|\[)/;
 const STRONG_UTILITY_ARBITRARY_RE = /^(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|w|h|min-w|max-w|bg|text|border|rounded)-\[[^\]]+\]$/;
@@ -128,7 +179,7 @@ const RULE_GUIDANCE = {
     spec: 'docs/SPEC.md#L968-L980',
   },
   'notice-dismiss-missing-attr': {
-    hint: '在 .kiln-notice__dismiss 关闭按钮上补齐 data-kiln-notice-dismiss 属性以启用关闭动画与销毁事件。',
+    hint: '在 .kiln-notice__dismiss 关闭按钮上补齐 data-kiln-notice-dismiss 属性以启用关闭动画与 kiln:notice-dismiss 事件。',
     hintEn: 'Add data-kiln-notice-dismiss to .kiln-notice__dismiss so the close button works.',
     spec: 'docs/SPEC.md#L968-L980',
   },
@@ -171,6 +222,41 @@ const RULE_GUIDANCE = {
     hint: '在 .kiln-tree 容器上补齐 data-kiln-tree 属性以启用键盘导航、展开折叠与三态勾选级联。',
     hintEn: 'Add data-kiln-tree to .kiln-tree to enable keyboard navigation, expand/collapse, and tri-state checkbox cascade.',
     spec: 'docs/SPEC.md#L944-L971',
+  },
+  'number-missing-attr': {
+    hint: '在 .kiln-number 容器上补齐 data-kiln-number 属性以启用步进按钮、上下方向键与边界钳制。',
+    hintEn: 'Add data-kiln-number to .kiln-number to enable stepper buttons, arrow-key stepping, and min/max clamping.',
+    spec: 'docs/SPEC.md#L614-L632',
+  },
+  'slider-missing-attr': {
+    hint: '在 .kiln-slider 容器上补齐 data-kiln-slider 属性以启用轨道进度填充与数值实时同步。',
+    hintEn: 'Add data-kiln-slider to .kiln-slider to enable track fill progress and live value readouts.',
+    spec: 'docs/SPEC.md#L614-L632',
+  },
+  'color-missing-attr': {
+    hint: '在 .kiln-color 容器上补齐 data-kiln-color 属性以启用色板双向同步、预设色点与对比度守护。',
+    hintEn: 'Add data-kiln-color to .kiln-color to enable swatch/hex sync, preset swatches, and contrast guard.',
+    spec: 'docs/SPEC.md#L1304-L1317',
+  },
+  'dropzone-missing-attr': {
+    hint: '在 .kiln-dropzone 容器上补齐 data-kiln-dropzone 属性以启用拖拽高亮、文件类型校验与已选文件列表。',
+    hintEn: 'Add data-kiln-dropzone to .kiln-dropzone to enable drag-over states, accept validation, and file list rendering.',
+    spec: 'docs/SPEC.md#L576-L586',
+  },
+  'media-picker-missing-attr': {
+    hint: '在 .kiln-media-picker 容器上补齐 data-kiln-media-picker 属性以启用选图、拖拽粘贴、清除与大图预览。',
+    hintEn: 'Add data-kiln-media-picker to .kiln-media-picker to enable picking, drag/paste upload, clearing, and lightbox preview.',
+    spec: 'docs/SPEC.md#L1279-L1302',
+  },
+  'gallery-missing-attr': {
+    hint: '在 .kiln-gallery-grid 容器上补齐 data-kiln-gallery 属性以启用拖拽排序、设为主图与封面角标同步。',
+    hintEn: 'Add data-kiln-gallery to .kiln-gallery-grid to enable drag reordering, primary-tile promotion, and cover badge sync.',
+    spec: 'docs/SPEC.md#L1339-L1345',
+  },
+  'ai-field-missing-attr': {
+    hint: '在 .kiln-ai-field 容器上补齐 data-kiln-ai-field 属性以启用 kiln:ai-trigger 事件派发与撤销恢复。',
+    hintEn: 'Add data-kiln-ai-field to .kiln-ai-field to enable kiln:ai-trigger event dispatch and undo restoration.',
+    spec: 'docs/SPEC.md#L520-L565',
   },
   'tree-bare-item': {
     hint: '.kiln-tree 与 .kiln-tree__group 下的每个直接 <li> 必须带 .kiln-tree__item 类（内部放 .kiln-tree__row）。',
@@ -248,8 +334,8 @@ const RULE_GUIDANCE = {
     spec: 'docs/SPEC.md#L1070-L1091',
   },
   'nested-self-bordered': {
-    hint: '自成边框块（.kiln-notice / .kiln-stat-grid / .kiln-code-block / .kiln-disclosure-group / .kiln-serp）请直接放在 .kiln-shell / .kiln-stack 下，避免嵌套在 .kiln-card 内。',
-    hintEn: 'Place self-bordered blocks (.kiln-notice / .kiln-stat-grid / .kiln-code-block / .kiln-disclosure-group / .kiln-serp) directly under .kiln-shell or .kiln-stack instead of inside .kiln-card.',
+    hint: '自成边框块（.kiln-notice / .kiln-stat-grid / .kiln-code-block / .kiln-disclosure-group / .kiln-serp）请直接放在 .kiln-shell / .kiln-stack 下，避免嵌套在 .kiln-card 内（卡片内分组指标请用 .kiln-stat-grid.kiln-stat-grid--grouped）。',
+    hintEn: 'Place self-bordered blocks (.kiln-notice / .kiln-stat-grid / .kiln-code-block / .kiln-disclosure-group / .kiln-serp) directly under .kiln-shell or .kiln-stack instead of inside .kiln-card (use .kiln-stat-grid.kiln-stat-grid--grouped for grouped in-card KPIs).',
     spec: 'docs/SPEC.md#L619-L660',
   },
   'multiple-primary-buttons': {
@@ -1236,7 +1322,10 @@ function auditMarkupStructure(markup, fullContent, { isVue, isSvelte = false, is
     }
 
     // 3. nested-self-bordered: self-bordered block anywhere inside .kiln-card
-    const selfBordered = [...classes].find(c => SELF_BORDERED_BLOCKS.has(c));
+    // (.kiln-stat-grid.kiln-stat-grid--grouped is borderless and designed for direct/flush use inside .kiln-card)
+    const selfBordered = [...classes].find(
+      c => SELF_BORDERED_BLOCKS.has(c) && !(c === 'kiln-stat-grid' && classes.has('kiln-stat-grid--grouped'))
+    );
     if (selfBordered) {
       for (let s = stack.length - 1; s >= 0; s -= 1) {
         const anc = stack[s];
@@ -1371,6 +1460,13 @@ function auditMarkupStructure(markup, fullContent, { isVue, isSvelte = false, is
           '".kiln-notice__dismiss" is missing "data-kiln-notice-dismiss" and will not dismiss the notice.'
         )
       );
+    }
+    if (!(isJsx && /\{\s*\.\.\./.test(raw))) {
+      for (const [cls, attrRe, ruleId, zhMsg, enMsg] of MISSING_ATTR_CHECKS) {
+        if (classes.has(cls) && !attrRe.test(raw)) {
+          push('warn', ruleId, line, tr(zhMsg, enMsg));
+        }
+      }
     }
     const parentFrame = stack[stack.length - 1];
     if (parentFrame) {

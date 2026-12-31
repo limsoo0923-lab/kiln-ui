@@ -9,6 +9,29 @@ registerCleanup((scope) => {
 (() => {
   const saveBarAnims = new WeakMap();
   const patternCleanups = new Map();
+  const cardTabsSyncs = new WeakMap();
+  const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+  const emitCustom = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+  const fire = (el, type) => el?.dispatchEvent(new Event(type, { bubbles: true }));
+  const qsa = (el, sel) => [...(el?.querySelectorAll?.(sel) || [])];
+  const iconSm = (name, root) => createIconSvg(name, 'kiln-icon kiln-icon--sm', root);
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (tag === 'button') el.type = 'button';
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const mountPattern = (el, key, extra) => {
+    el.dataset[key] = 'true';
+    const ctrl = new AbortController();
+    patternCleanups.set(el, () => {
+      ctrl.abort();
+      extra?.();
+      delete el.dataset[key];
+    });
+    return { signal: ctrl.signal };
+  };
 
   registerCleanup((scope) => {
     for (const [node, abort] of [...patternCleanups]) {
@@ -21,64 +44,37 @@ registerCleanup((scope) => {
 
   function setSaveBarVisible(bar, show) {
     if (!bar) return;
-    const prev = saveBarAnims.get(bar);
-    if (prev) {
-      prev.cancel();
+    saveBarAnims.get(bar)?.cancel();
+    saveBarAnims.delete(bar);
+    if (bar.hidden !== show) return;
+    if (show) bar.hidden = false;
+    if (reducedMotion() || typeof bar.animate !== 'function') {
+      bar.hidden = !show;
+      return;
+    }
+    const anim = bar.animate(
+      show
+        ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }]
+        : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(10px)' }],
+      show
+        ? { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        : { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
+    );
+    saveBarAnims.set(bar, anim);
+    anim.onfinish = () => {
+      if (!show) bar.hidden = true;
       saveBarAnims.delete(bar);
-    }
-    if (show) {
-      if (!bar.hidden) return;
-      bar.hidden = false;
-      if (reducedMotion() || typeof bar.animate !== 'function') return;
-      const anim = bar.animate(
-        [
-          { opacity: 0, transform: 'translateY(14px)' },
-          { opacity: 1, transform: 'translateY(0)' },
-        ],
-        { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-      );
-      saveBarAnims.set(bar, anim);
-      anim.onfinish = () => saveBarAnims.delete(bar);
-    } else {
-      if (bar.hidden) return;
-      if (reducedMotion() || typeof bar.animate !== 'function') {
-        bar.hidden = true;
-        return;
-      }
-      const anim = bar.animate(
-        [
-          { opacity: 1, transform: 'translateY(0)' },
-          { opacity: 0, transform: 'translateY(10px)' },
-        ],
-        { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.85, 0.15)' }
-      );
-      saveBarAnims.set(bar, anim);
-      anim.onfinish = () => {
-        bar.hidden = true;
-        saveBarAnims.delete(bar);
-      };
-    }
+    };
   }
 
   function normalizeHex(raw) {
-    const clean = String(raw || '').trim().replace(/^#/, '');
-    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-      return `#${clean.split('').map((c) => c + c).join('').toLowerCase()}`;
-    }
-    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
-      return `#${clean.toLowerCase()}`;
-    }
-    return null;
+    const c = String(raw || '').trim().replace(/^#/, '').toLowerCase();
+    return /^[0-9a-f]{3}$/.test(c) ? `#${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}` : /^[0-9a-f]{6}$/.test(c) ? `#${c}` : null;
   }
 
   function hexToRgb(hex) {
     const norm = normalizeHex(hex);
-    if (!norm) return null;
-    return [
-      parseInt(norm.slice(1, 3), 16),
-      parseInt(norm.slice(3, 5), 16),
-      parseInt(norm.slice(5, 7), 16),
-    ];
+    return norm ? [1, 3, 5].map((i) => parseInt(norm.slice(i, i + 2), 16)) : null;
   }
 
   function whiteContrastRatio(hex) {
@@ -88,68 +84,21 @@ registerCleanup((scope) => {
       const s = c / 255;
       return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     });
-    const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-    return 1.05 / (lum + 0.05);
-  }
-
-  function rgbToHsl(r, g, b) {
-    const rn = r / 255;
-    const gn = g / 255;
-    const bn = b / 255;
-    const max = Math.max(rn, gn, bn);
-    const min = Math.min(rn, gn, bn);
-    const l = (max + min) / 2;
-    if (max === min) return [0, 0, l];
-    const d = max - min;
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h = 0;
-    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
-    else if (max === gn) h = (bn - rn) / d + 2;
-    else h = (rn - gn) / d + 4;
-    return [h / 6, s, l];
-  }
-
-  function hslToHex(h, s, l) {
-    const hue2rgb = (p, q, tVal) => {
-      let tv = tVal;
-      if (tv < 0) tv += 1;
-      if (tv > 1) tv -= 1;
-      if (tv < 1 / 6) return p + (q - p) * 6 * tv;
-      if (tv < 1 / 2) return q;
-      if (tv < 2 / 3) return p + (q - p) * (2 / 3 - tv) * 6;
-      return p;
-    };
-    let r = l;
-    let g = l;
-    let b = l;
-    if (s !== 0) {
-      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-      const p = 2 * l - q;
-      r = hue2rgb(p, q, h + 1 / 3);
-      g = hue2rgb(p, q, h);
-      b = hue2rgb(p, q, h - 1 / 3);
-    }
-    const toHex = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    return 1.05 / (0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] + 0.05);
   }
 
   function darkenToWhiteAA(hex) {
     const rgb = hexToRgb(hex);
     if (!rgb) return '#3b5bdb';
-    const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-    let lo = 0;
-    let hi = l;
+    const scaleHex = (k) => `#${rgb.map((c) => Math.max(0, Math.min(255, Math.round(c * k))).toString(16).padStart(2, '0')).join('')}`;
+    let lo = 0, hi = 1;
     for (let i = 0; i < 18; i += 1) {
       const mid = (lo + hi) / 2;
-      if (whiteContrastRatio(hslToHex(h, s, mid)) >= 4.55) lo = mid;
+      if (whiteContrastRatio(scaleHex(mid)) >= 4.55) lo = mid;
       else hi = mid;
     }
-    let candidate = hslToHex(h, s, lo);
-    while (lo > 0.01 && whiteContrastRatio(candidate) < 4.5) {
-      lo = Math.max(0, lo - 0.005);
-      candidate = hslToHex(h, s, lo);
-    }
-    return candidate;
+    while (lo > 0.01 && whiteContrastRatio(scaleHex(lo)) < 4.5) lo = Math.max(0, lo - 0.005);
+    return scaleHex(lo);
   }
 
   function insertNodeBefore(parent, node, ref) {
@@ -172,30 +121,24 @@ registerCleanup((scope) => {
       bar.dataset.kilnSaveBarReady = 'true';
       const form = bar.closest('form[data-kiln-unsaved-guard]');
       if (!form) return;
-      const barCtrl = new AbortController();
-      patternCleanups.set(bar, () => {
-        barCtrl.abort();
-        delete bar.dataset.kilnSaveBarReady;
-      });
+      const sig = mountPattern(bar, 'kilnSaveBarReady');
       bar.hidden = form.dataset.dirty !== 'true';
-      form.addEventListener('kiln:dirty-change', (e) => {
-        setSaveBarVisible(bar, Boolean(e.detail?.dirty));
-      }, { signal: barCtrl.signal });
+      form.addEventListener('kiln:dirty-change', (e) => setSaveBarVisible(bar, Boolean(e.detail?.dirty)), sig);
     });
 
     // 2. Tag Input / Token Field (with in-place 3.2s undo slot on click removal)
     queryAllWithSelf(scope, '[data-kiln-tag-input]').forEach((wrap) => {
       if (wrap.dataset.kilnTagInputReady === 'true') return;
-      wrap.dataset.kilnTagInputReady = 'true';
-      const tagCtrl = new AbortController();
-      const tagSig = { signal: tagCtrl.signal };
       const undoTimers = new Set();
-      patternCleanups.set(wrap, () => {
-        tagCtrl.abort();
-        undoTimers.forEach((id) => window.clearTimeout(id));
-        undoTimers.clear();
-        wrap.querySelectorAll('[data-kiln-tag-undo]').forEach((el) => el.remove());
-        delete wrap.dataset.kilnTagInputReady;
+      const clearUndoTimers = () => { undoTimers.forEach((id) => window.clearTimeout(id)); undoTimers.clear(); };
+      const popIn = (el, dur = 180) => {
+        if (!reducedMotion() && typeof el.animate === 'function') {
+          el.animate([{ opacity: 0, transform: 'scale(0.88)' }, { opacity: 1, transform: 'scale(1)' }], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+        }
+      };
+      const tagSig = mountPattern(wrap, 'kilnTagInputReady', () => {
+        clearUndoTimers();
+        qsa(wrap, '[data-kiln-tag-undo]').forEach((el) => el.remove());
       });
 
       const list = wrap.querySelector('.kiln-tag-input__list') || wrap;
@@ -209,33 +152,20 @@ registerCleanup((scope) => {
       const syncHidden = (emit = true) => {
         if (hiddenInput) {
           hiddenInput.value = values.join(',');
-          if (emit) {
-            hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-            hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-          }
+          if (emit) { fire(hiddenInput, 'input'); fire(hiddenInput, 'change'); }
         }
-        if (emit) {
-          wrap.dispatchEvent(new CustomEvent('kiln:tags-change', { bubbles: true, detail: { values: [...values] } }));
-        }
+        if (emit) emitCustom(wrap, 'kiln:tags-change', { values: [...values] });
       };
 
       const buildTagEl = (clean) => {
-        const tag = document.createElement('span');
-        tag.className = 'kiln-tag kiln-tag--primary';
+        const tag = mk('span', 'kiln-tag kiln-tag--primary');
         tag.dataset.tagVal = clean;
-        const textSpan = document.createElement('span');
-        textSpan.textContent = clean;
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'kiln-tag__remove';
+        const removeBtn = mk('button', 'kiln-tag__remove');
         removeBtn.disabled = Boolean(entry.disabled);
         removeBtn.setAttribute('aria-label', getI18n(wrap).removeLabel);
-        removeBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', wrap));
-        removeBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          removeTag(tag, undoEnabled());
-        }, tagSig);
-        tag.appendChild(textSpan);
+        removeBtn.appendChild(iconSm('x', wrap));
+        removeBtn?.addEventListener('click', (ev) => { ev.stopPropagation(); removeTag(tag, undoEnabled()); }, tagSig);
+        tag.appendChild(mk('span', '', clean));
         tag.appendChild(removeBtn);
         return tag;
       };
@@ -247,19 +177,11 @@ registerCleanup((scope) => {
         const tag = buildTagEl(clean);
         if (list === wrap) insertNodeBefore(wrap, tag, entry);
         else list.appendChild(tag);
-        if (animate && !reducedMotion() && typeof tag.animate === 'function') {
-          tag.animate(
-            [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'scale(1)' }],
-            { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-          );
-        }
+        if (animate) popIn(tag, 180);
         return true;
       };
 
-      const collapseNode = (el) => {
-        if (!el || !el.isConnected) return;
-        smoothCollapse(el, { axis: 'x', duration: 180 });
-      };
+      const collapseNode = (el) => { if (el?.isConnected) smoothCollapse(el, { axis: 'x', duration: 180 }); };
 
       const removeTag = (tagEl, withUndo = false) => {
         if (entry.disabled || entry.readOnly) return;
@@ -268,33 +190,21 @@ registerCleanup((scope) => {
         const restoreIdx = idx >= 0 ? idx : values.length;
         if (idx >= 0) values.splice(idx, 1);
         syncHidden(true);
+        if (!withUndo) { collapseNode(tagEl); return; }
 
-        if (!withUndo) {
-          collapseNode(tagEl);
-          return;
-        }
-
-        const rect = tagEl.getBoundingClientRect();
-        const slotWidth = Math.max(58, Math.round(rect.width || tagEl.offsetWidth || 64));
+        const slotWidth = Math.max(58, Math.round(tagEl.getBoundingClientRect().width || tagEl.offsetWidth || 64));
         const i18n = getI18n(wrap);
-        const undoBtn = document.createElement('button');
-        undoBtn.type = 'button';
-        undoBtn.className = 'kiln-tag-undo';
+        const undoBtn = mk('button', 'kiln-tag-undo');
         undoBtn.setAttribute('data-kiln-tag-undo', '');
         undoBtn.setAttribute('aria-label', `${i18n.tagUndoLabel} ${val}`);
         undoBtn.style.width = `${slotWidth}px`;
-        undoBtn.appendChild(createIconSvg('rotate-ccw', 'kiln-icon kiln-icon--sm', wrap));
-        const labelSpan = document.createElement('span');
-        labelSpan.textContent = i18n.tagUndoLabel;
-        undoBtn.appendChild(labelSpan);
+        undoBtn.appendChild(iconSm('rotate-ccw', wrap));
+        undoBtn.appendChild(mk('span', '', i18n.tagUndoLabel));
 
         insertNodeBefore(tagEl.parentNode || list, undoBtn, tagEl);
         tagEl.remove();
 
-        const timerId = window.setTimeout(() => {
-          undoTimers.delete(timerId);
-          collapseNode(undoBtn);
-        }, 3200);
+        const timerId = window.setTimeout(() => { undoTimers.delete(timerId); collapseNode(undoBtn); }, 3200);
         undoTimers.add(timerId);
 
         undoBtn.addEventListener('click', (ev) => {
@@ -302,17 +212,11 @@ registerCleanup((scope) => {
           window.clearTimeout(timerId);
           undoTimers.delete(timerId);
           if (!values.includes(val)) {
-            const insertAt = Math.min(restoreIdx, values.length);
-            values.splice(insertAt, 0, val);
+            values.splice(Math.min(restoreIdx, values.length), 0, val);
             const restored = buildTagEl(val);
             insertNodeBefore(undoBtn.parentNode || list, restored, undoBtn);
             undoBtn.remove();
-            if (!reducedMotion() && typeof restored.animate === 'function') {
-              restored.animate(
-                [{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }],
-                { duration: 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-              );
-            }
+            popIn(restored, 160);
             syncHidden(true);
           } else {
             undoBtn.remove();
@@ -321,30 +225,30 @@ registerCleanup((scope) => {
       };
 
       // Adopt any server-rendered tags first (zero hydration CLS), then hydrate missing values from hidden input
-      list.querySelectorAll('.kiln-tag[data-tag-val]').forEach((tagEl) => {
+      qsa(list, '.kiln-tag[data-tag-val]').forEach((tagEl) => {
         const clean = (tagEl.dataset.tagVal || tagEl.textContent || '').trim();
         if (!clean || values.includes(clean)) return;
         values.push(clean);
         const rmBtn = tagEl.querySelector('.kiln-tag__remove');
         if (rmBtn) {
           rmBtn.disabled = Boolean(entry.disabled || entry.readOnly);
-          rmBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            removeTag(tagEl, undoEnabled());
-          }, tagSig);
+          const customLabel = (rmBtn.dataset?.removeLabel || rmBtn.getAttribute('data-remove-label') || '').trim();
+          const curAria = (rmBtn.getAttribute('aria-label') || '').trim();
+          if (customLabel || !curAria || curAria === enI18n.removeLabel || curAria === defaultI18n.removeLabel) {
+            rmBtn.setAttribute('aria-label', customLabel || getI18n(wrap).removeLabel);
+          }
+          rmBtn.addEventListener('click', (ev) => { ev.stopPropagation(); removeTag(tagEl, undoEnabled()); }, tagSig);
         }
       });
-      const initial = (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
-      initial.forEach((v) => mountTag(v, false));
+      (hiddenInput?.value || '').split(',').map((s) => s.trim()).filter(Boolean).forEach((v) => mountTag(v, false));
       const initialValues = [...values];
       syncHidden(false);
 
-      wrap.closest?.('form')?.addEventListener('reset', () => {
+      (wrap.closest?.('form'))?.addEventListener('reset', () => {
         queueMicrotask(() => {
-          if (tagCtrl.signal.aborted) return;
-          undoTimers.forEach((id) => window.clearTimeout(id));
-          undoTimers.clear();
-          list.querySelectorAll('.kiln-tag[data-tag-val], .kiln-tag-undo').forEach((el) => el.remove());
+          if (tagSig.signal.aborted) return;
+          clearUndoTimers();
+          qsa(list, '.kiln-tag[data-tag-val], .kiln-tag-undo').forEach((el) => el.remove());
           values.length = 0;
           initialValues.forEach((v) => mountTag(v, false));
           entry.value = '';
@@ -357,60 +261,129 @@ registerCleanup((scope) => {
         const raw = entry.value.trim();
         if (!raw) return;
         let added = false;
-        raw.split(/[,，\n]+/).forEach((part) => {
-          if (mountTag(part, true)) added = true;
-        });
+        raw.split(/[,，\n]+/).forEach((part) => { if (mountTag(part, true)) added = true; });
         entry.value = '';
         if (added) syncHidden(true);
       };
 
-      wrap.addEventListener('click', (e) => {
-        if (e.target === wrap) entry.focus();
-      }, tagSig);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) entry.focus(); }, tagSig);
       entry.addEventListener('keydown', (e) => {
         if (entry.disabled || entry.readOnly || e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
           e.preventDefault();
           commitEntry();
         } else if (e.key === 'Backspace' && entry.value === '') {
-          const tags = [...wrap.querySelectorAll('.kiln-tag[data-tag-val]')];
-          const last = tags[tags.length - 1];
-          if (last) removeTag(last, false);
+          const tags = qsa(wrap, '.kiln-tag[data-tag-val]');
+          if (tags.length) removeTag(tags[tags.length - 1], false);
         }
       }, tagSig);
       entry.addEventListener('blur', commitEntry, tagSig);
     });
 
     // 3. Repeater (Dynamic Rules / 301 Redirects / Glossary Rows)
+    function snapshotDeclarativeNode(node, replaceIdx = '') {
+      if (!node) return null;
+      if (node.nodeType === 3) return document.createTextNode?.(node.nodeValue || '') || null;
+      if ((node.nodeType && node.nodeType !== 1) || !node.tagName) return null;
+      if (node.classList?.contains('kiln-listbox') || node.classList?.contains('kiln-combobox')) {
+        const inner = [...(node.children || [])].find((c) => c.tagName === 'SELECT') || node.querySelector?.('select');
+        if (inner) return snapshotDeclarativeNode(inner, replaceIdx);
+      }
+      if (
+        node.hasAttribute?.('data-kiln-tag-undo') ||
+        ['segmented__thumb', 'tabs__ink', 'card__tabs-thumb', 'date-picker__trigger', 'date-picker__clear', 'date-range__trigger', 'date-range__clear']
+          .some((s) => node.classList?.contains('kiln-' + s))
+      ) return null;
+
+      const tag = node.tagName;
+      const clone = node.namespaceURI === 'http://www.w3.org/2000/svg' && document.createElementNS
+        ? document.createElementNS('http://www.w3.org/2000/svg', tag.toLowerCase())
+        : document.createElement(tag.toLowerCase());
+      const stripHydrated =
+        (tag === 'SELECT' && (node.hasAttribute?.('data-kiln-listbox') || node.hasAttribute?.('data-kiln-combobox'))) ||
+        (tag === 'INPUT' && (node.type || node.getAttribute?.('type') || '').toLowerCase() !== 'hidden' && Boolean(node.closest?.('[data-kiln-date-picker], [data-kiln-date-range]')));
+
+      const copyAttr = (k, v) => {
+        if (k && !/^(?:data-kiln-(?:.*-ready|rm-bound)|data-removing|class)$/i.test(k) && !(stripHydrated && /^(?:aria-hidden|tabindex|hidden)$/.test(k))) {
+          clone.setAttribute(k, replaceIdx && typeof v === 'string' && v.includes('__INDEX__') ? v.replace(/__INDEX__/g, replaceIdx) : v);
+        }
+      };
+      const attrs = typeof node.attributes?.entries === 'function' && typeof node.attributes?.get === 'function'
+        ? node.attributes.entries()
+        : (node.attributes?.[Symbol.iterator] ? node.attributes : []);
+      for (const a of attrs) {
+        if (Array.isArray(a)) copyAttr(a[0], a[1]);
+        else copyAttr(a.name, a.value);
+      }
+
+      const rawCls = (typeof node.className === 'string' ? node.className : (node.getAttribute?.('class') || node.className?.baseVal)) || '';
+      if (rawCls) {
+        const cls = rawCls.split(/\s+/).filter((c) => c && !/^(?:has-thumb|has-ink|is-removing|is-dirty)$/.test(c)).join(' ');
+        if (cls) {
+          clone.setAttribute('class', cls);
+          if (typeof clone.className === 'string') {
+            try { clone.className = cls; } catch { /* readonly className getter */ }
+          }
+        } else {
+          clone.removeAttribute?.('class');
+        }
+      }
+      if (!stripHydrated && (node.hidden || node.hasAttribute?.('hidden'))) clone.hidden = true;
+      if (node.disabled || node.hasAttribute?.('disabled')) clone.disabled = true;
+      if (typeof node._text === 'string' && node._text) clone._text = node._text;
+
+      for (const child of node.childNodes || node.children || []) {
+        if (child?.parentNode && child.parentNode !== node) continue;
+        const c = snapshotDeclarativeNode(child, replaceIdx);
+        if (c) clone.appendChild(c);
+      }
+
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        const val = node.value ?? node.getAttribute?.('value') ?? '';
+        clone.value = clone.defaultValue = val;
+        if (tag === 'INPUT') clone.checked = clone.defaultChecked = Boolean(node.checked || node.hasAttribute?.('checked'));
+      } else if (tag === 'OPTION') {
+        const sel = node.selected !== undefined ? Boolean(node.selected) : Boolean(node.hasAttribute?.('selected'));
+        clone.selected = clone.defaultSelected = sel;
+        if (sel) clone.setAttribute('selected', ''); else clone.removeAttribute('selected');
+      } else if (tag === 'SELECT' && node.value !== undefined) {
+        clone.value = node.value;
+      }
+      return clone;
+    }
+
     queryAllWithSelf(scope, '[data-kiln-repeater]').forEach((repeater) => {
       if (repeater.dataset.kilnRepeaterReady === 'true') return;
       const list = repeater.querySelector('.kiln-repeater__list');
       const tpl = repeater.querySelector('template[data-kiln-repeater-template]');
       const addBtn = repeater.querySelector('[data-kiln-repeater-add]');
       const countEl = repeater.querySelector('[data-kiln-repeater-count]');
-      const minRows = Number(repeater.dataset.minRows || 0);
       if (!list || !tpl) return;
-      repeater.dataset.kilnRepeaterReady = 'true';
-      const repCtrl = new AbortController();
-      const repSig = { signal: repCtrl.signal };
-      patternCleanups.set(repeater, () => {
-        repCtrl.abort();
-        delete repeater.dataset.kilnRepeaterReady;
-        repeater.querySelectorAll('[data-kiln-rm-bound]').forEach((b) => delete b.dataset.kilnRmBound);
+      const getMinRows = () => Math.max(0, Number(repeater.dataset.minRows || 0) || 0);
+      const getMaxRows = () => {
+        const raw = Number(repeater.dataset.maxRows);
+        return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : Infinity;
+      };
+      const repSig = mountPattern(repeater, 'kilnRepeaterReady', () => {
+        qsa(repeater, '[data-kiln-rm-bound]').forEach((b) => delete b.dataset.kilnRmBound);
       });
 
-      let seq = list.querySelectorAll('.kiln-repeater__row').length;
+      const getActiveRows = () => qsa(list, '.kiln-repeater__row:not([data-removing="true"])');
+      const initialRowSnapshots = qsa(list, '.kiln-repeater__row').map((r) => snapshotDeclarativeNode(r)).filter(Boolean);
+      let seq = initialRowSnapshots.length;
 
       const syncRows = (emit = false) => {
-        const rows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
+        const rows = getActiveRows();
+        const minRows = getMinRows();
         if (countEl) countEl.textContent = String(rows.length);
         rows.forEach((row) => {
           const rm = row.querySelector('[data-kiln-repeater-remove]');
           if (rm) rm.disabled = rows.length <= minRows;
         });
+        if (addBtn) addBtn.disabled = repeater.hasAttribute('data-disabled') || rows.length >= getMaxRows();
         if (emit) {
-          repeater.dispatchEvent(new Event('change', { bubbles: true }));
-          repeater.dispatchEvent(new CustomEvent('kiln:repeater-change', { bubbles: true, detail: { count: rows.length } }));
+          fire(repeater, 'change');
+          emitCustom(repeater, 'kiln:repeater-change', { count: rows.length });
         }
       };
 
@@ -420,34 +393,69 @@ registerCleanup((scope) => {
         btn.dataset.kilnRmBound = 'true';
         btn.addEventListener('click', () => {
           if (row.dataset.removing === 'true') return;
-          const activeRows = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
-          if (activeRows.length <= minRows) return;
+          const activeRows = getActiveRows();
+          if (activeRows.length <= getMinRows()) return;
           const idx = activeRows.indexOf(row);
           row.dataset.removing = 'true';
           btn.disabled = true;
           syncRows(false);
-          const finishRemove = () => {
-            destroyScope(row);
-            row.remove();
-            syncRows(true);
-            const remaining = [...list.querySelectorAll('.kiln-repeater__row:not([data-removing="true"])')];
-            const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
-            const focusTarget = nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn;
-            focusTarget?.focus?.({ preventScroll: true });
-          };
-          smoothCollapse(row, { axis: 'y', duration: 220, onComplete: finishRemove });
+          smoothCollapse(row, {
+            axis: 'y',
+            duration: 220,
+            onComplete: () => {
+              destroyScope(row);
+              row.remove();
+              syncRows(true);
+              const remaining = getActiveRows();
+              const nextRow = remaining[Math.min(idx, remaining.length - 1)] || null;
+              (nextRow?.querySelector('[data-kiln-repeater-remove]:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)') || addBtn)
+                ?.focus?.({ preventScroll: true });
+            },
+          });
         }, repSig);
       };
 
-      list.querySelectorAll('.kiln-repeater__row').forEach(bindRemove);
+      qsa(list, '.kiln-repeater__row').forEach(bindRemove);
       syncRows(false);
 
+      const ownerForm = repeater.closest?.('form') || null;
+      if (ownerForm) {
+        let resetPending = false;
+        const restoreInitialRows = () => {
+          if (!resetPending || repSig.signal.aborted) return;
+          resetPending = false;
+          qsa(list, '.kiln-repeater__row').forEach((row) => { destroyScope(row); row.remove(); });
+          seq = initialRowSnapshots.length;
+          initialRowSnapshots.forEach((snap) => {
+            const freshRow = snapshotDeclarativeNode(snap);
+            if (!freshRow) return;
+            list.appendChild(freshRow);
+            initAll(freshRow);
+            bindRemove(freshRow);
+          });
+          syncRows(false);
+          ownerForm.dispatchEvent(new CustomEvent('kiln:form-sync'));
+        };
+        ownerForm?.addEventListener('reset', (ev) => {
+          if (ev.defaultPrevented) return;
+          resetPending = true;
+          queueMicrotask(restoreInitialRows);
+          window.setTimeout(restoreInitialRows, 0);
+        }, repSig);
+      }
+
       addBtn?.addEventListener('click', () => {
-        const idx = ++seq;
-        const html = tpl.innerHTML.replace(/__INDEX__/g, String(idx));
-        const holder = document.createElement('div');
-        holder.innerHTML = html.trim();
-        const row = holder.firstElementChild;
+        if (addBtn.disabled || getActiveRows().length >= getMaxRows()) return;
+        const idx = String(++seq);
+        let row = null;
+        if (typeof tpl.innerHTML === 'string' && tpl.innerHTML.trim()) {
+          const holder = mk('div');
+          holder.innerHTML = tpl.innerHTML.replace(/__INDEX__/g, idx).trim();
+          row = holder.firstElementChild || holder.children?.[0] || null;
+        } else {
+          const tplChild = tpl.content?.firstElementChild || tpl.firstElementChild || tpl.children?.[0] || null;
+          if (tplChild) row = snapshotDeclarativeNode(tplChild, idx);
+        }
         if (!row) return;
         list.appendChild(row);
         initAll(row);
@@ -455,47 +463,16 @@ registerCleanup((scope) => {
         syncRows(true);
 
         if (!reducedMotion() && typeof row.animate === 'function') {
-          const cs = window.getComputedStyle(row);
-          const pcs = window.getComputedStyle(list);
-          const rowGap = /^(?:inline-)?(?:flex|grid)$/.test(pcs.display || '') ? (parseFloat(pcs.rowGap) || 0) : 0;
-          const hasPrev = Boolean(row.previousElementSibling);
-          const mt = parseFloat(cs.marginTop) || 0;
-          const rect = row.getBoundingClientRect();
           row.style.overflow = 'hidden';
-          row.style.boxSizing = 'border-box';
           const anim = row.animate(
             [
-              {
-                opacity: 0,
-                height: '0px',
-                minHeight: '0px',
-                paddingTop: '0px',
-                paddingBottom: '0px',
-                borderTopWidth: '0px',
-                borderBottomWidth: '0px',
-                marginTop: hasPrev && rowGap > 0 ? `${mt - rowGap}px` : `${mt}px`,
-                transform: 'translate3d(0, -4px, 0)',
-              },
-              {
-                opacity: 1,
-                height: `${rect.height}px`,
-                minHeight: '0px',
-                paddingTop: cs.paddingTop,
-                paddingBottom: cs.paddingBottom,
-                borderTopWidth: cs.borderTopWidth,
-                borderBottomWidth: cs.borderBottomWidth,
-                marginTop: `${mt}px`,
-                transform: 'translate3d(0, 0, 0)',
-              },
+              { opacity: 0, height: '0px', transform: 'translate3d(0, -4px, 0)' },
+              { opacity: 1, height: `${row.getBoundingClientRect().height}px`, transform: 'translate3d(0, 0, 0)' },
             ],
             { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
           );
-          const clean = () => {
-            row.style.overflow = '';
-            row.style.boxSizing = '';
-          };
-          anim.onfinish = clean;
-          anim.oncancel = clean;
+          const clean = () => { row.style.overflow = ''; };
+          anim.onfinish = anim.oncancel = clean;
         }
         row.querySelector('input, select, textarea')?.focus?.({ preventScroll: true });
       }, repSig);
@@ -504,7 +481,6 @@ registerCleanup((scope) => {
     // 4. Media picker with host-provided selection, drag-drop, clipboard paste, lightbox zoom & size guard
     queryAllWithSelf(scope, '[data-kiln-media-picker]').forEach((picker) => {
       if (picker.dataset.kilnMediaReady === 'true') return;
-      picker.dataset.kilnMediaReady = 'true';
       if (!picker.hasAttribute('tabindex')) picker.setAttribute('tabindex', '0');
 
       const thumb = picker.querySelector('.kiln-media-picker__thumb');
@@ -520,18 +496,12 @@ registerCleanup((scope) => {
       const maxMb = Number(picker.dataset.kilnMaxMb || 0);
 
       let objectUrl = null;
-      const mediaCtrl = new AbortController();
-      const mediaSig = { signal: mediaCtrl.signal };
       const cleanup = () => {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = null;
         localPreviews.delete(picker);
       };
-      patternCleanups.set(picker, () => {
-        mediaCtrl.abort();
-        cleanup();
-        delete picker.dataset.kilnMediaReady;
-      });
+      const mediaSig = mountPattern(picker, 'kilnMediaReady', cleanup);
 
       const applyMedia = ({ id = '', url = '', filename = '', meta = '' } = {}, emit = true) => {
         if (objectUrl && url !== objectUrl) cleanup();
@@ -544,7 +514,7 @@ registerCleanup((scope) => {
 
         if (thumb) {
           if (hasMedia) {
-            const image = document.createElement('img');
+            const image = mk('img');
             image.src = url;
             image.alt = '';
             thumb.replaceChildren(image);
@@ -558,14 +528,15 @@ registerCleanup((scope) => {
         if (clearBtn) clearBtn.hidden = !hasMedia;
 
         if (emit) {
-          (urlInput || idInput || picker).dispatchEvent(new Event('change', { bubbles: true }));
-          picker.dispatchEvent(new CustomEvent('kiln:media-change', { bubbles: true, detail: { id, url, filename } }));
+          fire(urlInput || idInput || picker, 'change');
+          emitCustom(picker, 'kiln:media-change', { id, url, filename });
         }
       };
 
+      const getImgSrc = () => urlInput?.value || thumb?.querySelector('img')?.getAttribute('src') || '';
       const handleLocalFile = (file) => {
         if (!file) return;
-        if (!file.type || !file.type.startsWith('image/')) {
+        if (!file.type?.startsWith('image/')) {
           picker.classList.add('is-error');
           toastApi.show({ type: 'error', title: getI18n(picker).mediaInvalidType, root: picker });
           return;
@@ -579,32 +550,23 @@ registerCleanup((scope) => {
         objectUrl = URL.createObjectURL(file);
         localPreviews.set(picker, cleanup);
         const kb = Math.max(1, Math.round(file.size / 1024));
-        const fname = file.name || 'clipboard-image.png';
-        const fallbackMeta = `${kb} KB · ${getI18n(picker).mediaLocalPreview}`;
-        applyMedia({ id: 'local', url: objectUrl, filename: fname, meta: fallbackMeta });
+        applyMedia({ id: 'local', url: objectUrl, filename: file.name || 'clipboard-image.png', meta: `${kb} KB · ${getI18n(picker).mediaLocalPreview}` });
         if (typeof Image === 'function') {
           const probe = new Image();
           probe.onload = () => {
-            const currentUrl = urlInput ? urlInput.value : (thumb?.querySelector('img')?.getAttribute('src') || '');
-            if (currentUrl === objectUrl && hintEl) {
-              hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
-            }
+            if (getImgSrc() === objectUrl && hintEl) hintEl.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px · ${kb} KB`;
           };
           probe.src = objectUrl;
         }
       };
 
-      // Sync initial media state and clear button visibility
-      const initHasMedia = Boolean(urlInput?.value || thumb?.querySelector('img'));
+      const initHasMedia = Boolean(getImgSrc());
       picker.classList.toggle('has-media', initHasMedia);
       if (clearBtn) clearBtn.hidden = !initHasMedia;
 
       const triggerPick = () => {
-        const ev = new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } });
-        if (!picker.dispatchEvent(ev)) return;
-
-        // Static / standalone browser fallback
-        const fileInput = document.createElement('input');
+        if (!picker.dispatchEvent(new CustomEvent('kiln:media-pick', { bubbles: true, cancelable: true, detail: { apply: applyMedia } }))) return;
+        const fileInput = mk('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/*';
         fileInput.addEventListener('change', () => handleLocalFile(fileInput.files?.[0]));
@@ -612,41 +574,23 @@ registerCleanup((scope) => {
       };
 
       pickBtn?.addEventListener('click', triggerPick, mediaSig);
-
       thumb?.addEventListener('click', () => {
-        const img = thumb.querySelector('img');
-        const src = urlInput?.value || img?.getAttribute('src') || '';
-        if (src) {
-          lightboxApi.open([{ src, caption: nameEl?.textContent?.trim() || '' }], 0, thumb);
-        } else {
-          triggerPick();
-        }
+        const src = getImgSrc();
+        if (src) lightboxApi.open([{ src, caption: nameEl?.textContent?.trim() || '' }], 0, thumb);
+        else triggerPick();
       }, mediaSig);
 
-      const initialMedia = {
-        id: idInput?.value || '',
-        url: urlInput?.value || '',
-        filename: nameEl?.textContent?.trim() || '',
-        meta: hintEl?.textContent?.trim() || '',
-      };
-      picker.closest?.('form')?.addEventListener('reset', () => {
+      const initialMedia = { id: idInput?.value || '', url: urlInput?.value || '', filename: nameEl?.textContent?.trim() || '', meta: hintEl?.textContent?.trim() || '' };
+      (picker.closest?.('form'))?.addEventListener('reset', () => {
         queueMicrotask(() => {
-          if (mediaCtrl.signal.aborted) return;
+          if (mediaSig.signal.aborted) return;
           cleanup();
           applyMedia(initialMedia, false);
         });
       }, mediaSig);
 
-      clearBtn?.addEventListener('click', () => {
-        cleanup();
-        applyMedia({ id: '', url: '' });
-      }, mediaSig);
-
-      picker.addEventListener('dragover', (event) => {
-        if (!event.dataTransfer) return;
-        event.preventDefault();
-        picker.classList.add('is-dragover');
-      }, mediaSig);
+      clearBtn?.addEventListener('click', () => { cleanup(); applyMedia({ id: '', url: '' }); }, mediaSig);
+      picker.addEventListener('dragover', (event) => { if (event.dataTransfer) { event.preventDefault(); picker.classList.add('is-dragover'); } }, mediaSig);
       picker.addEventListener('dragleave', () => picker.classList.remove('is-dragover'), mediaSig);
       picker.addEventListener('drop', (event) => {
         event.preventDefault();
@@ -655,21 +599,29 @@ registerCleanup((scope) => {
         if (file) handleLocalFile(file);
       }, mediaSig);
       picker.addEventListener('paste', (event) => {
-        const item = [...(event.clipboardData?.items || [])].find((it) => it.type && it.type.startsWith('image/'));
-        if (!item) return;
-        event.preventDefault();
-        handleLocalFile(item.getAsFile());
+        const item = [...(event.clipboardData?.items || [])].find((it) => it.type?.startsWith('image/'));
+        if (item) { event.preventDefault(); handleLocalFile(item.getAsFile()); }
       }, mediaSig);
     });
 
     // 4b. Sortable Gallery Grid ([data-kiln-gallery])
     queryAllWithSelf(scope, '[data-kiln-gallery]').forEach((grid) => {
       if (grid.dataset.kilnGalleryReady === 'true') return;
-      grid.dataset.kilnGalleryReady = 'true';
+      const tilesOf = (extra = '') => qsa(grid, `.kiln-gallery-tile${extra}`);
+      const ownTile = (ev) => {
+        const t = ev.target.closest('.kiln-gallery-tile');
+        return t && grid.contains(t) ? t : null;
+      };
+      const gallerySig = mountPattern(grid, 'kilnGalleryReady', () => {
+        tilesOf().forEach((t) => {
+          t.classList.remove('is-active', 'is-dragging', 'is-drop-target');
+          delete t.dataset.kilnTouchJustRevealed;
+        });
+      });
       let draggingTile = null;
 
       const syncTiles = (emit = false) => {
-        const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
+        const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
         tiles.forEach((tile, idx) => {
           tile.setAttribute('draggable', 'true');
           const badge = tile.querySelector('.kiln-gallery-tile__badge');
@@ -677,31 +629,25 @@ registerCleanup((scope) => {
           if (badge) badge.hidden = idx !== 0;
           if (action) action.hidden = idx === 0;
         });
-        if (emit) {
-          grid.dispatchEvent(new CustomEvent('kiln:gallery-change', { bubbles: true, detail: { count: tiles.length, tiles } }));
-        }
+        if (emit) emitCustom(grid, 'kiln:gallery-change', { count: tiles.length, tiles });
       };
 
       grid.addEventListener('pointerdown', (event) => {
         if (event.pointerType !== 'touch') return;
-        const tile = event.target.closest('.kiln-gallery-tile');
-        if (!tile || !grid.contains(tile)) return;
-        if (event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
+        const tile = ownTile(event);
+        if (!tile || event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
         const ctrlEl = tile.querySelector('.kiln-gallery-tile__del, .kiln-gallery-tile__action:not([hidden])');
         if (ctrlEl && typeof window.getComputedStyle === 'function' && window.getComputedStyle(ctrlEl).opacity === '0' && !tile.classList.contains('is-active')) {
-          grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+          tilesOf('.is-active').forEach((t) => t.classList.remove('is-active'));
           tile.classList.add('is-active');
           tile.dataset.kilnTouchJustRevealed = 'true';
           window.setTimeout(() => { delete tile.dataset.kilnTouchJustRevealed; }, 350);
         }
-      });
+      }, gallerySig);
 
       document.addEventListener('pointerdown', (event) => {
-        if (!grid.isConnected) return;
-        if (!grid.contains(event.target)) {
-          grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
-        }
-      });
+        if (grid.isConnected && !grid.contains(event.target)) tilesOf('.is-active').forEach((t) => t.classList.remove('is-active'));
+      }, gallerySig);
 
       grid.addEventListener('click', (event) => {
         const revealedTile = event.target.closest('.kiln-gallery-tile[data-kiln-touch-just-revealed="true"]');
@@ -715,43 +661,34 @@ registerCleanup((scope) => {
         if (!actionBtn || !grid.contains(actionBtn)) return;
         const tile = actionBtn.closest('.kiln-gallery-tile');
         const first = grid.querySelector(':scope > .kiln-gallery-tile');
-        if (tile && first && tile !== first) {
-          grid.insertBefore(tile, first);
-          syncTiles(true);
-        }
-      });
+        if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+      }, gallerySig);
 
       grid.addEventListener('dragstart', (event) => {
-        const tile = event.target.closest('.kiln-gallery-tile');
-        if (!tile || !grid.contains(tile)) return;
+        const tile = ownTile(event);
+        if (!tile) return;
         draggingTile = tile;
         tile.classList.add('is-dragging');
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-      });
+      }, gallerySig);
       grid.addEventListener('dragend', () => {
         draggingTile = null;
-        grid.querySelectorAll('.kiln-gallery-tile').forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
-      });
+        tilesOf().forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
+      }, gallerySig);
       grid.addEventListener('dragover', (event) => {
-        if (!draggingTile) return;
-        const target = event.target.closest('.kiln-gallery-tile');
-        if (!target || target === draggingTile || !grid.contains(target)) return;
+        const target = draggingTile && ownTile(event);
+        if (!target || target === draggingTile) return;
         event.preventDefault();
-        grid.querySelectorAll('.kiln-gallery-tile.is-drop-target').forEach((t) => { if (t !== target) t.classList.remove('is-drop-target'); });
+        tilesOf('.is-drop-target').forEach((t) => { if (t !== target) t.classList.remove('is-drop-target'); });
         target.classList.add('is-drop-target');
-      });
-      grid.addEventListener('dragleave', (event) => {
-        const target = event.target.closest('.kiln-gallery-tile');
-        if (target) target.classList.remove('is-drop-target');
-      });
+      }, gallerySig);
+      grid.addEventListener('dragleave', (event) => { ownTile(event)?.classList.remove('is-drop-target'); }, gallerySig);
       grid.addEventListener('drop', (event) => {
-        if (!draggingTile) return;
-        const target = event.target.closest('.kiln-gallery-tile');
-        if (!target || target === draggingTile || !grid.contains(target)) return;
+        const target = draggingTile && ownTile(event);
+        if (!target || target === draggingTile) return;
         event.preventDefault();
-        const tiles = [...grid.querySelectorAll(':scope > .kiln-gallery-tile')];
-        const fromIdx = tiles.indexOf(draggingTile);
-        const toIdx = tiles.indexOf(target);
+        const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
+        const fromIdx = tiles.indexOf(draggingTile), toIdx = tiles.indexOf(target);
         if (fromIdx !== -1 && toIdx !== -1) {
           grid.insertBefore(draggingTile, fromIdx < toIdx ? target.nextSibling : target);
           syncTiles(true);
@@ -759,7 +696,7 @@ registerCleanup((scope) => {
         draggingTile.classList.remove('is-dragging');
         target.classList.remove('is-drop-target');
         draggingTile = null;
-      });
+      }, gallerySig);
 
       syncTiles(false);
     });
@@ -767,24 +704,17 @@ registerCleanup((scope) => {
     // 5. Color Input (Native Swatch + Hex Input + Preset Dots + WCAG White-Text Contrast Guard)
     queryAllWithSelf(scope, '[data-kiln-color]').forEach((wrap) => {
       if (wrap.dataset.kilnColorReady === 'true') return;
-      wrap.dataset.kilnColorReady = 'true';
-      const colorCtrl = new AbortController();
-      const colorSig = { signal: colorCtrl.signal };
-
       const native = wrap.querySelector('input[type="color"]');
       const hexInput = wrap.querySelector('.kiln-color__hex');
       const swatch = wrap.querySelector('.kiln-color__swatch');
-      const presets = [...wrap.querySelectorAll('[data-kiln-color-preset]')];
+      const presets = qsa(wrap, '[data-kiln-color-preset]');
       let currentHex = '#3b5bdb';
       let guardEl = null;
       let guardTextEl = null;
 
-      patternCleanups.set(wrap, () => {
-        colorCtrl.abort();
+      const colorSig = mountPattern(wrap, 'kilnColorReady', () => {
         guardEl?.remove();
-        guardEl = null;
-        guardTextEl = null;
-        delete wrap.dataset.kilnColorReady;
+        guardEl = guardTextEl = null;
       });
 
       const isColorDisabled = () => Boolean(hexInput?.disabled || native?.disabled);
@@ -797,32 +727,21 @@ registerCleanup((scope) => {
 
       const ensureGuardEl = () => {
         if (guardEl) return guardEl;
-        const i18n = getI18n(wrap);
-        guardEl = document.createElement('div');
-        guardEl.className = 'kiln-color__guard';
+        guardEl = mk('div', 'kiln-color__guard');
         guardEl.hidden = true;
-        guardEl.appendChild(createIconSvg('triangle-alert', 'kiln-icon kiln-icon--sm', wrap));
-        guardTextEl = document.createElement('span');
+        guardEl.appendChild(iconSm('triangle-alert', wrap));
+        guardTextEl = mk('span');
         guardEl.appendChild(guardTextEl);
-        const fixBtn = document.createElement('button');
-        fixBtn.type = 'button';
-        fixBtn.className = 'kiln-color__fix';
-        fixBtn.textContent = i18n.colorContrastFix;
+        const fixBtn = mk('button', 'kiln-color__fix', getI18n(wrap).colorContrastFix);
         fixBtn.disabled = isColorDisabled();
-        fixBtn.addEventListener('click', () => {
-          if (isColorDisabled()) return;
-          setColor(darkenToWhiteAA(currentHex), true);
-        }, colorSig);
+        fixBtn.addEventListener('click', () => { if (!isColorDisabled()) setColor(darkenToWhiteAA(currentHex), true); }, colorSig);
         guardEl.appendChild(fixBtn);
         wrap.appendChild(guardEl);
         return guardEl;
       };
 
       const syncContrastGuard = (hex) => {
-        if (wrap.getAttribute('data-kiln-color-guard') === 'off') {
-          if (guardEl) guardEl.hidden = true;
-          return;
-        }
+        if (wrap.getAttribute('data-kiln-color-guard') === 'off') { if (guardEl) guardEl.hidden = true; return; }
         const ratio = whiteContrastRatio(hex);
         if (ratio < 4.5) {
           const el = ensureGuardEl();
@@ -837,16 +756,13 @@ registerCleanup((scope) => {
         const hex = normalizeHex(raw);
         if (!hex) return;
         currentHex = hex;
-        if (native && native.value.toLowerCase() !== hex) native.value = hex;
-        if (hexInput && hexInput.value.toLowerCase() !== hex) hexInput.value = hex;
+        [native, hexInput].forEach((inp) => { if (inp && inp.value.toLowerCase() !== hex) inp.value = hex; });
         if (swatch) swatch.style.setProperty('--kiln-swatch', hex);
-        presets.forEach((btn) => {
-          btn.classList.toggle('is-active', normalizeHex(btn.dataset.kilnColorPreset) === hex);
-        });
+        presets.forEach((btn) => btn.classList.toggle('is-active', normalizeHex(btn.dataset.kilnColorPreset) === hex));
         syncContrastGuard(hex);
         if (emit) {
-          (hexInput || native)?.dispatchEvent(new Event('change', { bubbles: true }));
-          wrap.dispatchEvent(new CustomEvent('kiln:color-change', { bubbles: true, detail: { value: hex } }));
+          fire(hexInput || native, 'change');
+          emitCustom(wrap, 'kiln:color-change', { value: hex });
         }
       };
 
@@ -854,21 +770,15 @@ registerCleanup((scope) => {
       setColor(initialColor, false);
       syncDisabled();
 
-      wrap.closest?.('form')?.addEventListener('reset', () => {
-        queueMicrotask(() => {
-          if (colorCtrl.signal.aborted) return;
-          setColor(hexInput?.value || native?.value || initialColor, false);
-        });
+      (wrap.closest?.('form'))?.addEventListener('reset', () => {
+        queueMicrotask(() => { if (!colorSig.signal.aborted) setColor(hexInput?.value || native?.value || initialColor, false); });
       }, colorSig);
 
       native?.addEventListener('input', () => { if (!isColorDisabled()) setColor(native.value, true); }, colorSig);
       hexInput?.addEventListener('input', () => {
         if (isColorDisabled()) return;
         const raw = hexInput.value.trim();
-        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
-          const hex = normalizeHex(raw);
-          if (hex) setColor(hex, true);
-        }
+        if (/^#?[0-9a-fA-F]{6}$/.test(raw)) setColor(raw, true);
       }, colorSig);
       hexInput?.addEventListener('blur', () => {
         if (isColorDisabled()) return;
@@ -876,19 +786,13 @@ registerCleanup((scope) => {
         if (hex) setColor(hex, true);
         else hexInput.value = native?.value || '#3b5bdb';
       }, colorSig);
-      presets.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (isColorDisabled()) return;
-          setColor(btn.dataset.kilnColorPreset, true);
-        }, colorSig);
-      });
+      presets.forEach((btn) => btn.addEventListener('click', () => { if (!isColorDisabled()) setColor(btn.dataset.kilnColorPreset, true); }, colorSig));
     });
 
     // 6. SEO Character Length Meter
     queryAllWithSelf(scope, '[data-kiln-meter-for]').forEach((meter) => {
       if (meter.dataset.kilnMeterReady === 'true') return;
       meter.dataset.kilnMeterReady = 'true';
-
       const target = document.getElementById(meter.dataset.kilnMeterFor || '');
       if (!target) return;
 
@@ -902,42 +806,26 @@ registerCleanup((scope) => {
       const update = () => {
         const i18n = getI18n(meter);
         const len = (target.value || '').trim().length;
-        const pct = Math.min(100, Math.round((len / max) * 100));
-        let state = 'low';
-        let label = i18n.meterLow;
-        if (len > max) {
-          state = 'over';
-          label = i18n.meterOver;
-        } else if (len > idealMax) {
-          state = 'warn';
-          label = i18n.meterWarn;
-        } else if (len >= min) {
-          state = 'good';
-          label = i18n.meterGood;
-        } else if (len === 0) {
-          label = i18n.meterEmpty;
-        }
+        const [state, label] =
+          len > max ? ['over', i18n.meterOver]
+          : len > idealMax ? ['warn', i18n.meterWarn]
+          : len >= min ? ['good', i18n.meterGood]
+          : ['low', len === 0 ? i18n.meterEmpty : i18n.meterLow];
         meter.dataset.state = state;
         if (countEl) countEl.textContent = `${len} / ${idealMax} ${i18n.meterCharsUnit}`;
         if (statusEl) statusEl.textContent = label;
-        if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${pct}%`);
+        if (fillEl) fillEl.style.setProperty('--kiln-meter-pct', `${Math.min(100, Math.round((len / max) * 100))}%`);
       };
 
-      const meterCtrl = new AbortController();
-      patternCleanups.set(meter, () => {
-        meterCtrl.abort();
-        delete meter.dataset.kilnMeterReady;
-      });
-      target.addEventListener('input', update, { signal: meterCtrl.signal });
-      target.form?.addEventListener('reset', () => window.setTimeout(() => { if (!meterCtrl.signal.aborted) update(); }, 0), { signal: meterCtrl.signal });
+      const sig = mountPattern(meter, 'kilnMeterReady');
+      target.addEventListener('input', update, sig);
+      target.form?.addEventListener('reset', () => window.setTimeout(() => { if (!sig.signal.aborted) update(); }, 0), sig);
       update();
     });
 
     // 7. Live SEO SERP Preview Card
     queryAllWithSelf(scope, '[data-kiln-serp]').forEach((serp) => {
       if (serp.dataset.kilnSerpReady === 'true') return;
-      serp.dataset.kilnSerpReady = 'true';
-
       const titleSrc = document.getElementById(serp.dataset.serpTitleFor || '');
       const slugSrc = document.getElementById(serp.dataset.serpSlugFor || '');
       const descSrc = document.getElementById(serp.dataset.serpDescFor || '');
@@ -948,76 +836,67 @@ registerCleanup((scope) => {
 
       const sync = () => {
         const i18n = getI18n(serp);
-        if (titleSrc && titleOut) {
-          titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || i18n.serpFallbackTitle;
-        }
-        if (slugSrc && urlOut) {
-          const slug = slugSrc.value.trim().replace(/^\/+/, '');
-          urlOut.textContent = `${baseUrl}${slug}`;
-        }
-        if (descSrc && descOut) {
-          descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || i18n.serpFallbackDesc;
-        }
+        if (titleSrc && titleOut) titleOut.textContent = titleSrc.value.trim() || serp.dataset.fallbackTitle || i18n.serpFallbackTitle;
+        if (slugSrc && urlOut) urlOut.textContent = `${baseUrl}${slugSrc.value.trim().replace(/^\/+/, '')}`;
+        if (descSrc && descOut) descOut.textContent = descSrc.value.trim() || serp.dataset.fallbackDesc || i18n.serpFallbackDesc;
       };
 
-      const serpCtrl = new AbortController();
-      patternCleanups.set(serp, () => {
-        serpCtrl.abort();
-        delete serp.dataset.kilnSerpReady;
-      });
-      [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync, { signal: serpCtrl.signal }));
-      (titleSrc?.form || slugSrc?.form || descSrc?.form)?.addEventListener('reset', () => window.setTimeout(() => { if (!serpCtrl.signal.aborted) sync(); }, 0), { signal: serpCtrl.signal });
+      const sig = mountPattern(serp, 'kilnSerpReady');
+      [titleSrc, slugSrc, descSrc].forEach((el) => el?.addEventListener('input', sync, sig));
+      (titleSrc?.form || slugSrc?.form || descSrc?.form)?.addEventListener('reset', () => window.setTimeout(() => { if (!sig.signal.aborted) sync(); }, 0), sig);
       sync();
     });
 
     // 8. Unified Card-Top Status Tabs ([data-kiln-card-tabs]) with GPU Sliding Pill Thumb
     queryAllWithSelf(scope, '[data-kiln-card-tabs]').forEach((group) => {
       const list = group.querySelector('.kiln-card__tabs-list');
-      if (group.dataset.kilnCardTabsReady === 'true') return resizeMounts.get(list)?.();
-      group.dataset.kilnCardTabsReady = 'true';
-      const tabs = [...group.querySelectorAll('.kiln-card__tab')];
-      if (!tabs.length) {
-        delete group.dataset.kilnCardTabsReady;
+      if (group.dataset.kilnCardTabsReady === 'true') {
+        if (list) resizeMounts.get(list)?.();
+        cardTabsSyncs.get(group)?.();
         return;
       }
+      const getTabs = () => qsa(group, '.kiln-card__tab');
+      if (!getTabs().length) return;
 
-      const cardTabsCtrl = new AbortController();
-      const cardTabsSig = { signal: cardTabsCtrl.signal };
       let thumb = null;
+      let animUntil = 0;
       if (list) {
-        thumb = document.createElement('span');
-        thumb.className = 'kiln-card__tabs-thumb is-instant';
+        thumb = mk('span', 'kiln-card__tabs-thumb is-instant');
         thumb.setAttribute('aria-hidden', 'true');
         list.appendChild(thumb);
       }
 
-      patternCleanups.set(group, () => {
-        cardTabsCtrl.abort();
+      const cardTabsSig = mountPattern(group, 'kilnCardTabsReady', () => {
         thumb?.remove();
         list?.classList.remove('has-thumb');
-        delete group.dataset.kilnCardTabsReady;
+        cardTabsSyncs.delete(group);
       });
 
       const syncThumb = (instant = false) => {
-        if (!thumb || !list) return;
-        const activeBtn = tabs.find(
+        if (!thumb || !list || cardTabsSig.signal.aborted) return;
+        const activeBtn = getTabs().find(
           (b) => b.classList.contains('is-active') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true'
         );
         if (!activeBtn || (activeBtn.offsetWidth === 0 && activeBtn.offsetHeight === 0)) return;
+        const useInstant = instant || !list.classList.contains('has-thumb') || reducedMotion();
+        if (!useInstant) animUntil = nowMs() + 260;
         list.classList.add('has-thumb');
-        thumb.classList.toggle('is-instant', instant || reducedMotion());
+        thumb.classList.toggle('is-instant', useInstant);
         thumb.style.width = `${activeBtn.offsetWidth}px`;
         thumb.style.height = `${activeBtn.offsetHeight}px`;
         thumb.style.transform = `translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px)`;
-        if (instant) {
+        if (useInstant && !reducedMotion()) {
           void thumb.offsetWidth;
           thumb.classList.remove('is-instant');
         }
       };
 
+      const syncSmart = () => syncThumb(!(Boolean(list?.classList.contains('has-thumb')) && nowMs() < animUntil));
+      cardTabsSyncs.set(group, syncSmart);
+
       const selectTab = (btn, focus = false) => {
         if (!btn || btn.disabled) return;
-        tabs.forEach((other) => {
+        getTabs().forEach((other) => {
           const active = other === btn;
           other.classList.toggle('is-active', active);
           other.setAttribute('aria-pressed', String(active));
@@ -1028,67 +907,67 @@ registerCleanup((scope) => {
         });
         syncThumb(false);
         if (focus) btn.focus();
-        group.dispatchEvent(new CustomEvent('kiln:change', {
-          bubbles: true,
-          detail: { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' },
-        }));
+        emitCustom(group, 'kiln:change', { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' });
       };
 
-      tabs.forEach((btn) => {
-        btn.addEventListener('click', () => selectTab(btn), cardTabsSig);
-        btn.addEventListener('keydown', (event) => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-          const enabled = tabs.filter((t) => !t.disabled);
-          if (!enabled.length) return;
-          event.preventDefault();
-          const cur = enabled.indexOf(btn);
-          const nextIdx =
-            event.key === 'Home' ? 0
-            : event.key === 'End' ? enabled.length - 1
-            : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
-            : (cur - 1 + enabled.length) % enabled.length;
-          selectTab(enabled[nextIdx], true);
-        }, cardTabsSig);
-      });
+      group.addEventListener('click', (event) => {
+        const btn = event.target?.closest?.('.kiln-card__tab');
+        if (btn && group.contains(btn)) selectTab(btn);
+      }, cardTabsSig);
+      group.addEventListener('keydown', (event) => {
+        const btn = event.target?.closest?.('.kiln-card__tab');
+        if (!btn || !group.contains(btn) || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const enabled = getTabs().filter((t) => !t.disabled);
+        const cur = enabled.indexOf(btn);
+        if (!enabled.length || cur < 0) return;
+        event.preventDefault();
+        const nextIdx =
+          event.key === 'Home' ? 0
+          : event.key === 'End' ? enabled.length - 1
+          : event.key === 'ArrowRight' ? (cur + 1) % enabled.length
+          : (cur - 1 + enabled.length) % enabled.length;
+        selectTab(enabled[nextIdx], true);
+      }, cardTabsSig);
 
-      if (list) watchSize(list, () => syncThumb(true));
+      if (list) watchSize(list, syncSmart);
       syncThumb(true);
-      window.requestAnimationFrame(() => syncThumb(true));
+      window.requestAnimationFrame(() => { if (!cardTabsSig.signal.aborted) syncSmart(); });
     });
 
     // 10. Declarative Lightbox Triggers ([data-kiln-lightbox])
     queryAllWithSelf(scope, '[data-kiln-lightbox]').forEach((el) => {
       if (el.dataset.kilnLightboxReady === 'true') return;
-      el.dataset.kilnLightboxReady = 'true';
+      let addedTabIndex = false, addedRole = false;
+      const lbSig = mountPattern(el, 'kilnLightboxReady', () => {
+        if (addedTabIndex) el.removeAttribute('tabindex');
+        if (addedRole) el.removeAttribute('role');
+      });
       if (!el.matches('button, a, input')) {
-        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-        if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) el.setAttribute('role', 'button');
-        el.addEventListener('keydown', (event) => {
-          if (event.target !== el || !['Enter', ' '].includes(event.key)) return;
-          event.preventDefault();
-          el.click();
-        });
+        if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; addedTabIndex = true; }
+        if (!el.hasAttribute('role') && !el.querySelector('button, a, input')) { el.setAttribute('role', 'button'); addedRole = true; }
+        el?.addEventListener('keydown', (event) => {
+          if (event.target === el && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); el.click(); }
+        }, lbSig);
       }
-      el.addEventListener('click', (event) => {
+      el?.addEventListener('click', (event) => {
         if (el.classList.contains('is-error')) return;
         const control = event.target.closest('button, a, input, [data-kiln-lightbox-ignore]');
         if (control && control !== el) return;
         event.preventDefault();
-        const src = el.getAttribute('data-kiln-lightbox') || el.querySelector('img')?.getAttribute('src') || '';
-        if (!src) return;
+        const readItem = (n) => ({
+          src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
+          caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
+        });
+        const own = readItem(el);
+        if (!own.src) return;
         const group = el.getAttribute('data-kiln-lightbox-group');
         if (group) {
-          const nodes = [...(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document).querySelectorAll(`[data-kiln-lightbox-group="${CSS.escape(group)}"]`)].filter((n) => !n.classList.contains('is-error'));
-          const items = nodes.map((n) => ({
-            src: n.getAttribute('data-kiln-lightbox') || n.querySelector('img')?.getAttribute('src') || '',
-            caption: n.getAttribute('data-kiln-lightbox-caption') || n.querySelector('img')?.getAttribute('alt') || '',
-          })).filter((it) => it.src);
-          const idx = Math.max(0, nodes.indexOf(el));
-          lightboxApi.open(items, idx, el);
+          const nodes = qsa(el.closest('.kiln-admin, .kiln-modal, .kiln-drawer') || document, `[data-kiln-lightbox-group="${CSS.escape(group)}"]`).filter((n) => !n.classList.contains('is-error'));
+          lightboxApi.open(nodes.map(readItem).filter((it) => it.src), Math.max(0, nodes.indexOf(el)), el);
         } else {
-          lightboxApi.open([{ src, caption: el.getAttribute('data-kiln-lightbox-caption') || el.querySelector('img')?.getAttribute('alt') || '' }], 0, el);
+          lightboxApi.open([own], 0, el);
         }
-      });
+      }, lbSig);
     });
 
     // 11. Avatar broken-image fallback (.kiln-avatar[data-kiln-fallback] img)
@@ -1096,20 +975,26 @@ registerCleanup((scope) => {
       if (avatar.dataset.kilnFallbackReady === 'true') return;
       const img = avatar.querySelector('img');
       if (!img) return;
-      avatar.dataset.kilnFallbackReady = 'true';
+      const sig = mountPattern(avatar, 'kilnFallbackReady');
       const applyFallback = () => {
         const text = (avatar.getAttribute('data-kiln-fallback') || '').trim();
         if (!text) return;
         img.hidden = true;
         if (!avatar.querySelector('[data-kiln-avatar-text]')) {
-          const span = document.createElement('span');
+          const span = mk('span', '', text);
           span.setAttribute('data-kiln-avatar-text', 'true');
-          span.textContent = text;
           avatar.appendChild(span);
         }
       };
+      const clearFallback = () => {
+        if (img.naturalWidth > 0) {
+          img.hidden = false;
+          avatar.querySelector('[data-kiln-avatar-text]')?.remove();
+        }
+      };
       if (img.complete && img.naturalWidth === 0) applyFallback();
-      img.addEventListener('error', applyFallback, { once: true });
+      img.addEventListener('error', applyFallback, sig);
+      img.addEventListener('load', clearFallback, sig);
     });
 
     // 12. Image broken-image fallback (.kiln-image img)
@@ -1117,12 +1002,11 @@ registerCleanup((scope) => {
       if (frame.dataset.kilnImageReady === 'true') return;
       const img = frame.querySelector('img');
       if (!img) return;
-      frame.dataset.kilnImageReady = 'true';
+      const sig = mountPattern(frame, 'kilnImageReady');
       const markError = () => frame.classList.add('is-error');
-      const clearError = () => frame.classList.remove('is-error');
       if (img.complete && img.naturalWidth === 0) markError();
-      img.addEventListener('error', markError);
-      img.addEventListener('load', clearError);
+      img.addEventListener('error', markError, sig);
+      img.addEventListener('load', () => frame.classList.remove('is-error'), sig);
     });
   });
 })();
@@ -1134,13 +1018,24 @@ const lightboxApi = (() => {
   let index = 0;
   let scale = 1;
   let rotate = 0;
-  const MIN_SCALE = 0.5;
-  const MAX_SCALE = 4;
+  const lb = (k) => root?.querySelector(`[data-lb-${k}]`);
+  const resetTransform = () => { scale = 1; rotate = 0; applyTransform(); };
+  const zoomBy = (delta) => { scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100)); applyTransform(); };
+  const rotateStep = () => { rotate = (rotate - 90) % 360; applyTransform(); };
+  const LB_CONTROLS = [
+    ['close', 'closeDialog', () => close()],
+    ['prev', 'previousImage', () => step(-1)],
+    ['next', 'nextImage', () => step(1)],
+    ['zoom-in', 'zoomIn', () => zoomBy(0.25)],
+    ['zoom-out', 'zoomOut', () => zoomBy(-0.25)],
+    ['rotate', 'rotateLeft', rotateStep],
+    ['reset', 'resetZoom', resetTransform],
+  ];
 
   function applyTransform() {
     if (!root) return;
-    const img = root.querySelector('[data-lb-img]');
-    const label = root.querySelector('[data-lb-scale]');
+    const img = lb('img');
+    const label = lb('scale');
     if (img) {
       img.style.transform = `scale(${scale}) rotate(${rotate}deg)`;
       img.classList.toggle('is-zoomed', scale > 1);
@@ -1148,24 +1043,10 @@ const lightboxApi = (() => {
     if (label) label.textContent = `${Math.round(scale * 100)}%`;
   }
 
-  function resetTransform() {
-    scale = 1;
-    rotate = 0;
-    applyTransform();
-  }
-
-  function zoomBy(delta) {
-    scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round((scale + delta) * 100) / 100));
-    applyTransform();
-  }
-
-  function rotateStep() {
-    rotate = (rotate - 90) % 360;
-    applyTransform();
-  }
-
   function ensureRoot() {
     if (root && root.isConnected) return root;
+    const lbBtn = (cls, attr, key, icon, extra = '') =>
+      `<button type="button" class="kiln-lightbox__${cls}" data-lb-${attr} aria-label="${t(key)}"${extra}>${iconMarkup(icon)}</button>`;
     root = document.createElement('div');
     root.className = 'kiln-lightbox';
     root.setAttribute('role', 'dialog');
@@ -1174,77 +1055,51 @@ const lightboxApi = (() => {
     root.setAttribute('aria-hidden', 'true');
     root.setAttribute('inert', '');
     root.innerHTML =
-      `<button type="button" class="kiln-lightbox__close" data-lb-close aria-label="${t('closeDialog')}">${iconMarkup('x')}</button>` +
-      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--prev" data-lb-prev aria-label="${t('previousImage')}" hidden>${iconMarkup('chevron-left')}</button>` +
-      `<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>` +
-      `<button type="button" class="kiln-lightbox__nav kiln-lightbox__nav--next" data-lb-next aria-label="${t('nextImage')}" hidden>${iconMarkup('chevron-right')}</button>` +
-      `<div class="kiln-lightbox__bar">` +
-        `<span class="kiln-lightbox__caption" data-lb-caption></span>` +
-        `<span class="kiln-lightbox__counter" data-lb-counter></span>` +
-        `<div class="kiln-lightbox__tools">` +
-          `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-out aria-label="${t('zoomOut')}">${iconMarkup('minus')}</button>` +
-          `<span class="kiln-lightbox__scale" data-lb-scale>100%</span>` +
-          `<button type="button" class="kiln-lightbox__tool" data-lb-zoom-in aria-label="${t('zoomIn')}">${iconMarkup('plus')}</button>` +
-          `<button type="button" class="kiln-lightbox__tool" data-lb-rotate aria-label="${t('rotateLeft')}">${iconMarkup('rotate-ccw')}</button>` +
-          `<button type="button" class="kiln-lightbox__tool" data-lb-reset aria-label="${t('resetZoom')}">${iconMarkup('refresh-cw')}</button>` +
-        `</div>` +
-      `</div>`;
+      lbBtn('close', 'close', 'closeDialog', 'x') +
+      lbBtn('nav kiln-lightbox__nav--prev', 'prev', 'previousImage', 'chevron-left', ' hidden') +
+      '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>' +
+      lbBtn('nav kiln-lightbox__nav--next', 'next', 'nextImage', 'chevron-right', ' hidden') +
+      '<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span><div class="kiln-lightbox__tools">' +
+      lbBtn('tool', 'zoom-out', 'zoomOut', 'minus') +
+      '<span class="kiln-lightbox__scale" data-lb-scale>100%</span>' +
+      lbBtn('tool', 'zoom-in', 'zoomIn', 'plus') +
+      lbBtn('tool', 'rotate', 'rotateLeft', 'rotate-ccw') +
+      lbBtn('tool', 'reset', 'resetZoom', 'refresh-cw') +
+      '</div></div>';
 
     root.addEventListener('click', (event) => {
-      if (event.target === root || event.target.closest('[data-lb-close]')) {
-        close();
-      } else if (event.target.closest('[data-lb-prev]')) {
-        step(-1);
-      } else if (event.target.closest('[data-lb-next]')) {
-        step(1);
-      } else if (event.target.closest('[data-lb-zoom-in]')) {
-        zoomBy(0.25);
-      } else if (event.target.closest('[data-lb-zoom-out]')) {
-        zoomBy(-0.25);
-      } else if (event.target.closest('[data-lb-rotate]')) {
-        rotateStep();
-      } else if (event.target.closest('[data-lb-reset]')) {
-        resetTransform();
+      if (event.target === root) { close(); return; }
+      for (const [ctl, , fn] of LB_CONTROLS) {
+        if (event.target.closest(`[data-lb-${ctl}]`)) { fn(); return; }
       }
     });
 
-    root.querySelector('[data-lb-img]')?.addEventListener('dblclick', () => {
-      scale = scale > 1 ? 1 : 2;
-      applyTransform();
-    });
-
+    lb('img')?.addEventListener('dblclick', () => { scale = scale > 1 ? 1 : 2; applyTransform(); });
     root.addEventListener('wheel', (event) => {
       if (root.getAttribute('aria-hidden') !== 'false') return;
       event.preventDefault();
       zoomBy(event.deltaY < 0 ? 0.25 : -0.25);
     }, { passive: false });
 
+    const keyActions = {
+      ArrowLeft: () => step(-1),
+      ArrowRight: () => step(1),
+      '+': () => zoomBy(0.25),
+      '=': () => zoomBy(0.25),
+      '-': () => zoomBy(-0.25),
+      r: rotateStep,
+      R: rotateStep,
+      '0': resetTransform,
+    };
     root.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        step(-1);
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        step(1);
-      } else if (event.key === '+' || event.key === '=') {
-        event.preventDefault();
-        zoomBy(0.25);
-      } else if (event.key === '-') {
-        event.preventDefault();
-        zoomBy(-0.25);
-      } else if (event.key === 'r' || event.key === 'R') {
-        event.preventDefault();
-        rotateStep();
-      } else if (event.key === '0') {
-        event.preventDefault();
-        resetTransform();
-      }
+      const fn = keyActions[event.key];
+      if (fn) { event.preventDefault(); fn(); }
     });
 
     root.addEventListener('kiln:modal-close', () => {
       items = [];
       resetTransform();
-      root.querySelector('[data-lb-img]').removeAttribute('src');
+      lb('img').removeAttribute('src');
     });
     getPortal().appendChild(root);
     return root;
@@ -1253,15 +1108,8 @@ const lightboxApi = (() => {
   function render() {
     if (!root || !items.length) return;
     const cur = items[index] || items[0];
-    const img = root.querySelector('[data-lb-img]');
-    const cap = root.querySelector('[data-lb-caption]');
-    const cnt = root.querySelector('[data-lb-counter]');
-    const prev = root.querySelector('[data-lb-prev]');
-    const next = root.querySelector('[data-lb-next]');
-    if (img) {
-      img.src = cur.src;
-      img.alt = cur.caption || '';
-    }
+    const img = lb('img'), cap = lb('caption'), cnt = lb('counter'), prev = lb('prev'), next = lb('next');
+    if (img) { img.src = cur.src; img.alt = cur.caption || ''; }
     if (cap) cap.textContent = cur.caption || cur.src.split('/').pop().split('?')[0] || '';
     if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
     if (prev) prev.hidden = items.length <= 1;
@@ -1286,17 +1134,7 @@ const lightboxApi = (() => {
     render();
     const owner = feedbackRoot(sourceRoot(trigger));
     el.setAttribute('aria-label', t('previewLabel', owner));
-    for (const [control, key] of [
-      ['close', 'closeDialog'],
-      ['prev', 'previousImage'],
-      ['next', 'nextImage'],
-      ['zoom-in', 'zoomIn'],
-      ['zoom-out', 'zoomOut'],
-      ['rotate', 'rotateLeft'],
-      ['reset', 'resetZoom'],
-    ]) {
-      el.querySelector('[data-lb-' + control + ']').setAttribute('aria-label', t(key, owner));
-    }
+    for (const [control, key] of LB_CONTROLS) lb(control).setAttribute('aria-label', t(key, owner));
     overlayEngine.modal.open(el, trigger, owner);
   }
 

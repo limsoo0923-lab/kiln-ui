@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -87,20 +87,24 @@
                   <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
                 </button>
               </div>
-              <select class="kiln-select kiln-select--sm" id="ord-pay-filter" aria-label="Filter by payment method">
+              <select class="kiln-select kiln-select--sm" id="ord-pay-filter" data-kiln-listbox aria-label="Filter by payment method">
                 <option value="all">All Payment Methods</option>
                 <option value="WeChat Pay">WeChat Pay</option>
                 <option value="Alipay">Alipay</option>
                 <option value="Stripe Card">Stripe Card</option>
                 <option value="Apple Pay">Apple Pay</option>
               </select>
-              <select class="kiln-select kiln-select--sm" id="ord-channel-filter" aria-label="Filter by sales channel">
+              <select class="kiln-select kiln-select--sm" id="ord-channel-filter" data-kiln-listbox aria-label="Filter by sales channel">
                 <option value="all">All Channels</option>
                 <option value="WeChat Mini Program">WeChat Mini Program</option>
                 <option value="Web Storefront">Web Storefront</option>
                 <option value="iOS App Store">iOS App Store</option>
                 <option value="Admin Manual Order">Admin Manual Order</option>
               </select>
+              <div class="kiln-date-range kiln-date-range--sm" id="ord-date-range" data-kiln-date-range data-placeholder="Order date range…">
+                <input type="hidden" name="startDate" id="ord-date-start" data-kiln-date-start>
+                <input type="hidden" name="endDate" id="ord-date-end" data-kiln-date-end>
+              </div>
             </div>
           </div>
 
@@ -202,29 +206,35 @@
         </header>
         <form id="ord-create-form" class="kiln-modal__body kiln-field-group">
           <div class="kiln-grid">
-            <label class="kiln-field">
-              <span class="kiln-label">Customer</span>
-              <select class="kiln-select" name="customerId" id="ord-new-customer"></select>
-            </label>
-            <label class="kiln-field">
-              <span class="kiln-label">Payment Status &amp; Method</span>
-              <select class="kiln-select" name="payState" id="ord-new-paystate">
+            <div class="kiln-field">
+              <label class="kiln-label" for="ord-new-customer">Customer</label>
+              <select class="kiln-select" name="customerId" id="ord-new-customer" data-kiln-combobox data-search-placeholder="Search customer or city…">
+                <option value="CUS-101">Claire Xu (New York, NY · Black VIP)</option>
+              </select>
+            </div>
+            <div class="kiln-field">
+              <label class="kiln-label" for="ord-new-paystate">Payment Status &amp; Method</label>
+              <select class="kiln-select" name="payState" id="ord-new-paystate" data-kiln-listbox>
                 <option value="WeChat Pay|paid">Paid · WeChat Pay (move to To Ship)</option>
                 <option value="Alipay|paid">Paid · Alipay (move to To Ship)</option>
                 <option value="Stripe Card|paid">Paid · Stripe Card</option>
                 <option value="WeChat Pay|unpaid">Unpaid · Awaiting customer payment</option>
               </select>
-            </label>
+            </div>
           </div>
           <div class="kiln-grid">
-            <label class="kiln-field">
-              <span class="kiln-label">Active Product</span>
-              <select class="kiln-select" name="productId" id="ord-new-product"></select>
-            </label>
-            <label class="kiln-field">
-              <span class="kiln-label">Variant SKU, Price &amp; Stock</span>
-              <select class="kiln-select" name="variantIndex" id="ord-new-variant"></select>
-            </label>
+            <div class="kiln-field">
+              <label class="kiln-label" for="ord-new-product">Active Product</label>
+              <select class="kiln-select" name="productId" id="ord-new-product" data-kiln-combobox data-search-placeholder="Search active product…">
+                <option value="PRD-101">Aura Thermostatic Concealed Shower System — from $1,280 (46 total)</option>
+              </select>
+            </div>
+            <div class="kiln-field">
+              <label class="kiln-label" for="ord-new-variant">Variant SKU, Price &amp; Stock</label>
+              <select class="kiln-select" name="variantIndex" id="ord-new-variant" data-kiln-listbox>
+                <option value="0">Matte Obsidian · Standard Set (AURA-BLK-STD) — $1,280 · 34 in stock</option>
+              </select>
+            </div>
           </div>
           <div class="kiln-grid">
             <label class="kiln-field">

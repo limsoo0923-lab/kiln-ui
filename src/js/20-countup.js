@@ -2,6 +2,7 @@
 const countUpApi = (() => {
   const NUM_RE = /^(.*?)([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(.*)$/;
   const activeFrames = new Map();
+  const activeFinishers = new Map();
   const pendingObservers = new Map();
   const readyElements = new Set();
 
@@ -42,6 +43,7 @@ const countUpApi = (() => {
       if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
       activeFrames.delete(el);
     }
+    activeFinishers.delete(el);
   }
 
   function disconnectObserver(el) {
@@ -122,6 +124,7 @@ const countUpApi = (() => {
 
     const firstId = requestAnimationFrame(tick);
     activeFrames.set(el, firstId);
+    activeFinishers.set(el, finish);
 
     return { finish, cancel };
   }
@@ -151,8 +154,11 @@ const countUpApi = (() => {
 
   registerCleanup((scope) => {
     const matches = (el) =>
-      !scope || scope === document || el === scope || (typeof scope.contains === 'function' && scope.contains(el));
+      !el.isConnected || !scope || scope === document || el === scope || (typeof scope.contains === 'function' && scope.contains(el));
 
+    for (const [el, finish] of [...activeFinishers.entries()]) {
+      if (matches(el)) finish();
+    }
     for (const el of [...activeFrames.keys()]) {
       if (matches(el)) cancelElement(el);
     }

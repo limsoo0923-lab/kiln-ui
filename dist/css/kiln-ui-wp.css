@@ -241,6 +241,39 @@ body.wp-admin :is(.kiln-admin, .kiln-portal) input[type="checkbox"].kiln-switch 
   box-shadow: none;
 }
 
+/* Preserve contextual Filter Bar (152px) & Pagination Bar (auto) widths against .wp-core-ui select (0,3,1) */
+.wp-core-ui .kiln-admin .kiln-filter-bar__controls select.kiln-select,
+.wp-core-ui .kiln-admin .kiln-filter-bar__controls select[data-kiln-listbox],
+.wp-core-ui .kiln-admin .kiln-filter-bar__controls select[data-kiln-combobox],
+.wp-core-ui .kiln-portal .kiln-filter-bar__controls select.kiln-select,
+.wp-core-ui .kiln-portal .kiln-filter-bar__controls select[data-kiln-listbox],
+.wp-core-ui .kiln-portal .kiln-filter-bar__controls select[data-kiln-combobox] {
+  width: 152px;
+  min-width: 136px;
+}
+
+.wp-core-ui .kiln-admin [data-kiln-table] .kiln-filter-bar__controls :is(select.kiln-select, select[data-kiln-listbox], select[data-kiln-combobox]),
+.wp-core-ui .kiln-portal [data-kiln-table] .kiln-filter-bar__controls :is(select.kiln-select, select[data-kiln-listbox], select[data-kiln-combobox]) {
+  min-width: 0;
+}
+
+@container kiln-data (max-width: 720px) {
+  .wp-core-ui .kiln-admin [data-kiln-table] .kiln-filter-bar__controls :is(select.kiln-select, select[data-kiln-listbox], select[data-kiln-combobox]),
+  .wp-core-ui .kiln-portal [data-kiln-table] .kiln-filter-bar__controls :is(select.kiln-select, select[data-kiln-listbox], select[data-kiln-combobox]) {
+    width: auto;
+  }
+}
+
+.wp-core-ui .kiln-admin .kiln-pagination-bar__controls select.kiln-select,
+.wp-core-ui .kiln-admin .kiln-pagination-bar__controls select[data-kiln-listbox],
+.wp-core-ui .kiln-admin .kiln-pagination-bar__controls select[data-kiln-combobox],
+.wp-core-ui .kiln-portal .kiln-pagination-bar__controls select.kiln-select,
+.wp-core-ui .kiln-portal .kiln-pagination-bar__controls select[data-kiln-listbox],
+.wp-core-ui .kiln-portal .kiln-pagination-bar__controls select[data-kiln-combobox] {
+  width: auto;
+  min-width: 0;
+}
+
 /* Neutralize WP forms.css input/textarea overrides inside .wp-core-ui
    while preserving error, readonly, disabled states and .kiln-input-group seamless corners. */
 .wp-core-ui .kiln-admin input.kiln-input,
@@ -949,6 +982,20 @@ body.wp-admin .wrap.kiln-admin :is(.kiln-modal__head, .kiln-drawer__head, .kiln-
 }
 
 @media (max-width: 600px) {
+  .wp-core-ui .kiln-admin .kiln-filter-bar__controls select.kiln-select,
+  .wp-core-ui .kiln-admin .kiln-filter-bar__controls select[data-kiln-listbox],
+  .wp-core-ui .kiln-admin .kiln-filter-bar__controls select[data-kiln-combobox],
+  .wp-core-ui .kiln-portal .kiln-filter-bar__controls select.kiln-select,
+  .wp-core-ui .kiln-portal .kiln-filter-bar__controls select[data-kiln-listbox],
+  .wp-core-ui .kiln-portal .kiln-filter-bar__controls select[data-kiln-combobox] {
+    width: 100%;
+    min-width: 0;
+  }
+  .wp-core-ui .kiln-admin .kiln-pagination-bar__controls :is(select.kiln-select, select.kiln-select--sm, select[data-kiln-listbox], select[data-kiln-combobox], input.kiln-input, input.kiln-input--sm),
+  .wp-core-ui .kiln-portal .kiln-pagination-bar__controls :is(select.kiln-select, select.kiln-select--sm, select[data-kiln-listbox], select[data-kiln-combobox], input.kiln-input, input.kiln-input--sm) {
+    height: 36px;
+    min-height: 36px;
+  }
   body.wp-admin :is(.kiln-admin, .kiln-portal) .kiln-save-bar :is(button, a, input).kiln-btn.kiln-btn--ghost:not(:disabled):not([aria-disabled="true"]) {
     border-color: var(--kiln-border-control);
     background-color: var(--kiln-bg-surface);
@@ -962,4 +1009,13 @@ body.wp-admin .wrap.kiln-admin :is(.kiln-modal__head, .kiln-drawer__head, .kiln-
     background-color: var(--kiln-bg-muted);
     color: var(--kiln-text);
   }
+}
+
+.wp-core-ui :is(.kiln-admin, .kiln-portal) .kiln-listbox > select[aria-hidden="true"] {
+  width: 1px !important;
+  min-width: 0 !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
 }

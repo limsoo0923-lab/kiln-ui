@@ -47,6 +47,17 @@
     if (initialAccent?.preset && initialAccent.hex) {
       state.accent = initialAccent.preset;
       state.hex = initialAccent.hex.toLowerCase();
+    } else {
+      try {
+        const stored = (sessionStorage.getItem('kiln_accent_preset') || '').trim().toLowerCase();
+        if (/^#[0-9a-f]{6}$/.test(stored)) {
+          state.accent = 'custom';
+          state.hex = stored;
+        } else if (PRESETS[stored]) {
+          state.accent = stored;
+          state.hex = PRESETS[stored];
+        }
+      } catch {}
     }
 
     let flashTimer = 0;

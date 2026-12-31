@@ -160,6 +160,37 @@
       .flatMap((g) => g.items.map((i) => i.slug));
   };
 
+  const DOC_LEGACY_SLUG_MAP = {
+    'media-color': 'media',
+    'seo-savebar': 'savebar',
+    typography: 'tokens',
+    divider: 'layout',
+    affix: 'layout',
+    print: 'layout',
+    'border-beam': 'ai-effects',
+    slider: 'number',
+    'date-picker': 'date-range',
+    listbox: 'select',
+    combobox: 'select',
+  };
+  const KNOWN_DOC_SLUGS = new Set([
+    ...DOCS_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.slug)),
+    'choose',
+    'credits',
+    'sponsor',
+    'icons',
+  ]);
+  const rawInitHash = !isTemplate ? window.location.hash.replace(/^#/, '').trim() : '';
+  const mappedInitSlug = DOC_LEGACY_SLUG_MAP[rawInitHash] || rawInitHash;
+  const initSlug = !isTemplate ? (KNOWN_DOC_SLUGS.has(mappedInitSlug) ? mappedInitSlug : 'overview') : '';
+  const initChannel = !isTemplate ? getChannelForSlug(initSlug) : '';
+  const initSidebarChannel = initChannel || 'guide';
+  if (!isTemplate) {
+    document.body.dataset.docChannel = initChannel;
+    if (initChannel) document.documentElement.dataset.docChannel = initChannel;
+    else delete document.documentElement.dataset.docChannel;
+  }
+
   const ADMIN_SUITE_GROUPS = [
     {
       id: 'overview',
@@ -309,6 +340,24 @@
   ];
   const suiteSearchItems = mapSearchItems(ADMIN_SUITE_GROUPS, 'suite');
 
+  const ACCENT_SWATCH_DEFS = [
+    ['indigo', '#3b5bdb'],
+    ['teal', '#087b78'],
+    ['amber', '#b45309'],
+    ['crimson', '#be123c'],
+    ['wpblue', '#2271b1'],
+    ['slate', '#1e293b'],
+  ];
+  const initialAccentPreset = /^#[0-9a-f]{6}$/i.test(savedAccent)
+    ? 'custom'
+    : (ACCENT_SWATCH_DEFS.some(([k]) => k === savedAccent) ? savedAccent : 'indigo');
+  const renderAccentSwatches = () =>
+    ACCENT_SWATCH_DEFS.map(([key, sw]) => {
+      const active = initialAccentPreset === key;
+      const label = presetLabel(key);
+      return `<button type="button" class="kiln-docs__swatch${active ? ' is-active' : ''}" data-accent-preset="${key}" title="${label}" aria-label="${label}" aria-pressed="${active}" style="--sw:${sw}"></button>`;
+    }).join('');
+
   const topbar = document.createElement('header');
   topbar.className = 'wp-sim__bar';
   topbar.innerHTML = `
@@ -326,9 +375,10 @@
         ? `<a class="wp-sim__back-link" href="${docsIndex}#overview" title="Back to Component Docs"><span aria-hidden="true">←</span><span class="wp-sim__back-full">Docs</span><span class="wp-sim__back-short">Docs</span></a>
         <a class="wp-sim__back-link wp-sim__back-home" href="${homeIndex}" title="Back to Kiln UI Home"><span class="wp-sim__back-full">Home</span><span class="wp-sim__back-short">Home</span></a>`
         : `<nav class="docs-top-nav" aria-label="${tr('文档频道', 'Docs channels')}">
-        <a class="docs-top-nav__link" href="#overview" data-doc-channel="guide">${tr('指南', 'Guide')}</a>
-        <a class="docs-top-nav__link" href="#button" data-doc-channel="components">${tr('组件', 'Components')}</a>
-        <a class="docs-top-nav__link" href="#icons" data-doc-channel="icons">${tr('图标', 'Icons')}</a>
+        <a class="docs-top-nav__link${initChannel === 'guide' ? ' is-active' : ''}" href="#overview" data-doc-channel="guide"${initChannel === 'guide' ? ' aria-current="true"' : ''}>${tr('指南', 'Guide')}</a>
+        <a class="docs-top-nav__link${initChannel === 'components' ? ' is-active' : ''}" href="#button" data-doc-channel="components"${initChannel === 'components' ? ' aria-current="true"' : ''}>${tr('组件', 'Components')}</a>
+        <a class="docs-top-nav__link${initChannel === 'icons' ? ' is-active' : ''}" href="#icons" data-doc-channel="icons"${initChannel === 'icons' ? ' aria-current="true"' : ''}>${tr('图标', 'Icons')}</a>
+        <span class="docs-top-nav__pill is-instant" aria-hidden="true"></span>
       </nav>`}
     </div>
     <div class="wp-sim__bar-right">
@@ -362,12 +412,7 @@
         <div class="kiln-docs__accent-popover" id="docs-accent-popover" role="group" aria-label="${tr('选择主题主色', 'Choose accent color')}" hidden>
           <span class="kiln-docs__accent-title">${tr('主题色', 'Accent')}</span>
           <div class="kiln-docs__accent-grid">
-            <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="${presetLabel('indigo')}" aria-label="${presetLabel('indigo')}" aria-pressed="true" style="--sw:#3b5bdb"></button>
-            <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="${presetLabel('teal')}" aria-label="${presetLabel('teal')}" aria-pressed="false" style="--sw:#087b78"></button>
-            <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="${presetLabel('amber')}" aria-label="${presetLabel('amber')}" aria-pressed="false" style="--sw:#b45309"></button>
-            <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="${presetLabel('crimson')}" aria-label="${presetLabel('crimson')}" aria-pressed="false" style="--sw:#be123c"></button>
-            <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="${presetLabel('wpblue')}" aria-label="${presetLabel('wpblue')}" aria-pressed="false" style="--sw:#2271b1"></button>
-            <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="${presetLabel('slate')}" aria-label="${presetLabel('slate')}" aria-pressed="false" style="--sw:#1e293b"></button>
+            ${renderAccentSwatches()}
           </div>
         </div>
       </div>
@@ -400,7 +445,10 @@
 
   const groupsHtml = NAV_GROUPS.map((group) => {
     const sep = group.sepBefore ? '<li class="kiln-wp-sep" aria-hidden="true"></li>' : '';
-    const isGroupActive = isTemplate && group.items.some((item) => item.template === currentTemplate);
+    const isGroupActive = isTemplate
+      ? group.items.some((item) => item.template === currentTemplate)
+      : group.items.some((item) => item.slug === initSlug);
+    const isGroupHidden = !isTemplate && group.channel !== initSidebarChannel;
     const firstItem = group.items[0];
     const parentHref = firstItem.template
       ? firstItem.href
@@ -417,14 +465,15 @@
           : '';
         return `<li><a class="kiln-docs__nav-link${active ? ' is-active' : ''}" href="${item.href}" data-template-link="${item.template}"${active ? ' aria-current="page"' : ''}><span>${item.label}</span>${badgeSlot}</a></li>`;
       }
+      const active = !isTemplate && item.slug === initSlug;
       const href = isTemplate ? `${docsIndex}#${item.slug}` : `#${item.slug}`;
-      return `<li><a class="kiln-docs__nav-link" href="${href}" data-doc-link="${item.slug}"><span class="kiln-docs__nav-zh">${item.label}</span></a></li>`;
+      return `<li><a class="kiln-docs__nav-link${active ? ' is-active' : ''}" href="${href}" data-doc-link="${item.slug}"${active ? ' aria-current="page"' : ''}><span class="kiln-docs__nav-zh">${item.label}</span></a></li>`;
     }).join('');
 
     const channelAttr = !isTemplate && group.channel ? ` data-doc-channel="${group.channel}"` : '';
 
     return `${sep}
-      <li class="kiln-wp-group${isGroupActive ? ' is-active' : ''}" data-wp-group="${group.id}"${channelAttr}>
+      <li class="kiln-wp-group${isGroupActive ? ' is-active' : ''}" data-wp-group="${group.id}"${channelAttr}${isGroupHidden ? ' hidden' : ''}>
         ${isTemplate
           ? `<a class="kiln-wp-parent" href="${parentHref}" ${parentDataAttr}>
           <span class="kiln-wp-parent__icon" aria-hidden="true">
@@ -449,9 +498,9 @@
     : `${sidebarHeadHtml}
        <li class="wp-sim__sidebar-back">
         <div class="docs-mobile-channels" role="tablist" aria-label="${tr('切换文档频道', 'Switch docs channel')}">
-          <a class="docs-mobile-channels__item" href="#overview" data-doc-channel="guide" data-doc-channel-switch>${tr('指南', 'Guide')}</a>
-          <a class="docs-mobile-channels__item" href="#button" data-doc-channel="components" data-doc-channel-switch>${tr('组件', 'Components')}</a>
-          <a class="docs-mobile-channels__item" href="#icons" data-doc-channel="icons" data-doc-channel-switch>${tr('图标', 'Icons')}</a>
+          <a class="docs-mobile-channels__item${initChannel === 'guide' ? ' is-active' : ''}" href="#overview" data-doc-channel="guide" data-doc-channel-switch${initChannel === 'guide' ? ' aria-current="true"' : ''}>${tr('指南', 'Guide')}</a>
+          <a class="docs-mobile-channels__item${initChannel === 'components' ? ' is-active' : ''}" href="#button" data-doc-channel="components" data-doc-channel-switch${initChannel === 'components' ? ' aria-current="true"' : ''}>${tr('组件', 'Components')}</a>
+          <a class="docs-mobile-channels__item${initChannel === 'icons' ? ' is-active' : ''}" href="#icons" data-doc-channel="icons" data-doc-channel-switch${initChannel === 'icons' ? ' aria-current="true"' : ''}>${tr('图标', 'Icons')}</a>
         </div>
         <div class="docs-mobile-back-links">
           <a class="kiln-docs__nav-link" href="${homeIndex}"><span>${tr('← 官网首页', '← Home')}</span></a>
@@ -460,12 +509,7 @@
 
   const mobileSwatchesHtml = `
     <div class="wp-sim__sidebar-swatches" aria-label="${tr('切换主题主色', 'Switch accent color')}">
-      <button type="button" class="kiln-docs__swatch is-active" data-accent-preset="indigo" title="${presetLabel('indigo')}" aria-pressed="true" style="--sw:#3b5bdb"></button>
-      <button type="button" class="kiln-docs__swatch" data-accent-preset="teal" title="${presetLabel('teal')}" aria-pressed="false" style="--sw:#087b78"></button>
-      <button type="button" class="kiln-docs__swatch" data-accent-preset="amber" title="${presetLabel('amber')}" aria-pressed="false" style="--sw:#b45309"></button>
-      <button type="button" class="kiln-docs__swatch" data-accent-preset="crimson" title="${presetLabel('crimson')}" aria-pressed="false" style="--sw:#be123c"></button>
-      <button type="button" class="kiln-docs__swatch" data-accent-preset="wpblue" title="${presetLabel('wpblue')}" aria-pressed="false" style="--sw:#2271b1"></button>
-      <button type="button" class="kiln-docs__swatch" data-accent-preset="slate" title="${presetLabel('slate')}" aria-pressed="false" style="--sw:#1e293b"></button>
+      ${renderAccentSwatches()}
     </div>`;
 
   const sidebarGithubHtml = `<a class="wp-sim__sidebar-github" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">${GITHUB_SVG}<span>${tr('GitHub 仓库', 'GitHub')}</span></a>`;
@@ -483,7 +527,7 @@
         </button>
         ${sidebarGithubHtml}
       </li>`
-    : `<li class="wp-sim__sidebar-tools wp-sim__sidebar-tools--docs">${mobileSwatchesHtml}<div class="wp-sim__sidebar-lang-wrap">${langSwitchHtml}</div>${sidebarGithubHtml}</li><li class="docs-sidebar-meta"><div class="docs-sidebar-meta__bar" role="group" aria-label="${tr('致谢与支持', 'Credits and support')}"><a class="docs-sidebar-meta__btn" href="#credits" data-doc-link="credits"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#award"></use></svg><span>${tr('致谢', 'Credits')}</span></a><a class="docs-sidebar-meta__btn" href="#sponsor" data-doc-link="sponsor"><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#heart"></use></svg><span>${tr('请喝咖啡', 'Sponsor')}</span></a></div></li>`;
+    : `<li class="wp-sim__sidebar-tools wp-sim__sidebar-tools--docs">${mobileSwatchesHtml}<div class="wp-sim__sidebar-lang-wrap">${langSwitchHtml}</div>${sidebarGithubHtml}</li><li class="docs-sidebar-meta"><div class="docs-sidebar-meta__bar" role="group" aria-label="${tr('致谢与支持', 'Credits and support')}"><a class="docs-sidebar-meta__btn${initSlug === 'credits' ? ' is-active' : ''}" href="#credits" data-doc-link="credits"${initSlug === 'credits' ? ' aria-current="page"' : ''}><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#award"></use></svg><span>${tr('致谢', 'Credits')}</span></a><a class="docs-sidebar-meta__btn${initSlug === 'sponsor' ? ' is-active' : ''}" href="#sponsor" data-doc-link="sponsor"${initSlug === 'sponsor' ? ' aria-current="page"' : ''}><svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="${iconBase}#heart"></use></svg><span>${tr('请喝咖啡', 'Sponsor')}</span></a></div></li>`;
 
   sidebar.innerHTML = `
     <ul class="kiln-wp-menu" role="list">
@@ -513,6 +557,53 @@
   document.body.prepend(sidebar);
   document.body.prepend(menuBack);
   document.body.prepend(topbar);
+
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const topNav = !isTemplate ? topbar.querySelector('.docs-top-nav') : null;
+  const topNavPill = topNav?.querySelector('.docs-top-nav__pill') || null;
+  let topNavHasMeasured = false;
+  let topNavAnimUntil = 0;
+
+  function syncTopNavPill(instant = false) {
+    if (!topNav || !topNavPill) return;
+    const activeLink = topNav.querySelector('.docs-top-nav__link.is-active');
+    if (!activeLink || topNav.offsetWidth === 0 || activeLink.offsetWidth === 0) {
+      topNavPill.style.opacity = '0';
+      return;
+    }
+    const useInstant = instant || !topNavHasMeasured || topNavPill.style.opacity === '0' || reducedMotion();
+    if (useInstant) {
+      topNavPill.classList.add('is-instant');
+    } else {
+      topNavPill.classList.remove('is-instant');
+      topNavAnimUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 280;
+    }
+    topNav.classList.add('has-pill');
+    topNavPill.style.width = `${activeLink.offsetWidth}px`;
+    topNavPill.style.height = `${activeLink.offsetHeight}px`;
+    topNavPill.style.transform = `translate3d(${activeLink.offsetLeft}px, ${activeLink.offsetTop}px, 0)`;
+    topNavPill.style.opacity = '1';
+    topNavHasMeasured = true;
+    if (useInstant) {
+      requestAnimationFrame(() => {
+        topNavPill.classList.remove('is-instant');
+      });
+    }
+  }
+
+  if (topNav) {
+    syncTopNavPill(true);
+    const handleTopNavResize = () => {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      syncTopNavPill(now >= topNavAnimUntil);
+    };
+    if (typeof ResizeObserver === 'function') {
+      const topNavRo = new ResizeObserver(handleTopNavResize);
+      topNavRo.observe(topNav);
+    } else {
+      window.addEventListener('resize', handleTopNavResize);
+    }
+  }
 
   const groups = [...sidebar.querySelectorAll('.kiln-wp-group')];
   const menuBtn = topbar.querySelector('#docs-menu-toggle');
@@ -611,15 +702,31 @@
     return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
   }
 
+  const DOCS_THEME_PROPS = [
+    '--docs-primary',
+    '--docs-primary-hover',
+    '--docs-primary-active',
+    '--docs-primary-soft',
+    '--docs-primary-border',
+  ];
+
   function applyThemeVars(vars, state) {
     const root = document.querySelector('.kiln-admin');
     if (!root) return false;
-    Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
-    document.body.style.setProperty('--docs-primary', vars['--kiln-primary']);
-    document.body.style.setProperty('--docs-primary-hover', vars['--kiln-primary-hover']);
-    document.body.style.setProperty('--docs-primary-active', vars['--kiln-primary-active']);
-    document.body.style.setProperty('--docs-primary-soft', vars['--kiln-primary-soft']);
-    document.body.style.setProperty('--docs-primary-border', vars['--kiln-primary-border']);
+    document.getElementById('kiln-boot-accent')?.remove();
+    if (state.preset === 'indigo') {
+      document.documentElement.removeAttribute('data-kiln-accent');
+      Object.keys(vars).forEach((k) => root.style.removeProperty(k));
+      DOCS_THEME_PROPS.forEach((k) => document.body.style.removeProperty(k));
+    } else {
+      document.documentElement.setAttribute('data-kiln-accent', state.preset);
+      Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+      document.body.style.setProperty('--docs-primary', vars['--kiln-primary']);
+      document.body.style.setProperty('--docs-primary-hover', vars['--kiln-primary-hover']);
+      document.body.style.setProperty('--docs-primary-active', vars['--kiln-primary-active']);
+      document.body.style.setProperty('--docs-primary-soft', vars['--kiln-primary-soft']);
+      document.body.style.setProperty('--docs-primary-border', vars['--kiln-primary-border']);
+    }
     window.KilnUI?.syncTheme();
     accentState = state;
     document.querySelectorAll('[data-accent-preset]').forEach((b) => {
@@ -668,34 +775,55 @@
   const accentPicker = topbar.querySelector('#docs-accent-picker');
   const accentTrigger = topbar.querySelector('#docs-accent-trigger');
   const accentPopover = topbar.querySelector('#docs-accent-popover');
+  let accentOpen = false;
+  let accentCloseTimer = 0;
 
   function setAccentOpen(open) {
     if (!accentPopover || !accentTrigger) return;
-    accentPopover.hidden = !open;
-    accentTrigger.setAttribute('aria-expanded', String(open));
+    const next = Boolean(open);
+    if (next === accentOpen && (next ? !accentPopover.hidden : true)) return;
+    accentOpen = next;
+    window.clearTimeout(accentCloseTimer);
+    accentCloseTimer = 0;
+    accentTrigger.setAttribute('aria-expanded', String(next));
+    if (next) {
+      const wasHidden = accentPopover.hidden;
+      accentPopover.hidden = false;
+      if (!reducedMotion() && wasHidden) {
+        void accentPopover.offsetWidth;
+      }
+      accentPopover.classList.add('is-open');
+    } else {
+      accentPopover.classList.remove('is-open');
+      if (reducedMotion()) {
+        accentPopover.hidden = true;
+      } else {
+        accentCloseTimer = window.setTimeout(() => {
+          accentCloseTimer = 0;
+          if (!accentOpen) accentPopover.hidden = true;
+        }, 165);
+      }
+    }
   }
 
   accentTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
-    setAccentOpen(Boolean(accentPopover?.hidden));
+    setAccentOpen(!accentOpen);
   });
 
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-accent-preset]');
     if (btn) {
       applyAccent(btn.dataset.accentPreset);
-      setAccentOpen(false);
-      const label = btn.title || btn.textContent.trim() || btn.dataset.accentPreset;
-      window.KilnUI?.toast?.show({ id: 'docs-theme', type: 'info', title: isZh ? `主色已切换：${label}` : `Accent switched: ${label}` });
       return;
     }
-    if (accentPopover && !accentPopover.hidden && !accentPicker?.contains(e.target)) {
+    if (accentOpen && !accentPicker?.contains(e.target)) {
       setAccentOpen(false);
     }
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && accentPopover && !accentPopover.hidden) {
+    if (e.key === 'Escape' && accentOpen) {
       setAccentOpen(false);
       accentTrigger?.focus();
     }
@@ -928,6 +1056,9 @@
     }
   });
 
+  let currentDocChannel = initChannel;
+  let currentSidebarChannel = initSidebarChannel;
+
   window.KilnDocsShell = {
     isTemplate,
     isZh,
@@ -951,6 +1082,11 @@
     setActiveDoc(slug) {
       const channel = !isTemplate ? getChannelForSlug(slug) : '';
       const sidebarChannel = channel || 'guide';
+      const channelChanged = !isTemplate && channel !== currentDocChannel;
+      const sidebarChannelChanged = !isTemplate && sidebarChannel !== currentSidebarChannel;
+      currentDocChannel = channel;
+      currentSidebarChannel = sidebarChannel;
+
       if (!isTemplate) {
         document.body.dataset.docChannel = channel;
         if (channel) document.documentElement.dataset.docChannel = channel;
@@ -962,6 +1098,11 @@
           if (active) el.setAttribute('aria-current', 'true');
           else el.removeAttribute('aria-current');
         });
+        if (channelChanged) {
+          syncTopNavPill(false);
+        } else if (!topNavHasMeasured) {
+          syncTopNavPill(true);
+        }
       }
 
       const navLinks = [...sidebar.querySelectorAll('.kiln-docs__nav-link[data-doc-link]')];
@@ -983,7 +1124,18 @@
         const isCurrent = group === activeGroup;
         group.classList.toggle('is-active', isCurrent);
         if (!isTemplate) {
-          group.hidden = group.dataset.docChannel !== sidebarChannel;
+          const shouldHide = group.dataset.docChannel !== sidebarChannel;
+          group.hidden = shouldHide;
+          if (!shouldHide && sidebarChannelChanged && !reducedMotion() && typeof group.animate === 'function') {
+            group.getAnimations?.().forEach((a) => a.cancel());
+            group.animate(
+              [
+                { opacity: 0, transform: 'translateY(4px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+          }
         }
       });
 

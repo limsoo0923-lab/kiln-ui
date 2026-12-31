@@ -598,7 +598,7 @@ test('all 24 official template skeletons (12 x web/wp) pass strict audit and ver
 
   // Verify workbench.html itself does not nest .kiln-serp inside .kiln-card
   const wbHtml = read('docs/templates/workbench.html');
-  assert.match(wbHtml, /<\/section>\s*<div class="kiln-serp">/);
+  assert.match(wbHtml, /<\/section>\s*<div class="kiln-serp"(?:\s[^>]*)?>/);
 
   assert.equal(TEMPLATE_CATALOG.length, 12);
   let checked = 0;

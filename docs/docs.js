@@ -148,10 +148,10 @@ document.addEventListener('DOMContentLoaded', () => {
       activePageAnim?.cancel();
       activePageAnim = nextPage.animate(
         [
-          { opacity: 0, transform: 'translateY(5px)' },
+          { opacity: 0, transform: 'translateY(7px)' },
           { opacity: 1, transform: 'translateY(0)' },
         ],
-        { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
       activePageAnim.onfinish = () => { activePageAnim = null; };
     }
@@ -478,29 +478,56 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const shellSwitch = document.getElementById('docs-shell-header-switch');
-  if (shellSwitch) {
-    const panes = [...document.querySelectorAll('#docs-shell-headers-window [data-shell-target]')];
-    shellSwitch.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-shell-pane]');
-      if (!btn) return;
-      const key = btn.dataset.shellPane;
-      panes.forEach((p) => { p.hidden = p.dataset.shellTarget !== key; });
-      window.dispatchEvent(new Event('resize'));
+  function bindPreviewPaneSwitch(switchEl, panes, btnProp, paneProp, btnSelector) {
+    if (!switchEl || !panes.length) return;
+    let activeKey = panes.find((p) => !p.hidden)?.dataset[paneProp] || panes[0].dataset[paneProp] || '';
+    let activePaneAnim = null;
+    const applyKey = (key) => {
+      if (!key || key === activeKey) return;
+      activeKey = key;
+      let shown = null;
+      panes.forEach((p) => {
+        const match = p.dataset[paneProp] === key;
+        p.hidden = !match;
+        if (match) shown = p;
+      });
+      if (shown && !reducedMotion() && typeof shown.animate === 'function') {
+        activePaneAnim?.cancel();
+        activePaneAnim = shown.animate(
+          [
+            { opacity: 0, transform: 'translateY(6px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        activePaneAnim.onfinish = () => { activePaneAnim = null; };
+      }
+    };
+    switchEl.addEventListener('click', (e) => {
+      const btn = e.target.closest(btnSelector);
+      if (btn) applyKey(btn.dataset[btnProp]);
+    });
+    switchEl.addEventListener('kiln:change', () => {
+      const activeBtn = switchEl.querySelector('.kiln-segmented__item.is-active');
+      if (activeBtn) applyKey(activeBtn.dataset[btnProp]);
     });
   }
 
-  const entrySwitch = document.getElementById('docs-shell-entry-switch');
-  if (entrySwitch) {
-    const entryPanes = [...document.querySelectorAll('#docs-shell-entry-window [data-entry-target]')];
-    entrySwitch.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-entry-pane]');
-      if (!btn) return;
-      const key = btn.dataset.entryPane;
-      entryPanes.forEach((p) => { p.hidden = p.dataset.entryTarget !== key; });
-      window.dispatchEvent(new Event('resize'));
-    });
-  }
+  bindPreviewPaneSwitch(
+    document.getElementById('docs-shell-header-switch'),
+    [...document.querySelectorAll('#docs-shell-headers-window [data-shell-target]')],
+    'shellPane',
+    'shellTarget',
+    '[data-shell-pane]'
+  );
+
+  bindPreviewPaneSwitch(
+    document.getElementById('docs-shell-entry-switch'),
+    [...document.querySelectorAll('#docs-shell-entry-window [data-entry-target]')],
+    'entryPane',
+    'entryTarget',
+    '[data-entry-pane]'
+  );
 
   const demoEntryLoginForm = document.getElementById('demo-entry-login-form');
   if (demoEntryLoginForm) {
@@ -2176,7 +2203,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const SAFE_INLINE_STYLE_PROP = /^(?:--[a-z0-9-]+|width|background(?:-color)?)$/i;
-  const RUNTIME_AUTO_ID_RE = /^kiln-(?:listbox|combobox|dropdown|popover|tooltip|date-range|tab|panel)-/;
+  const RUNTIME_AUTO_ID_RE = /^kiln-(?:listbox|combobox|dropdown|popover|tooltip|floating|date-range|date-picker|tree|tab|panel)-/;
   const ID_REF_ATTRS = [
     'for',
     'form',
@@ -2247,6 +2274,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+    // Strip hydrated Date Picker controls back to declarative <input>
+    node.querySelectorAll('[data-kiln-date-picker]').forEach((wrap) => {
+      wrap.querySelectorAll('.kiln-date-picker__trigger, .kiln-date-picker__clear, .kiln-date-picker__panel').forEach((el) => el.remove());
+      wrap.querySelectorAll('input, [data-kiln-date-input]').forEach((inp) => {
+        inp.removeAttribute('aria-hidden');
+        inp.removeAttribute('tabindex');
+      });
+    });
+
     node.querySelectorAll(
       '[data-kiln-tag-input] .kiln-tag[data-tag-val], [data-kiln-tag-input] [data-kiln-tag-undo], [data-kiln-tag-input] .kiln-tag-input__chip, [data-kiln-combobox] .kiln-combobox__chip, .kiln-color__guard, .kiln-card__tabs-thumb, .kiln-segmented__thumb, .kiln-tabs__ink'
     ).forEach((el) => el.remove());
@@ -2302,7 +2338,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     for (const el of all) {
       if (!el.attributes) continue;
-      el.classList?.remove('has-thumb', 'has-ink');
+      if (el.hasAttribute('class')) {
+        const keptClasses = (el.getAttribute('class') || '')
+          .split(/\s+/)
+          .filter((cls) => cls && cls !== 'has-thumb' && cls !== 'has-ink' && !/^docs-/.test(cls) && !/^kiln-demo/.test(cls));
+        if (keptClasses.length) el.setAttribute('class', keptClasses.join(' '));
+        else el.removeAttribute('class');
+      }
       for (const attr of [...el.attributes]) {
         const name = attr.name.toLowerCase();
         if (
@@ -2361,21 +2403,23 @@ document.addEventListener('DOMContentLoaded', () => {
       if (id && id !== 'docs-md-drawer') overlayIds.add(id);
     });
 
-    const clone = sanitizeClone(targetEl.cloneNode(true));
+    const rawClone = targetEl.cloneNode(true);
+    const isFrame = rawClone.classList?.contains('docs-app-frame')
+      || rawClone.classList?.contains('docs-workbench-frame')
+      || rawClone.classList?.contains('docs-preview-window__canvas');
+    const demoBody = !isFrame && rawClone.classList?.contains('kiln-card') && !rawClone.querySelector(':scope > .kiln-card__foot')
+      ? rawClone.querySelector(':scope > .kiln-card__body.kiln-demo')
+      : null;
+    const demoRows = demoBody ? [...demoBody.querySelectorAll(':scope > .kiln-demo__row')] : [];
+
+    const clone = sanitizeClone(rawClone);
     let html = '';
-    if (clone.classList?.contains('docs-app-frame') || clone.classList?.contains('docs-workbench-frame')) {
+    if (isFrame) {
       html = dedentHtml(clone.innerHTML);
-    } else if (clone.classList?.contains('kiln-card')) {
-      const demoBody = clone.querySelector(':scope > .kiln-card__body.kiln-demo');
-      const hasFoot = clone.querySelector(':scope > .kiln-card__foot');
-      if (demoBody && !hasFoot) {
-        const rows = [...demoBody.querySelectorAll(':scope > .kiln-demo__row')];
-        html = rows.length
-          ? rows.map((r) => dedentHtml(r.innerHTML)).join('\n\n')
-          : dedentHtml(demoBody.innerHTML);
-      } else {
-        html = dedentHtml(clone.outerHTML);
-      }
+    } else if (demoBody) {
+      html = demoRows.length
+        ? demoRows.map((r) => dedentHtml(r.innerHTML)).join('\n\n')
+        : dedentHtml(demoBody.innerHTML);
     } else {
       html = dedentHtml(clone.outerHTML);
     }

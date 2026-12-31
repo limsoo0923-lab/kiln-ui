@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../dist/css/kiln-ui.css">
   <link rel="stylesheet" href="../../dist/css/kiln-ui-wp.css">
   <link rel="stylesheet" href="../docs.css">
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}}catch(e){}})();</script>
+  <script>(function(){try{var q=new URLSearchParams(location.search).get('host');var h=(q==='wp'||q==='modern')?q:sessionStorage.getItem('kiln_suite_host');if(h==='wp'){document.documentElement.setAttribute('data-wp-sim','');if(sessionStorage.getItem('kiln_wp_menu_folded')==='1')document.documentElement.setAttribute('data-wp-folded','');}var a=sessionStorage.getItem('kiln_accent_preset');if(a&&a!=='indigo'){if(/^#[0-9a-f]{6}$/i.test(a)){var n=parseInt(a.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,d=function(k){return'#'+[r,g,b].map(function(c){return Math.max(0,Math.round(c*(1-k))).toString(16).padStart(2,'0')}).join('')},hv=d(0.14),ac=d(0.26),st=document.createElement('style');st.id='kiln-boot-accent';st.textContent='html[data-kiln-accent="custom"] body,html[data-kiln-accent="custom"] .kiln-admin,html[data-kiln-accent="custom"] .kiln-portal{--docs-primary:'+a+';--docs-primary-hover:'+hv+';--docs-primary-active:'+ac+';--docs-primary-soft:rgba('+r+','+g+','+b+',0.09);--docs-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-primary:'+a+';--kiln-primary-hover:'+hv+';--kiln-primary-active:'+ac+';--kiln-primary-soft:rgba('+r+','+g+','+b+',0.09);--kiln-primary-border:rgba('+r+','+g+','+b+',0.26);--kiln-focus-color:'+hv+';--kiln-focus-ring:0 0 0 3px rgba('+r+','+g+','+b+',0.18)}';document.head.appendChild(st);document.documentElement.setAttribute('data-kiln-accent','custom');}else{document.documentElement.setAttribute('data-kiln-accent',a);}}}catch(e){}})();</script>
   <script src="../../dist/js/kiln-ui.js" defer></script>
   <script src="suite-store.js" defer></script>
 </head>
@@ -60,10 +60,10 @@
                 <svg class="kiln-icon kiln-icon--sm" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#x"></use></svg>
               </button>
             </div>
-            <select class="kiln-select kiln-select--sm" id="prd-cat-filter" aria-label="Filter by category">
+            <select class="kiln-select kiln-select--sm" id="prd-cat-filter" data-kiln-listbox aria-label="Filter by category">
               <option value="all">All categories</option>
             </select>
-            <select class="kiln-select kiln-select--sm" id="prd-sort" aria-label="Sort products">
+            <select class="kiln-select kiln-select--sm" id="prd-sort" data-kiln-listbox aria-label="Sort products">
               <option value="default">Recently updated</option>
               <option value="sales_desc">Best selling</option>
               <option value="price_desc">Price: high to low</option>
@@ -281,6 +281,7 @@
                 <div class="kiln-table__row-actions">
                   <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-prd-quick="${esc(p.id)}">Price &amp; stock</button>
                   <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="workbench.html#${esc(p.id)}">Edit</a>
+                  <button type="button" class="kiln-btn kiln-btn--danger-ghost kiln-btn--sm" data-prd-del="${esc(p.id)}">Delete</button>
                 </div>
               </td>
             </tr>`;
@@ -301,6 +302,8 @@
         search.value = '';
         catFilter.value = 'all';
         sortSel.value = 'default';
+        catFilter.dispatchEvent(new Event('change'));
+        sortSel.dispatchEvent(new Event('change'));
         tabMode = 'all';
         tabs.querySelector('[data-value="all"]').click();
         render();
@@ -340,7 +343,23 @@
         }
       });
 
-      tbody.addEventListener('click', (e) => {
+      tbody.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('[data-prd-del]');
+        if (delBtn) {
+          const p = store.findProduct(delBtn.dataset.prdDel);
+          if (!p) return;
+          const ok = await KilnUI.popconfirm(delBtn, {
+            title: `Delete "${p.title}"?`,
+            description: `SKU ${p.sku} will be removed from the catalog.`,
+            confirmLabel: 'Delete',
+            danger: true,
+          });
+          if (ok && store.deleteProducts([p.id])) {
+            KilnUI.toast.show({ type: 'warning', title: `Deleted "${p.title}"` });
+          }
+          return;
+        }
+
         const restockBtn = e.target.closest('[data-prd-restock]');
         if (restockBtn) {
           const p = store.adjustProductStock(restockBtn.dataset.prdRestock, 20, 'Quick catalog restock');

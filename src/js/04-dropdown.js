@@ -51,11 +51,26 @@
     });
     trigger.setAttribute('aria-expanded', 'true');
     activeFloat = { trigger, panel, type, align };
+    if (type === 'popover') {
+      const focusables = getPopoverFocusables(panel);
+      if (focusables.length) {
+        focusables[0].focus({ preventScroll: true });
+      } else {
+        if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+        panel.focus({ preventScroll: true });
+      }
+    }
   }
 
   function getMenuItems(panel) {
     return [...panel.querySelectorAll('[role="menuitem"]:not(:disabled):not([aria-disabled="true"]), .kiln-dropdown__item:not(:disabled):not([aria-disabled="true"])')]
       .filter((el) => !el.hidden && el.getClientRects().length > 0);
+  }
+
+  function getPopoverFocusables(panel) {
+    const hasLayout = typeof panel.getClientRects === 'function' && panel.getClientRects().length > 0;
+    return [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.hidden && !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true' && (!hasLayout || el.getClientRects().length > 0));
   }
 
   registerFloatingController({
@@ -110,6 +125,14 @@
       closeActive(false);
     });
 
+    document.addEventListener('focusin', (event) => {
+      if (!activeFloat) return;
+      const target = event.target instanceof Node ? event.target : null;
+      if (!target) return;
+      if (activeFloat.trigger.contains(target) || activeFloat.panel.contains(target)) return;
+      closeActive(false);
+    });
+
     document.addEventListener('keydown', (event) => {
       if (!activeFloat || event.defaultPrevented) return;
       if (event.key === 'Escape') {
@@ -117,6 +140,36 @@
         event.stopPropagation();
         closeActive(true);
         return;
+      }
+      if (event.key === 'Tab') {
+        if (activeFloat.type === 'dropdown') {
+          if (activeFloat.panel.contains(document.activeElement) && activeFloat.trigger.isConnected) {
+            activeFloat.trigger.focus({ preventScroll: true });
+          }
+          closeActive(false);
+          return;
+        }
+        if (activeFloat.type === 'popover') {
+          const focusables = getPopoverFocusables(activeFloat.panel);
+          if (!focusables.length) {
+            if (event.shiftKey) {
+              event.preventDefault();
+              closeActive(true);
+            } else {
+              if (activeFloat.trigger.isConnected) activeFloat.trigger.focus({ preventScroll: true });
+              closeActive(false);
+            }
+            return;
+          }
+          if (event.shiftKey && (document.activeElement === focusables[0] || document.activeElement === activeFloat.panel)) {
+            event.preventDefault();
+            closeActive(true);
+          } else if (!event.shiftKey && document.activeElement === focusables[focusables.length - 1]) {
+            if (activeFloat.trigger.isConnected) activeFloat.trigger.focus({ preventScroll: true });
+            closeActive(false);
+          }
+          return;
+        }
       }
       if (activeFloat.type === 'dropdown' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         const items = getMenuItems(activeFloat.panel);
@@ -187,6 +240,8 @@
       const { signal } = controller;
       entryControllers.set(container, controller);
       panel.hidden = true;
+      if (!trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'dialog');
+      if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
       trigger.setAttribute('aria-expanded', 'false');
       connectTrigger(panel, trigger);
       entries.add({ container, trigger, panel });

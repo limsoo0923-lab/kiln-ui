@@ -3,37 +3,67 @@ const formsApi = (() => {
   const formEntries = new Map();
   const tableSelectCleanups = new Map();
   const controlCleanups = new Map();
+  const segmentedSyncs = new WeakMap();
+  const getNow = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+  const qsa = (el, sel) => [...(el?.querySelectorAll?.(sel) || [])];
+  const resolveEl = (f) => (typeof f === 'string' ? document.querySelector(f) : f);
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (tag === 'button') el.type = 'button';
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const fireInputChange = (el) => {
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const mountCtrl = (el, key, extra) => {
+    el.dataset[key] = 'true';
+    const ctrl = new AbortController();
+    controlCleanups.set(el, () => {
+      ctrl.abort();
+      extra?.();
+      delete el.dataset[key];
+    });
+    return ctrl.signal;
+  };
+  const onResetSoon = (form, signal, fn) => form?.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) fn(); }, 0), { signal });
   let leaving = false;
   let beforeUnloadBound = false;
   let globalListenersBound = false;
 
   function serializeForm(form) {
     const params = new URLSearchParams();
-    for (const [k, v] of new FormData(form).entries()) {
-      if (typeof File !== 'undefined' && v instanceof File) {
-        params.append(k, v.name ? `${v.name}:${v.size}:${v.lastModified}` : '');
-      } else {
-        params.append(k, String(v));
-      }
+    const fileSig = (f) => (f?.name ? `${f.name}:${f.size}:${f.lastModified}` : '');
+    let usedFormData = false;
+    if (typeof FormData === 'function') {
+      try {
+        for (const [k, v] of new FormData(form).entries()) {
+          params.append(k, typeof File !== 'undefined' && v instanceof File ? fileSig(v) : String(v));
+        }
+        usedFormData = true;
+      } catch { /* fallback for non-native form mocks */ }
     }
-    const unnamed = form.elements ? Array.from(form.elements) : [];
-    for (let i = 0; i < unnamed.length; i += 1) {
-      const el = unnamed[i];
-      if (!el || el.disabled || el.name) continue;
+    const fields = form.elements ? Array.from(form.elements) : qsa(form, 'input, select, textarea');
+    for (let i = 0; i < fields.length; i += 1) {
+      const el = fields[i];
+      if (!el || el.disabled || el.hasAttribute?.('disabled')) continue;
+      const fieldName = el.name || el.getAttribute?.('name') || '';
+      if (usedFormData && fieldName) continue;
       const tag = el.tagName;
       if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') continue;
-      const type = (el.type || '').toLowerCase();
-      if (type === 'button' || type === 'submit' || type === 'reset' || type === 'image') continue;
-      const key = `__kiln_unnamed_${el.id || i}`;
+      const type = (el.type || el.getAttribute?.('type') || '').toLowerCase();
+      if (/^(?:button|submit|reset|image)$/.test(type)) continue;
+      const key = fieldName || `__kiln_unnamed_${el.id || i}`;
       if (type === 'file') {
-        const files = el.files ? Array.from(el.files) : [];
-        params.append(key, files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|'));
+        params.append(key, Array.from(el.files || []).map(fileSig).join('|'));
       } else if (type === 'checkbox' || type === 'radio') {
         if (el.checked) params.append(key, el.value || 'on');
       } else if (tag === 'SELECT' && el.multiple) {
-        for (const opt of Array.from(el.selectedOptions)) params.append(key, opt.value);
+        for (const opt of Array.from(el.selectedOptions || [])) params.append(key, opt.value);
       } else {
-        params.append(key, el.value);
+        params.append(key, el.value ?? '');
       }
     }
     params.sort();
@@ -116,11 +146,7 @@ const formsApi = (() => {
     document.body.appendChild(helper);
     helper.select();
     let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
     helper.remove();
     return ok;
   }
@@ -128,45 +154,30 @@ const formsApi = (() => {
   function smoothRemove(el) {
     if (!el) return;
     const isTag = el.classList.contains('kiln-tag');
-    smoothCollapse(el, {
-      axis: isTag ? 'x' : 'y',
-      duration: isTag ? 180 : 220,
-    });
+    smoothCollapse(el, { axis: isTag ? 'x' : 'y', duration: isTag ? 180 : 220 });
   }
 
   function syncTableWrapOverflow(wrap) {
-    if (!(wrap instanceof HTMLElement)) return;
-    if (wrap.clientWidth <= 0) return;
+    if (!(wrap instanceof HTMLElement) || wrap.clientWidth <= 0) return;
     const overflows = wrap.scrollWidth > wrap.clientWidth + 1;
     if (overflows) wrap.setAttribute('tabindex', '0');
     else wrap.removeAttribute('tabindex');
-    // Only reveal adjacent scroll hint when table genuinely overflows!
     const prev = wrap.previousElementSibling;
-    if (prev && prev.classList.contains('kiln-table-scroll-hint')) {
+    if (prev?.classList.contains('kiln-table-scroll-hint')) {
       prev.classList.toggle('is-visible', overflows);
       prev.classList.toggle('is-hidden', !overflows);
     }
   }
 
   registerCleanup((scope) => {
-    for (const [form] of [...formEntries]) {
-      if (!form.isConnected || (scope && scope.contains(form))) {
-        formEntries.get(form).controller.abort();
-        formEntries.delete(form);
+    const sweep = (map, fn) => {
+      for (const [el, val] of [...map]) {
+        if (!el.isConnected || (scope && scope.contains(el))) { fn(val); map.delete(el); }
       }
-    }
-    for (const [container, cleanup] of [...tableSelectCleanups]) {
-      if (!container.isConnected || (scope && scope.contains(container))) {
-        cleanup();
-        tableSelectCleanups.delete(container);
-      }
-    }
-    for (const [el, cleanup] of [...controlCleanups]) {
-      if (!el.isConnected || (scope && scope.contains(el))) {
-        cleanup();
-        controlCleanups.delete(el);
-      }
-    }
+    };
+    sweep(formEntries, (entry) => entry.controller.abort());
+    sweep(tableSelectCleanups, (fn) => fn());
+    sweep(controlCleanups, (fn) => fn());
     syncBeforeUnload();
   });
 
@@ -181,7 +192,38 @@ const formsApi = (() => {
       // Dismissible notice (smooth fade)
       const dismissBtn = target.closest('[data-kiln-notice-dismiss]');
       if (dismissBtn) {
-        smoothRemove(dismissBtn.closest('.kiln-notice'));
+        const notice = dismissBtn.closest('.kiln-notice');
+        if (notice) {
+          notice.dispatchEvent(new CustomEvent('kiln:notice-dismiss', { bubbles: true }));
+          if (notice.contains(document.activeElement)) {
+            const focusSel = 'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+            const parentOf = (n) => n?.parentElement || (n?.parentNode?.tagName ? n.parentNode : null);
+            const isVisibleFocusable = (el) => {
+              if (!el || el.disabled || el.hasAttribute?.('disabled') || el.getAttribute?.('tabindex') === '-1') return false;
+              if (el.tagName === 'INPUT' && String(el.type || el.getAttribute?.('type') || '').toLowerCase() === 'hidden') return false;
+              for (let cur = el; cur?.tagName; cur = parentOf(cur)) {
+                if (cur.hidden || cur.hasAttribute?.('hidden') || cur.getAttribute?.('aria-hidden') === 'true') return false;
+              }
+              return true;
+            };
+            const findIn = (node) => (node?.matches?.(focusSel) && isVisibleFocusable(node) ? node : qsa(node, focusSel).find(isVisibleFocusable) || null);
+            const parentEl = parentOf(notice);
+            const sibs = [...(parentEl?.children || [])];
+            const idx = sibs.indexOf(notice);
+            const orderedSibs = idx >= 0 ? [...sibs.slice(idx + 1), ...sibs.slice(0, idx).reverse()] : [];
+            let nextFocus = null;
+            for (const sib of orderedSibs) {
+              nextFocus = findIn(sib);
+              if (nextFocus) break;
+            }
+            if (!nextFocus) {
+              nextFocus = parentEl?.closest?.('[tabindex], .kiln-admin') || parentEl;
+              if (nextFocus && !nextFocus.hasAttribute?.('tabindex')) nextFocus.setAttribute?.('tabindex', '-1');
+            }
+            nextFocus?.focus?.({ preventScroll: true });
+          }
+          smoothRemove(notice);
+        }
         return;
       }
 
@@ -207,25 +249,19 @@ const formsApi = (() => {
           errorMessage: copyBtn.dataset.copyError || t('copyError', copyBtn),
         });
         if (ok) {
-          if (copyBtn._kilnCopyTimer) {
-            window.clearTimeout(copyBtn._kilnCopyTimer);
-            copyBtn._kilnCopyTimer = null;
-          }
+          if (copyBtn._kilnCopyTimer) window.clearTimeout(copyBtn._kilnCopyTimer);
           copyBtn.classList.add('is-copied');
           const useEl = copyBtn.querySelector('use');
           if (useEl) {
-            if (!copyBtn.dataset.kilnOrigIcon) {
+            if (!copyBtn._origIcon) {
               const cur = useEl.getAttribute('href') || '';
-              if (cur) copyBtn.dataset.kilnOrigIcon = cur.replace(/#circle-check$/, '#copy');
+              if (cur) copyBtn._origIcon = cur.replace(/#circle-check$/, '#copy');
             }
-            const orig = copyBtn.dataset.kilnOrigIcon || '';
-            if (orig) useEl.setAttribute('href', orig.replace(/#[^#]+$/, '#circle-check'));
+            if (copyBtn._origIcon) useEl.setAttribute('href', copyBtn._origIcon.replace(/#[^#]+$/, '#circle-check'));
           }
           copyBtn._kilnCopyTimer = window.setTimeout(() => {
             copyBtn._kilnCopyTimer = null;
-            if (useEl && copyBtn.dataset.kilnOrigIcon) {
-              useEl.setAttribute('href', copyBtn.dataset.kilnOrigIcon);
-            }
+            if (useEl && copyBtn._origIcon) useEl.setAttribute('href', copyBtn._origIcon);
             copyBtn.classList.remove('is-copied');
           }, 1600);
         }
@@ -238,11 +274,8 @@ const formsApi = (() => {
         const th = sortBtn.closest('th');
         const table = sortBtn.closest('table');
         if (th && table) {
-          const current = th.getAttribute('aria-sort');
-          const next = current === 'ascending' ? 'descending' : 'ascending';
-          table.querySelectorAll('th[aria-sort]').forEach((cell) => {
-            if (cell !== th) cell.setAttribute('aria-sort', 'none');
-          });
+          const next = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+          qsa(table, 'th[aria-sort]').forEach((cell) => { if (cell !== th) cell.setAttribute('aria-sort', 'none'); });
           th.setAttribute('aria-sort', next);
           const colIdx = [...th.parentElement.children].indexOf(th);
           const key = sortBtn.dataset.sortKey || String(colIdx);
@@ -250,27 +283,20 @@ const formsApi = (() => {
             const tbody = table.tBodies[0];
             const rows = [...tbody.rows];
             const sortLocale = getSortLocale(table);
+            const isEmpty = (raw) => !raw || /^(?:-|—|–|--)$/.test(raw);
             const parseSortNum = (raw) => {
               const cleaned = raw.replace(/[,¥$€£￥%\s]/g, '');
-              if (cleaned === '' || cleaned === '-' || cleaned === '—' || cleaned === '–' || cleaned === '--') return NaN;
-              return Number(cleaned);
+              return isEmpty(cleaned) ? NaN : Number(cleaned);
             };
-            const isEmpty = (raw) => raw === '' || raw === '-' || raw === '—' || raw === '–' || raw === '--';
             rows.sort((a, b) => {
               const va = a.cells[colIdx]?.dataset.sortValue ?? a.cells[colIdx]?.textContent?.trim() ?? '';
               const vb = b.cells[colIdx]?.dataset.sortValue ?? b.cells[colIdx]?.textContent?.trim() ?? '';
-              const ea = isEmpty(va);
-              const eb = isEmpty(vb);
+              const ea = isEmpty(va), eb = isEmpty(vb);
               if (ea !== eb) return ea ? 1 : -1;
               if (ea && eb) return 0;
-              const na = parseSortNum(va);
-              const nb = parseSortNum(vb);
-              const aNum = !Number.isNaN(na);
-              const bNum = !Number.isNaN(nb);
-              let cmp;
-              if (aNum && bNum) cmp = na - nb;
-              else if (aNum !== bNum) cmp = aNum ? -1 : 1;
-              else cmp = va.localeCompare(vb, sortLocale);
+              const na = parseSortNum(va), nb = parseSortNum(vb);
+              const aNum = !Number.isNaN(na), bNum = !Number.isNaN(nb);
+              const cmp = aNum && bNum ? na - nb : aNum !== bNum ? (aNum ? -1 : 1) : va.localeCompare(vb, sortLocale);
               return next === 'ascending' ? cmp : -cmp;
             });
             rows.forEach((r) => tbody.appendChild(r));
@@ -291,8 +317,7 @@ const formsApi = (() => {
       if (dest.hash && dest.origin === curr.origin && dest.pathname === curr.pathname && dest.search === curr.search) return;
 
       event.preventDefault();
-      const firstDirtyForm = [...formEntries.values()].find((entry) => entry.form.isConnected && entry.dirty && !entry.submitting)?.form;
-      const msgRoot = firstDirtyForm || link;
+      const msgRoot = [...formEntries.values()].find((entry) => entry.form.isConnected && entry.dirty && !entry.submitting)?.form || link;
       const confirmed = await overlayEngine.confirm({
         root: msgRoot,
         title: t('unsavedLeaveTitle', msgRoot),
@@ -310,54 +335,42 @@ const formsApi = (() => {
   }
 
   const aiUndoHistory = new WeakMap();
-
-  function getAiFieldInput(field) {
-    return field ? field.querySelector('input.kiln-input, textarea.kiln-textarea') : null;
-  }
+  const getAiFieldInput = (field) => field?.querySelector('input.kiln-input, textarea.kiln-textarea') || null;
 
   function setAiFieldLoading(field, loading, statusText) {
-    const el = typeof field === 'string' ? document.querySelector(field) : field;
+    const el = resolveEl(field);
     if (!el) return;
     const isBusy = Boolean(loading);
     el.classList.toggle('is-loading', isBusy);
-    el.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+    el.setAttribute('aria-busy', String(isBusy));
     const liveHint = el.closest('.kiln-field')?.querySelector('.kiln-hint[aria-live]');
     if (liveHint && typeof statusText === 'string') {
-      if (isBusy && !liveHint.hasAttribute('data-kiln-ai-orig-hint')) {
-        liveHint.setAttribute('data-kiln-ai-orig-hint', liveHint.textContent || '');
-      }
+      if (isBusy && liveHint._origHint === undefined) liveHint._origHint = liveHint.textContent || '';
       liveHint.textContent = statusText;
-    } else if (liveHint && !isBusy && liveHint.hasAttribute('data-kiln-ai-orig-hint') && statusText === undefined) {
-      liveHint.textContent = liveHint.getAttribute('data-kiln-ai-orig-hint') || '';
-      liveHint.removeAttribute('data-kiln-ai-orig-hint');
+    } else if (liveHint && !isBusy && liveHint._origHint !== undefined && statusText === undefined) {
+      liveHint.textContent = liveHint._origHint;
+      delete liveHint._origHint;
     }
     const input = getAiFieldInput(el);
     if (input) {
       if (isBusy) {
-        if (!input.hasAttribute('data-kiln-ai-prev-ro')) {
-          input.setAttribute('data-kiln-ai-prev-ro', input.readOnly ? '1' : '0');
-        }
+        if (input._prevRo === undefined) input._prevRo = input.readOnly;
         input.readOnly = true;
-      } else {
-        const prevRo = input.getAttribute('data-kiln-ai-prev-ro');
-        if (prevRo !== null) {
-          input.readOnly = prevRo === '1';
-          input.removeAttribute('data-kiln-ai-prev-ro');
-        }
+      } else if (input._prevRo !== undefined) {
+        input.readOnly = input._prevRo;
+        delete input._prevRo;
       }
     }
-    el.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action], [data-kiln-ai-undo]').forEach((btn) => {
-      btn.disabled = isBusy;
-    });
+    const actionBtns = qsa(el, '[data-kiln-ai-trigger], [data-kiln-ai-action], [data-kiln-ai-undo]');
+    if (isBusy && input && actionBtns.includes(document.activeElement)) input.focus({ preventScroll: true });
+    actionBtns.forEach((btn) => { btn.disabled = isBusy; });
   }
 
   function applyAiFieldResult(field, nextValue) {
-    const el = typeof field === 'string' ? document.querySelector(field) : field;
-    if (!el) return;
+    const el = resolveEl(field);
     const input = getAiFieldInput(el);
-    if (!input) return;
-    const prevValue = input.value;
-    aiUndoHistory.set(el, prevValue);
+    if (!el || !input) return;
+    aiUndoHistory.set(el, input.value);
     input.value = String(nextValue ?? '');
     const undoBtn = el.querySelector('[data-kiln-ai-undo]');
     if (undoBtn) {
@@ -368,28 +381,24 @@ const formsApi = (() => {
     flashTarget.classList.remove('kiln-ai-flash');
     void flashTarget.offsetWidth;
     flashTarget.classList.add('kiln-ai-flash');
-    const clearTimer = Number(flashTarget.dataset.kilnAiFlashTimer || 0);
-    if (clearTimer) window.clearTimeout(clearTimer);
-    flashTarget.dataset.kilnAiFlashTimer = String(window.setTimeout(() => {
+    if (flashTarget._aiTimer) window.clearTimeout(flashTarget._aiTimer);
+    flashTarget._aiTimer = window.setTimeout(() => {
       flashTarget.classList.remove('kiln-ai-flash');
-      delete flashTarget.dataset.kilnAiFlashTimer;
-    }, 1200));
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+      delete flashTarget._aiTimer;
+    }, 1200);
+    fireInputChange(input);
   }
 
   function undoAiField(field) {
-    const el = typeof field === 'string' ? document.querySelector(field) : field;
-    if (!el || !aiUndoHistory.has(el)) return;
+    const el = resolveEl(field);
     const input = getAiFieldInput(el);
-    if (!input) return;
+    if (!el || !input || !aiUndoHistory.has(el)) return;
     input.value = aiUndoHistory.get(el);
     aiUndoHistory.delete(el);
     const undoBtn = el.querySelector('[data-kiln-ai-undo]');
     if (undoBtn) undoBtn.hidden = true;
     el.classList.remove('has-undo');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+    fireInputChange(input);
   }
 
   registerModule((scope) => {
@@ -397,13 +406,34 @@ const formsApi = (() => {
 
     // 1. Progress bars
     queryAllWithSelf(scope, '[data-kiln-progress], [data-progress-value]').forEach((el) => {
-      const raw = el.dataset.kilnProgress ?? el.dataset.progressValue ?? '0';
-      const val = Math.min(100, Math.max(0, Number(raw) || 0));
+      const val = Math.min(100, Math.max(0, Number(el.dataset.kilnProgress ?? el.dataset.progressValue) || 0));
       el.style.setProperty('--kiln-progress', `${val}%`);
+      if (!el.closest('.kiln-progress')?.classList.contains('kiln-progress--indeterminate')) {
+        const track = el.closest('[role="progressbar"], .kiln-progress__track') || (el.classList.contains('kiln-progress') ? el : null);
+        if (track) {
+          for (const [k, v] of [['role', 'progressbar'], ['aria-valuemin', '0'], ['aria-valuemax', '100']]) {
+            if (!track.hasAttribute(k)) track.setAttribute(k, v);
+          }
+          track.setAttribute('aria-valuenow', String(Math.round(val)));
+        }
+      }
+    });
+
+    // 1b. Clickable table rows (keyboard Enter / Space parity)
+    queryAllWithSelf(scope, 'tr[data-kiln-row-click]').forEach((row) => {
+      if (row.dataset.kilnRowClickReady === 'true') return;
+      const addedTabIndex = !row.hasAttribute('tabindex');
+      if (addedTabIndex) row.tabIndex = 0;
+      const signal = mountCtrl(row, 'kilnRowClickReady', () => { if (addedTabIndex) row.removeAttribute('tabindex'); });
+      row.addEventListener('keydown', (event) => {
+        if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        row.click();
+      }, { signal });
     });
 
     // 2. Table overflow tabindex & real-overflow scroll hint
-    queryAllWithSelf(scope, '.kiln-table-wrap').forEach(wrap => {
+    queryAllWithSelf(scope, '.kiln-table-wrap').forEach((wrap) => {
       syncTableWrapOverflow(wrap);
       watchSize(wrap, () => syncTableWrapOverflow(wrap));
       const table = wrap.querySelector('.kiln-table');
@@ -430,27 +460,21 @@ const formsApi = (() => {
       const countEl = container.querySelector('[data-kiln-bulk-count]');
       const clearBtn = container.querySelector('[data-kiln-bulk-clear]');
 
-      const getVisibleChecks = () =>
-        [...container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]')].filter(
-          (c) => !c.disabled && !c.closest('tr[hidden]')
-        );
+      const getAllChecks = () => qsa(container, 'tbody input[type="checkbox"][data-kiln-row-check]');
+      const getVisibleChecks = () => getAllChecks().filter((c) => !c.disabled && !c.closest('tr[hidden]'));
 
       let savedPartial = null;
       const rememberPartialIfAny = () => {
         const vis = getVisibleChecks();
         const chk = vis.filter((c) => c.checked);
-        if (chk.length > 0 && chk.length < vis.length) {
-          savedPartial = new Set(chk);
-        } else {
-          savedPartial = null;
-        }
+        savedPartial = chk.length > 0 && chk.length < vis.length ? new Set(chk) : null;
       };
 
       let transition;
       const syncSelection = () => {
         const visibleChecks = getVisibleChecks();
         const checked = visibleChecks.filter((c) => c.checked);
-        container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => {
+        getAllChecks().forEach((c) => {
           c.closest('tr')?.classList.toggle('is-selected', !c.disabled && c.checked && !c.closest('tr[hidden]'));
         });
         if (master) {
@@ -459,7 +483,6 @@ const formsApi = (() => {
         }
         if (bulkBar) {
           const show = checked.length > 0;
-          // A re-selection must invalidate the pending hide, even if the bar is still visible.
           if (transition && transition.show !== show) {
             transition.animation.cancel();
             transition = null;
@@ -471,25 +494,14 @@ const formsApi = (() => {
               bulkBar.hidden = !show;
             } else {
               const styles = getComputedStyle(bulkBar);
-              const full = {
-                height: `${bulkBar.offsetHeight}px`,
-                paddingTop: styles.paddingTop,
-                paddingBottom: styles.paddingBottom,
-                borderTopWidth: styles.borderTopWidth,
-                borderBottomWidth: styles.borderBottomWidth,
-                opacity: 1,
+              const mkFrame = (full) => ({
+                height: full ? `${bulkBar.offsetHeight}px` : '0px',
+                paddingTop: full ? styles.paddingTop : '0px',
+                paddingBottom: full ? styles.paddingBottom : '0px',
+                opacity: full ? 1 : 0,
                 overflow: 'hidden',
-              };
-              const empty = {
-                height: '0px',
-                paddingTop: '0px',
-                paddingBottom: '0px',
-                borderTopWidth: '0px',
-                borderBottomWidth: '0px',
-                opacity: 0,
-                overflow: 'hidden',
-              };
-              const animation = bulkBar.animate(show ? [empty, full] : [full, empty], {
+              });
+              const animation = bulkBar.animate([mkFrame(!show), mkFrame(show)], {
                 duration: show ? 200 : 170, easing: show ? 'ease-out' : 'ease-in',
               });
               transition = { animation, show };
@@ -510,10 +522,7 @@ const formsApi = (() => {
 
       master?.addEventListener('change', () => {
         const vis = getVisibleChecks();
-        if (!vis.length) {
-          syncSelection();
-          return;
-        }
+        if (!vis.length) { syncSelection(); return; }
         const prevChecked = vis.filter((c) => c.checked);
         if (prevChecked.length > 0 && prevChecked.length < vis.length) {
           savedPartial = new Set(prevChecked);
@@ -522,11 +531,8 @@ const formsApi = (() => {
           vis.forEach((c) => { c.checked = false; });
         } else {
           const restorable = savedPartial ? vis.filter((c) => savedPartial.has(c)) : [];
-          if (restorable.length > 0 && restorable.length < vis.length) {
-            vis.forEach((c) => { c.checked = savedPartial.has(c); });
-          } else {
-            vis.forEach((c) => { c.checked = true; });
-          }
+          const useSaved = restorable.length > 0 && restorable.length < vis.length;
+          vis.forEach((c) => { c.checked = useSaved ? savedPartial.has(c) : true; });
         }
         syncSelection();
       }, { signal });
@@ -566,8 +572,7 @@ const formsApi = (() => {
         const resolveRowIndex = (ev) => {
           const tr = ev.target instanceof Element ? ev.target.closest('tbody tr') : null;
           if (tr && container.contains(tr)) {
-            const chk = tr.querySelector('input[type="checkbox"][data-kiln-row-check]');
-            const idx = vis.indexOf(chk);
+            const idx = vis.indexOf(tr.querySelector('input[type="checkbox"][data-kiln-row-check]'));
             if (idx >= 0) return idx;
           }
           if (typeof ev.clientY === 'number') {
@@ -581,30 +586,18 @@ const formsApi = (() => {
 
         document.addEventListener('pointermove', (ev) => {
           const idx = resolveRowIndex(ev);
-          if (idx < 0) return;
-          if (!swiping && idx === startIdx) return;
+          if (idx < 0 || (!swiping && idx === startIdx)) return;
           let changed = false;
           if (!swiping) {
             swiping = true;
             container.classList.add('is-swiping-check');
-            if (startCheck.checked !== targetState) {
-              startCheck.checked = targetState;
-              changed = true;
-            }
+            if (startCheck.checked !== targetState) { startCheck.checked = targetState; changed = true; }
           }
-          const lo = Math.min(lastIdx, idx);
-          const hi = Math.max(lastIdx, idx);
-          for (let i = lo; i <= hi; i += 1) {
-            if (vis[i].checked !== targetState) {
-              vis[i].checked = targetState;
-              changed = true;
-            }
+          for (let i = Math.min(lastIdx, idx), hi = Math.max(lastIdx, idx); i <= hi; i += 1) {
+            if (vis[i].checked !== targetState) { vis[i].checked = targetState; changed = true; }
           }
           lastIdx = idx;
-          if (changed) {
-            rememberPartialIfAny();
-            syncSelection();
-          }
+          if (changed) { rememberPartialIfAny(); syncSelection(); }
         }, { signal: dragCtrl.signal });
 
         const finishSwipe = () => {
@@ -618,15 +611,14 @@ const formsApi = (() => {
           syncSelection();
         };
 
-        document.addEventListener('pointerup', finishSwipe, { signal: dragCtrl.signal });
-        document.addEventListener('pointercancel', finishSwipe, { signal: dragCtrl.signal });
+        ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, finishSwipe, { signal: dragCtrl.signal }));
       }, { signal });
 
       container.addEventListener('kiln:table-sync', syncSelection, { signal });
 
       clearBtn?.addEventListener('click', () => {
         savedPartial = null;
-        container.querySelectorAll('tbody input[type="checkbox"][data-kiln-row-check]').forEach((c) => { c.checked = false; });
+        getAllChecks().forEach((c) => { c.checked = false; });
         syncSelection();
       }, { signal });
 
@@ -641,19 +633,13 @@ const formsApi = (() => {
       const input = wrap.querySelector('input');
       const clearBtn = wrap.querySelector('.kiln-search__clear');
       if (!input || !clearBtn) return;
-      const ctrl = new AbortController();
-      const { signal } = ctrl;
-      controlCleanups.set(wrap, () => {
-        ctrl.abort();
-        delete wrap.dataset.kilnSearchReady;
-      });
+      const signal = mountCtrl(wrap, 'kilnSearchReady');
       const sync = () => { clearBtn.hidden = input.value.length === 0; };
-      input.addEventListener('input', sync, { signal });
-      input.form?.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) sync(); }, 0), { signal });
+      input?.addEventListener('input', sync, { signal });
+      onResetSoon(input.form, signal, sync);
       clearBtn.addEventListener('click', () => {
         input.value = '';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        fireInputChange(input);
         input.focus();
       }, { signal });
       sync();
@@ -666,12 +652,7 @@ const formsApi = (() => {
       const input = wrap.querySelector('input');
       const toggle = wrap.querySelector('[data-kiln-secret-toggle]');
       if (!input || !toggle) return;
-      const ctrl = new AbortController();
-      const { signal } = ctrl;
-      controlCleanups.set(wrap, () => {
-        ctrl.abort();
-        delete wrap.dataset.kilnSecretReady;
-      });
+      const signal = mountCtrl(wrap, 'kilnSecretReady');
       const useEl = toggle.querySelector('use');
 
       const sync = () => {
@@ -680,10 +661,9 @@ const formsApi = (() => {
         toggle.disabled = Boolean(input.disabled);
         wrap.classList.toggle('has-toggle', hasContent);
         const visible = input.type === 'text';
-        const label = visible
-          ? (toggle.dataset.hideLabel || t('hideSecret'))
-          : (toggle.dataset.showLabel || t('showSecret'));
+        const label = toggle.dataset[visible ? 'hideLabel' : 'showLabel'] || t(visible ? 'hideSecret' : 'showSecret', wrap);
         toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('aria-pressed', String(visible));
         toggle.setAttribute('title', label);
         if (useEl) {
           const href = useEl.getAttribute('href') || `${resolveSpriteUrl()}#eye`;
@@ -691,79 +671,143 @@ const formsApi = (() => {
         }
       };
 
-      toggle.addEventListener('click', () => {
+      toggle?.addEventListener('click', () => {
         if (!input.value || input.disabled) return;
         input.type = input.type === 'text' ? 'password' : 'text';
         sync();
       }, { signal });
-      input.addEventListener('input', () => {
+      input?.addEventListener('input', () => {
         if (!input.value) input.type = 'password';
         sync();
       }, { signal });
-      input.form?.addEventListener('reset', () => {
-        window.setTimeout(() => {
-          if (signal.aborted) return;
-          input.type = 'password';
-          sync();
-        }, 0);
-      }, { signal });
+      onResetSoon(input.form, signal, () => { input.type = 'password'; sync(); });
       sync();
     });
 
     // 6. Segmented controls (with GPU-accelerated sliding pill indicator)
     queryAllWithSelf(scope, '[data-kiln-segmented]').forEach((group) => {
-      if (group.dataset.kilnSegmentedReady === 'true') return resizeMounts.get(group)?.();
-      group.dataset.kilnSegmentedReady = 'true';
-      const items = [...group.querySelectorAll('.kiln-segmented__item')];
-      if (!items.length) return;
-      const ctrl = new AbortController();
-      const { signal } = ctrl;
-
-      const thumb = document.createElement('span');
-      thumb.className = 'kiln-segmented__thumb is-instant';
+      if (group.dataset.kilnSegmentedReady === 'true') {
+        resizeMounts.get(group)?.();
+        segmentedSyncs.get(group)?.();
+        return;
+      }
+      const thumb = mk('span', 'kiln-segmented__thumb is-instant');
       thumb.setAttribute('aria-hidden', 'true');
       group.prepend(thumb);
 
-      controlCleanups.set(group, () => {
-        ctrl.abort();
+      const signal = mountCtrl(group, 'kilnSegmentedReady', () => {
         thumb.remove();
         group.classList.remove('has-thumb');
-        delete group.dataset.kilnSegmentedReady;
+        segmentedSyncs.delete(group);
       });
+
+      let animUntil = 0;
+      const getItems = () => qsa(group, '.kiln-segmented__item');
+      const getItemValue = (btn) => (btn ? (btn.dataset.value ?? btn.getAttribute?.('data-value') ?? btn.textContent?.trim() ?? '') : '');
+      const getHiddenInput = () => group.querySelector('[data-kiln-segmented-value]');
+      const setActiveBtn = (targetBtn) => {
+        getItems().forEach((other) => {
+          const active = other === targetBtn;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', String(active));
+        });
+      };
+
+      const initItems = getItems();
+      const initHidden = getHiddenInput();
+      let initialActiveBtn = initItems.find(
+        (b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true'
+      ) || null;
+      if (!initialActiveBtn && initHidden?.value) {
+        initialActiveBtn = initItems.find((b) => getItemValue(b) === initHidden.value) || null;
+        if (initialActiveBtn) setActiveBtn(initialActiveBtn);
+      }
+      const initialActiveIdx = initialActiveBtn ? initItems.indexOf(initialActiveBtn) : -1;
+      const initialValue = initialActiveBtn ? getItemValue(initialActiveBtn) : (initHidden?.value ?? '');
+      if (initHidden && initialActiveBtn) initHidden.value = initialValue;
 
       const syncThumb = (instant = false) => {
         if (signal.aborted) return;
-        const activeBtn = items.find((b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true');
-        if (!activeBtn || activeBtn.offsetWidth === 0) return;
+        const activeBtn = getItems().find((b) => b.classList.contains('is-active') || b.getAttribute('aria-pressed') === 'true');
+        if (!activeBtn) { group.classList.remove('has-thumb'); return; }
+        if (activeBtn.offsetWidth === 0) return;
+        const useInstant = instant || !group.classList.contains('has-thumb') || reducedMotion();
+        if (!useInstant) animUntil = getNow() + 260;
         group.classList.add('has-thumb');
-        thumb.classList.toggle('is-instant', instant || reducedMotion());
+        thumb.classList.toggle('is-instant', useInstant);
         thumb.style.width = `${activeBtn.offsetWidth}px`;
         thumb.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
-        if (instant) {
+        if (useInstant && !reducedMotion()) {
           void thumb.offsetWidth;
           thumb.classList.remove('is-instant');
         }
       };
 
-      items.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
-          items.forEach((other) => {
-            const active = other === btn;
-            other.classList.toggle('is-active', active);
-            other.setAttribute('aria-pressed', String(active));
-          });
-          syncThumb(false);
-          group.dispatchEvent(new CustomEvent('kiln:change', {
-            bubbles: true,
-            detail: { value: btn.dataset.value ?? btn.textContent?.trim() ?? '' },
-          }));
-        }, { signal });
-      });
+      const syncSmart = () => syncThumb(!(group.classList.contains('has-thumb') && getNow() < animUntil));
+      segmentedSyncs.set(group, syncSmart);
 
-      watchSize(group, () => syncThumb(true));
+      const activateItem = (btn, moveFocus = false) => {
+        if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+        setActiveBtn(btn);
+        const nextVal = getItemValue(btn);
+        const hidden = getHiddenInput();
+        if (hidden) {
+          hidden.value = nextVal;
+          fireInputChange(hidden);
+        }
+        if (moveFocus) btn.focus({ preventScroll: true });
+        syncThumb(false);
+        group.dispatchEvent(new CustomEvent('kiln:change', { bubbles: true, detail: { value: nextVal } }));
+      };
+
+      const ownerForm = group.closest?.('form') || initHidden?.form || null;
+      if (ownerForm) {
+        let resetPending = false;
+        const restoreInitial = () => {
+          if (!resetPending || signal.aborted) return;
+          resetPending = false;
+          const curItems = getItems();
+          const targetBtn =
+            (initialActiveBtn && curItems.includes(initialActiveBtn) ? initialActiveBtn : null)
+            || curItems.find((b) => getItemValue(b) === initialValue)
+            || curItems[initialActiveIdx] || null;
+          setActiveBtn(targetBtn);
+          const hidden = getHiddenInput();
+          if (hidden) hidden.value = targetBtn ? getItemValue(targetBtn) : initialValue;
+          syncThumb(false);
+          ownerForm.dispatchEvent(new CustomEvent('kiln:form-sync'));
+        };
+        ownerForm?.addEventListener('reset', (ev) => {
+          if (ev.defaultPrevented) return;
+          resetPending = true;
+          queueMicrotask(restoreInitial);
+          window.setTimeout(restoreInitial, 0);
+        }, { signal });
+      }
+
+      group.addEventListener('click', (event) => {
+        const btn = event.target?.closest?.('.kiln-segmented__item');
+        if (!btn || !group.contains(btn) || (btn.closest('[data-kiln-segmented]') || group) !== group) return;
+        activateItem(btn, false);
+      }, { signal });
+
+      group.addEventListener('keydown', (event) => {
+        if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const enabled = getItems().filter((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+        const idx = enabled.indexOf(document.activeElement);
+        if (!enabled.length || idx === -1) return;
+        event.preventDefault();
+        const nextIdx =
+          event.key === 'Home' ? 0
+          : event.key === 'End' ? enabled.length - 1
+          : (event.key === 'ArrowRight' || event.key === 'ArrowDown') ? (idx + 1) % enabled.length
+          : (idx - 1 + enabled.length) % enabled.length;
+        activateItem(enabled[nextIdx], true);
+      }, { signal });
+
+      watchSize(group, syncSmart);
       syncThumb(true);
-      window.requestAnimationFrame(() => syncThumb(true));
+      window.requestAnimationFrame(() => { if (!signal.aborted) syncSmart(); });
     });
 
     // 7. File Dropzones
@@ -773,29 +817,17 @@ const formsApi = (() => {
       const input = zone.querySelector('input[type="file"]');
       const fileList = zone.querySelector('[data-kiln-dropzone-files]');
       if (!input) return;
-      const ctrl = new AbortController();
-      const { signal } = ctrl;
-      controlCleanups.set(zone, () => {
-        ctrl.abort();
-        zone.classList.remove('is-dragover');
-        delete zone.dataset.kilnDropzoneReady;
-      });
+      const signal = mountCtrl(zone, 'kilnDropzoneReady', () => zone.classList.remove('is-dragover'));
 
       const renderFiles = () => {
         if (!fileList) return;
         fileList.replaceChildren();
         const files = [...(input.files || [])];
         files.forEach((file, idx) => {
-          const tag = document.createElement('span');
-          tag.className = 'kiln-tag kiln-tag--primary';
-          const kb = Math.max(1, Math.round(file.size / 1024));
-          const text = document.createElement('span');
-          text.textContent = `${file.name} (${kb} KB)`;
-          tag.appendChild(text);
+          const tag = mk('span', 'kiln-tag kiln-tag--primary');
+          tag.appendChild(mk('span', '', `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`));
           if (typeof DataTransfer === 'function') {
-            const rmBtn = document.createElement('button');
-            rmBtn.type = 'button';
-            rmBtn.className = 'kiln-tag__remove';
+            const rmBtn = mk('button', 'kiln-tag__remove');
             rmBtn.setAttribute('aria-label', getI18n(zone).removeLabel);
             rmBtn.appendChild(createIconSvg('x', 'kiln-icon kiln-icon--sm', zone));
             rmBtn.disabled = Boolean(input.disabled);
@@ -815,28 +847,16 @@ const formsApi = (() => {
       };
 
       const matchesAccept = (file, acceptStr) => {
-        if (!acceptStr || !acceptStr.trim()) return true;
+        if (!acceptStr?.trim()) return true;
         const rules = acceptStr.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
         if (!rules.length) return true;
         const name = (file.name || '').toLowerCase();
         const type = (file.type || '').toLowerCase();
-        return rules.some((rule) => {
-          if (rule.startsWith('.')) return name.endsWith(rule);
-          if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
-          return type === rule;
-        });
+        return rules.some((rule) => (rule.startsWith('.') ? name.endsWith(rule) : rule.endsWith('/*') ? type.startsWith(rule.slice(0, -1)) : type === rule));
       };
 
-      ['dragenter', 'dragover'].forEach((ev) => {
-        zone.addEventListener(ev, (e) => {
-          e.preventDefault();
-          if (input.disabled) return;
-          zone.classList.add('is-dragover');
-        }, { signal });
-      });
-      ['dragleave', 'drop'].forEach((ev) => {
-        zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('is-dragover'); }, { signal });
-      });
+      ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); if (!input.disabled) zone.classList.add('is-dragover'); }, { signal }));
+      ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('is-dragover'); }, { signal }));
       zone.addEventListener('drop', (e) => {
         if (input.disabled) return;
         const dropped = [...(e.dataTransfer?.files || [])];
@@ -846,11 +866,8 @@ const formsApi = (() => {
         if (!allowed.length) {
           const dict = getI18n(zone);
           const baseMsg = dict.dropzoneInvalidType || enI18n.dropzoneInvalidType;
-          const hint = accept
-            ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept })
-            : '';
-          const isZh = getSortLocale(zone) === 'zh-CN';
-          const title = hint ? (isZh ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
+          const hint = accept ? formatI18n(dict.dropzoneAllowedHint || enI18n.dropzoneAllowedHint, { accept }) : '';
+          const title = hint ? (getSortLocale(zone) === 'zh-CN' ? `${baseMsg}（${hint}）` : `${baseMsg} (${hint})`) : baseMsg;
           toastApi.show({ type: 'error', title, root: zone });
           return;
         }
@@ -864,10 +881,8 @@ const formsApi = (() => {
         }
         input.dispatchEvent(new Event('change', { bubbles: true }));
       }, { signal });
-      input.addEventListener('change', renderFiles, { signal });
-      input.form?.addEventListener('reset', () => {
-        window.setTimeout(() => { if (!signal.aborted) renderFiles(); }, 0);
-      }, { signal });
+      input?.addEventListener('change', renderFiles, { signal });
+      onResetSoon(input.form, signal, renderFiles);
     });
 
     // 8. Unsaved form guard
@@ -883,20 +898,19 @@ const formsApi = (() => {
         const changed = dirty !== entry.dirty;
         entry.dirty = dirty;
         form.classList.toggle('is-dirty', dirty);
-        form.dataset.dirty = dirty ? 'true' : 'false';
-        if (changed) {
-          form.dispatchEvent(new CustomEvent('kiln:dirty-change', { bubbles: true, detail: { dirty } }));
-        }
+        form.dataset.dirty = String(dirty);
+        if (changed) form.dispatchEvent(new CustomEvent('kiln:dirty-change', { bubbles: true, detail: { dirty } }));
         syncBeforeUnload();
       };
 
-      form.addEventListener('input', sync, { signal });
-      form.addEventListener('change', sync, { signal });
-      form.addEventListener('reset', () => window.setTimeout(() => { if (!signal.aborted) sync(); }, 0), { signal });
+      ['input', 'change'].forEach((ev) => form.addEventListener(ev, sync, { signal }));
+      form.addEventListener('reset', () => {
+        if (typeof queueMicrotask === 'function') queueMicrotask(() => { if (!signal.aborted) sync(); });
+        window.setTimeout(() => { if (!signal.aborted) sync(); }, 0);
+      }, { signal });
+      form.addEventListener('kiln:form-sync', () => { if (!signal.aborted) sync(); }, { signal });
       form.addEventListener('kiln:form-clean', () => markClean(form), { signal });
       form.addEventListener('kiln:modal-discard', () => form.reset(), { signal });
-      // A successful native navigation skips only the form being submitted.
-      // Never clear the dirty baseline just because a submit event fired.
       form.addEventListener('submit', (event) => {
         if (event.defaultPrevented || (form.target && form.target !== '_self')) return;
         entry.submitting = true;
@@ -905,39 +919,24 @@ const formsApi = (() => {
       }, { signal });
       sync();
     });
+
     // 9. AI-assisted input & textarea fields
     queryAllWithSelf(scope, '[data-kiln-ai-field]').forEach((field) => {
       if (field.dataset.kilnAiReady === 'true') return;
-      field.dataset.kilnAiReady = 'true';
       const input = getAiFieldInput(field);
-      const ctrl = new AbortController();
-      const { signal } = ctrl;
-      controlCleanups.set(field, () => {
-        ctrl.abort();
-        delete field.dataset.kilnAiReady;
-      });
+      const signal = mountCtrl(field, 'kilnAiReady');
 
-      field.querySelectorAll('[data-kiln-ai-trigger], [data-kiln-ai-action]').forEach((btn) => {
+      qsa(field, '[data-kiln-ai-trigger], [data-kiln-ai-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (field.classList.contains('is-loading') || btn.disabled) return;
-          const action = btn.getAttribute('data-kiln-ai-action') || 'assist';
           field.dispatchEvent(new CustomEvent('kiln:ai-trigger', {
             bubbles: true,
-            detail: {
-              action,
-              field,
-              input,
-              trigger: btn,
-              value: input ? input.value : '',
-            },
+            detail: { action: btn.getAttribute('data-kiln-ai-action') || 'assist', field, input, trigger: btn, value: input ? input.value : '' },
           }));
         }, { signal });
       });
 
-      const undoBtn = field.querySelector('[data-kiln-ai-undo]');
-      if (undoBtn) {
-        undoBtn.addEventListener('click', () => undoAiField(field), { signal });
-      }
+      field.querySelector('[data-kiln-ai-undo]')?.addEventListener('click', () => undoAiField(field), { signal });
     });
   });
 

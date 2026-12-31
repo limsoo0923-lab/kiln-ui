@@ -160,3 +160,98 @@ test('types/kiln-ui.d.ts ESM default and named exports match dist/esm/kiln-ui.mj
     );
   }
 });
+
+function extractRawInterfaceBody(src, targetName) {
+  const headerRe = new RegExp(`\\binterface\\s+${targetName}(?:<[^>]*>)?(?:\\s+extends\\s+[^{]+)?\\s*\\{`);
+  const m = headerRe.exec(src);
+  if (!m) return null;
+  const start = m.index + m[0].length;
+  let depth = 1;
+  let i = start;
+  const len = src.length;
+  while (i < len && depth > 0) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (ch === '/' && next === '/') {
+      while (i < len && src[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < len && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+      i += 2;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      i += 1;
+      while (i < len) {
+        if (src[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (src[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === '{') depth += 1;
+    else if (ch === '}') depth -= 1;
+    i += 1;
+  }
+  assert.equal(depth, 0, `Unclosed interface body for ${targetName}`);
+  return src.slice(start, i - 1);
+}
+
+test('types/kiln-ui.d.ts KilnCustomEventMap declares all core Kiln custom events', () => {
+  const raw = fs.readFileSync(dtsPath, 'utf8');
+  const body = extractRawInterfaceBody(raw, 'KilnCustomEventMap');
+  assert.ok(body !== null, 'Missing interface KilnCustomEventMap in types/kiln-ui.d.ts');
+
+  const requiredEvents = [
+    'kiln:modal-open',
+    'kiln:modal-close',
+    'kiln:modal-before-close',
+    'kiln:modal-discard',
+    'kiln:tab-change',
+    'kiln:dirty-change',
+    'kiln:notice-dismiss',
+    'kiln:tag-remove',
+    'kiln:sort',
+    'kiln:selection-change',
+    'kiln:change',
+    'kiln:ai-trigger',
+    'kiln:tags-change',
+    'kiln:repeater-change',
+    'kiln:media-change',
+    'kiln:media-pick',
+    'kiln:gallery-change',
+    'kiln:color-change',
+    'kiln:date-range-change',
+    'kiln:date-change',
+    'kiln:command-select',
+    'kiln:popconfirm-confirm',
+    'kiln:popconfirm-cancel',
+    'kiln:otp-change',
+    'kiln:otp-complete',
+    'kiln:tree-change',
+    'kiln:tree-toggle',
+    'kiln:tree-select',
+  ];
+  assert.equal(requiredEvents.length, 28);
+
+  for (const eventName of requiredEvents) {
+    const escaped = eventName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(
+      body,
+      new RegExp(`['"]${escaped}['"]\\s*:\\s*CustomEvent\\s*<`),
+      `KilnCustomEventMap is missing CustomEvent entry for "${eventName}"`,
+    );
+  }
+
+  assert.match(raw, /\binterface\s+DocumentEventMap\s+extends\s+KilnCustomEventMap\b/);
+  assert.match(raw, /\binterface\s+HTMLElementEventMap\s+extends\s+KilnCustomEventMap\b/);
+});

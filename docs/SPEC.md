@@ -17,9 +17,9 @@ This manual is the single-source reference for component markup, events, and pub
 | §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Tree / Timeline & Empty & Code Block) | `654–1009` |
 | §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `1010–1221` |
 | §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1222–1364` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Print / Global Config) | `1365–1432` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1433–1660` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1661–1675` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Print / Global Config) | `1365–1446` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1447–1674` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1675–1689` |
 
 ---
 
@@ -77,7 +77,7 @@ Overlays (Modal, Drawer, Dropdown, Listbox, Popover, Toast) mount under `body > 
 | **Text** | `--kiln-text` / `--kiln-text-secondary` / `--kiln-text-muted` / `--kiln-text-subtle` | `#17212b` / `#3c4a57` / `#5c6975` / `#6e7b87` | Primary / secondary / helper copy / muted label |
 | **Semantic** | `--kiln-primary` / `--kiln-success` / `--kiln-warning` / `--kiln-danger` / `--kiln-info` | `#3b5bdb` / `#087b78` / `#a65f00` / `#b42318` / `#2f54eb` | Accent / success / warning / danger / info (each includes `-soft` & `-border`; error ring `--kiln-focus-ring-danger`) |
 | **Ink & Preview** | `--kiln-ink-text*` / `--kiln-ink-info|success|warning|danger` / `--kiln-serp-text|muted|link` | High-contrast dark ink scale / SERP semantic colors | Dark-ink Toast, sticky save bar, and search preview tokens |
-| **Font Sizes** | `--kiln-text-xs` / `sm` / `md` / `lg` / `xl` / `2xl` | `12 / 13 / 14 / 15 / 18 / 22px` | Strict integer pixels (never `.5px`) |
+| **Font Sizes** | `--kiln-text-xs` / `sm` / `md` / `lg` / `xl` / `2xl` / `3xl` | `0.75rem` / `0.8125rem` / `0.875rem` / `0.9375rem` / `1.125rem` / `1.375rem` / `1.625rem` | Exact integer `12 / 13 / 14 / 15 / 18 / 22 / 26px` at `16px` root; scales with Dynamic Type (never `.5px`) |
 | **Radii** | `--kiln-radius-xs` / `--kiln-radius-control` / `--kiln-radius-md` / `--kiln-radius-lg` | `4px` / `6px` / `8px` / `10px` | Badges & chips / controls / overlays & inner blocks / cards & modals |
 | **Z-Index** | `--kiln-z-header` / `--kiln-z-backdrop` / `modal` / `popover` / `toast` / `tooltip` | `30` / `100000` ~ `100200` | Sticky headers / overlays safely above WP `#wpadminbar (99999)` |
 
@@ -772,7 +772,7 @@ These rules assume the column structure above. Do not drop them onto arbitrary w
   </div>
 </section>
 ```
-- **Two-Line Cells & Clickable Rows**: Add `.kiln-table--clickable` to `<table>` and `data-kiln-row-click` or `.is-clickable` to rows for pointer cursor and hover highlight. Use `<span class="kiln-table__cell-main">Title</span><span class="kiln-table__cell-sub">Subtitle/time</span>` for two-line cells, and `.kiln-input--inline` / `.kiln-input-group--inline` for compact inline inputs.
+- **Two-Line Cells & Clickable Rows**: Add `.kiln-table--clickable` to `<table>` and `data-kiln-row-click` or `.is-clickable` to rows for pointer cursor and hover highlight (`tr[data-kiln-row-click]` automatically receives `tabindex="0"` and `Enter` / `Space` keyboard click activation). Use `<span class="kiln-table__cell-main">Title</span><span class="kiln-table__cell-sub">Subtitle/time</span>` for two-line cells, and `.kiln-input--inline` / `.kiln-input-group--inline` for compact inline inputs.
 - **Drag-Sweep Select & 3-State Select-All**: Drag vertically across `tbody .is-check` cells to toggle ranges. After selecting a partial subset, clicking `[data-kiln-select-all]` cycles `partial → all → none → restore partial` (`[data-kiln-bulk-clear]` resets memory).
 - **Hidden Row Sync**: After setting `row.hidden = true/false`, dispatch `new Event('kiln:table-sync')` on `[data-kiln-table-select]` so select-all skips hidden and disabled rows.
 - **Full Pagination Bar**: Wrap `.kiln-pagination-bar__total` and `.kiln-pagination-bar__controls` (with `.kiln-pagination`, `.kiln-pagination__ellipsis`, and `.kiln-pagination__jumper`) inside `.kiln-pagination-bar`. Use `.kiln-pagination--sm` for compact sizing, or `.kiln-pagination--simple` with `.kiln-pagination__status` for `Prev 2 / 12 Next`.
@@ -1251,7 +1251,7 @@ When comparing before/after field values inside a drawer body, keep standard bod
 
 #### Repeater (shipping zones, field maps, key-value rules)
 ```html
-<!-- Use .kiln-repeater--2col or .kiln-repeater--3col; data-min-rows sets minimum retained rows -->
+<!-- Use .kiln-repeater--2col or .kiln-repeater--3col; data-min-rows / data-max-rows bound minimum and maximum rows -->
 <div class="kiln-repeater kiln-repeater--2col" data-kiln-repeater data-min-rows="1">
   <div class="kiln-repeater__head"><span>Shipping zone</span><span>Base fee ($)</span><span></span></div>
   <div class="kiln-repeater__list">
@@ -1274,7 +1274,7 @@ When comparing before/after field values inside a drawer body, keep standard bod
   </div>
 </div>
 ```
-- Adding a row replaces `__INDEX__`, runs `KilnUI.init(row)` (so nested `data-kiln-listbox` controls work immediately), and fires `kiln:repeater-change` (`detail: { count }`).
+- Adding a row replaces `__INDEX__`, runs `KilnUI.init(row)` (so nested `data-kiln-listbox` controls work immediately), and fires `kiln:repeater-change` (`detail: { count }`); optional `data-max-rows` caps additions (disabling `[data-kiln-repeater-add]` at the limit), and native `form.reset()` restores the initial rows.
 
 #### Media Picker (1 shell, 4 forms: row, transparent logo, avatar, 16:9 cover)
 ```html
@@ -1362,7 +1362,7 @@ Add `data-kiln-combobox` to a native `<select>` (with optional `multiple`) to re
 
 ---
 
-### 4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark)
+### 4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Print / Global Config)
 
 #### Affix (pure CSS, zero JS)
 ```html
@@ -1372,6 +1372,7 @@ Add `data-kiln-combobox` to a native `<select>` (with optional `multiple`) to re
 <div class="kiln-affix kiln-affix--bottom">…</div>
 ```
 - Tune offset with `--kiln-affix-offset`; override `--kiln-host-top: 0px` inside local scroll containers.
+- When placing `.kiln-affix` inside a `.kiln-card`, add `.kiln-card--overflow-visible` to the card (default `overflow: hidden` blocks `position: sticky`).
 
 #### BorderBeam (pure CSS, decorative only)
 ```html
@@ -1427,6 +1428,19 @@ Add `data-kiln-combobox` to a native `<select>` (with optional `multiple`) to re
 <div class="kiln-print-only">Hidden on screen; rendered cleanly when printing invoices or order slips</div>
 ```
 - Built-in `@media print` expands `.kiln-shell*` and `.kiln-app__workspace` to full width on a white `#ffffff` canvas, strips shadows, repeats `.kiln-table thead` (`table-header-group`), avoids mid-row/card breaks (while allowing table cards to paginate), unwraps `.kiln-table-wrap` overflow, and preserves badge/status/checkbox ink via `print-color-adjust: exact`.
+
+#### Global Config (KilnUI.configure)
+```js
+KilnUI.configure({
+  locale: 'en', // 'en' | 'zh' (overrides <html lang> auto-detection)
+  i18n: { comboboxSearchPlaceholder: 'Filter options…' },
+  spriteUrl: '/assets/kiln-ui/icons/kiln-ui.svg', // same-origin SVG sprite only
+  toastPosition: 'top', // 'top' | 'bottom-right'
+  brand: { logo: '/logo.svg', name: 'Acme Admin', card: true },
+  root: document.querySelector('.my-app.kiln-admin'), // optional per-root isolation
+});
+```
+- Call `KilnUI.configure({ locale, i18n, spriteUrl, toastPosition, brand, root })` before `KilnUI.init()` for global defaults, or pass `root` to isolate each `.kiln-admin` root on multi-root pages (`KilnUI.getI18n(root)` inspects merged strings; full TypeScript signatures in §5).
 
 ---
 

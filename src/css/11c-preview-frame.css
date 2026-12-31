@@ -169,12 +169,14 @@
 
 /* External canvas-level underline tabs (for multi-card editor layouts) */
 .kiln-canvas-tabs {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--kiln-space-5);
   margin: 0 0 var(--kiln-space-4);
   border-bottom: 1px solid var(--kiln-border);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 
@@ -199,6 +201,17 @@
 .kiln-canvas-tabs .kiln-card__tab[aria-pressed="true"] {
   border-bottom-color: var(--kiln-primary);
   background: transparent;
+}
+
+.kiln-canvas-tabs > .kiln-tabs__ink {
+  bottom: 0;
+}
+
+.kiln-canvas-tabs.has-ink .kiln-card__tab,
+.kiln-canvas-tabs.has-ink .kiln-card__tab.is-active,
+.kiln-canvas-tabs.has-ink .kiln-card__tab[aria-selected="true"],
+.kiln-canvas-tabs.has-ink .kiln-card__tab[aria-pressed="true"] {
+  border-bottom-color: transparent;
 }
 
 /* Ensure sticky sidebar & phone preview clear the sticky .kiln-editor-bar */

@@ -122,6 +122,13 @@ class TestElement extends EventTarget {
     this.classList = makeClassList(String(val || '').split(/\s+/).filter(Boolean));
   }
   get className() { return this.classList.toString(); }
+  get tabIndex() {
+    if (this.hasAttribute('tabindex')) return Number(this.getAttribute('tabindex'));
+    return ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A'].includes(this.tagName) ? 0 : -1;
+  }
+  set tabIndex(v) {
+    this.setAttribute('tabindex', String(v));
+  }
   get childNodes() { return this.children; }
   get parentElement() { return this.parentNode && this.parentNode.tagName ? this.parentNode : null; }
   get form() { return this.closest('form'); }
@@ -809,3 +816,64 @@ test('coexistence with data-kiln-date-range & mobile/coarse-pointer CSS invarian
   assert.match(css, /@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\)[\s\S]*?\.kiln-date-range__nav,\s*\.kiln-date-picker__nav\s*\{[\s\S]*?height:\s*44px;/);
   assert.match(css, /@media\s*\(hover:\s*none\),\s*\(pointer:\s*coarse\)[\s\S]*?\.kiln-date-picker__time-select\s*\{[\s\S]*?min-height:\s*44px;/);
 });
+
+test('calendar 42-day grid enforces roving tabindex (1 stop at tabIndex=0, 41 at tabIndex=-1) across Arrow and PageDown keys', () => {
+  const { doc, mk, sandbox } = createSandbox();
+  doc.documentElement.setAttribute('lang', 'en');
+
+  const dpWrap = mk('div', { class: 'kiln-date-picker', 'data-kiln-date-picker': '', 'data-today': '2026-08-10' });
+  const dpIn = mk('input', { type: 'hidden', value: '2026-08-15' });
+  dpWrap.appendChild(dpIn);
+
+  const drWrap = mk('div', { class: 'kiln-date-range', 'data-kiln-date-range': '', 'data-today': '2026-08-10' });
+  drWrap.append(
+    mk('input', { type: 'hidden', 'data-kiln-date-start': '' }),
+    mk('input', { type: 'hidden', 'data-kiln-date-end': '' }),
+  );
+
+  doc.body.append(dpWrap, drWrap);
+  const api = loadDateModule(sandbox);
+  api.initAll(doc);
+
+  const assertSingleRovingStop = (days, expectedIso) => {
+    assert.equal(days.length, 42);
+    const stops = days.filter((b) => b.tabIndex === 0 && b.getAttribute('tabindex') === '0');
+    const nonStops = days.filter((b) => b.tabIndex === -1 && b.getAttribute('tabindex') === '-1');
+    assert.equal(stops.length, 1, `Expected exactly 1 tabIndex=0 day, got ${stops.length}`);
+    assert.equal(nonStops.length, 41, `Expected 41 tabIndex=-1 days, got ${nonStops.length}`);
+    assert.equal(stops[0].dataset.date, expectedIso);
+    return stops[0];
+  };
+
+  // 1. DatePicker anchors roving tabIndex=0 on selected date 2026-08-15
+  const dpTrigger = dpWrap.querySelector('.kiln-date-picker__trigger');
+  const dpPanel = doc.getElementById(dpTrigger.getAttribute('aria-controls'));
+  dpTrigger.dispatchEvent(new Event('click'));
+
+  const augDays = dpPanel.querySelectorAll('.kiln-date-picker__day');
+  const stop15 = assertSingleRovingStop(augDays, '2026-08-15');
+  stop15.focus();
+
+  // ArrowRight moves focus & sole tabIndex=0 to 2026-08-16
+  dpPanel.dispatchEvent(keyEvent('ArrowRight'));
+  assert.equal(doc.activeElement?.dataset?.date, '2026-08-16');
+  assertSingleRovingStop(dpPanel.querySelectorAll('.kiln-date-picker__day'), '2026-08-16');
+
+  // ArrowDown (+7 days -> 2026-08-23) & PageDown (+1 month -> 2026-09-23 across month re-render)
+  dpPanel.dispatchEvent(keyEvent('ArrowDown'));
+  assertSingleRovingStop(dpPanel.querySelectorAll('.kiln-date-picker__day'), '2026-08-23');
+  dpPanel.dispatchEvent(keyEvent('PageDown'));
+  assert.equal(doc.activeElement?.dataset?.date, '2026-09-23');
+  assertSingleRovingStop(dpPanel.querySelectorAll('.kiln-date-picker__day'), '2026-09-23');
+
+  // 2. DateRange without value anchors roving tabIndex=0 on data-today (2026-08-10) and migrates on ArrowLeft
+  const drTrigger = drWrap.querySelector('.kiln-date-range__trigger');
+  const drPanel = doc.getElementById(drTrigger.getAttribute('aria-controls'));
+  drTrigger.dispatchEvent(new Event('click'));
+  const drTodayStop = assertSingleRovingStop(drPanel.querySelectorAll('.kiln-date-range__day'), '2026-08-10');
+  drTodayStop.focus();
+  drPanel.dispatchEvent(keyEvent('ArrowLeft'));
+  assert.equal(doc.activeElement?.dataset?.date, '2026-08-09');
+  assertSingleRovingStop(drPanel.querySelectorAll('.kiln-date-range__day'), '2026-08-09');
+});
+

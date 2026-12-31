@@ -1,6 +1,7 @@
 /* Navigation: Section Nav, Tabs (with gentle panel fade) & Disclosure / Accordion (generous breathing room) */
 
 .kiln-section-nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -20,6 +21,7 @@
   font-size: var(--kiln-text-md);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease;
 }
 
@@ -32,6 +34,18 @@
 .kiln-section-nav__link[aria-current="page"] {
   border-bottom-color: var(--kiln-primary);
   color: var(--kiln-text);
+}
+
+.kiln-section-nav.has-ink .kiln-section-nav__link,
+.kiln-section-nav.has-ink .kiln-section-nav__link.is-active,
+.kiln-section-nav.has-ink .kiln-section-nav__link[aria-current="page"] {
+  border-bottom-color: transparent;
+}
+
+.kiln-section-nav > .kiln-tabs__ink {
+  top: 0;
+  bottom: auto;
+  margin-top: -1px;
 }
 
 /* Tabs (with GPU-accelerated sliding ink bar / pill indicator) */
@@ -561,6 +575,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kiln-tabs__ink,
   .kiln-tabs__tab,
+  .kiln-section-nav__link,
   .kiln-disclosure > summary,
   .kiln-disclosure > summary::after {
     transition: none;
