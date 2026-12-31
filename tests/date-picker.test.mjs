@@ -345,7 +345,7 @@ function loadSourceBundle(sandbox) {
   const jsDir = path.join(rootDir, 'src/js');
   const files = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).sort((a, b) => a.localeCompare(b, 'en'));
   const parts = files.map((f) => fs.readFileSync(path.join(jsDir, f), 'utf8'));
-  const code = `(function(window, document) {\n'use strict';\nconst KILN_UI_VERSION = '2.3.0';\nconst KILN_BUILD = 'test';\n${parts.join('\n')}\n})(window, document);`;
+  const code = `(function(window, document) {\n'use strict';\nconst KILN_UI_VERSION = '2.4.0';\nconst KILN_BUILD = 'test';\n${parts.join('\n')}\n})(window, document);`;
   vm.runInNewContext(code, sandbox);
   return sandbox.window.KilnUI;
 }

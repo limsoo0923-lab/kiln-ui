@@ -930,15 +930,17 @@ test('Print stylesheet & mobile tree CSS rules exist in source and dist bundles,
   assert.ok(minCss.includes('.kiln-no-print'), 'Minified CSS missing .kiln-no-print');
   assert.ok(minCss.includes('.kiln-print-only'), 'Minified CSS missing .kiln-print-only');
 
-  // Verify doc version headers aligned from 2.2 -> 2.3 / 2.3.0
+  // Verify doc version headers stay aligned with package.json (no stale 2.2 drift)
+  const pkgVersion = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).version;
+  const pkgMinor = pkgVersion.split('.').slice(0, 2).join('.');
   const integrationDoc = fs.readFileSync(path.join(rootDir, 'docs/INTEGRATION.md'), 'utf8');
-  assert.match(integrationDoc, /^# Kiln UI 2\.3\.0 Dual-Host Integration Guide/m);
+  assert.ok(integrationDoc.includes(`# Kiln UI ${pkgVersion} Dual-Host Integration Guide`), `Expected INTEGRATION.md header to match ${pkgVersion}`);
   assert.doesNotMatch(integrationDoc, /Kiln UI 2\.2/);
 
   const homeEn = JSON.parse(fs.readFileSync(path.join(rootDir, 'docs/i18n/home.en.json'), 'utf8'));
   const homeZh = JSON.parse(fs.readFileSync(path.join(rootDir, 'docs/i18n/home.zh.json'), 'utf8'));
-  assert.ok(homeEn['hero.eyebrow'].includes('2.3'), `home.en.json eyebrow expected 2.3, got: ${homeEn['hero.eyebrow']}`);
-  assert.ok(homeZh['hero.eyebrow'].includes('2.3'), `home.zh.json eyebrow expected 2.3, got: ${homeZh['hero.eyebrow']}`);
+  assert.ok(homeEn['hero.eyebrow'].includes(pkgMinor), `home.en.json eyebrow expected ${pkgMinor}, got: ${homeEn['hero.eyebrow']}`);
+  assert.ok(homeZh['hero.eyebrow'].includes(pkgMinor), `home.zh.json eyebrow expected ${pkgMinor}, got: ${homeZh['hero.eyebrow']}`);
   assert.equal(homeEn['hero.eyebrow'].includes('2.2'), false);
   assert.equal(homeZh['hero.eyebrow'].includes('2.2'), false);
 });

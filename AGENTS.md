@@ -1,4 +1,4 @@
-# Kiln UI — Single Entry Point for AI Coding Agents (v2.3.0)
+# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.0)
 
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (`https://github.com/limsoo0923-lab/kiln-ui`).
 
@@ -77,7 +77,7 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② call
 - **SVG sprites (same-origin only)**: `<svg><use href>` blocks cross-origin CDNs — serve `kiln-ui.svg`/`kiln-brands.svg` same-origin.
 - **No Shadow DOM**: Overlays teleport to `.kiln-portal` on `document.body`.
 - **WP JS/CSS order**: `kiln-ui-wp.min.js` **must** load before `kiln-ui.min.js` (`kiln-ui-wp.min.css` after `kiln-ui.min.css`), or `#wpadminbar` offset, media overlay ownership, notice relocation, and `wp.media` silently fail.
-- **React / Vue / Svelte, ESM & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init` (in Next.js/React Router, re-run on `pathname` changes; prefer same-origin `<svg><use href>` sprite icons over inline `<path>`), keep overlays outside hot subtrees. ESM imports (`dist/esm/`, SSR-safe, kept outside `manifest.json`): `kiln-admin-ui` (full) or `kiln-admin-ui/core` (slim, omits `aiStage`/`aiStream`/`watermark`/`countUp`). `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`; static typos in JSX `className={...}`, Vue `:class`, Svelte `class:`, and `classList.*` are caught by `audit`. Web `init` bundles `assets/kiln-ui/types/kiln-ui.d.ts` (toggle with `--ts`/`--no-types`; skipped by `audit`/`verify`). Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
+- **React / Vue / Svelte, ESM & TypeScript**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init` (in Next.js/React Router, re-run on `pathname` changes; prefer same-origin `<svg><use href>` sprite icons over inline `<path>`), keep overlays outside hot subtrees. ESM imports (`dist/esm/`, SSR-safe, kept outside `manifest.json`): `kiln-admin-ui` (full) or `kiln-admin-ui/core` + `core.css` (slim, omits `aiStage`/`aiStream`/`watermark`/`countUp`/phone preview). `.vue`/`.svelte` SFCs are audited natively (plain CSS `<style>`); JSX allows dynamic `style={{ width, height, --* }}`; static typos in JSX `className={...}`, Vue `:class`, Svelte `class:`, and `classList.*` are caught by `audit`. Web `init` bundles `assets/kiln-ui/types/kiln-ui.d.ts` (toggle with `--ts`/`--no-types`; skipped by `audit`/`verify`). Copy from `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; import types from [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
 
 ## 3. Mandatory 4-Step Component Selection & Cheat Sheet
 

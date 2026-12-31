@@ -35,6 +35,7 @@ const KILN_ESM_ASSET_NAMES = new Set([
   'kiln-ui.mjs',
   'kiln-ui-core.mjs',
   'kiln-ui-core.min.js',
+  'kiln-ui-core.min.css',
 ]);
 
 const SCAN_EXTS = new Set(['.php', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.css', '.vue', '.svelte']);
