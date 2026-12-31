@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Kiln UI zero-dependency builder.
+ * Kiln UI builder.
  * Bundles modular src/css, src/js, and src/icons into dist/.
+ * Uses dev-only esbuild when installed, with an automatic zero-dependency fallback.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -64,7 +66,30 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-function minifyCss(css) {
+let cachedEsbuild;
+
+function loadEsbuild() {
+  if (cachedEsbuild !== undefined) return cachedEsbuild;
+  try {
+    const req = createRequire(import.meta.url);
+    const mod = req('esbuild');
+    cachedEsbuild = typeof mod?.transformSync === 'function' ? mod : null;
+  } catch {
+    cachedEsbuild = null;
+  }
+  return cachedEsbuild;
+}
+
+export function getMinifierEngine(preferred = process.env.KILN_MINIFIER || 'auto') {
+  if (preferred === 'fallback') return 'fallback';
+  const esb = loadEsbuild();
+  if (preferred === 'esbuild' && !esb) {
+    throw new Error('Requested esbuild minifier, but devDependency "esbuild" is not installed.');
+  }
+  return esb ? 'esbuild' : 'fallback';
+}
+
+export function minifyCssFallback(css) {
   return css
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
@@ -75,8 +100,22 @@ function minifyCss(css) {
     .trim();
 }
 
-function minifyJs(js) {
-  // Safe conservative minifier: strips full-line comments and excess blank lines/indentation
+export function minifyCss(css, { engine = getMinifierEngine() } = {}) {
+  if (engine === 'esbuild') {
+    const esb = loadEsbuild();
+    if (esb) {
+      return esb.transformSync(css, {
+        loader: 'css',
+        minify: true,
+        legalComments: 'none',
+      }).code.trim();
+    }
+  }
+  return minifyCssFallback(css);
+}
+
+export function minifyJsFallback(js) {
+  // Safe conservative fallback minifier: strips comments and excess blank lines/indentation
   // without breaking template literals, URLs, or regexes.
   const lines = js.split('\n');
   const out = [];
@@ -95,10 +134,6 @@ function minifyJs(js) {
       }
     }
     if (line.startsWith('/*')) {
-      if (line.startsWith('/*!')) {
-        out.push(line);
-        continue;
-      }
       const endIdx = line.indexOf('*/');
       if (endIdx !== -1) {
         line = line.slice(endIdx + 2).trim();
@@ -114,13 +149,30 @@ function minifyJs(js) {
   return out.join('\n');
 }
 
+export function minifyJs(js, { engine = getMinifierEngine(), target = 'es2020' } = {}) {
+  if (engine === 'esbuild') {
+    const esb = loadEsbuild();
+    if (esb) {
+      return esb.transformSync(js, {
+        loader: 'js',
+        minify: true,
+        legalComments: 'none',
+        target,
+      }).code.trim();
+    }
+  }
+  return minifyJsFallback(js);
+}
+
 function formatSize(buf) {
   const kb = (buf.length / 1024).toFixed(2);
   const gz = (zlib.gzipSync(buf).length / 1024).toFixed(2);
   return `${kb} KB (gzip ${gz} KB)`;
 }
 
-export function build() {
+export function build(options = {}) {
+  const engine = getMinifierEngine(options.minifier);
+  const minOpts = { engine };
   const cssDir = path.join(srcDir, 'css');
   const jsDir = path.join(srcDir, 'js');
   const iconsDir = path.join(srcDir, 'icons');
@@ -133,11 +185,16 @@ export function build() {
   const wpCssName = '12-wp-compat.css';
   const cssFiles = listFiles(cssDir, '.css').filter((name) => name !== wpCssName);
   const wpCss = banner + '\n' + fs.readFileSync(path.join(cssDir, wpCssName), 'utf8');
-  const wpJs = banner + '\n' + fs.readFileSync(path.join(srcDir, 'hosts/wp.js'), 'utf8');
+  const wpCssMinBody = minifyCss(wpCss, minOpts);
+  const wpCssMin = `${banner}\n${wpCssMinBody}\n`;
+  const wpJsRaw = fs.readFileSync(path.join(srcDir, 'hosts/wp.js'), 'utf8');
+  const wpJs = banner + '\n' + wpJsRaw;
+  const wpJsMinBody = minifyJs(wpJsRaw, minOpts);
+  const wpJsMin = `${banner}\n${wpJsMinBody}\n`;
   fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.css'), wpCss);
-  fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.min.css'), banner + '\n' + minifyCss(wpCss) + '\n');
+  fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.min.css'), wpCssMin);
   fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.js'), wpJs);
-  fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.min.js'), minifyJs(wpJs) + '\n');
+  fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.min.js'), wpJsMin);
   const cssBundle = [
     banner,
     '',
@@ -147,7 +204,7 @@ export function build() {
     }),
   ].join('\n');
 
-  const cssMin = `${banner}\n${minifyCss(cssBundle)}\n`;
+  const cssMin = `${banner}\n${minifyCss(cssBundle, minOpts)}\n`;
   fs.writeFileSync(path.join(distDir, 'css', 'kiln-ui.css'), cssBundle, 'utf8');
   fs.writeFileSync(path.join(distDir, 'css', 'kiln-ui.min.css'), cssMin, 'utf8');
 
@@ -183,13 +240,8 @@ export function build() {
 
   const createEsmModule = (parts, namedExports, buildIdValue) => {
     const body = parts.join('\n\n');
-    const destructured = namedExports.join(',\n  ');
-    const raw = [
-      banner,
-      `const KILN_UI_VERSION = ${JSON.stringify(pkg.version)};`,
-      `const KILN_BUILD = ${JSON.stringify(buildIdValue)};`,
-      `const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';`,
-      `const KilnUI = hasDom ? (function (window, document) {`,
+    const bootRaw = [
+      `function __kilnBoot(window, document, KILN_UI_VERSION, KILN_BUILD) {`,
       `  'use strict';`,
       `  if (window.KilnUI?.__kilnLoaded) {`,
       `    if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);`,
@@ -198,23 +250,17 @@ export function build() {
       '',
       body,
       `  return window.KilnUI;`,
-      `})(window, document) : {`,
-      `  __kilnLoaded: false,`,
-      `  version: KILN_UI_VERSION,`,
-      `  buildId: KILN_BUILD,`,
-      `  configure() { return this; },`,
-      `  getI18n() { return {}; },`,
-      `  init() {},`,
-      `  destroy() {},`,
-      `  syncTheme() {},`,
-      `};`,
-      `export default KilnUI;`,
-      `export const {`,
-      `  ${destructured},`,
-      `} = KilnUI;`,
-      '',
+      `}`,
     ].join('\n');
-    return `${banner}\n${minifyJs(raw)}\n`;
+    const bootMin = minifyJs(bootRaw, minOpts);
+    const exportNames = namedExports.join(',');
+    const entry = [
+      `const KILN_UI_VERSION=${JSON.stringify(pkg.version)},KILN_BUILD=${JSON.stringify(buildIdValue)};`,
+      `const KilnUI=typeof window!=='undefined'&&typeof document!=='undefined'?__kilnBoot(window,document,KILN_UI_VERSION,KILN_BUILD):{__kilnLoaded:false,version:KILN_UI_VERSION,buildId:KILN_BUILD,configure(){return this;},getI18n(){return{};},init(){},destroy(){},syncTheme(){}};`,
+      `export default KilnUI;`,
+      `export const {${exportNames}} = KilnUI;`,
+    ].join('\n');
+    return `${banner}\n${bootMin}\n${entry}\n`;
   };
 
   const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -237,12 +283,12 @@ export function build() {
   // Hash the final templates before embedding the ID to avoid a circular digest.
   const brandsSvgPath = path.join(iconsDir, 'kiln-brands.svg');
   const buildId = digest(JSON.stringify([
-    cssBundle, cssMin, wpCss, minifyCss(wpCss), wpJs, minifyJs(wpJs),
-    jsTemplate, minifyJs(jsTemplate), fs.readFileSync(path.join(iconsDir, 'kiln-ui.svg'), 'utf8'),
+    cssBundle, cssMin, wpCss, wpCssMinBody, wpJs, wpJsMinBody,
+    jsTemplate, minifyJs(jsTemplate, minOpts), fs.readFileSync(path.join(iconsDir, 'kiln-ui.svg'), 'utf8'),
     fs.existsSync(brandsSvgPath) ? fs.readFileSync(brandsSvgPath, 'utf8') : '',
   ]));
   const jsBundle = jsTemplate.replace('__KILN_BUILD__', buildId);
-  const jsMin = `${banner}\n${minifyJs(jsBundle)}\n`;
+  const jsMin = `${banner}\n${minifyJs(jsBundle, minOpts)}\n`;
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.js'), jsBundle, 'utf8');
   fs.writeFileSync(path.join(distDir, 'js', 'kiln-ui.min.js'), jsMin, 'utf8');
 
@@ -251,7 +297,7 @@ export function build() {
   const esmFull = createEsmModule(jsParts, FULL_NAMED_EXPORTS, buildId);
   const esmCore = createEsmModule(coreJsParts, CORE_NAMED_EXPORTS, buildId);
   const coreIife = createIifeTemplate(coreJsParts, false).replace('__KILN_BUILD__', buildId);
-  const coreMin = `${banner}\n${minifyJs(coreIife)}\n`;
+  const coreMin = `${banner}\n${minifyJs(coreIife, minOpts)}\n`;
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui.mjs'), esmFull, 'utf8');
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.mjs'), esmCore, 'utf8');
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.min.js'), coreMin, 'utf8');
@@ -273,23 +319,29 @@ export function build() {
   const manifest = { version: pkg.version, buildId, assets };
   fs.writeFileSync(path.join(distDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
-  console.log(`Kiln UI v${pkg.version} built successfully:`);
-  console.log(`  dist/css/kiln-ui.css     ${formatSize(Buffer.from(cssBundle))}`);
-  console.log(`  dist/css/kiln-ui.min.css ${formatSize(Buffer.from(cssMin))}`);
-  console.log(`  dist/js/kiln-ui.js       ${formatSize(Buffer.from(jsBundle))}`);
+  console.log(`Kiln UI v${pkg.version} built successfully (minifier: ${engine}):`);
+  console.log(`  dist/css/kiln-ui.css          ${formatSize(Buffer.from(cssBundle))}`);
+  console.log(`  dist/css/kiln-ui.min.css      ${formatSize(Buffer.from(cssMin))}`);
+  console.log(`  dist/css/kiln-ui-wp.css       ${formatSize(Buffer.from(wpCss))}`);
+  console.log(`  dist/css/kiln-ui-wp.min.css   ${formatSize(Buffer.from(wpCssMin))}`);
+  console.log(`  dist/js/kiln-ui.js            ${formatSize(Buffer.from(jsBundle))}`);
   console.log(`  dist/js/kiln-ui.min.js        ${formatSize(Buffer.from(jsMin))}`);
+  console.log(`  dist/js/kiln-ui-wp.js         ${formatSize(Buffer.from(wpJs))}`);
+  console.log(`  dist/js/kiln-ui-wp.min.js     ${formatSize(Buffer.from(wpJsMin))}`);
   console.log(`  dist/esm/kiln-ui.mjs          ${formatSize(Buffer.from(esmFull))}`);
   console.log(`  dist/esm/kiln-ui-core.mjs     ${formatSize(Buffer.from(esmCore))}`);
   console.log(`  dist/esm/kiln-ui-core.min.js  ${formatSize(Buffer.from(coreMin))}`);
-  console.log(`  dist/icons/kiln-ui.svg   ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
+  console.log(`  dist/icons/kiln-ui.svg        ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
   if (fs.existsSync(path.join(distDir, 'icons', 'kiln-brands.svg'))) {
-    console.log(`  dist/icons/kiln-brands.svg ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);
+    console.log(`  dist/icons/kiln-brands.svg    ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);
   }
 
   // 4. Compile bilingual docs (index.html, zh/index.html, docs.html, zh/docs.html)
   if (fs.existsSync(path.join(rootDir, 'docs/src/index.tpl.html')) && fs.existsSync(path.join(rootDir, 'docs/src/docs.tpl.html'))) {
     buildDocs();
   }
+
+  return { engine, manifest };
 }
 
 function isMainEntry(metaUrl) {

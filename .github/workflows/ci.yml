@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
       - name: Run build
         run: npm run build
       - name: Verify dist is up to date
