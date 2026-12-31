@@ -78,6 +78,7 @@
   border-radius: var(--kiln-radius-xs);
   background: var(--kiln-bg-muted);
   color: var(--kiln-text);
+  overflow-wrap: anywhere;
 }
 
 .kiln-admin kbd {

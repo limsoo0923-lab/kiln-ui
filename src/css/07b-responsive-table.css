@@ -50,6 +50,18 @@
   white-space: normal;
 }
 [data-kiln-table="compare"] .kiln-table thead th:first-child { background: var(--kiln-bg-subtle); }
+[data-kiln-table="compare"] .kiln-table tbody tr:hover > :first-child { background: var(--kiln-bg-subtle); }
+[data-kiln-table="compare"] .kiln-table tbody tr.is-selected > :first-child {
+  background: color-mix(in srgb, var(--kiln-primary) 7%, var(--kiln-bg-surface));
+}
+
+@media (max-width: 600px) {
+  [data-kiln-table="compare"] .kiln-table tr > :first-child {
+    width: min(132px, 44vw);
+    min-width: min(88px, 34vw);
+    max-width: min(140px, 44vw);
+  }
+}
 
 @container kiln-data (max-width: 900px) {
   [data-kiln-table="adaptive"] .kiln-table [data-priority="3"] { display: none; }
@@ -68,7 +80,20 @@
     flex: 1 1 128px;
     width: auto;
   }
-  [data-kiln-table] .kiln-pagination { flex-wrap: wrap; }
+  [data-kiln-table] .kiln-pagination {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-kiln-table] .kiln-pagination::-webkit-scrollbar { display: none; }
+}
+
+@container kiln-data (max-width: 600px) {
+  [data-kiln-table="compare"] .kiln-table tr > :first-child {
+    width: min(132px, 42cqi);
+    max-width: min(140px, 44cqi);
+  }
 }
 
 @container kiln-data (max-width: 360px) {
@@ -97,6 +122,7 @@
     display: flex;
     align-items: center;
     width: 100%;
+    min-height: 40px;
     padding-inline: var(--kiln-space-4);
   }
   [data-kiln-table="adaptive"] .kiln-table__select-label { display: inline; }
@@ -133,6 +159,7 @@
   [data-kiln-table="adaptive"] .kiln-table tbody .kiln-table__primary {
     grid-column: 1;
     grid-row: 1 / span 2;
+    overflow-wrap: anywhere;
   }
   [data-kiln-table="adaptive"] .kiln-table tbody tr:has(.is-check:not([hidden])) .kiln-table__primary {
     grid-column: 2;
@@ -179,6 +206,14 @@
     gap: var(--kiln-space-1_5);
     justify-content: flex-start;
     opacity: 1;
+  }
+  [data-kiln-table="adaptive"] .kiln-table tbody .is-actions .kiln-input--inline {
+    flex: 1 1 88px;
+    max-width: 100%;
+  }
+  [data-kiln-table="adaptive"] .kiln-table tbody .kiln-quiet-group {
+    min-width: 0;
+    max-width: 100%;
   }
   [data-kiln-table="adaptive"] .kiln-table tbody td.is-actions > :is(.kiln-btn--ghost, .kiln-btn--danger-ghost).kiln-btn--sm:last-child,
   [data-kiln-table="adaptive"] .kiln-table tbody td.is-actions .kiln-table__row-actions > :is(.kiln-btn--ghost, .kiln-btn--danger-ghost).kiln-btn--sm:last-child {

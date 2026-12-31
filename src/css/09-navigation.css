@@ -92,11 +92,13 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
   transition: color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
 }
 
 @media (hover: none), (pointer: coarse) {
-  .kiln-tabs__tab {
+  .kiln-tabs__tab,
+  .kiln-section-nav__link {
     min-height: 44px;
   }
 }
@@ -386,6 +388,24 @@
   }
 }
 
+@media (max-width: 600px) {
+  .kiln-section-nav {
+    flex-wrap: nowrap;
+    gap: var(--kiln-space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .kiln-section-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kiln-section-nav__link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
 /* Disclosure / Accordion (nested 8px radius + generous top/bottom body breathing room) */
 .kiln-disclosure-group {
   border: 1px solid var(--kiln-border);
@@ -414,6 +434,7 @@
   color: var(--kiln-text);
   font-size: var(--kiln-text-md);
   font-weight: 500;
+  overflow-wrap: anywhere;
   list-style: none;
   cursor: pointer;
   user-select: none;

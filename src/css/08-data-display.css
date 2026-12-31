@@ -60,6 +60,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
   min-height: 26px;
   padding: 0 9px;
   border: 1px solid var(--kiln-border-control);
@@ -266,6 +267,7 @@
 .kiln-image {
   position: relative;
   display: inline-block;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -484,7 +486,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--kiln-space-6);
+  padding: calc(var(--kiln-space-6) + env(safe-area-inset-top, 0px)) var(--kiln-space-4) calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   background: var(--kiln-bg-canvas);
   color: var(--kiln-text-secondary);
@@ -519,6 +521,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--kiln-space-4);
+  width: 100%;
   max-width: 340px;
   text-align: center;
   padding-bottom: 4vh;
@@ -790,6 +793,10 @@
 }
 
 .kiln-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kiln-space-2);
   margin-top: var(--kiln-space-2);
 }
 
@@ -921,6 +928,8 @@
 /* Code Block (8px nested block radius; flush when placed inside flush overlay/card bodies) */
 .kiln-code-block {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -941,8 +950,10 @@
 
 .kiln-code-block__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--kiln-space-2);
   padding: 6px var(--kiln-space-3);
   border-bottom: 1px solid var(--kiln-border);
   background: var(--kiln-bg-subtle);
@@ -1106,6 +1117,7 @@
   color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .kiln-timeline__time {
@@ -1118,6 +1130,7 @@
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* Batch Job Status Card (Queue / AI Localization / Sync progress) */
@@ -1129,6 +1142,8 @@
 .kiln-batch {
   display: grid;
   gap: var(--kiln-space-3);
+  min-width: 0;
+  max-width: 100%;
   padding: var(--kiln-space-4) var(--kiln-space-5);
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-lg);
@@ -1185,6 +1200,7 @@
   font-size: var(--kiln-text-md);
   font-weight: 600;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .kiln-batch__meta {
@@ -1231,6 +1247,8 @@
 .kiln-diff {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -1238,7 +1256,7 @@
 }
 
 @media (max-width: 680px) {
-  .kiln-diff { grid-template-columns: 1fr; }
+  .kiln-diff { grid-template-columns: minmax(0, 1fr); }
 }
 
 .kiln-diff__pane {
@@ -1260,6 +1278,7 @@
 
 .kiln-diff__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--kiln-space-2);
@@ -1306,6 +1325,8 @@
 
 /* Structured Log Stream (Timestamp + Level + Message, fits cleanly in Cards & Drawers) */
 .kiln-log {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-md);
@@ -1314,6 +1335,7 @@
 
 .kiln-log__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--kiln-space-2);
@@ -1368,6 +1390,35 @@
 .kiln-log__msg {
   color: var(--kiln-text-secondary);
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .kiln-batch {
+    padding: var(--kiln-space-3) var(--kiln-space-4);
+  }
+  .kiln-empty {
+    width: 100%;
+    padding: var(--kiln-space-5) var(--kiln-space-4);
+  }
+  .kiln-result {
+    width: 100%;
+    padding: var(--kiln-space-6) var(--kiln-space-4);
+  }
+  .kiln-result__extra {
+    min-width: 0;
+    padding: var(--kiln-space-3);
+  }
+}
+
+@media (max-width: 480px) {
+  .kiln-log__row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 8px;
+    padding: 6px 10px;
+  }
+  .kiln-log__msg {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

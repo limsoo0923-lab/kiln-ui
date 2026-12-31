@@ -470,6 +470,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: inline-flex;
   align-items: center;
   gap: 0;
+  max-width: 100%;
   margin-left: auto;
   border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
@@ -564,6 +565,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   font-size: var(--kiln-text-xs);
   font-weight: 500;
   cursor: pointer;
+  touch-action: manipulation;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -697,9 +699,37 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
     min-width: 0;
   }
 
+  .kiln-filter-bar__meta {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .kiln-bulk-bar {
+    gap: var(--kiln-space-2);
+  }
+
+  .kiln-affix--bottom .kiln-bulk-bar,
+  .kiln-bulk-bar.kiln-affix--bottom {
+    padding-bottom: calc(var(--kiln-space-2_5) + env(safe-area-inset-bottom, 0px));
+  }
+
   .kiln-pagination {
     margin-left: 0;
-    justify-content: center;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+
+  .kiln-pagination::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kiln-pagination__page,
+  .kiln-pagination__ellipsis,
+  .kiln-pagination__status {
+    flex: 0 0 auto;
   }
 
   .kiln-pagination--simple {

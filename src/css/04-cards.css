@@ -52,6 +52,7 @@
   letter-spacing: -0.012em;
   line-height: 1.38;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 :lang(zh) .kiln-card__title {
@@ -64,6 +65,7 @@
   font-size: var(--kiln-text-xs);
   line-height: 1.5;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .kiln-card__actions {
@@ -212,9 +214,13 @@
 
 .kiln-card__tabs-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--kiln-space-2);
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Drawer & Detail Sections (clean full-bleed hairline separation, zero nested cards) */
@@ -248,9 +254,10 @@
 
 .kiln-section__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--kiln-space-3);
+  gap: var(--kiln-space-2) var(--kiln-space-3);
 }
 
 .kiln-section__title {
@@ -291,10 +298,12 @@
 
 .kiln-kv__row dt {
   margin: 0;
+  min-width: 0;
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-sm);
   font-weight: 400;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
 }
 
 .kiln-kv__row dd {
@@ -558,7 +567,7 @@
 .kiln-card-list__row > :is(.kiln-btn--ghost, .kiln-btn--danger-ghost).kiln-btn--sm:last-child {
   margin-inline-end: calc(var(--kiln-space-2_5) * -1);
 }
-.kiln-card-list__body { display: grid; gap: 3px; min-width: 0; flex: 1 1 11rem; }
+.kiln-card-list__body { display: grid; gap: 3px; min-width: 0; flex: 1 1 11rem; overflow-wrap: anywhere; }
 .kiln-card-list__body > p { margin: 0; }
 .kiln-card-list__body .kiln-progress__track { margin-block-start: var(--kiln-space-2); }
 
@@ -632,13 +641,18 @@
     padding: var(--kiln-space-4);
   }
 
-  .kiln-card__head > div:first-child:not(.kiln-card__actions) {
-    flex: 1 1 12rem;
+  .kiln-card__head > :first-child:not(.kiln-card__actions) {
+    flex: 1 1 160px;
     min-width: 0;
   }
 
   .kiln-card__body:not(.kiln-card__body--flush) { padding: var(--kiln-space-4); }
   .kiln-card__foot { padding: var(--kiln-space-3) var(--kiln-space-4); }
+  :is(.kiln-card__body:not(.kiln-card__body--flush), .kiln-drawer__body:not(.kiln-drawer__body--flush), .kiln-modal__body:not(.kiln-modal__body--flush)) > .kiln-section + .kiln-section,
+  :is(.kiln-card__body:not(.kiln-card__body--flush), .kiln-drawer__body:not(.kiln-drawer__body--flush), .kiln-modal__body:not(.kiln-modal__body--flush)) > .kiln-stack > .kiln-section + .kiln-section {
+    margin-inline: calc(var(--kiln-space-4) * -1);
+    padding-inline: var(--kiln-space-4);
+  }
   .kiln-card__tabs {
     flex-wrap: wrap;
     padding: var(--kiln-space-2_5) var(--kiln-space-4);
@@ -690,11 +704,18 @@
   }
   .kiln-stat__value {
     font-size: var(--kiln-text-2xl);
+    overflow-wrap: anywhere;
   }
   .kiln-stat__foot {
     flex-wrap: wrap;
     row-gap: 2px;
     line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  :where(.kiln-stat__foot a:not(.kiln-btn)) {
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .kiln-stat-grid--grouped > .kiln-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .kiln-stat-grid--grouped .kiln-stat { padding: var(--kiln-space-3); }
@@ -708,6 +729,24 @@
   .kiln-card-list__body { flex-basis: 9rem; }
 
   .kiln-kv__row { flex-wrap: wrap; gap: var(--kiln-space-1); }
+}
+
+@media (max-width: 480px) {
+  .kiln-card__actions--nowrap {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .kiln-stat__value {
+    font-size: var(--kiln-text-xl);
+  }
+}
+
+@media (max-width: 359px) {
+  .kiln-stat-grid:not(.kiln-stat-grid--grouped),
+  .kiln-stat-grid--grouped {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (hover: none), (pointer: coarse) {

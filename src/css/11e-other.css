@@ -271,10 +271,12 @@
   display: flex;
   align-items: center;
   gap: var(--kiln-space-2);
+  min-width: 0;
   padding: var(--kiln-space-2) var(--kiln-space-3);
   color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
+  overflow-wrap: anywhere;
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -479,6 +481,7 @@
 
 .kiln-ai-stage__pill {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -492,6 +495,7 @@
   color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-xs);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .kiln-ai-stage--dark .kiln-ai-stage__pill {
@@ -649,6 +653,21 @@
   .kiln-ai-stage--dark:not(.is-revealing),
   .kiln-ai-stage--dark .kiln-ai-stage__stop {
     background: var(--kiln-bg-ink);
+  }
+}
+
+@media (max-width: 600px) {
+  .kiln-affix--bottom {
+    bottom: calc(var(--kiln-affix-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 480px) {
+  .kiln-ai-stage__copy {
+    padding: var(--kiln-space-4);
+  }
+  .kiln-ai-stage__title {
+    font-size: var(--kiln-text-xl);
   }
 }
 

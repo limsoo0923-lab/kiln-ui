@@ -60,6 +60,10 @@
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
+.kiln-editor-bar:not(.is-scrolled)::before {
+  inset: 0;
+}
+
 .kiln-editor-bar.is-scrolled::before {
   background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(16px);
@@ -77,6 +81,7 @@
 }
 
 .kiln-editor-bar__back {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -483,6 +488,9 @@ button.kiln-phone__url:hover {
     margin-bottom: var(--kiln-space-3);
     padding: var(--kiln-space-2) 0;
   }
+  .kiln-editor-bar.is-scrolled::before {
+    inset: 0 calc(var(--kiln-space-4, 16px) * -1);
+  }
   .kiln-editor-bar__left {
     flex-basis: 100%;
   }
@@ -503,5 +511,27 @@ button.kiln-phone__url:hover {
   .kiln-editor-bar__parent,
   .kiln-editor-bar__sep {
     display: none;
+  }
+}
+@media (max-width: 380px) {
+  .kiln-editor-bar.is-scrolled::before {
+    inset: 0 calc(var(--kiln-space-3, 12px) * -1);
+  }
+  .kiln-phone__screen {
+    padding: 12px 12px 16px;
+  }
+  .kiln-phone__dock {
+    padding: 8px 12px;
+    gap: var(--kiln-space-2);
+  }
+  .kiln-phone__dock-cta {
+    padding: 0 14px;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .kiln-editor-bar__back::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
   }
 }

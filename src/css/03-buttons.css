@@ -7,6 +7,7 @@
   gap: var(--kiln-space-1_5);
   height: var(--kiln-h-md);
   min-height: var(--kiln-h-md);
+  max-width: 100%;
   padding: 0 var(--kiln-space-3);
   border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
@@ -21,6 +22,7 @@
   white-space: nowrap;
   vertical-align: middle;
   cursor: pointer;
+  touch-action: manipulation;
   user-select: none;
   box-shadow: var(--kiln-shadow-control);
   transition:
@@ -345,6 +347,23 @@
 .kiln-btn-group--attached > .kiln-btn:hover,
 .kiln-btn-group--attached > .kiln-btn:focus-visible {
   z-index: 2;
+}
+
+@media (max-width: 600px) {
+  .kiln-btn-group--attached {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .kiln-btn-group--attached::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kiln-btn-group--attached > .kiln-btn {
+    flex: 0 0 auto;
+  }
 }
 
 @media (hover: none), (pointer: coarse) {

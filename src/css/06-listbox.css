@@ -126,6 +126,7 @@
   z-index: var(--kiln-z-popover);
   display: grid;
   gap: 2px;
+  max-width: calc(100vw - 16px);
   max-height: min(320px, 42vh);
   max-height: min(320px, 42dvh);
   padding: 5px;
@@ -316,6 +317,8 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   padding: 2px 6px 2px 8px;
   border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-xs);
@@ -413,10 +416,24 @@
   text-align: center;
 }
 
+@media (max-width: 768px) {
+  .kiln-admin .kiln-combobox__search,
+  .kiln-portal .kiln-combobox__search {
+    font-size: 16px;
+  }
+}
+
 @media (hover: none), (pointer: coarse) {
   .kiln-listbox__trigger,
   .kiln-combobox__trigger {
     min-height: 44px;
+  }
+  .kiln-listbox__option {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+  .kiln-combobox__search {
+    min-height: 32px;
   }
   .kiln-combobox__chip-remove {
     position: relative;

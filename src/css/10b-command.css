@@ -93,6 +93,7 @@
   justify-content: space-between;
   gap: var(--kiln-space-3);
   width: 100%;
+  min-width: 0;
   min-height: 36px;
   padding: var(--kiln-space-2) var(--kiln-space-2_5);
   border: 0;
@@ -105,6 +106,7 @@
   line-height: 1.35;
   text-align: left;
   text-decoration: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
 }
@@ -184,9 +186,15 @@
 
 @media (max-width: 600px) {
   .kiln-command {
-    padding-top: var(--kiln-space-4);
+    padding-inline: var(--kiln-space-3);
+    padding-top: calc(var(--kiln-space-4) + env(safe-area-inset-top, 0px));
     padding-bottom: calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
   }
+  .kiln-command__panel {
+    max-height: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .kiln-command__head kbd,
   .kiln-command__foot {
     display: none;
   }
