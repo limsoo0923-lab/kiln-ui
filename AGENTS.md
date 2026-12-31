@@ -1,4 +1,4 @@
-# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.4)
+# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.5)
 
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (`https://github.com/limsoo0923-lab/kiln-ui`).
 
@@ -6,7 +6,7 @@ Kiln UI is a **lightweight, zero-dependency admin UI component library for moder
 - **Minimal AI reading path (no full-repo scan)**:
   1. **Read `AGENTS.md`**: Auto-onboarding, CLI/Skill/MCP tools, host paths, 10 hard rules, and 12-page template map.
   2. **Pick & slice-read**: Run `kiln-ui spec --registry` (or [`docs/ai/registry.md`](docs/ai/registry.md): 31 topics, 43 variants, non-goals), `kiln-ui template <query> --skeleton-only` for page starters, and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Check [`docs/ai/public.json`](docs/ai/public.json) only on unknown-name audit flags. Host/SPA/CSP/TS: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
-- **Tooling**: Zero-dep CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`update`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional Skills [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md), [`skills/kiln-check/SKILL.md`](skills/kiln-check/SKILL.md), [`skills/kiln-update/SKILL.md`](skills/kiln-update/SKILL.md) (never install globally during onboarding).
+- **Tooling**: Zero-dep CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`update`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional Unified Skill [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md) (with on-demand [`references/check.md`](skills/kiln-ui/references/check.md) & [`references/update.md`](skills/kiln-ui/references/update.md); never install globally during onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
 
@@ -33,7 +33,7 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **never scrape we
      1. Run `kiln-ui update <PROJECT_DIR> --host <web|wp> [--sync-helper] [--sync-private-styles]` (preserves WP `namespace`, skips custom helpers unless `--force`, renews `domain` `buildId`s); drop duplicates & stale enqueues.
      2. **WP**: Merge custom `includes/KilnAssets.php` with [`docs/wp-helper.php`](docs/wp-helper.php) if skipped (mismatched `VERSION` disables `enqueue()`). **Web**: Refresh `?v=<8-char-buildId>` refs.
      3. In `.kiln/private-styles.json`, drop covered `temporary` rules (never auto-renewed).
-     4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until exit `0`; note `/kiln-check` for optional component modernization ([`skills/kiln-update/SKILL.md`](skills/kiln-update/SKILL.md)).
+     4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until exit `0`; offer a read-only 4-Gate component modernization inspection if desired ([`skills/kiln-ui/references/update.md`](skills/kiln-ui/references/update.md)).
    - **`up-to-date`**: Skip asset install; go to §3.
    - **Integrity guard**: **Never hand-edit, reformat, or prune `assets/kiln-ui/`** (incl. non-`.min` files for WP `SCRIPT_DEBUG`, `icons/LUCIDE-LICENSE.txt`, `manifest.json`) — breaks SHA-256 checks and disables WP `enqueue()`.
 4. **Audit & verify**: Run §6 strict `audit` (`static-pass`, exit `0`), `verify` (`pass`, exit `0`), and runtime smoke checks.
@@ -76,7 +76,7 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② `Kil
 - **SVG sprites (same-origin)**: `<svg><use href>` blocks cross-origin CDNs — serve `kiln-ui.svg`/`kiln-brands.svg` same-origin.
 - **No Shadow DOM**: Overlays teleport to `.kiln-portal` on `document.body`.
 - **WP JS/CSS order**: `kiln-ui-wp.min.js` **must** load before `kiln-ui.min.js` (`kiln-ui-wp.min.css` after `kiln-ui.min.css`), or `#wpadminbar` offset, media modal ownership, notices, and `wp.media` break.
-- **React / Vue / Svelte, ESM & TS**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init` (re-run on Next.js/React Router `pathname` changes; prefer same-origin `<svg><use href>` sprites over inline `<path>`), and keep overlays outside hot subtrees. `.vue`/`.svelte` plain-CSS SFCs and static JSX/Vue/Svelte/`classList.*` tokens are audited natively. ESM (`dist/esm/`, SSR-safe, outside `manifest.json`; install via `npm i https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz` — never the unrelated `kiln-ui` npm package): `kiln-admin-ui` (full) or `kiln-admin-ui/core` + `core.css` (slim; omits `aiStage`/`aiStream`/`watermark`/`countUp`/phone preview). Web `init` copies `assets/kiln-ui/types/kiln-ui.d.ts` (`--ts`/`--no-types`). Examples: `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; types: [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
+- **React / Vue / Svelte, ESM & TS**: Wrap in `.kiln-admin`, pair DOM swaps with `KilnUI.destroy`/`init` (re-run on Next.js/React Router `pathname` changes; prefer same-origin `<svg><use href>` sprites over inline `<path>`), and keep overlays outside hot subtrees. `.vue`/`.svelte` plain-CSS SFCs and static JSX/Vue/Svelte/`classList.*` tokens are audited natively. ESM (`dist/esm/`, SSR-safe, outside `manifest.json`; install via `npm i https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.5.tgz` — never the unrelated `kiln-ui` npm package): `kiln-admin-ui` (full) or `kiln-admin-ui/core` + `core.css` (slim; omits `aiStage`/`aiStream`/`watermark`/`countUp`/phone preview). Web `init` copies `assets/kiln-ui/types/kiln-ui.d.ts` (`--ts`/`--no-types`). Examples: `docs/examples/react-orders.tsx`, `docs/examples/vue-products.vue`, `docs/examples/svelte-settings.svelte`; types: [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts).
 
 ## 3. Mandatory 4-Step Component Selection & Cheat Sheet
 

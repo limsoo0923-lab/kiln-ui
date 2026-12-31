@@ -635,37 +635,32 @@ test('llms.txt and skills/kiln-ui/SKILL.md match version contract and link integ
   assert.ok(skill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'SKILL.md should keep GitHub npx fallback');
   assert.ok(llms.includes('https://kilnui.r-66.cn/cli.tgz'), 'llms.txt should document official HTTPS cli.tgz');
   assert.ok(read('AGENTS.md').includes('https://kilnui.r-66.cn/cli.tgz'), 'AGENTS.md should document official HTTPS cli.tgz');
-  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-check/SKILL.md'), 'llms.txt should link kiln-check SKILL.md');
-  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-update/SKILL.md'), 'llms.txt should link kiln-update SKILL.md');
+  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-ui/references/check.md'), 'llms.txt should link references/check.md');
+  assert.ok(llms.includes('https://kilnui.r-66.cn/skills/kiln-ui/references/update.md'), 'llms.txt should link references/update.md');
   assert.ok(llms.includes('kiln-ui update'), 'llms.txt should document kiln-ui update');
   assert.ok(llms.includes('kiln-ui inspect'), 'llms.txt should document kiln-ui inspect');
   assert.match(skill, /Never silently upgrade/i, 'SKILL.md should prohibit silent upgrades');
+  assert.match(skill, /references\/check\.md/, 'SKILL.md should route inspections to references/check.md');
+  assert.match(skill, /references\/update\.md/, 'SKILL.md should route upgrades to references/update.md');
   for (const expected of ['check', 'init', 'spec', 'audit', 'kiln_spec', 'kiln_audit']) {
     assert.ok(skill.includes(expected), `SKILL.md missing: ${expected}`);
   }
 
-  const checkSkill = read('skills/kiln-check/SKILL.md');
-  const checkFmMatch = checkSkill.match(/^---\n([\s\S]*?)\n---/);
-  assert.ok(checkFmMatch, 'skills/kiln-check/SKILL.md missing YAML frontmatter');
-  assert.match(checkFmMatch[1], /^name:\s*kiln-check$/m);
-  assert.match(checkFmMatch[1], /manifest\.json/);
-  assert.doesNotMatch(checkFmMatch[1], /v\d+\.\d+\.\d+/, 'kiln-check SKILL.md frontmatter should stay version-free');
-  assert.ok(checkSkill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'kiln-check SKILL.md should prefer official HTTPS cli.tgz');
-  assert.match(checkSkill, /Read-only inspector by default/i);
-  for (const expected of ['inspect', '--print-probe', 'audit', 'verify', 'utility-css-drift', 'bare-native-control', 'inline-svg-icon', '/kiln-update']) {
-    assert.ok(checkSkill.includes(expected), `kiln-check SKILL.md missing: ${expected}`);
+  // Enforce single top-level skill directory to prevent duplicate manifest.json trigger collisions
+  const topSkillDirs = fs.readdirSync(path.join(repo, 'skills'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  assert.deepEqual(topSkillDirs, ['kiln-ui'], 'skills/ must expose only one top-level skill directory (kiln-ui)');
+
+  const checkPlaybook = read('skills/kiln-ui/references/check.md');
+  assert.doesNotMatch(checkPlaybook, /^---\n/m, 'references/check.md must not carry top-level YAML skill frontmatter');
+  assert.match(checkPlaybook, /Read-only inspector by default/i);
+  for (const expected of ['inspect', '--print-probe', '--allow-version-mismatch', 'audit', 'verify', 'utility-css-drift', 'bare-native-control', 'inline-svg-icon']) {
+    assert.ok(checkPlaybook.includes(expected), `references/check.md missing: ${expected}`);
   }
 
-  const updateSkill = read('skills/kiln-update/SKILL.md');
-  const updateFmMatch = updateSkill.match(/^---\n([\s\S]*?)\n---/);
-  assert.ok(updateFmMatch, 'skills/kiln-update/SKILL.md missing YAML frontmatter');
-  assert.match(updateFmMatch[1], /^name:\s*kiln-update$/m);
-  assert.match(updateFmMatch[1], /Trigger ONLY when the user explicitly/i, 'kiln-update SKILL.md must require explicit user trigger');
-  assert.doesNotMatch(updateFmMatch[1], /v\d+\.\d+\.\d+/, 'kiln-update SKILL.md frontmatter should stay version-free');
-  assert.ok(updateSkill.includes('npx -y https://kilnui.r-66.cn/cli.tgz'), 'kiln-update SKILL.md should prefer official HTTPS cli.tgz');
-  assert.ok(updateSkill.includes('npx -y github:limsoo0923-lab/kiln-ui'), 'kiln-update SKILL.md should keep GitHub npx fallback');
-  for (const expected of ['--dry-run', '--sync-helper', '--sync-private-styles', 'hasCustomChanges', 'temporary', 'audit', 'verify', 'inspect']) {
-    assert.ok(updateSkill.includes(expected), `kiln-update SKILL.md missing: ${expected}`);
+  const updatePlaybook = read('skills/kiln-ui/references/update.md');
+  assert.doesNotMatch(updatePlaybook, /^---\n/m, 'references/update.md must not carry top-level YAML skill frontmatter');
+  for (const expected of ['--dry-run', '--sync-helper', '--sync-private-styles', 'hasCustomChanges', 'temporary', 'spec --wp-helper', 'audit', 'verify', 'inspect']) {
+    assert.ok(updatePlaybook.includes(expected), `references/update.md missing: ${expected}`);
   }
 
   const prompts = read('docs/ai/prompts.md');
@@ -1014,12 +1009,17 @@ test('spec --registry sanitizes local links, keeps 43 variants/non-goals, and TE
 test('cross-project readiness: --allow-version-mismatch, verify excludes/audit.json, spec umbrella/helper/feedback, exact template maxChars, static rows, and dead-link-free global skills', t => {
   const bin = path.join(repo, 'bin/kiln-ui.mjs');
 
-  // 1) All 3 global skills must contain zero local relative markdown links (no ../ dead links outside repo)
-  for (const rel of ['skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'skills/kiln-update/SKILL.md']) {
+  // 1) Unified skill files must never escape skills/kiln-ui/ via ../ links, and internal relative targets must exist inside skills/kiln-ui/
+  for (const rel of ['skills/kiln-ui/SKILL.md', 'skills/kiln-ui/references/check.md', 'skills/kiln-ui/references/update.md']) {
     const content = read(rel);
-    assert.doesNotMatch(content, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/, `${rel} contains local relative link that breaks when installed globally`);
-    assert.ok(content.includes('releases/kiln-admin-ui-'), `${rel} must use versioned tarball URL to prevent _npx freeze`);
+    assert.doesNotMatch(content, /\]\(\.\.\//, `${rel} contains ../ link escaping skills/kiln-ui/`);
+    for (const [, target] of content.matchAll(/\[[^\]]+\]\((?!https?:\/\/|mailto:|#)([^)\s]+)\)/g)) {
+      const resolved = path.resolve(repo, path.dirname(rel), target.split('#')[0]);
+      assert.ok(resolved.startsWith(path.join(repo, 'skills/kiln-ui') + path.sep), `${rel} link escapes skill folder: ${target}`);
+      assert.ok(fs.existsSync(resolved), `${rel} broken internal skill link: ${target}`);
+    }
   }
+  assert.ok(read('skills/kiln-ui/SKILL.md').includes('releases/kiln-admin-ui-'), 'SKILL.md must use versioned tarball URL to prevent _npx freeze');
 
   // 2) spec umbrella headings never dump 100KB; lookupSpec strips local links; --wp-helper & --feedback work
   const wpSearch = lookupSpec('wp-helper', { kilnRoot: repo });

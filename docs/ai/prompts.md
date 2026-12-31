@@ -4,7 +4,7 @@ The single entry point for coding agents is [`AGENTS.md`](../../AGENTS.md) at th
 
 ## CLI / Skill / MCP Shortcuts (Zero Dependencies, Node 18+)
 
-- **Unified CLI (no git or clone needed, Node 18+)**: Prefer the cache-safe versioned tarball `npx -y https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>` (short alias `https://kilnui.r-66.cn/cli.tgz` · [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror: `npx github:limsoo0923-lab/kiln-ui`)
+- **Unified CLI (no git or clone needed, Node 18+)**: Prefer the cache-safe versioned tarball `npx -y https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.5.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>` (short alias `https://kilnui.r-66.cn/cli.tgz` · [SHA-256](https://kilnui.r-66.cn/cli.sha256) · GitHub mirror: `npx github:limsoo0923-lab/kiln-ui`)
   - `kiln-ui check <PROJECT_DIR> --host <web|wp> --json` — read-only install diagnostics
   - `kiln-ui init <PROJECT_DIR> --host <web|wp> [--prefix <slug>] [--starter]` — copy assets & scaffold
   - `kiln-ui update <PROJECT_DIR> --host <web|wp> [--dry-run] [--sync-helper] [--sync-private-styles] [--json]` — confirmation-gated in-place upgrade (preserves existing asset dir & WP namespace)
@@ -12,14 +12,14 @@ The single entry point for coding agents is [`AGENTS.md`](../../AGENTS.md) at th
   - `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only]` — clean page starter extraction with static sample rows
   - `kiln-ui audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui [--allow-version-mismatch] --strict [--fix] [--dry-run]` — self-healing static audit
   - `kiln-ui verify <admin-dir-or-file...> --host <web|wp> [--exclude <pat>] --strict` — runtime contract verifier (honors `.kiln/audit.json`)
-- **Optional Agent Skills** *(for frequent multi-project users only — version-free thin pointers: `kiln-ui`, `kiln-check`, `kiln-update`)*: `npx skills add limsoo0923-lab/kiln-ui` (resolves live versioned tarballs via `https://kilnui.r-66.cn/dist/manifest.json` -> `releases/kiln-admin-ui-<ver>.tgz` with `https://kilnui.r-66.cn/cli.tgz` and `github:limsoo0923-lab/kiln-ui` fallbacks, avoiding `~/.npm/_npx` fixed-URL cache freeze).
+- **Optional Unified Agent Skill** *(for frequent multi-project users only — single version-free thin router `kiln-ui` with on-demand `references/check.md` & `references/update.md`)*: `npx skills add limsoo0923-lab/kiln-ui` (resolves live versioned tarballs via `https://kilnui.r-66.cn/dist/manifest.json` -> `releases/kiln-admin-ui-<ver>.tgz` with `https://kilnui.r-66.cn/cli.tgz` and `github:limsoo0923-lab/kiln-ui` fallbacks, avoiding `~/.npm/_npx` fixed-URL cache freeze and duplicate skill trigger collisions).
 - **Local stdio MCP Server**:
   ```json
   {
     "mcpServers": {
       "kiln-ui": {
         "command": "npx",
-        "args": ["-y", "https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz", "mcp"]
+        "args": ["-y", "https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.5.tgz", "mcp"]
       }
     }
   }
@@ -67,7 +67,7 @@ Before editing any file, confirm these guardrails (full rules live in [`AGENTS.m
 
 ## 1. Offline: Full-Project / Full-Plugin Admin Migration
 
-> Migrate all admin pages in `<PROJECT_DIR>` to Kiln UI 2.4.4 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
+> Migrate all admin pages in `<PROJECT_DIR>` to Kiln UI 2.4.5 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
 > Follow these 4 phases in order. Do not skip phase 1 and edit code right away:
 > 1. **Read-only inventory and plan**: Read `<KILN_DIR>/AGENTS.md` and `<KILN_DIR>/docs/ai/registry.md`. Run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> --check --json` read-only. Pinpoint `<PROJECT_DIR>` root (especially in monorepos), list every admin page, route/menu entry, capability and nonce check, form field `name`, async partial-render target, legacy CSS/JS dependency, and frontend/email/vendor/framework directory to exclude in `.kiln/audit.json`. Output an **old page → Kiln skeleton mapping table** and batch plan, and wait for my confirmation before editing.
 > 2. **Initialize runtime assets**: If Kiln UI is not installed yet, run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--prefix <plugin-prefix>] [--assets-dir <rel-dir>]` to copy dist files and generate host scaffolding. Keep all copied files intact (including non-`.min` files and `manifest.json`).
@@ -76,7 +76,7 @@ Before editing any file, confirm these guardrails (full rules live in [`AGENTS.m
 
 ## 2. Offline: Build New Admin Pages from Scratch
 
-> Build [page name and core actions] in `<PROJECT_DIR>` from scratch with Kiln UI 2.4.4 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
+> Build [page name and core actions] in `<PROJECT_DIR>` from scratch with Kiln UI 2.4.5 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
 > 1. Read `<KILN_DIR>/AGENTS.md`. If assets are not installed yet, run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--prefix <plugin-prefix>]` to initialize files and scaffolding. Do not modify or prune any file inside `assets/kiln-ui/` (including non-`.min` files and `manifest.json`).
 > 2. Select public components via `<KILN_DIR>/docs/ai/registry.md`, match the closest skeleton in `<KILN_DIR>/docs/templates/`, and slice-read HTML/JS APIs from `<KILN_DIR>/docs/SPEC.md` using its top line-number index (check `docs/ai/public.json` only if the auditor flags an unknown class).
 > 3. Use only public `.kiln-*` classes and the 152 UI icon whitelist (same-origin SVG sprite). Do not add external UI frameworks, hand-write generic control CSS, call native `alert/confirm`, or omit `<button type="button">`. Stop and ask before adding any 3rd-party chart/rich-text library or private CSS. Pair dynamic DOM updates with `KilnUI.destroy` / `KilnUI.init`, and configure `<html lang>` or `KilnUI.configure({ locale })` if needed.
@@ -84,14 +84,14 @@ Before editing any file, confirm these guardrails (full rules live in [`AGENTS.m
 
 ## 3. Offline: Single-Page Migration or Partial Component Integration
 
-> Update [target file and location] in `<PROJECT_DIR>` to migrate a single page or add Kiln UI 2.4.4 components (for example: adaptive data table / slide-over detail drawer / split workbench / sticky save bar) (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
+> Update [target file and location] in `<PROJECT_DIR>` to migrate a single page or add Kiln UI 2.4.5 components (for example: adaptive data table / slide-over detail drawer / split workbench / sticky save bar) (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`).
 > 1. Read `<KILN_DIR>/AGENTS.md` and run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> --check --json`. If not installed, run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--prefix <plugin-prefix>] [--assets-dir <rel-dir>]` first. Do not prune non-`.min` files or `manifest.json`.
 > 2. Pick components in `<KILN_DIR>/docs/ai/registry.md` and slice-read their HTML/JS APIs from `<KILN_DIR>/docs/SPEC.md`. Preserve routes, capabilities, nonces, and field `name` attributes. For embedded fragments, use `.kiln-admin--embedded` (do not wrap in a full-page shell). Call `KilnUI.destroy` before async DOM replacement and `KilnUI.init` after, keep modals/drawers outside re-rendered subtrees, pass `{ root }` if multiple `.kiln-admin` roots exist, and stop to ask before adding 3rd-party libraries or private CSS.
 > 3. Before delivery, run `node <KILN_DIR>/scripts/audit-plugin.mjs <target-dir-or-file> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict` (add `--exclude` or `.kiln/audit.json` if adjacent files are non-admin) until `static-pass` (exit `0`: 0 errors, 0 warnings), and confirm focus return, form sync, and narrow-viewport usability.
 
 ## 4. Offline: In-Place Upgrade of an Outdated Kiln UI Install
 
-> Upgrade the existing Kiln UI installation in `<PROJECT_DIR>` in place to 2.4.4 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`, current assets dir: [default `assets/kiln-ui` or custom path]).
+> Upgrade the existing Kiln UI installation in `<PROJECT_DIR>` in place to 2.4.5 (host: [Modern Web Admin / WordPress plugin admin], Kiln UI directory: `<KILN_DIR>`, current assets dir: [default `assets/kiln-ui` or custom path]).
 > 1. Read `<KILN_DIR>/AGENTS.md` §0 and run `node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host <web|wp> [--assets-dir <orig-path>] --check --json` read-only to report old → new version/`buildId`, duplicate copies, WP `includes/KilnAssets.php` drift, and stale `buildId` entries in `.kiln/private-styles.json`. Wait for my confirmation before editing.
 > 2. After confirmation, re-run `init-project.mjs` with the existing `--assets-dir <orig-path>` to atomically overwrite assets (keep all copied files intact, including non-`.min` assets and `manifest.json`) and remove duplicate old copies. For WordPress, apply a minimal merge to `includes/KilnAssets.php` from `<KILN_DIR>/docs/wp-helper.php` (keeping `VERSION` aligned with `manifest.json`, never overriding `--kiln-host-top`). Review `.kiln/private-styles.json`: remove `temporary` entries now covered by built-in components and update `buildId` for retained entries.
 > 3. Run `node <KILN_DIR>/scripts/audit-plugin.mjs <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/<assets-dir> --strict` (using `.kiln/audit.json` or `--exclude` for non-admin folders) and fix all violations until `static-pass` (exit `0`: 0 errors, 0 warnings). Verify narrow-viewport reflow, `Esc` focus return, save/reload persistence, failure retry, and (on WP) `KilnAssets::ready()`. At the end, list optional suggestions for replacing legacy hand-coded controls with built-in components without expanding scope unasked.

@@ -27,7 +27,7 @@ export function registryFor(root, host, lang = resolveLang()) {
   if (fs.existsSync(catalogPath)) {
     const catalog = read(catalogPath);
     const required = [
-      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'skills/kiln-update/SKILL.md', 'bin/kiln-ui.mjs',
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-ui/references/check.md', 'skills/kiln-ui/references/update.md', 'bin/kiln-ui.mjs',
       policyFile, 'dist/manifest.json', 'docs/ai/registry.md',
       'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md', 'docs/ai/eval-report.md',
       'scripts/audit-policy.mjs', 'scripts/audit-plugin.mjs', 'scripts/init-project.mjs',

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.5 — 2027-01-01
+
+### 统一单入口 Agent Skill 架构（消除多顶层 Skill 触发撞车与上下文冗余）
+- **单顶层 `skills/kiln-ui` 路由 + 按需 `references/{check,update}.md` 子卷**：将原 3 个独立顶层 Skill 收敛为行业标准单入口 `skills/kiln-ui/SKILL.md`（内置 4 路强制意图路由表：只读体检配型 Track A、受控换包 Track B、迁移与多页规划 Track C、锁定已装版本日常改页 Track D），并将三层体检与受控升级手册收归同目录 `references/check.md` 与 `references/update.md`（无顶层 YAML frontmatter，随单目录同步分发零越界链接），彻底消除 `kiln-ui` 与 `kiln-check` 同时匹配 `manifest.json` 造成的双触发冲突与全局技能槽位冗余。
+
 ## 2.4.4 — 2027-01-01
 
 ### 跨项目真实落地全链路打通（防 `npx` 冻版、跨版本只读审计、`verify` 排除与模板骨架补全）

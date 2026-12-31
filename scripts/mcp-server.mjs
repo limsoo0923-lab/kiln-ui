@@ -84,7 +84,7 @@ export const MCP_TOOLS = [
         config: { type: 'string', description: 'Optional path to .kiln/audit.json.' },
         expect: { type: 'array', items: { type: 'string' }, description: 'Optional relative files that must be scanned.' },
         strict: { type: 'boolean', description: 'Treat warnings as review failures.' },
-        allowVersionMismatch: { type: 'boolean', description: 'Scan source files even when installed assets are from an older Kiln UI release (for read-only /kiln-check inspections).' },
+        allowVersionMismatch: { type: 'boolean', description: 'Scan source files even when installed assets are from an older Kiln UI release (for read-only cross-version inspections).' },
         lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default en, or KILN_LANG).' },
         fixPreview: { type: 'boolean', description: 'Return deterministic dry-run fix patches without modifying files.' },
       },

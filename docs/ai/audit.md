@@ -2,7 +2,7 @@
 
 [AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Public Contract](public.json) · [Audit Script](../../scripts/audit-plugin.mjs) · [Policy Engine](../../scripts/audit-policy.mjs) (eval: `docs/ai/eval-report.md`)
 
-Applies to `2.4.4`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
+Applies to `2.4.5`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
 
 ```sh
 # Strict audit for a Modern Web Admin project (unified CLI alias: kiln-ui audit ...)
@@ -32,7 +32,7 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--exclude <pattern>` | No | Repeatable. Excludes directory names, relative paths, or globs (`*`, `**`, `?`). Evaluated before symlink/extension checks. |
 | `--config <file>` | No | Explicit audit config JSON path. Overrides auto-discovered `.kiln/audit.json`. |
 | `--expect <rel-file>` | No | Repeatable. Fails with `uncovered` (exit `2`) if the relative file path was not scanned. |
-| `--allow-version-mismatch` | No | Scans source files even when the target project's installed `manifest.json` is from an older Kiln UI release (still verifies installed asset hashes against the project's own manifest and honors `.kiln/private-styles.json` entries matching `installed.buildId`). Designed for read-only `/kiln-check` inspections. |
+| `--allow-version-mismatch` | No | Scans source files even when the target project's installed `manifest.json` is from an older Kiln UI release (still verifies installed asset hashes against the project's own manifest and honors `.kiln/private-styles.json` entries matching `installed.buildId`). Designed for read-only cross-version inspections (`skills/kiln-ui/references/check.md`). |
 | `--strict` | No | Promotes `review` warnings to exit code `1` and sets `passed: false` in the JSON/MCP report. |
 | `--fix` | No | Applies safe deterministic edits in place (see **Deterministic Auto-Fix** below) and re-runs `auditPlugin()` on the updated files. |
 | `--dry-run` | No | Requires `--fix` (exits `2` alone). Previews deterministic fix patches without modifying any files (`applied: 0`). |

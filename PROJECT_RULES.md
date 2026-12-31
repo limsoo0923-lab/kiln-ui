@@ -15,6 +15,7 @@
 - npm 发包包名拍板为 `kiln-admin-ui`（保留 `kiln-ui` 与 `kiln-admin-ui` 双命令别名）。
 - 官网同时托管免 Git 秒装直链 `https://kilnui.r-66.cn/cli.tgz`（附 `cli.sha256` 校验与版本归档 `releases/kiln-admin-ui-<version>.tgz`），随 `./ops/deploy-web.sh --publish` 自动生成并烟测。
 - 构建压缩采用仅开发期 `devDependencies.esbuild` 真压缩并保留零依赖自动回退，运行时产物、CLI 与离线包保持 100% 零依赖。
+- Agent Skill 固定收敛为唯一顶层入口 `skills/kiln-ui/SKILL.md`（按意图路由至同目录无 frontmatter 的 `references/check.md` 与 `references/update.md`），并通过 `manifest.json` 解析版本化 `releases/kiln-admin-ui-<version>.tgz` 杜绝多顶层触发撞车与 `_npx` 固定 URL 缓存冻版。
 
 ## 遗留尾巴
 

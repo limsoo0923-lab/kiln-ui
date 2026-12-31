@@ -1,22 +1,22 @@
 # Kiln UI
 
-> Lightweight, zero-dependency admin UI component library (v2.4.4) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
+> Lightweight, zero-dependency admin UI component library (v2.4.5) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
 
 Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~49 KB CSS + 68 KB JS gzipped; ~44 KB core CSS + 58 KB core JS gzipped; 160 SVG icons: 152 UI + 8 brand), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
 
 ## AI Agent Quick Start
 
-- Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · cache-safe versioned tarball `https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz` · short alias `https://kilnui.r-66.cn/cli.tgz` · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>`
+- Unified CLI (no git or npm account needed, Node 18+; [SHA-256](https://kilnui.r-66.cn/cli.sha256) · cache-safe versioned tarball `https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.5.tgz` · short alias `https://kilnui.r-66.cn/cli.tgz` · GitHub mirror `npx github:limsoo0923-lab/kiln-ui`): `npx -y https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.5.tgz <check|init|update|spec|template|audit|verify|inspect|mcp>`
   - Diagnose target project: `kiln-ui check <project-dir> --host web|wp --json`
   - Initialize assets: `kiln-ui init <project-dir> --host web|wp [--prefix <slug>] [--starter] [--ts|--no-types]` (`web` auto-copies `assets/kiln-ui/types/kiln-ui.d.ts`)
   - Safe in-place upgrade (auto-resolves existing asset dir, preserves WP `namespace`, protects custom helper methods, never auto-renews `temporary` private styles): `kiln-ui update <project-dir> --host web|wp [--dry-run] [--sync-helper] [--sync-private-styles] [--json]`
   - Slice-read component spec, decision matrix, or helper templates: `kiln-ui spec <query> [--compact] [--max-chars <n>]` (EN/ZH keywords; closes fences), `kiln-ui spec --registry [--full]` (sanitized decision matrix + 43 variants + non-goals), `kiln-ui spec --wp-helper` (canonical WP `KilnAssets.php`), `kiln-ui spec --feedback` (`.kiln/private-styles.json` 13-field schema), or `kiln-ui spec --list`
   - Extract clean page starter: `kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section header|filters|table|form|drawer|modal] [--max-chars <n>] [--json]` (`--list` includes each starter's public components; all 12 starters ship static table/row examples)
-  - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`; skips `.d.ts`; checks JSX/Vue/Svelte/`classList` dynamic class bindings; `--allow-version-mismatch` enables read-only `/kiln-check` scans across older installs): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui [--allow-version-mismatch] --strict [--fix] [--dry-run] [--lang en|zh]`
+  - Strict pre-delivery static audit (and safe auto-fix; defaults to `--lang en` or `KILN_LANG=en|zh`; skips `.d.ts`; checks JSX/Vue/Svelte/`classList` dynamic class bindings; `--allow-version-mismatch` enables read-only inspections across older installs): `kiln-ui audit <admin-dir> --host web|wp --assets <project-dir>/assets/kiln-ui [--allow-version-mismatch] --strict [--fix] [--dry-run] [--lang en|zh]`
   - Runtime contract verification (honors `.kiln/audit.json` and `--exclude`; scans markup/SFCs + standalone `.js`/`.mjs`/`.cjs`/`.ts` scripts; skips `.d.ts`; recognizes PHP helper drawer/modal IDs): `kiln-ui verify <admin-dir-or-file...> --host web|wp [--exclude <pat>] [--config <file>] --strict [--lang en|zh] [--json]`
   - Live browser DOM & stylesheet forensics (headless Chrome CDP, screenshots, or `--print-probe` for logged-in tabs): `kiln-ui inspect <url...> --host web|wp --strict [--screenshots <dir>] [--json]`
   - Start local stdio MCP server: `kiln-ui mcp` (tools: `kiln_spec` with `registry`/`wpHelper`/`feedback`/`compact`/`maxChars`, `kiln_list_topics`, `kiln_template` with `section`/`maxChars`, `kiln_check`, `kiln_audit` with `allowVersionMismatch` and read-only `fixPreview`, `kiln_verify` with `exclude`/`config`)
-- Install Agent Skills (`kiln-ui`, `kiln-check`, `kiln-update`): `npx skills add limsoo0923-lab/kiln-ui`
+- Install Unified Agent Skill (`kiln-ui`, routing on demand to `references/check.md` & `references/update.md`): `npx skills add limsoo0923-lab/kiln-ui`
 - One-click prompt: `Read AGENTS.md from https://github.com/limsoo0923-lab/kiln-ui and follow its steps to integrate and configure Kiln UI in this project.`
 
 ## Core Documentation
@@ -38,7 +38,7 @@ Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~49 KB CSS + 68 KB J
 - [Kiln UI Home](https://kilnui.r-66.cn/): Live theme studio, Web/WordPress shell preview, and quick setup
 - [Component Gallery](https://kilnui.r-66.cn/docs.html): Interactive previews with copyable clean HTML markup
 - [12-Page Store Demo](https://kilnui.r-66.cn/docs/templates/dashboard.html): Interactive 12-page store admin preview with live Modern Admin / WordPress shell switching
-- [Agent Skill Definition](https://kilnui.r-66.cn/skills/kiln-ui/SKILL.md): Standard `SKILL.md` for Claude Code, Cursor, Codex, and Antigravity
-- [Global Check Skill](https://kilnui.r-66.cn/skills/kiln-check/SKILL.md): Read-only 3-layer compliance inspection (static + live DOM probe + screenshots) for catching self-made styles
-- [Controlled Upgrade Skill](https://kilnui.r-66.cn/skills/kiln-update/SKILL.md): Confirmation-gated in-place upgrade workflow (`/kiln-update`) with namespace-safe WP helper sync, cache-busting scan, and post-upgrade strict regression
+- [Unified Agent Skill](https://kilnui.r-66.cn/skills/kiln-ui/SKILL.md): Single version-free `SKILL.md` router for Claude Code, Cursor, Codex, and Antigravity
+- [Compliance & 4-Gate Component-Fit Playbook](https://kilnui.r-66.cn/skills/kiln-ui/references/check.md): On-demand read-only 3-layer & 4-Gate inspection playbook
+- [Controlled Upgrade Playbook](https://kilnui.r-66.cn/skills/kiln-ui/references/update.md): On-demand confirmation-gated in-place upgrade & regression playbook
 - [GitHub Repository](https://github.com/limsoo0923-lab/kiln-ui): Source code, release notes, and offline kit generator
