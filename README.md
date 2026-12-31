@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.4.0` &nbsp;·&nbsp; 43 KB CSS + 65 KB JS (gzip) &nbsp;·&nbsp; 38 + 54 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.4.1` &nbsp;·&nbsp; 48 KB CSS + 65 KB JS (gzip) &nbsp;·&nbsp; 43 + 54 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,7 +26,7 @@ One vanilla CSS, JavaScript, and SVG core drives both standalone web consoles an
 
 | Pillar | What You Get |
 | --- | --- |
-| **Compact Core** | ~43 KB CSS + ~65 KB JS gzipped (`esbuild` dev minification); paired slim `kiln-admin-ui/core` + `core.css` is ~38 KB CSS + ~54 KB JS (~93 KB total gz, SSR-safe, zero runtime deps). |
+| **Compact Core** | ~48 KB CSS + ~65 KB JS gzipped (`esbuild` dev minification); paired slim `kiln-admin-ui/core` + `core.css` is ~43 KB CSS + ~54 KB JS (~97 KB total gz, SSR-safe, zero runtime deps). |
 | **Dual-Host Native** | Built for standalone Web Admin, embedded frameworks (React / Vue / Svelte), and scoped WordPress admin screens. |
 | **AI-Native Protocol** | Single entry [`AGENTS.md`](AGENTS.md), on-demand `spec` & `template` CLI lookups, Agent Skill, and a local zero-dependency MCP server. |
 | **Dual Pre-Delivery Gates** | `audit --strict` catches hallucinated classes and missing structure; `verify --strict` validates runtime contracts and load order. |

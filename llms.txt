@@ -1,8 +1,8 @@
 # Kiln UI
 
-> Lightweight, zero-dependency admin UI component library (v2.4.0) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
+> Lightweight, zero-dependency admin UI component library (v2.4.1) built for AI coding agents, modern Web Admin apps, and WordPress plugin dashboards.
 
-Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~35 KB CSS + 67 KB JS gzipped; ~55 KB core JS gzipped; 160 SVG icons: 152 UI + 8 brand), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
+Kiln UI ships a single vanilla CSS + JavaScript + SVG core (~48 KB CSS + 65 KB JS gzipped; ~43 KB core CSS + 54 KB core JS gzipped; 160 SVG icons: 152 UI + 8 brand), TypeScript declarations (`types/kiln-ui.d.ts`), and an optional WordPress adapter layer (`kiln-ui-wp.min.*`). It includes deterministic project onboarding, clean 12-page template extraction, a strict static auditor (HTML/PHP/JSX/TSX/Vue/Svelte) with bilingual self-healing suggestions, a pre-delivery runtime verifier, an on-demand spec slicer CLI, an Agent Skill, and a zero-dependency local stdio MCP server.
 
 ## AI Agent Quick Start
 

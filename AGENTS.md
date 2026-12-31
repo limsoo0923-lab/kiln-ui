@@ -1,4 +1,4 @@
-# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.0)
+# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.1)
 
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (`https://github.com/limsoo0923-lab/kiln-ui`).
 

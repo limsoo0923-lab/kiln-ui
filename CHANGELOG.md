@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.1 — 2026-12-31
+
+### 全组件库视觉质感、微触感与 Apple HIG 无障碍精修
+- **动态字号（Dynamic Type）、高对比度与减透回退**：`00-tokens.css` 将 `--kiln-text-xs..3xl` 与 `--kiln-h-sm/md/lg/input` 全量迁至精确二进制 `rem`（默认 `16px` 根字号下像素零漂移，浏览器字号放大时等比缩放不裁字）；`@media (prefers-contrast: more)` 控件边框加深至 `#7c8f9c`（白底 `3.28:1`、灰底 `3.04:1`，跨越 WCAG 1.4.11 `3:1` 门槛）；为 `.kiln-save-bar`、移动端编辑底坞、加载遮罩与媒体角标补齐 `@media (prefers-reduced-transparency: reduce)` 纯色回退。
+- **移动端自适应表格、单行编辑底坞与日期时间 Bottom Sheet**：修复 `.kiln-btn--link` 居中不换行导致的向左反向溢出压复选框问题；重构 `07b-responsive-table.css` 移动端卡片网格（主列横跨满宽 2 行截断、状态与金额同行对位、废除拦腰劈词的 `anywhere`）；`<=600px` 下 `.kiln-editor-bar` 顶栏瘦身为 `46px` 单行标题并将动作区下沉为 `61px` 单行安全区工具坞；`<=600px` 下 `DatePicker` / `DateRange` 自动切换 `data-placement="sheet"` 满宽对称底部抽屉（配备抓手条、内嵌圆角时间栏与对称触控底栏）。
+- **浮层景深、控件立体层次与智能排版**：启用克制的 `--kiln-backdrop-blur: blur(4px)` 覆盖 `Modal`、`Drawer` 与 `⌘K` `Command Palette`（升级立体键盘帽 `<kbd>` 与冷墨多层阴影）；按钮、关闭钮与数字步进器补齐按压物理微缩回弹（遵守 `prefers-reduced-motion`）；升级 `Segmented` 与水平 `Pill Tabs` 内凹槽 + 悬浮白滑块、`Slider` 内凹滑轨、`Listbox`/`Combobox`/`Dropdown` 同心圆角、`.kiln-status` 柔光圆点与 `.kiln-stepper` `26px` 圆标；`.kiln-kv__row dd` 实现纯 CSS“短值贴右、多行长段落自动左齐”；相册支持触屏轻点揭示操作钮，`KilnUI.aiField.setLoading(field, loading, statusText?)` 新增 `aria-live` 状态播报参数。
+
 ## 2.4.0 — 2026-12-31
 
 ### 构建瘦身与配套 `core.css` 轻量包

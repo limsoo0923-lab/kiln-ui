@@ -1,4 +1,4 @@
-# Kiln UI Component Specification & Developer Manual (v2.4.0)
+# Kiln UI Component Specification & Developer Manual (v2.4.1)
 
 [AI Entrypoint](../AGENTS.md) · [Component Selection & Counterexamples](ai/registry.md) · [Exact Class & Attribute Index](ai/public.json)
 
@@ -682,7 +682,7 @@ Under `dl.kiln-kv`, wrap each `dt`/`dd` pair in `div.kiln-kv__row`; add `.kiln-k
     <section class="kiln-section">
       <div class="kiln-section__head"><h3 class="kiln-section__title">Details</h3></div>
       <dl class="kiln-summary-grid">
-        <div class="kiln-summary-grid__item"><dt>Version</dt><dd><code>v2.4.0</code></dd></div>
+        <div class="kiln-summary-grid__item"><dt>Version</dt><dd><code>v2.4.1</code></dd></div>
         <div class="kiln-summary-grid__item"><dt>Status</dt><dd><span class="kiln-badge kiln-badge--success">Healthy</span></dd></div>
       </dl>
     </section>
