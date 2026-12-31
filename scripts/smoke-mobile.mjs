@@ -850,7 +850,7 @@ async function run() {
     console.log('  PASS /index.html (320 / 360 / 390 / 768px)');
 
     // 2. docs.html across key responsive sections at 320 / 360 / 390 / 768
-    const docSections = ['overview', 'shell', 'page-header', 'workbench', 'tabs', 'stepper', 'pagination', 'input', 'otp', 'segmented', 'media', 'repeater', 'stat', 'table', 'diff-log', 'notice', 'modal', 'drawer', 'command'];
+    const docSections = ['overview', 'layout', 'shell', 'page-header', 'workbench', 'tabs', 'stepper', 'pagination', 'input', 'date-range', 'otp', 'segmented', 'media', 'repeater', 'stat', 'table', 'tree', 'diff-log', 'notice', 'modal', 'drawer', 'command'];
     resetCollectors();
     await setViewport(cdp, 320, 640, true);
     await waitForLoad(cdp, `${baseUrl}/docs.html`);

@@ -682,6 +682,48 @@ async function run() {
         })()`);
         assert(drCleared.allEmpty, `${spec.path} date-range clear did not empty inputs: ${JSON.stringify(drCleared.values)}`);
 
+        // DatePicker (single date + datetime) check on #date-range page
+        const dpOk = await cdp.eval(`(() => {
+          const wrap = [...document.querySelectorAll('[data-kiln-date-picker]')].find((el) => el.getBoundingClientRect().width > 0);
+          const trigger = wrap?.querySelector('.kiln-date-picker__trigger');
+          if (!wrap || !trigger) return false;
+          wrap.setAttribute('data-smoke-dp', '1');
+          trigger.scrollIntoView({ block: 'center' });
+          trigger.click();
+          return true;
+        })()`);
+        assert(dpOk, `${spec.path} visible date-picker trigger not found`);
+        await waitFrames(80);
+        const dpOpen = await cdp.eval(`(() => {
+          const panel = document.querySelector('.kiln-portal .kiln-date-picker__panel.is-open');
+          const presets = panel ? panel.querySelectorAll('.kiln-date-picker__preset').length : 0;
+          if (presets > 0) panel.querySelector('.kiln-date-picker__preset').click();
+          return { ok: Boolean(panel && presets >= 2), presets };
+        })()`);
+        assert(dpOpen.ok, `${spec.path} date-picker panel/presets did not render (${JSON.stringify(dpOpen)})`);
+        await waitFrames(60);
+        const dpVal = await cdp.eval(`document.querySelector('[data-kiln-date-picker][data-smoke-dp="1"] input[type="hidden"]')?.value || ''`);
+        assert(/^\d{4}-\d{2}-\d{2}$/.test(dpVal), `${spec.path} date-picker preset did not write ISO date (got "${dpVal}")`);
+
+        // Tree check on #tree page (initial tri-state indeterminate + toggle + cascade)
+        await cdp.eval(`location.hash = '#tree'`);
+        await waitFrames(100);
+        const treeCheck = await cdp.eval(`(() => {
+          const tree = [...document.querySelectorAll('[data-kiln-tree][data-kiln-tree-checkable]')].find((el) => el.getBoundingClientRect().width > 0);
+          if (!tree) return { ok: false, reason: 'missing visible checkable tree' };
+          const ordersItem = tree.querySelector('.kiln-tree__item[data-value="orders"]');
+          const parentCb = ordersItem?.querySelector(':scope > .kiln-tree__row > input[type="checkbox"]');
+          const wasIndet = Boolean(parentCb?.indeterminate);
+          const multi = tree.getAttribute('aria-multiselectable') === 'true';
+          if (parentCb) parentCb.click();
+          const allChecked = [...ordersItem.querySelectorAll('.kiln-tree__group input[type="checkbox"]')].every((c) => c.checked);
+          const toggle = ordersItem?.querySelector(':scope > .kiln-tree__row > .kiln-tree__toggle');
+          toggle?.click();
+          const collapsed = ordersItem?.getAttribute('aria-expanded') === 'false';
+          return { ok: wasIndet && multi && allChecked && collapsed, wasIndet, multi, allChecked, collapsed };
+        })()`);
+        assert(treeCheck.ok, `${spec.path} #tree interactive check failed: ${JSON.stringify(treeCheck)}`);
+
         await cdp.eval(`location.hash = '#shell'`);
         await waitFrames(100);
         const appCollapseOk = await cdp.eval(`(() => {

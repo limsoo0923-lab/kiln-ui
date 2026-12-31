@@ -107,8 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
     typography: { page: 'tokens', section: 'sec-typography' },
     divider: { page: 'layout', section: 'sec-divider' },
     affix: { page: 'layout', section: 'sec-affix' },
+    print: { page: 'layout', section: 'sec-print' },
     'border-beam': { page: 'ai-effects', section: 'sec-border-beam' },
     slider: { page: 'number', section: 'sec-slider' },
+    'date-picker': { page: 'date-range', section: 'sec-date-picker' },
     listbox: { page: 'select' },
     combobox: { page: 'select', section: 'sec-combobox' },
   };
