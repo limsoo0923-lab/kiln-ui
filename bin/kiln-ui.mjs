@@ -24,6 +24,7 @@ Usage:
   kiln-ui update <target-dir> --host web|wp [--assets-dir <rel>] [--dry-run] [--sync-helper] [--sync-private-styles] [--force] [--ts|--no-types] [--json]
   kiln-ui audit <dir-or-file...> --host web|wp [--assets <dir>] [--exclude <pat>] [--config <file>] [--expect <file>] [--strict] [--fix] [--dry-run] [--lang en|zh] [--json]   # --lang default en, or KILN_LANG
   kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json]
+  kiln-ui spec --registry [--full] [--max-chars <n>] [--json]
   kiln-ui spec --list [--json]
   kiln-ui template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
   kiln-ui verify <dir-or-file...> [--host web|wp] [--strict] [--lang en|zh] [--json]   # --lang default en, or KILN_LANG

@@ -9,7 +9,7 @@ import { auditPlugin } from '../scripts/audit-plugin.mjs';
 import { digest } from '../scripts/audit-policy.mjs';
 import { initProject, inspectProject, updateProject } from '../scripts/init-project.mjs';
 import { packAI } from '../scripts/pack-ai.mjs';
-import { listSpecTopics, lookupSpec } from '../scripts/spec-lookup.mjs';
+import { listSpecTopics, lookupSpec, getRegistryGuide } from '../scripts/spec-lookup.mjs';
 import { TEMPLATE_CATALOG, lookupTemplate } from '../scripts/template-lookup.mjs';
 import { handleRpcMessage } from '../scripts/mcp-server.mjs';
 import { auditZhHtmlCoverage } from '../scripts/build-docs.mjs';
@@ -934,4 +934,79 @@ test('template --section and --max-chars work via CLI and MCP kiln_template and 
   const mcpTruncJson = JSON.parse(mcpTrunc.result.content[0].text);
   assert.equal(mcpTruncJson.truncated, true);
   assert.ok(mcpTruncJson.html.length <= 800);
+});
+
+test('spec --registry sanitizes local links, keeps 43 variants/non-goals, and TEMPLATE_CATALOG components match public contracts', () => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+  const policy = JSON.parse(read('docs/ai/public.json'));
+  const publicSet = new Set([...policy.classes, ...policy.attributes]);
+  const internalSet = new Set(policy.internal);
+
+  // 1) Direct getRegistryGuide + CLI spec --registry
+  const compactReg = getRegistryGuide(repo);
+  assert.equal(compactReg.registry, true);
+  assert.equal(compactReg.full, false);
+  assert.ok(compactReg.content.includes('## Choose Page Skeleton & Host First'));
+  assert.ok(compactReg.content.includes('## Component Decision Matrix (What Fits Where)'));
+  assert.ok(compactReg.content.includes('## 43 Commonly Confused Variants'));
+  assert.ok(compactReg.content.includes('## Capability Boundaries & Explicit Non-Goals'));
+  assert.ok(!compactReg.content.includes('## Layout, Navigation & Actions'));
+  // Zero local relative markdown links remain in printed registry output
+  assert.doesNotMatch(compactReg.content, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/);
+
+  const fullReg = getRegistryGuide(repo, { full: true });
+  assert.equal(fullReg.full, true);
+  assert.ok(fullReg.content.includes('## Layout, Navigation & Actions'));
+  assert.doesNotMatch(fullReg.content, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/);
+
+  const cliReg = spawnSync(process.execPath, [bin, 'spec', '--registry', '--max-chars', '1200', '--json'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(cliReg.status, 0, cliReg.stderr);
+  const cliRegJson = JSON.parse(cliReg.stdout);
+  assert.equal(cliRegJson.registry, true);
+  assert.equal(cliRegJson.truncated, true);
+  assert.ok(cliRegJson.content.length <= 1200);
+
+  // Reject conflicting flags
+  const badConflict = spawnSync(process.execPath, [bin, 'spec', '--registry', 'drawer'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.notEqual(badConflict.status, 0);
+
+  // 2) MCP kiln_spec schema avoids top-level anyOf/oneOf and supports registry: true
+  const toolsList = handleRpcMessage({ jsonrpc: '2.0', id: 301, method: 'tools/list' });
+  const specTool = toolsList.result.tools.find(t => t.name === 'kiln_spec');
+  assert.equal(specTool.inputSchema.anyOf, undefined);
+  assert.equal(specTool.inputSchema.oneOf, undefined);
+
+  const mcpReg = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 302,
+    method: 'tools/call',
+    params: { name: 'kiln_spec', arguments: { registry: true } },
+  });
+  assert.equal(mcpReg.result.isError, false);
+  const mcpRegJson = JSON.parse(mcpReg.result.content[0].text);
+  assert.equal(mcpRegJson.registry, true);
+  assert.ok(mcpRegJson.content.includes('## 43 Commonly Confused Variants'));
+
+  const mcpBothErr = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 303,
+    method: 'tools/call',
+    params: { name: 'kiln_spec', arguments: { registry: true, query: 'drawer' } },
+  });
+  assert.equal(mcpBothErr.result.isError, true);
+
+  // 3) TEMPLATE_CATALOG components must be 100% public (zero internal) and present in extracted static HTML
+  for (const meta of TEMPLATE_CATALOG) {
+    const extracted = lookupTemplate(meta.id, { kilnRoot: repo, host: 'web' });
+    const detected = new Set([...extracted.detectedClasses, ...extracted.detectedAttributes]);
+    for (const token of meta.components) {
+      assert.ok(!internalSet.has(token), `${meta.id} components leaked internal token: ${token}`);
+      assert.ok(publicSet.has(token), `${meta.id} components contains non-public token: ${token}`);
+      assert.ok(detected.has(token), `${meta.id} components token "${token}" missing from extracted static HTML`);
+    }
+  }
+
+  const tplListCli = spawnSync(process.execPath, [bin, 'template', '--list'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(tplListCli.status, 0, tplListCli.stderr);
+  assert.match(tplListCli.stdout, /Components:\s+kiln-/);
 });

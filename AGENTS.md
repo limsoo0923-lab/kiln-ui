@@ -1,11 +1,11 @@
-# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.2)
+# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.3)
 
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (`https://github.com/limsoo0923-lab/kiln-ui`).
 
 - **Human previews**: `index.html` / [`zh/index.html`](zh/index.html) (landing), `docs.html` / [`zh/docs.html`](zh/docs.html) (gallery — click **HTML** to copy markup), and [`docs/templates/dashboard.html`](docs/templates/dashboard.html) (12-page store admin demo). **Never** copy doc-shell files (`docs/wp-sim.js`, `docs/docs.*`, `docs/home.*`) or demo data (`docs/templates/suite-store.js`) into projects.
 - **Minimal AI reading path (no full-repo scan)**:
   1. **Read `AGENTS.md`**: Auto-onboarding, CLI/Skill/MCP tools, host paths, 10 hard rules, and 12-page template map.
-  2. **Pick & slice-read**: Check [`docs/ai/registry.md`](docs/ai/registry.md) (31 topics, 43 confused variants, non-goals). Run `kiln-ui template <query> --skeleton-only` for page starters and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Check [`docs/ai/public.json`](docs/ai/public.json) only on unknown-name audit flags. Host/SPA/CSP/TS: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+  2. **Pick & slice-read**: Run `kiln-ui spec --registry` (or [`docs/ai/registry.md`](docs/ai/registry.md): 31 topics, 43 variants, non-goals), `kiln-ui template <query> --skeleton-only` for page starters, and `kiln-ui spec <keyword>` (or [`docs/SPEC.md`](docs/SPEC.md) top index) for 30–60 line contracts. Check [`docs/ai/public.json`](docs/ai/public.json) only on unknown-name audit flags. Host/SPA/CSP/TS: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 - **Tooling**: Zero-dep CLI [`bin/kiln-ui.mjs`](bin/kiln-ui.mjs) (`check`/`init`/`update`/`spec`/`template`/`audit`/`verify`/`inspect`/`mcp`), [`types/kiln-ui.d.ts`](types/kiln-ui.d.ts), [`llms.txt`](llms.txt), optional Skills [`skills/kiln-ui/SKILL.md`](skills/kiln-ui/SKILL.md), [`skills/kiln-check/SKILL.md`](skills/kiln-check/SKILL.md), [`skills/kiln-update/SKILL.md`](skills/kiln-update/SKILL.md) (never install globally during onboarding).
 
 ## 0. Agent One-Click Auto-Onboarding
@@ -27,14 +27,13 @@ When asked to integrate or upgrade Kiln UI in `<PROJECT_DIR>`, **never scrape we
      Reports `fresh`/`legacy-1x`/`outdated`/`up-to-date`, `detectedAssetDirs`/`duplicateAssets`, WP `KilnAssets.php` drift, and stale `.kiln/private-styles.json` `buildId`s. Pass `--assets-dir <rel>` on later calls if a non-default asset dir is found.
 3. **Route by state (confirm before editing existing code)**:
    - **`fresh` + new app/page**: Confirm host shell & skeleton, run §1 init, then build per §3–§5.
-   - **`fresh` + existing non-Kiln admin**: Read-only inventory pages, routes/menus, caps/nonces, form `name`s, async swaps, and exclusions. Present an **old page → Kiln skeleton** plan and **wait for confirmation**.
-   - **`fresh` + frontend/personal/marketing site only (no existing admin)**: Kiln UI is an **admin** UI library. Never scaffold an admin unasked or overwrite the public homepage — ask whether to (a) create a separate admin area (e.g. `admin/`) or (b) redesign a named page with Kiln UI.
-   - **`legacy-1x` / `outdated`**: Run `kiln-ui update <PROJECT_DIR> --host <web|wp> --dry-run --json` first to inspect `version`/`buildId`, asset dir, duplicates, `includes/KilnAssets.php` drift, Web `?v=` refs, and `.kiln/private-styles.json`. **After confirmation, upgrade in place**:
-     1. Run `kiln-ui update <PROJECT_DIR> --host <web|wp> [--sync-helper] [--sync-private-styles]` (preserves WP `namespace`, skips customized helpers unless `--force`, renews only `domain` private-style `buildId`s); remove duplicate copies & stale enqueues.
-     2. **WP**: Merge customized `includes/KilnAssets.php` with [`docs/wp-helper.php`](docs/wp-helper.php) if skipped (mismatched `VERSION` disables `enqueue()`). **Web**: Refresh reported `?v=<8-char-buildId>` refs.
-     3. In `.kiln/private-styles.json`, review and drop covered `temporary` rules (never auto-renewed).
-     4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until `static-pass` / `pass` (exit `0`).
-     5. Optionally note brief modernization ideas (date range, uploader, inline edit) without expanding scope.
+   - **`fresh` + existing non-Kiln admin**: Run the read-only **4-Gate Fit Protocol** — ① inventory all pages, sub-tabs/disclosures, Modals/Drawers, and WP menus/metaboxes/columns (keep caps, nonces, form `name`s, async swaps, exclusions), ② cross-check routes/nav/`add_*_page`/`add_meta_box` (`Verified N pages / M sub-surfaces, 0 omitted`), ③ map each page via `template --list` + `spec --registry` + `spec <keyword>` to width, §5 skeleton, and native components (replace `<input>` walls, bare `<select>`/date/URL inputs, row-delete Modals, fake `.kiln-card` stats/notices/empties), ④ verify pairings against `spec --registry` (31 topics, 43 variants, 10 nesting rules, zero overdesign; for `>=3` pages, spawn a cold-start read-only subagent to blind-review Gates 2 & 4, or run a 2nd pass noting `Subagent unavailable`) — then **wait for confirmation**.
+   - **`fresh` + frontend/personal/marketing site only (no admin)**: Kiln UI is an **admin** library. Never scaffold an admin unasked or overwrite the homepage — ask whether to (a) create `admin/` or (b) redesign a named page.
+   - **`legacy-1x` / `outdated`**: Run `kiln-ui update <PROJECT_DIR> --host <web|wp> --dry-run --json` to inspect `version`/`buildId`, asset dir, duplicates, `KilnAssets.php` drift, Web `?v=` refs, and `.kiln/private-styles.json`. **After confirmation, upgrade in place**:
+     1. Run `kiln-ui update <PROJECT_DIR> --host <web|wp> [--sync-helper] [--sync-private-styles]` (preserves WP `namespace`, skips custom helpers unless `--force`, renews `domain` `buildId`s); drop duplicates & stale enqueues.
+     2. **WP**: Merge custom `includes/KilnAssets.php` with [`docs/wp-helper.php`](docs/wp-helper.php) if skipped (mismatched `VERSION` disables `enqueue()`). **Web**: Refresh `?v=<8-char-buildId>` refs.
+     3. In `.kiln/private-styles.json`, drop covered `temporary` rules (never auto-renewed).
+     4. Run `audit-plugin.mjs --strict` and `verify-runtime.mjs --strict` (§6) until exit `0`; note `/kiln-check` for optional component modernization ([`skills/kiln-update/SKILL.md`](skills/kiln-update/SKILL.md)).
    - **`up-to-date`**: Skip asset install; go to §3.
    - **Integrity guard**: **Never hand-edit, reformat, or prune `assets/kiln-ui/`** (incl. non-`.min` files for WP `SCRIPT_DEBUG`, `icons/LUCIDE-LICENSE.txt`, `manifest.json`) — breaks SHA-256 checks and disables WP `enqueue()`.
 4. **Audit & verify**: Run §6 strict `audit` (`static-pass`, exit `0`), `verify` (`pass`, exit `0`), and runtime smoke checks.
@@ -53,7 +52,7 @@ node <KILN_DIR>/scripts/init-project.mjs <PROJECT_DIR> --host wp --prefix my_sho
 # 3) Unified CLI (preferred no-git URL: npx -y https://kilnui.r-66.cn/cli.tgz <cmd>; mirror: npx github:limsoo0923-lab/kiln-ui <cmd>)
 node <KILN_DIR>/bin/kiln-ui.mjs check <PROJECT_DIR> --host <web|wp> --json
 node <KILN_DIR>/bin/kiln-ui.mjs update <PROJECT_DIR> --host <web|wp> [--dry-run] [--sync-helper] [--sync-private-styles] [--json]
-node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword> [--compact] [--max-chars <n>]  # EN/ZH SPEC slice (closes fences)
+node <KILN_DIR>/bin/kiln-ui.mjs spec <keyword|--registry|--list> [--compact] [--max-chars <n>]  # EN/ZH SPEC slice or decision matrix
 node <KILN_DIR>/bin/kiln-ui.mjs template <query|--list> [--host web|wp] [--skeleton-only] [--section <name>] [--max-chars <n>] [--json]
 node <KILN_DIR>/bin/kiln-ui.mjs audit <admin-dir> --host <web|wp> --assets <PROJECT_DIR>/assets/kiln-ui --strict [--fix] [--dry-run] [--lang en|zh]
 node <KILN_DIR>/bin/kiln-ui.mjs verify <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
@@ -84,7 +83,7 @@ WP essentials: ① `require_once __DIR__ . '/includes/KilnAssets.php'`; ② `Kil
 Run these **4 steps** before writing UI — **never guess classes, attributes, or icons**:
 1. **Shell & width**: Pick root per §2 (`--narrow` 780 / `--dashboard` 920 / default 1040 / `--wide` 1280).
 2. **Page skeleton**: Run `kiln-ui template <query> --host <web|wp> --skeleton-only` (§5 map); never invent nesting.
-3. **Check [`docs/ai/registry.md`](docs/ai/registry.md)**: Review 31 topics, 43 confused variants, and non-goals.
+3. **Check `kiln-ui spec --registry`** (or [`docs/ai/registry.md`](docs/ai/registry.md)): Review 31 topics, 43 confused variants, and non-goals.
 4. **Slice-read [`docs/SPEC.md`](docs/SPEC.md)**: Read only the 30–60 matching lines for exact contracts.
 
 | Decision Group | Pick Between | Switch / Avoid Signal |

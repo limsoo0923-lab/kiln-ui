@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.3 — 2026-12-31
+
+### AI 组件配型链路打通（`spec --registry`）与三大 Skill 轻重分流
+- **跨项目选型决策表直出（`kiln-ui spec --registry` & MCP `kiln_spec`）**：新增 `spec --registry`（支持 `--full`、`--max-chars <n>`、`--json`）及 MCP `kiln_spec({ registry: true })`（避免顶层 `anyOf`/`oneOf` 确保全宿主兼容），直接输出脱敏全部本地相对路径后的整页骨架选型表、8 组组件决策矩阵、43 个易混变体与非目标红线，解决外部项目全局 Skill 无法读取仓内 `docs/ai/registry.md` 的断链。
+- **12 页模板公开组件清单对账与输出**：修正 `TEMPLATE_CATALOG.components` 中混入的运行时内部类名与仅存在于内联脚本的类名，补齐静态骨架真实包含的公开类名/属性并在 `kiln-ui template --list` 中直接打印 `Components:` 清单，新增单测与 `public.json` 严格对账锁死。
+- **`kiln-update` / `kiln-check` / `kiln-ui` 轻重分流与独立盲审门禁**：`/kiln-update` 回归纯粹的受控原地换包与回归门禁，不强塞全站配型重活；在老项目迁移、多页规划与 `/kiln-check` 全站体检中落地 **4-Gate 全量列页与组件配型协议**（零抽样列页 → 路由/WP 钩子交叉对账 `0 omitted` → `template --list` + `spec --registry` 逐页配型并保留原表单 `name`/权限/nonce 契约 → `>=3` 页拉起冷启动只读子代理对抗盲审防漏页与过度设计，单代理宿主提供显式二次复核降级）；离线包 `audit-policy.mjs` 同步校验 `skills/kiln-update/SKILL.md`。
+
 ## 2.4.2 — 2026-12-31
 
 ### 零 CLS / 零闪烁加固、流畅滑动动效与组件成熟度全面收口

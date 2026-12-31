@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.4.2` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.4.3` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 

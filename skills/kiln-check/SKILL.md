@@ -1,36 +1,65 @@
 ---
 name: kiln-check
-description: Run a global read-only Kiln UI compliance inspection across code, live browser DOM/stylesheets, and representative screenshots to catch AI self-made styles, Tailwind/Bootstrap drift, rogue controls, CSS overrides, broken SVG sprites, and visual patchwork. Trigger when the user asks to check, inspect, or audit a Kiln UI project, or when the target project contains assets/kiln-ui/manifest.json or KilnAssets.php.
+description: Run a global read-only Kiln UI compliance and 4-Gate full-page component-fit inspection across code, live browser DOM/stylesheets, and representative screenshots to catch omitted pages, makeshift component pairings, AI self-made styles, Tailwind/Bootstrap drift, rogue controls, CSS overrides, broken SVG sprites, and visual patchwork. Trigger when the user asks to check, inspect, or audit a Kiln UI project, or when the target project contains assets/kiln-ui/manifest.json or KilnAssets.php.
 ---
 
-# Kiln Check — Global Anti-Drift & Visual Compliance Skill
+# Kiln Check — Global Anti-Drift & 4-Gate Component-Fit Skill
 
 This optional skill is a **thin, version-free pointer** for auditing Kiln UI projects end to end. Always invoke the live CLI instead of guessing rules from memory.
 
 ## Core Guardrails
 
 1. **Read-only inspector by default**: Never edit application files during a check. Deliver the prioritized findings table and official Kiln UI replacements first, then wait for user confirmation before modifying code.
-2. **Always pull live official tooling**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <check|audit|verify|inspect|spec|template>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`). Offline fallback: verified local checkout or offline kit per [`AGENTS.md` §0](../../AGENTS.md).
+2. **Always pull live official tooling**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <check|audit|verify|inspect|spec|template>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`, or a configured `kiln-ui` MCP server). Offline fallback: verified local checkout or offline kit.
 3. **Never weaken the gate to pass**: Never drop `--strict`, never hide real admin views or custom stylesheets behind `--exclude`, and never register generic UI overrides in `.kiln/private-styles.json`.
 4. **Never touch unrelated projects**: Do not run Kiln UI checks against non-Kiln projects unless the user explicitly asks.
 
+## Scope Routing
+
+- **Targeted single-page / single-module check**: Focus directly on the named files/URLs — run static `audit`/`verify`, live `inspect` (when available), and check component fit against `spec --registry` without scanning unrelated routes.
+- **Project-wide / full-admin audit (default)**: Execute the full **4-Gate Page & Component Fit Protocol** inside Layer 1 so zero pages are missed and zero makeshift patterns slip past syntax-only checks.
+
 ## 3-Layer Inspection Funnel
 
-### Layer 1 — Full-Repo Static & Style Inventory
+### Layer 1 — Full-Repo Static, Style & 4-Gate Page/Component Fit Inventory
 
-1. **Inventory every stylesheet & admin view**: Locate all `.css`, `.scss`, `.less`, `.module.css`, and template/view files (`html`, `php`, `jsx`, `tsx`, `vue`, `svelte`). Check `.kiln/audit.json` (if present) to verify no admin page or custom CSS file is silently excluded.
-2. **Run the official static checks**:
+1. **Gate 1 — Exhaustive Page & Surface Inventory (Zero Sampling)**:
+   - Enumerate **every** admin page, route, sub-tab / disclosure panel, and Modal / Drawer sub-view, plus WordPress menus, submenus, Meta Boxes, settings pages, and custom list-table columns — alongside all `.css`, `.scss`, `.less`, `.module.css`, and view files (`html`, `php`, `jsx`, `tsx`, `vue`, `svelte`). Never sample "2–4 representative views".
+   - Check `.kiln/audit.json` (if present) to verify no admin page or custom CSS file is silently excluded.
+2. **Gate 2 — Completeness Cross-Check**:
+   - Cross-verify Gate 1 against authoritative entry sources: Web route configs, sidebar navigation, `pages/` / `views/` directories, and hash/tab panels; or WordPress `add_menu_page`, `add_submenu_page`, `add_options_page`, `add_meta_box`, custom column hooks, and AJAX partial templates.
+   - Record `Verified N pages / M sub-surfaces against <entry-sources> (0 omitted)`; fill any missed page or sub-surface before moving on.
+3. **Run the official static checks & pull the live selection matrix**:
    ```sh
    npx -y https://kilnui.r-66.cn/cli.tgz check <project-dir> --host <web|wp> --json
    npx -y https://kilnui.r-66.cn/cli.tgz audit <admin-dir> --host <web|wp> --assets <project-dir>/assets/kiln-ui --strict --lang <en|zh> --json
    npx -y https://kilnui.r-66.cn/cli.tgz verify <admin-dir-or-file...> --host <web|wp> --strict --lang <en|zh> --json
+   npx -y https://kilnui.r-66.cn/cli.tgz template --list
+   npx -y https://kilnui.r-66.cn/cli.tgz spec --registry
    ```
-3. **Focus on self-made style escapes**:
+   (Or MCP `kiln_check`, `kiln_audit`, `kiln_verify`, `kiln_template({ list: true })`, and `kiln_spec({ registry: true })`.)
+4. **Focus on self-made style escapes**:
    - `utility-css-drift` — Tailwind / UnoCSS / Bootstrap utility classes leaked into markup or JSX `className={...}`.
    - `bare-native-control` — `<button>`, `<table>`, `<select>`, `<textarea>`, or text `<input>` missing a `.kiln-*` class.
    - `inline-svg-icon` — hand-drawn inline `<svg><path ...>` icons instead of same-origin `kiln-ui.svg` / `kiln-brands.svg` sprite `<use>`.
    - `shared-style-override` / `possible-ui-duplicate` / `private-style` / `custom-css-bloat` / `inline-layout-style`.
    - `nested-card-padding` / `nested-drawer-card` / `nested-self-bordered` / `multiple-primary-buttons`.
+5. **Gate 3 — Page-by-Page Skeleton & Component Mapping**:
+   - Using `template --list` (12 official starters + component lists), `spec --registry` (decision matrix, 43 confused variants, non-goals), and `spec <keyword>`, assign each page's target shell width, closest official skeleton, and native component replacements while preserving existing routes, capabilities, nonces, and form `name` contracts.
+   - **Catch "static-audit 100-score valid, yet makeshift or misfit" patterns**:
+     - Flat inline `<input>` walls inside a card -> read-only `.kiln-card-list` + `Drawer` / `Modal`
+     - Full-screen `Modal` for inline row delete -> `Popconfirm` (`data-kiln-popconfirm` / `KilnUI.popconfirm`)
+     - Bare `<select>` on searchable / long lists -> `Combobox` (`data-kiln-combobox`), or short fixed selects -> `Listbox` (`data-kiln-listbox`)
+     - Hand-rolled date inputs -> `.kiln-date-range` / `.kiln-date-picker`
+     - Stacked hierarchical checkboxes -> `.kiln-tree[data-kiln-tree]`
+     - `.kiln-card` faking KPI stats, callout banners, or empty states -> `.kiln-stat-grid` (or `.kiln-stat-grid--grouped` in-card), `.kiln-notice`, or standalone `.kiln-empty`
+     - Plain image-URL text inputs -> `.kiln-media-picker` / `[data-kiln-gallery]`
+     - Plain 403 / 404 / 503 copy -> `.kiln-result`
+6. **Gate 4 — Independent Adversarial Verification & Anti-Overdesign Check**:
+   - **For `>= 3` pages, spawn a fresh, cold-start read-only subagent** (passing only the target paths, your Gate 1–3 draft table, and `spec --registry` / `template --list` output) to blind-review two things:
+     1. **Zero omitted surfaces**: Re-check routes/menus/tabs/drawers/metaboxes for any missed sub-surface.
+     2. **Exact component fit & zero overdesign**: Challenge every proposed component against `spec --registry` — editing surfaces (`KilnUI.confirm({ danger })` `Modal` vs row-delete `Popconfirm` vs list-context `Drawer` vs multi-group + preview `.kiln-workbench`), selectors (`.kiln-switch` vs `.kiln-radio` vs `.kiln-choice-cards` vs `.kiln-segmented`; `Listbox` vs `Combobox` vs `Tag Input` vs `Repeater`), 10 nesting rules, max 1 `.kiln-btn--primary` per action area, and **rejecting unneeded showcase components that the page's business flow does not require**.
+   - **Single-agent host fallback**: If the current runtime does not support subagents, run an explicit second-pass line-by-line check against `spec --registry` and note `Subagent unavailable — single-agent registry verification pass` in the report summary.
 
 ### Layer 2 — Live Browser DOM & Stylesheet Forensics
 
@@ -59,19 +88,23 @@ Only after Layers 1 & 2 finish, inspect the desktop (`1440×900`) and mobile (`3
 
 ## Required Report Format
 
-Deliver a concise **Self-Made Style Red/Black Report**:
+Deliver a concise **Self-Made Style & 4-Gate Component-Fit Report**:
 
-1. **Coverage Summary**: Scanned scope, excluded/skipped paths, `check`/`audit`/`verify` status (if `check` reports `outdated` or `legacy-1x`, flag the version gap and note that `/kiln-update` or `kiln-ui update --dry-run` can handle the controlled upgrade), and whether Layer 2 (DOM probe) and Layer 3 (screenshots) executed.
-2. **Prioritized Findings**:
+1. **Completeness Cross-Check & Coverage Summary**:
+   - Open full-repo reports with `Verified N pages / M sub-surfaces against <entry-sources> (0 omitted)` (plus Gate 4 verification mode: independent subagent blind review or single-agent fallback).
+   - Report scanned scope, excluded/skipped paths, `check`/`audit`/`verify` status (if `check` reports `outdated` or `legacy-1x`, flag the version gap and note `/kiln-update` or `kiln-ui update --dry-run`), and whether Layer 2 (DOM probe) and Layer 3 (screenshots) executed.
+2. **Gate-4-Verified Page-by-Page Component Fit Table (`0 omitted`)**:
+   - One row for **every** inventoried page and sub-surface: **Page / Sub-Surface (`file` or hook)** | **Current Structure & Fit Status** (explicitly flagging pages that pass static syntax yet use makeshift/misfit controls) | **Target Width & 12-Page Skeleton** | **Gate-4 Verified Kiln Replacement (`spec <keyword>`)**.
+3. **Prioritized Findings**:
    - **P0 (Blocking / Broken Core)**: Missing Kiln CSS/JS, foreign/host overrides (`shared-style-override`, `foreign-kiln-override`), `wp-shell-leak`, `broken-svg-sprite`, `native-dialog`.
-   - **P1 (Self-Made Styles / Drift)**: `utility-css-drift`, `runtime-utility-classes`, `rogue-self-styled-element`, `bare-native-control`, `rogue-native-control`, `inline-svg-icon`, `possible-ui-duplicate`, `custom-css-bloat`, `inline-layout-style`.
-   - **P2 (Visual Polish / Upgrade)**: Screenshot-spotted patchwork, box-in-box nesting, `token-baseline-drift`, `horizontal-overflow`, opportunities to swap in native components.
-3. **Actionable Columns**: For every finding include **Exact location (`file:line` or DOM selector)**, **Official Kiln UI replacement** (verify via [`docs/ai/registry.md`](../../docs/ai/registry.md) or `kiln-ui spec <keyword>`), and **Resolution path** (`audit --fix`, refactor markup/CSS, or register verified domain CSS in `.kiln/private-styles.json` per [`docs/ai/feedback.md`](../../docs/ai/feedback.md)).
+   - **P1 (Self-Made Styles / Drift / Wrong Component Pairing)**: `utility-css-drift`, `runtime-utility-classes`, `rogue-self-styled-element`, `bare-native-control`, `rogue-native-control`, `inline-svg-icon`, `possible-ui-duplicate`, `custom-css-bloat`, `inline-layout-style`, or inverted editing/selection controls (`Modal` vs `Popconfirm` vs `Drawer`, `switch` vs `radio`, etc.).
+   - **P2 (Makeshift Pattern / Visual Polish)**: Static-100-score makeshift UI (flat `<input>` walls, bare `<select>`, hand-rolled dates, fake `.kiln-card` stats/notices/empties, image-URL inputs), box-in-box nesting, `token-baseline-drift`, `horizontal-overflow`.
+4. **Actionable Columns**: For every finding include **Exact location (`file:line` or DOM selector)**, **Official Kiln UI replacement** (verified via `spec --registry` and `spec <keyword>` while preserving existing form `name`s/nonces), and **Resolution path** (`audit --fix`, refactor markup/CSS, or register verified domain CSS in `.kiln/private-styles.json`).
 
 ## Reference Links
 
-- [`AGENTS.md`](../../AGENTS.md) — Hard rules, dual-host matrix, CLI overview
-- [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix and counterexamples
-- [`docs/ai/audit.md`](../../docs/ai/audit.md) — Static audit, `verify`, and `inspect` rule reference
+- [`AGENTS.md`](../../AGENTS.md) — Hard rules, dual-host matrix, CLI overview (in-repo / offline kit only)
+- [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix and counterexamples (in-repo / offline kit only; run CLI `spec --registry` when installed globally)
+- [`docs/ai/audit.md`](../../docs/ai/audit.md) — Static audit, `verify`, and `inspect` rule reference (in-repo / offline kit only)
 - [`docs/ai/feedback.md`](../../docs/ai/feedback.md) — Private style registry rules (`.kiln/private-styles.json`)
 - [`skills/kiln-update/SKILL.md`](../kiln-update/SKILL.md) — Controlled in-place upgrade workflow (`/kiln-update`) when `check` flags an outdated install

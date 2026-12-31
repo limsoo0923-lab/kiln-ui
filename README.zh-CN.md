@@ -10,7 +10,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress。**
 
-<sub>`v2.4.2` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB 轻量核 &nbsp;·&nbsp; 零运行时依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.4.3` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB 轻量核 &nbsp;·&nbsp; 零运行时依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 

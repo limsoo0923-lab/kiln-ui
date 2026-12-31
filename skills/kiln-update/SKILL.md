@@ -10,13 +10,13 @@ This optional skill is a **thin, version-free pointer** for safely upgrading exi
 ## Core Guardrails
 
 1. **Preview first, write only after confirmation**: Always run `update --dry-run --json` read-only first, present the exact diff/risk plan to the user, and wait for explicit confirmation before modifying any file.
-2. **Always pull live official tooling**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <update|check|audit|verify|inspect|spec|template>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`). Offline fallback: verified local checkout or offline kit per [`AGENTS.md` §0](../../AGENTS.md).
+2. **Always pull live official tooling**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <update|check|audit|verify|inspect|spec|template>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`). Offline fallback: verified local checkout or offline kit.
 3. **Zero collateral damage**:
    - Never run `update` on a non-Kiln (`fresh`) project — stop and ask whether the user wants a new onboarding (`kiln-ui init`) instead.
    - Never hand-edit or prune files inside `assets/kiln-ui/` (including non-`.min` files for WP `SCRIPT_DEBUG`, `icons/LUCIDE-LICENSE.txt`, and `manifest.json`).
-   - Never overwrite a customized `includes/KilnAssets.php` (when `hasCustomChanges` is reported) without user approval; perform a minimal merge against [`docs/wp-helper.php`](../../docs/wp-helper.php) while preserving the existing PHP `namespace`.
+   - Never overwrite a customized `includes/KilnAssets.php` (when `hasCustomChanges` is reported) without user approval; perform a minimal merge while preserving the existing PHP `namespace`.
    - Never auto-renew `temporary` entries in `.kiln/private-styles.json` — review whether the new release already covers each gap and delete superseded rules.
-4. **Never weaken post-upgrade gates**: Run `audit --strict` and `verify --strict` (plus `inspect --strict` when a live URL or logged-in tab is available) until exit `0`. Never drop `--strict` or hide admin views behind `--exclude`.
+4. **Fast asset swap without unasked business rewrites**: Keep `/kiln-update` focused on upgrading Kiln UI assets, metadata, and strict regression checks (`audit --strict`, `verify --strict`, and `inspect --strict` when live). Do not force a full-repo page/component redesign plan during routine package updates unless the user asks for it.
 
 ## 4-Phase Upgrade Workflow
 
@@ -45,12 +45,12 @@ This optional skill is a **thin, version-free pointer** for safely upgrading exi
    ```sh
    npx -y https://kilnui.r-66.cn/cli.tgz update <project-dir> --host <web|wp> [--assets-dir <rel>] [--sync-helper] [--sync-private-styles] --json
    ```
-   - Add `--sync-helper` on WP when `wpHelper.needsUpdate` is true and `hasCustomChanges` is false (preserves the existing `namespace` and class name automatically). If `hasCustomChanges` is true, merge missing methods & `VERSION` manually from [`docs/wp-helper.php`](../../docs/wp-helper.php) instead of `--force`.
+   - Add `--sync-helper` on WP when `wpHelper.needsUpdate` is true and `hasCustomChanges` is false (preserves the existing `namespace` and class name automatically). If `hasCustomChanges` is true, merge missing methods & `VERSION` manually instead of `--force`.
    - Add `--sync-private-styles` only to refresh retained `domain` entries to the new `buildId` (`temporary` entries are intentionally left untouched by CLI).
 2. **Finish targeted follow-up edits**:
    - Remove confirmed duplicate legacy asset directories (never delete without user confirmation).
    - **Web cache busting**: For hardcoded static references listed in `cacheBustRefs`, update query strings to `?v=<8-char-buildId>` (skip bundler-managed imports or dynamic template variables).
-   - **Private styles review**: Check each `temporary` entry in `.kiln/private-styles.json` against [`docs/ai/registry.md`](../../docs/ai/registry.md) or `kiln-ui spec <keyword>`. Delete entries now covered by native Kiln UI components; only update `buildId` on gaps still genuinely uncovered.
+   - **Private styles review**: Check each `temporary` entry in `.kiln/private-styles.json` against `npx -y https://kilnui.r-66.cn/cli.tgz spec --registry` or `spec <keyword>`. Delete entries now covered by native Kiln UI components; only update `buildId` on gaps still genuinely uncovered.
 
 ### Phase 3 — Post-Upgrade Regression Gate
 
@@ -61,7 +61,7 @@ npx -y https://kilnui.r-66.cn/cli.tgz audit <admin-dir> --host <web|wp> --assets
 npx -y https://kilnui.r-66.cn/cli.tgz verify <admin-dir-or-file...> --host <web|wp> --strict --lang <en|zh> --json
 ```
 
-- Fix any newly surfaced violations (use `audit --fix --dry-run` first for deterministic fixes, then apply).
+- Fix any newly surfaced violations (use `audit --fix --dry-run` first for deterministic fixes, then apply). Never drop `--strict` or hide admin views behind `--exclude`.
 - **Live runtime check (when a local server or logged-in tab exists)**:
   ```sh
   npx -y https://kilnui.r-66.cn/cli.tgz inspect <url...> --host <web|wp> --strict --lang <en|zh> --json
@@ -69,17 +69,19 @@ npx -y https://kilnui.r-66.cn/cli.tgz verify <admin-dir-or-file...> --host <web|
   (Or `inspect --print-probe --host <web|wp>` inside an authenticated browser tab.) On WordPress, also verify `KilnAssets::ready()` returns true and `#wpadminbar` spacing is intact.
 - If no live environment is available, explicitly state in the receipt: `Live browser inspect was not executed.`
 
-### Phase 4 — Upgrade Receipt & Optional Modernization Hints
+### Phase 4 — Upgrade Receipt & Optional Modernization Pointer
 
 Deliver a concise **Upgrade Receipt**:
 
-1. **Summary**: `from` -> `to` version/`buildId`, `assetsDir`, updated file counts, WP Helper / Web `?v=` / `.kiln/private-styles.json` outcomes, and `audit`/`verify`/`inspect` results.
-2. **Optional Modernization Opportunities (Read-Only)**: List 2–4 concrete places where old hand-coded UI or removed `temporary` styles can now adopt built-in Kiln UI components (with `kiln-ui spec <keyword>` pointers). **Do not refactor business pages unless the user asks.**
+1. `from` -> `to` version/`buildId`, `assetsDir`, and updated file counts.
+2. WP `KilnAssets.php` sync status, Web `?v=` updates, and `.kiln/private-styles.json` outcomes.
+3. Strict `audit`, `verify`, and `inspect` regression results.
+4. Close with a one-line optional pointer: if the user also wants to modernize older pages with newer native components (such as `DateRange`, `Combobox`, `Popconfirm`, `Tree`, or read-only `Card List` + `Drawer`), they can run `/kiln-check` for a full 4-Gate component-fit audit.
 
 ## Reference Links
 
-- [`AGENTS.md`](../../AGENTS.md) — Upgrade guardrails, dual-host matrix, CLI overview
-- [`docs/wp-helper.php`](../../docs/wp-helper.php) — Canonical WordPress `KilnAssets` helper template
-- [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix for replacing superseded temporary styles
+- [`AGENTS.md`](../../AGENTS.md) — Upgrade guardrails, dual-host matrix, CLI overview (in-repo / offline kit only)
+- [`docs/wp-helper.php`](../../docs/wp-helper.php) — Canonical WordPress `KilnAssets` helper template (in-repo / offline kit only)
+- [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix (in-repo / offline kit only; run CLI `spec --registry` when installed globally)
 - [`docs/ai/feedback.md`](../../docs/ai/feedback.md) — Private style registry contract (`.kiln/private-styles.json`)
-- [`skills/kiln-check/SKILL.md`](../kiln-check/SKILL.md) — Read-only 3-layer compliance inspection
+- [`skills/kiln-check/SKILL.md`](../kiln-check/SKILL.md) — Full 3-layer compliance & 4-Gate component-fit inspection (`/kiln-check`)

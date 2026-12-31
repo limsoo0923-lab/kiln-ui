@@ -28,7 +28,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Catalog CRUD table with status tabs, listbox filters, bulk selection bar, thumbnails, inline row popconfirm delete, and quick price drawer.',
     descriptionZh: '商品目录管理：状态页签、Listbox 筛选栏、批量操作栏、缩略图自适应表格、行内气泡确认删除与快速改价抽屉。',
     aliases: ['products', 'product', 'catalog', 'sku', 'items', 'inventory list', '商品', '商品管理', '商品列表', '目录', '商品目录'],
-    components: ['kiln-shell--wide', 'kiln-card', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-listbox', 'kiln-bulk-bar', 'kiln-table', 'kiln-popconfirm', 'kiln-drawer'],
+    components: ['kiln-shell--wide', 'kiln-card', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-select', 'data-kiln-listbox', 'kiln-bulk-bar', 'kiln-table', 'data-kiln-table-select', 'kiln-empty', 'kiln-drawer'],
   },
   {
     id: 'workbench',
@@ -39,7 +39,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Split editor workbench with unsaved guard, sticky editor bar, sortable media gallery, SKU repeater, live phone preview, and auto-synced SERP preview.',
     descriptionZh: '双栏编辑工作台：未保存守卫、顶部编辑条、拖拽排序图库、SKU 重复器、手机实时预览与自动绑定 SEO 预览。',
     aliases: ['workbench', 'editor', 'publish', 'create product', 'edit product', 'split editor', 'form editor', '工作台', '商品发布', '发布商品', '编辑商品', '双栏编辑', '发布', '编辑器'],
-    components: ['kiln-workbench', 'kiln-editor-bar', 'kiln-gallery-grid', 'kiln-tag-input', 'kiln-repeater', 'kiln-phone', 'kiln-serp'],
+    components: ['kiln-workbench', 'kiln-editor-bar', 'kiln-gallery-grid', 'data-kiln-gallery', 'kiln-tag-input', 'kiln-repeater', 'kiln-switch', 'kiln-phone', 'kiln-serp'],
   },
   {
     id: 'categories',
@@ -50,7 +50,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Tabbed category hierarchy table, low-stock alert table, inventory movement log, and category creation modal.',
     descriptionZh: '分类与库存盘点：页签切换分类表、低库存预警表、出入库流水日志与新增分类弹窗。',
     aliases: ['categories', 'category', 'inventory', 'stock', 'warehouse', 'taxonomy', '分类', '类目', '库存', '库存盘点', '低库存', '盘点'],
-    components: ['kiln-tabs', 'kiln-card', 'kiln-table', 'kiln-filter-bar', 'kiln-modal', 'kiln-status'],
+    components: ['kiln-tabs', 'kiln-card', 'kiln-filter-bar', 'kiln-search', 'kiln-table', 'kiln-modal'],
   },
   {
     id: 'list-page',
@@ -61,7 +61,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Full order list with KPI strip, 6-state card tabs, listbox & date-range filter bar, bulk bar, adaptive table, fulfillment modal, searchable combobox manual order modal, and quick-view drawer.',
     descriptionZh: '订单管理列表页：指标栏、多状态页签、Listbox 与日期范围筛选栏、批量条、自适应表格、发货弹窗、Combobox 可搜索代客下单弹窗与订单速览抽屉。',
     aliases: ['list-page', 'list', 'orders', 'order', 'crud', 'table', 'fulfillment', 'manual order', '订单', '订单管理', '订单列表', '列表', '列表页', '表格', '发货', '代客下单'],
-    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-listbox', 'kiln-date-range', 'kiln-bulk-bar', 'kiln-table', 'kiln-combobox', 'kiln-modal', 'kiln-drawer'],
+    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-card__tabs', 'kiln-filter-bar', 'data-kiln-listbox', 'kiln-date-range', 'kiln-bulk-bar', 'kiln-table', 'kiln-pagination', 'data-kiln-combobox', 'kiln-modal', 'kiln-drawer'],
   },
   {
     id: 'detail-drawer',
@@ -69,10 +69,10 @@ export const TEMPLATE_CATALOG = [
     title: 'Order Detail & Slip',
     titleZh: '订单详情与物流',
     shellWidth: 'default',
-    description: 'Detail page with breadcrumb, fulfillment stepper, split layout, line-items table, diff block, timeline, stacked kv panel, and print modal.',
-    descriptionZh: '订单详情与物流页：面包屑、履约步骤条、双栏布局、商品明细表、改价差异对比、时间线、键值摘要与打印面单弹窗。',
+    description: 'Detail page with breadcrumb, fulfillment stepper, split layout, line-items table, diff block, timeline, stacked kv panel, edit/ship drawers, and print modal.',
+    descriptionZh: '订单详情与物流页：面包屑、履约步骤条、双栏布局、商品明细表、改价差异对比、时间线、键值摘要、编辑抽屉与打印面单弹窗。',
     aliases: ['detail-drawer', 'detail', 'order detail', 'shipping', 'slip', 'tracking', 'timeline', '详情', '订单详情', '物流', '详情页', '面单', '时间线'],
-    components: ['kiln-breadcrumb', 'kiln-stepper', 'kiln-split', 'kiln-table', 'kiln-diff', 'kiln-timeline', 'kiln-kv--stacked', 'kiln-modal'],
+    components: ['kiln-breadcrumb', 'kiln-stepper', 'kiln-split', 'kiln-table', 'kiln-diff', 'kiln-timeline', 'kiln-kv--stacked', 'kiln-drawer', 'kiln-modal', 'kiln-no-print', 'kiln-print-only'],
   },
   {
     id: 'refunds',
@@ -83,7 +83,7 @@ export const TEMPLATE_CATALOG = [
     description: 'After-sales dispute queue with summary stats, type-filtered adaptive table, and inspection drawer with restock option.',
     descriptionZh: '售后退款维权：统计卡、类型筛选表格与审核抽屉（含自动回补库存勾选）。',
     aliases: ['refunds', 'refund', 'disputes', 'dispute', 'returns', 'after-sales', '售后', '退款', '维权', '退货', '售后退款', '争议'],
-    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-card__tabs', 'kiln-table', 'kiln-drawer', 'kiln-kv'],
+    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-table', 'kiln-empty', 'kiln-drawer', 'kiln-kv'],
   },
   {
     id: 'compare',
@@ -94,7 +94,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Customer directory with stats, pinned compare matrix table for VIP tiers, customer modal, and wide order-history drawer.',
     descriptionZh: '客户与会员等级：统计指标、固定列对比矩阵表、新增客户弹窗与宽版消费历史抽屉。',
     aliases: ['compare', 'customers', 'customer', 'members', 'vip', 'matrix', 'tiers', 'crm', '客户', '会员', '会员等级', '对比', '对比表', '矩阵', 'vip矩阵'],
-    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-table', 'kiln-empty', 'kiln-modal', 'kiln-drawer--lg'],
+    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-tabs', 'kiln-filter-bar', 'kiln-table', 'kiln-empty', 'kiln-modal', 'kiln-drawer--lg'],
   },
   {
     id: 'marketing',
@@ -102,10 +102,10 @@ export const TEMPLATE_CATALOG = [
     title: 'Coupons & Notices',
     titleZh: '优惠券与促销',
     shellWidth: '--wide',
-    description: 'Marketing console with progress-bar coupon table, coupon creation modal, announcement form, and live notice banner preview.',
-    descriptionZh: '营销促销页：带核销进度条的优惠券表、新建券弹窗、全站公告表单与实时通知预览。',
+    description: 'Marketing console with KPI stats, progress-bar coupon table, datetime-scheduled coupon modal, announcement form, and live notice banner preview.',
+    descriptionZh: '营销促销页：统计栏、带核销进度条的优惠券表、带日期时间选择的建券弹窗、全站公告表单与实时通知预览。',
     aliases: ['marketing', 'coupons', 'coupon', 'promotions', 'promo', 'campaigns', 'announcements', '营销', '促销', '优惠券', '活动', '公告'],
-    components: ['kiln-shell--wide', 'kiln-progress', 'kiln-table', 'kiln-modal', 'kiln-notice', 'kiln-card'],
+    components: ['kiln-shell--wide', 'kiln-stat-grid', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-progress', 'kiln-table', 'kiln-empty', 'kiln-date-picker', 'kiln-switch', 'kiln-modal', 'kiln-notice', 'kiln-card'],
   },
   {
     id: 'finance',
@@ -113,10 +113,10 @@ export const TEMPLATE_CATALOG = [
     title: 'Finance & Payouts',
     titleZh: '资金对账与提现',
     shellWidth: 'default',
-    description: 'Balance summary stats, payment-channel progress meters, ledger table, and withdrawal payout modal.',
-    descriptionZh: '财务对账与提现：余额统计卡、收款渠道占比进度条、账务流水表与申请提现弹窗。',
+    description: 'Balance summary stats, payment-channel progress meters, filtered ledger table, and withdrawal payout modal.',
+    descriptionZh: '财务对账与提现：余额统计卡、收款渠道占比进度条、筛选账务流水表与申请提现弹窗。',
     aliases: ['finance', 'payouts', 'payout', 'ledger', 'billing', 'settlement', 'wallet', 'withdraw', '财务', '资金', '对账', '提现', '流水', '结算', '余额'],
-    components: ['kiln-stat-grid', 'kiln-progress', 'kiln-card', 'kiln-table', 'kiln-modal'],
+    components: ['kiln-stat-grid', 'kiln-progress', 'kiln-card', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-table', 'kiln-empty', 'kiln-status', 'kiln-modal'],
   },
   {
     id: 'settings-page',
@@ -135,10 +135,10 @@ export const TEMPLATE_CATALOG = [
     title: 'Staff Roles, Login & States',
     titleZh: '员工权限与登录',
     shellWidth: '--wide',
-    description: 'Hash-synced tabs for staff RBAC toggle table and permission tree, standalone entry/login screen with 6-digit OTP verification, and 503/403 result state pages.',
-    descriptionZh: '员工权限与入口状态：Hash 同步页签、权限矩阵表与权限树、带 6 位 OTP 验证码的独立登录页、以及 503 维护 / 403 权限拦截 Result 状态页。',
+    description: 'Hash-synced tabs for staff directory table, role modal, and checkable permission tree, standalone entry/login screen with 6-digit OTP verification, and 503/403 result state pages.',
+    descriptionZh: '员工权限与入口状态：Hash 同步页签、员工表与角色弹窗、可勾选权限树、带 6 位 OTP 验证码的独立登录页、以及 503 维护 / 403 权限拦截 Result 状态页。',
     aliases: ['entry-states', 'entry', 'login', 'signin', 'auth', 'staff', 'roles', 'rbac', 'permissions', 'maintenance', '503', '403', '404', 'error page', '登录', '权限', '员工', '角色', '维护', '状态页', '入口'],
-    components: ['kiln-tabs', 'kiln-table', 'kiln-tree', 'kiln-entry', 'kiln-otp', 'kiln-error', 'kiln-result', 'kiln-switch'],
+    components: ['kiln-shell--wide', 'kiln-tabs', 'kiln-table', 'kiln-tree', 'kiln-modal', 'kiln-entry', 'kiln-otp', 'kiln-error', 'kiln-result'],
   },
 ];
 
@@ -828,6 +828,7 @@ export function runTemplateCli(argv = process.argv.slice(2)) {
     for (const item of items) {
       console.log(`  ${item.id.padEnd(15)} [${item.shellWidth.padEnd(11)}] ${item.title} (${item.titleZh})`);
       console.log(`    ${item.description}`);
+      console.log(`    Components: ${item.components.join(', ')}`);
     }
     return;
   }

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lookupSpec, listSpecTopics } from './spec-lookup.mjs';
+import { lookupSpec, listSpecTopics, getRegistryGuide } from './spec-lookup.mjs';
 import { lookupTemplate, listTemplates } from './template-lookup.mjs';
 import { inspectProject } from './init-project.mjs';
 import { auditPlugin, fixAuditFindings } from './audit-plugin.mjs';
@@ -30,16 +30,17 @@ function getVersion(kilnRoot = rootDir) {
 export const MCP_TOOLS = [
   {
     name: 'kiln_spec',
-    description: 'Look up concise Kiln UI SPEC.md slices, registry.md decision rows, classes, attributes, JS methods, and icons for a component or intent (English or Chinese).',
+    description: 'Look up concise Kiln UI SPEC.md slices, registry.md decision rows, classes, attributes, JS methods, and icons for a component or intent (English or Chinese), or return the full component selection registry matrix when registry is true.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Component name, class, method, icon, or scenario keyword (e.g. "drawer", "table", "aiStream", "抽屉").' },
+        query: { type: 'string', description: 'Component name, class, method, icon, or scenario keyword (e.g. "drawer", "table", "aiStream", "抽屉"). Omit when registry is true.' },
+        registry: { type: 'boolean', description: 'When true, return the component decision matrix, 43 confused variants, and capability boundaries from docs/ai/registry.md instead of searching SPEC.md.' },
+        full: { type: 'boolean', description: 'When used with registry: true, include the intermediate SPEC line-range index tables as well.' },
         maxSlices: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum number of SPEC.md slices to return (default 3).' },
         compact: { type: 'boolean', description: 'Return compact slices with heading, first fenced code block, and up to 3 bullet points (or first 18 lines when no code block exists).' },
-        maxChars: { type: 'integer', minimum: 400, description: 'Maximum total characters across returned SPEC slices; safely closes fenced code blocks when truncating (0 disables).' },
+        maxChars: { type: 'integer', minimum: 400, description: 'Maximum total characters across returned SPEC slices or registry output; safely closes fenced code blocks when truncating (0 disables).' },
       },
-      required: ['query'],
     },
   },
   {
@@ -140,6 +141,15 @@ function toolError(err) {
 function callTool(name, args, kilnRoot) {
   const params = args && typeof args === 'object' ? args : {};
   if (name === 'kiln_spec') {
+    if (params.registry) {
+      if (typeof params.query === 'string' && params.query.trim()) {
+        return toolError('Provide either "query" or "registry: true", not both.');
+      }
+      return toolSuccess(getRegistryGuide(kilnRoot, {
+        full: Boolean(params.full),
+        maxChars: params.maxChars,
+      }));
+    }
     if (typeof params.query !== 'string' || !params.query.trim()) {
       return toolError('Parameter "query" must be a non-empty string.');
     }

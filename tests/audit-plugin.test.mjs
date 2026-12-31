@@ -772,7 +772,7 @@ test('audit-policy requires template-lookup, verify-runtime, kiln-ui.d.ts, and e
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.json'), 'utf8'));
     const requiredFiles = [
-      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'bin/kiln-ui.mjs',
+      'AGENTS.md', 'llms.txt', 'skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'skills/kiln-update/SKILL.md', 'bin/kiln-ui.mjs',
       'docs/ai/public.json', 'dist/manifest.json', 'docs/ai/registry.md',
       'docs/INTEGRATION.md', 'docs/SPEC.md', 'docs/ai/feedback.md', 'docs/ai/audit.md',
       'docs/ai/eval-report.md',

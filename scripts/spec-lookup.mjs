@@ -160,6 +160,51 @@ export function listSpecTopics(kilnRoot = rootDir) {
   return parseSections(lines);
 }
 
+export function getRegistryGuide(kilnRoot = rootDir, options = {}) {
+  const full = Boolean(options.full);
+  const maxChars = normalizeMaxChars(options.maxChars);
+  const manifest = JSON.parse(readText(kilnRoot, 'dist/manifest.json'));
+  let text = readText(kilnRoot, 'docs/ai/registry.md').replace(/\r\n/g, '\n');
+
+  if (!full) {
+    const startCut = text.indexOf('\n## Layout, Navigation & Actions\n');
+    const endCut = text.indexOf('\n## 43 Commonly Confused Variants\n');
+    if (startCut > 0 && endCut > startCut) {
+      const bridge = '\n> Note: Topic SPEC line-range index tables omitted for brevity; run `kiln-ui spec <keyword>` for exact contracts or `kiln-ui spec --registry --full` for the unabridged file.\n';
+      text = text.slice(0, startCut) + bridge + text.slice(endCut);
+    }
+  }
+
+  // Strip local relative Markdown targets so external consuming projects never chase missing repo paths.
+  text = text.replace(/\[([^\]]+)\]\((?!https?:\/\/|mailto:)[^)\s]+\)/g, '$1').trimEnd();
+
+  let truncated = false;
+  if (maxChars > 0 && text.length > maxChars) {
+    truncated = true;
+    const notice = `\n\n[Truncated to --max-chars=${maxChars}; omit --max-chars for full registry matrix]`;
+    const budget = Math.max(0, maxChars - notice.length);
+    const kept = [];
+    let used = 0;
+    for (const line of text.split('\n')) {
+      const nextLen = used + (kept.length ? 1 : 0) + line.length;
+      if (nextLen > budget) break;
+      kept.push(line);
+      used = nextLen;
+    }
+    const body = kept.length ? kept.join('\n') : text.slice(0, budget);
+    text = (body + notice).slice(0, maxChars);
+  }
+
+  return {
+    version: manifest.version,
+    registry: true,
+    full,
+    maxChars: maxChars || null,
+    truncated,
+    content: text,
+  };
+}
+
 function expandTerms(query) {
   const raw = String(query || '').trim();
   const baseTerms = new Set();
@@ -479,10 +524,12 @@ export function lookupSpec(query, options = {}) {
   };
 }
 
-const usage = 'kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json] | kiln-ui spec --list [--json]';
+const usage = 'kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json] | kiln-ui spec --registry [--full] [--max-chars <n>] [--json] | kiln-ui spec --list [--json]';
 
 export function runSpecCli(argv = process.argv.slice(2)) {
   let list = false;
+  let registry = false;
+  let full = false;
   let json = false;
   let compact = false;
   let maxChars = 0;
@@ -495,6 +542,10 @@ export function runSpecCli(argv = process.argv.slice(2)) {
       return;
     } else if (a === '--list') {
       list = true;
+    } else if (a === '--registry') {
+      registry = true;
+    } else if (a === '--full') {
+      full = true;
     } else if (a === '--json') {
       json = true;
     } else if (a === '--compact') {
@@ -516,6 +567,18 @@ export function runSpecCli(argv = process.argv.slice(2)) {
       process.exitCode = 1;
       return;
     }
+  }
+  if (full && !registry) {
+    throw new Error('Option --full is only valid with --registry.');
+  }
+  if (registry) {
+    if (list || terms.length) {
+      throw new Error('Option --registry cannot be combined with --list or a search query.');
+    }
+    const guide = getRegistryGuide(rootDir, { full, maxChars });
+    if (json) console.log(JSON.stringify(guide, null, 2));
+    else console.log(guide.content);
+    return;
   }
   if (list) {
     const topics = listSpecTopics();
