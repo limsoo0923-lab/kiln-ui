@@ -1,7 +1,7 @@
 /* Cards, Stat / KPI Cards & Description Lists (Key-Value) */
 .kiln-card {
   overflow: hidden;
-  border: 1px solid var(--kiln-border);
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 86%, var(--kiln-border-control));
   border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-xs);
@@ -27,7 +27,7 @@
   justify-content: space-between;
   gap: var(--kiln-space-2_5) var(--kiln-space-4);
   padding: var(--kiln-space-4) var(--kiln-space-5);
-  border-bottom: 1px solid var(--kiln-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border) 85%, transparent);
   background: var(--kiln-bg-surface);
 }
 
@@ -98,7 +98,7 @@
   justify-content: space-between;
   gap: var(--kiln-space-3);
   padding: var(--kiln-space-3) var(--kiln-space-5);
-  border-top: 1px solid var(--kiln-border);
+  border-top: 1px solid color-mix(in srgb, var(--kiln-border) 85%, transparent);
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
@@ -303,6 +303,7 @@
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-sm);
   font-weight: 400;
+  line-height: 1.45;
   flex: 0 0 auto;
   overflow-wrap: break-word;
   word-break: normal;
@@ -311,13 +312,23 @@
 .kiln-kv__row dd {
   margin: 0;
   min-width: 0;
-  flex: 1 1 0;
+  flex: 0 1 auto;
+  max-width: 66%;
+  margin-inline-start: auto;
   color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow-wrap: anywhere;
+  text-align: start;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.kiln-kv__row dd.is-numeric,
+.kiln-kv__row dd.kiln-num {
+  text-align: end;
 }
 
 /* Compact Soft-Surface Summary Grid (borderless 2-col metadata card for drawers & sidebars) */
@@ -408,10 +419,10 @@
   gap: var(--kiln-space-1_5);
   min-width: 0;
   padding: var(--kiln-space-4) var(--kiln-space-5);
-  border: 1px solid var(--kiln-border);
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 86%, var(--kiln-border-control));
   border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
-  box-shadow: var(--kiln-shadow-xs);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), var(--kiln-shadow-xs);
 }
 
 .kiln-stat__head {
@@ -445,32 +456,34 @@
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--kiln-border);
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 88%, var(--kiln-border-control));
   border-radius: var(--kiln-radius-control);
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text-muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .kiln-stat__value {
   margin-top: 2px;
   color: var(--kiln-text);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .kiln-stat__foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px var(--kiln-space-2);
+  align-items: center;
+  gap: 4px var(--kiln-space-2);
   margin-top: auto;
   padding-top: var(--kiln-space-1_5);
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 :where(.kiln-stat__foot a:not(.kiln-btn)) {
@@ -548,8 +561,10 @@
   transition: background-color var(--kiln-duration-fast) ease;
 }
 
-.kiln-card-list__row:hover {
-  background: var(--kiln-bg-subtle);
+@media (hover: hover) {
+  .kiln-card-list__row:hover {
+    background: var(--kiln-bg-subtle);
+  }
 }
 
 .kiln-card-list__row.is-clickable {
@@ -597,24 +612,34 @@
 .kiln-stat__delta {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 0;
-  border-radius: var(--kiln-radius-xs);
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--kiln-radius-pill);
+  background: var(--kiln-bg-muted);
+  color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-xs);
   font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
 }
 
 .kiln-stat__delta.is-up {
-  color: var(--kiln-success);
+  background: var(--kiln-success-soft);
+  color: var(--kiln-success-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-success-border) 72%, transparent);
 }
 
 .kiln-stat__delta.is-down {
-  color: var(--kiln-danger);
+  background: var(--kiln-danger-soft);
+  color: var(--kiln-danger-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-danger-border) 72%, transparent);
 }
 
 .kiln-stat__delta.is-flat {
+  background: var(--kiln-bg-muted);
   color: var(--kiln-text-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-border-control) 55%, transparent);
 }
 
 /* Stacked Key-Value modifier */
@@ -624,8 +649,14 @@
   gap: var(--kiln-space-1);
 }
 
+.kiln-kv--stacked .kiln-kv__row dt {
+  max-width: 100%;
+}
+
 .kiln-kv--stacked .kiln-kv__row dd {
-  text-align: left;
+  max-width: 100%;
+  margin-inline-start: 0;
+  text-align: start;
 }
 
 @media (max-width: 960px) {
@@ -731,7 +762,8 @@
   }
   .kiln-card-list__body { flex-basis: 9rem; }
 
-  .kiln-kv__row { flex-wrap: wrap; gap: var(--kiln-space-1); }
+  .kiln-kv__row:has(> dd) { gap: var(--kiln-space-2_5); }
+  .kiln-kv__row:not(:has(> dd)) { flex-wrap: wrap; gap: var(--kiln-space-1) var(--kiln-space-2_5); }
 }
 
 @media (max-width: 480px) {

@@ -3617,6 +3617,15 @@ html[data-doc-booted] #docs-boot-screen {
   min-width: 0;
 }
 
+@container kiln-data (max-width: 720px) {
+  .tpl-media-cell {
+    align-items: flex-start;
+  }
+  .tpl-media-cell > .kiln-avatar {
+    margin-top: 2px;
+  }
+}
+
 .tpl-media-cell__copy {
   min-width: 0;
   flex: 1 1 auto;

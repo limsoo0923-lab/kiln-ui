@@ -131,16 +131,16 @@
   --kiln-shell-dashboard: 920px;
   --kiln-shell-wide: 1280px;
 
-  /* Unified Surface Elevation (crisp layered contact + ambient shadows) */
-  --kiln-shadow-control: 0 1px 2px rgba(23, 33, 43, 0.045), 0 1px 1px rgba(23, 33, 43, 0.025);
-  --kiln-shadow-inset: inset 0 1px 2px rgba(23, 33, 43, 0.04);
-  --kiln-shadow-xs: 0 1px 2px rgba(23, 33, 43, 0.04), 0 1px 4px -1px rgba(23, 33, 43, 0.03);
-  --kiln-shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.07), 0 4px 10px -3px rgba(23, 33, 43, 0.05);
-  --kiln-shadow-md: 0 10px 26px -4px rgba(15, 23, 42, 0.12), 0 3px 8px -2px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  /* Unified Surface Elevation (crisp layered ink-tinted contact + ambient shadows) */
+  --kiln-shadow-control: 0 1px 2px rgba(23, 33, 43, 0.055), 0 1px 1px rgba(23, 33, 43, 0.03);
+  --kiln-shadow-inset: inset 0 1px 2px rgba(23, 33, 43, 0.045);
+  --kiln-shadow-xs: 0 1px 2px rgba(23, 33, 43, 0.045), 0 2px 6px -1px rgba(23, 33, 43, 0.035);
+  --kiln-shadow-sm: 0 1px 2px rgba(23, 33, 43, 0.06), 0 4px 12px -2px rgba(23, 33, 43, 0.06);
+  --kiln-shadow-md: 0 0 0 1px rgba(23, 33, 43, 0.035), 0 3px 8px -2px rgba(23, 33, 43, 0.07), 0 12px 28px -6px rgba(23, 33, 43, 0.13);
   --kiln-shadow-lg: 0 14px 32px -4px rgba(15, 23, 42, 0.26), 0 4px 10px -2px rgba(15, 23, 42, 0.14);
-  --kiln-shadow-xl: 0 18px 44px -10px rgba(15, 23, 42, 0.24), 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --kiln-shadow-xl: 0 0 0 1px rgba(23, 33, 43, 0.045), 0 6px 16px -4px rgba(23, 33, 43, 0.09), 0 22px 48px -12px rgba(23, 33, 43, 0.22);
   --kiln-shadow-stage: 0 24px 56px -24px rgba(23, 33, 43, 0.2), 0 4px 12px -2px rgba(23, 33, 43, 0.08);
-  --kiln-backdrop-blur: none;
+  --kiln-backdrop-blur: blur(4px);
 
   /* Z-Index Scale (safely above WordPress #wpadminbar 99999) */
   --kiln-z-base: 1;
@@ -160,6 +160,14 @@
   --kiln-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --kiln-ease-in: cubic-bezier(0.4, 0, 0.85, 0.15);
   --kiln-ease-spring: cubic-bezier(0.32, 1.38, 0.56, 1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kiln-admin,
+  .kiln-portal {
+    --kiln-backdrop-blur: none;
+    --kiln-bg-overlay: rgba(15, 23, 42, 0.58);
+  }
 }
 
 @media (prefers-contrast: more) {

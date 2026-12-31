@@ -70,7 +70,7 @@
   justify-content: space-between;
   gap: var(--kiln-space-4);
   padding: var(--kiln-space-4) var(--kiln-space-5);
-  border-bottom: 1px solid var(--kiln-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border) 85%, transparent);
   background: var(--kiln-bg-surface);
 }
 
@@ -103,16 +103,20 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  margin: -2px -4px 0 0;
+  width: 30px;
+  height: 30px;
+  margin: -4px -5px -4px 0;
   padding: 0;
   border: 0;
   border-radius: var(--kiln-radius-control);
   background: transparent;
   color: var(--kiln-text-muted);
   cursor: pointer;
-  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease,
+    transform 120ms ease,
+    box-shadow var(--kiln-duration-fast) ease;
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -121,7 +125,7 @@
     position: relative;
     width: 32px;
     height: 32px;
-    margin: -4px -4px 0 0;
+    margin: -5px -5px -5px 0;
   }
   .kiln-modal__close::after,
   .kiln-drawer__close::after {
@@ -135,6 +139,20 @@
 .kiln-drawer__close:hover {
   background: var(--kiln-bg-muted);
   color: var(--kiln-text);
+}
+
+.kiln-modal__close:active,
+.kiln-drawer__close:active {
+  background: color-mix(in srgb, var(--kiln-border-control) 50%, var(--kiln-bg-muted));
+  transform: scale(0.94);
+}
+
+.kiln-modal__close:focus-visible,
+.kiln-drawer__close:focus-visible {
+  outline: none;
+  background: var(--kiln-bg-subtle);
+  color: var(--kiln-text);
+  box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
 }
 
 .kiln-modal__dialog > form,
@@ -164,7 +182,7 @@
   justify-content: flex-end;
   gap: var(--kiln-space-2);
   padding: var(--kiln-space-3) var(--kiln-space-5);
-  border-top: 1px solid var(--kiln-border);
+  border-top: 1px solid color-mix(in srgb, var(--kiln-border) 85%, transparent);
   background: var(--kiln-bg-subtle);
 }
 
@@ -180,15 +198,20 @@
 
 .kiln-confirm__close {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 15px;
+  right: 15px;
   z-index: 2;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   margin: 0;
   color: var(--kiln-text-placeholder);
-  opacity: 0.72;
-  transition: opacity var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+  opacity: 0.76;
+  transition:
+    opacity var(--kiln-duration-fast) ease,
+    background-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease,
+    transform 120ms ease,
+    box-shadow var(--kiln-duration-fast) ease;
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -341,7 +364,7 @@
   justify-content: flex-end;
   gap: var(--kiln-space-2);
   padding: var(--kiln-space-3) var(--kiln-space-5);
-  border-top: 1px solid var(--kiln-border);
+  border-top: 1px solid color-mix(in srgb, var(--kiln-border) 85%, transparent);
   background: var(--kiln-bg-canvas);
 }
 
@@ -460,7 +483,7 @@
   }
 }
 
-/* Dropdown Menu (8px floating layer + smooth enter/exit) */
+/* Dropdown Menu (concentric floating layer + smooth enter/exit) */
 .kiln-dropdown {
   position: relative;
   display: inline-flex;
@@ -477,9 +500,9 @@
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 5px;
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 85%, rgba(23, 33, 43, 0.08));
+  border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-md);
   opacity: 0;
@@ -518,9 +541,9 @@
 
 .kiln-dropdown__sep {
   height: 1px;
-  margin: 4px -5px;
+  margin: 4px -4px;
   border: 0;
-  background: var(--kiln-border);
+  background: color-mix(in srgb, var(--kiln-border) 85%, transparent);
 }
 
 .kiln-dropdown__item {
@@ -539,7 +562,10 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 100ms ease;
 }
 
 .kiln-dropdown__item:hover:not(:disabled):not([aria-disabled="true"]),
@@ -551,6 +577,11 @@
   box-shadow: none;
 }
 
+.kiln-dropdown__item:active:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--kiln-border-control) 50%, var(--kiln-bg-muted));
+  transform: scale(0.988);
+}
+
 .kiln-dropdown__item--danger { color: var(--kiln-danger); }
 
 .kiln-dropdown__item--danger:hover:not(:disabled):not([aria-disabled="true"]),
@@ -559,13 +590,17 @@
   color: var(--kiln-danger-strong);
 }
 
+.kiln-dropdown__item--danger:active:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--kiln-danger-border) 55%, var(--kiln-danger-soft));
+}
+
 .kiln-dropdown__item:disabled,
 .kiln-dropdown__item[aria-disabled="true"] {
   color: var(--kiln-text-disabled);
   cursor: not-allowed;
 }
 
-/* Popover Card (8px floating layer — matches Dropdown & Listbox!) */
+/* Popover Card (concentric floating layer matching Dropdown & inner 6px controls) */
 .kiln-popover {
   position: relative;
   display: inline-flex;
@@ -582,8 +617,8 @@
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
   padding: var(--kiln-space-4);
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 85%, rgba(23, 33, 43, 0.08));
+  border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-md);
   color: var(--kiln-text);
@@ -631,8 +666,8 @@
   z-index: var(--kiln-z-popover);
   width: min(280px, calc(100vw - 24px));
   padding: var(--kiln-space-3) var(--kiln-space-4);
-  border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
+  border: 1px solid color-mix(in srgb, var(--kiln-border) 85%, rgba(23, 33, 43, 0.08));
+  border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
   box-shadow: var(--kiln-shadow-md);
   color: var(--kiln-text);

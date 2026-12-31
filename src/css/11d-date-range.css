@@ -196,9 +196,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--kiln-border);
-  border-radius: var(--kiln-radius-md);
+  border-radius: var(--kiln-radius-lg);
   background: var(--kiln-bg-surface);
-  box-shadow: var(--kiln-shadow-md);
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
   color: var(--kiln-text);
   opacity: 0;
   transform: translateY(-5px);
@@ -438,6 +438,7 @@
   background: var(--kiln-primary);
   color: var(--kiln-text-on-dark);
   font-weight: 600;
+  box-shadow: 0 2px 6px rgba(59, 91, 219, 0.24);
   outline: none;
 }
 
@@ -481,8 +482,10 @@
   justify-content: space-between;
   gap: var(--kiln-space-2);
   margin-top: var(--kiln-space-2);
-  padding-top: var(--kiln-space-2);
-  border-top: 1px solid var(--kiln-border);
+  padding: 6px 10px;
+  border: 1px solid var(--kiln-border);
+  border-radius: var(--kiln-radius-md);
+  background: var(--kiln-bg-subtle);
 }
 
 .kiln-date-picker__time-label {
@@ -734,11 +737,12 @@
     max-height: calc(100vh - 48px);
     max-height: calc(100dvh - 48px);
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 10px;
+    padding-top: 8px;
     border: 0;
     border-top: 1px solid var(--kiln-border);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -12px 36px -8px rgba(15, 23, 42, 0.22), 0 0 0 100vmax rgba(15, 23, 42, 0.36);
+    border-radius: 20px 20px 0 0;
+    background: var(--kiln-bg-surface);
+    box-shadow: 0 -14px 40px -10px rgba(15, 23, 42, 0.2), 0 0 0 100vmax rgba(15, 23, 42, 0.36);
     transform: translateY(100%);
     transform-origin: bottom center;
     transition: opacity 180ms ease, transform 240ms var(--kiln-ease-out);
@@ -750,8 +754,8 @@
     width: 36px;
     height: 4px;
     margin: 0 auto 6px;
-    border-radius: var(--kiln-radius-pill);
-    background: var(--kiln-border-control);
+    border-radius: 999px;
+    background: #cbd5df;
   }
 
   :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"].is-open {
@@ -763,16 +767,177 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+    padding: 6px 18px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--kiln-border);
+    background: var(--kiln-bg-surface);
   }
 
   .kiln-date-picker__panel[data-placement="sheet"] .kiln-date-picker__presets:not(:has(> :nth-child(4))) {
     grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   }
 
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__preset, .kiln-date-picker__preset) {
+    min-height: 36px;
+    justify-content: center;
+    border: 1px solid var(--kiln-border);
+    border-radius: 8px;
+    background: var(--kiln-bg-subtle);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__preset, .kiln-date-picker__preset).is-active {
+    border-color: var(--kiln-primary-border);
+    background: var(--kiln-primary-soft);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__main, .kiln-date-picker__main) {
+    padding: 6px 18px 14px;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__head, .kiln-date-picker__head) {
+    margin-bottom: 8px;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__title, .kiln-date-picker__title) {
+    font-size: var(--kiln-text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__nav, .kiln-date-picker__nav) {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--kiln-border);
+    border-radius: 8px;
+    background: var(--kiln-bg-subtle);
+    color: var(--kiln-text-secondary);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__weekdays, .kiln-date-picker__weekdays) span {
+    height: 28px;
+    font-weight: 600;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__grid, .kiln-date-picker__grid) {
+    row-gap: 4px;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__day, .kiln-date-picker__day) {
+    height: 40px;
+    border-radius: 10px;
+    font-size: var(--kiln-text-sm);
+    font-weight: 500;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-range__day.is-today:not(.is-range-start):not(.is-range-end),
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__day.is-today:not(.is-selected) {
+    background: var(--kiln-primary-soft);
+    color: var(--kiln-primary);
+    font-weight: 600;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-range__day.is-today:not(.is-range-start):not(.is-range-end)::after,
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__day.is-today:not(.is-selected)::after {
+    bottom: 4px;
+  }
+
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-in-range {
+    border-radius: 0;
+  }
+
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-in-range:nth-child(7n + 1),
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-range-end.has-span:nth-child(7n + 1) {
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+  }
+
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-in-range:nth-child(7n),
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-range-start.has-span:nth-child(7n) {
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+  }
+
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-range-start.has-span:not(:nth-child(7n)) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .kiln-date-range__panel[data-placement="sheet"] .kiln-date-range__day.is-range-end.has-span:not(:nth-child(7n + 1)) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__day.is-range-start, .kiln-date-range__day.is-range-end, .kiln-date-picker__day.is-selected) {
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(59, 91, 219, 0.26);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__day.is-range-start, .kiln-date-range__day.is-range-end, .kiln-date-picker__day.is-selected):focus-visible {
+    box-shadow: var(--kiln-focus-ring);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__time {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--kiln-border);
+    border-radius: 10px;
+    background: var(--kiln-bg-subtle);
+    flex-wrap: nowrap;
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__time-label {
+    color: var(--kiln-text-secondary);
+    font-size: var(--kiln-text-sm);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__time-select {
+    min-width: 64px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 24px 0 10px;
+    border-radius: 8px;
+    background-position: right 8px center;
+    background-size: 13px 13px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
   :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__foot, .kiln-date-picker__foot) {
-    padding: var(--kiln-space-2_5) var(--kiln-space-4) calc(var(--kiln-space-3) + env(safe-area-inset-bottom, 0px));
+    padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--kiln-border);
+    background: var(--kiln-bg-subtle);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__action {
+    min-height: 38px;
+    height: 38px;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 14px;
+    border: 1px solid var(--kiln-border-control);
+    border-radius: 8px;
+    background: var(--kiln-bg-surface);
+    color: var(--kiln-text-secondary);
+    font-size: var(--kiln-text-sm);
+    font-weight: 500;
+    box-shadow: var(--kiln-shadow-control);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__action:hover:not(:disabled),
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] .kiln-date-picker__action:focus-visible:not(:disabled) {
+    border-color: var(--kiln-border-strong);
+    background: var(--kiln-bg-muted);
+    color: var(--kiln-text);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-picker__confirm, .kiln-btn--primary) {
+    min-width: 84px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: var(--kiln-text-sm);
+    font-weight: 600;
   }
 }
 

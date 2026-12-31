@@ -1,15 +1,15 @@
 {
   "version": "2.4.0",
-  "buildId": "05f3c43f86966685bbb46ade2bdfc278652c161880d3768141fc7b22a8db2c5f",
+  "buildId": "4ea99c5ffed18e7a79d2dc95d6961c8ed96669e4acb9f808a8689dbb2e60d644",
   "assets": {
     "css/kiln-ui-wp.css": "9c2535cde1f94fe13baa7acf2dcf130ae883b3bb1dea0ab0833759957e0abc51",
     "css/kiln-ui-wp.min.css": "bbe9269cdafff4acc0d59e148f2f6273b5c5ad31ee4a936592e150cccbaffbdd",
-    "css/kiln-ui.css": "67a0c4e2426a59cc904dac3de3d944fb5eaeb6bffd6af701e6a92d18687e768a",
-    "css/kiln-ui.min.css": "89c826c3094ac57d0ba04a136554ace65c0311ee6bde4c6c56b4af62ecb7ad4d",
+    "css/kiln-ui.css": "edb9b45e1f6bb849f465996302c5816353a2b6d69c1e75fbc6dcbf029f587f96",
+    "css/kiln-ui.min.css": "2c3b6043392505617107df798b0c4981d89372c535a214a359e8309d2b6ef0ac",
     "js/kiln-ui-wp.js": "8a508ce4273886af2e1dec4e3f02a69a0b76fda4b03721abd5547fafa704fc7b",
     "js/kiln-ui-wp.min.js": "684bc494582a6ac055ec760db30983289a3e73fd35cb135ac8d93825a5363a85",
-    "js/kiln-ui.js": "ab54718761319e408c8d453425c414a6d092b0857f8f2d966a09daaab8755aef",
-    "js/kiln-ui.min.js": "b7f1004cc6467865db325b559a2c3c63dd4b99b71ed3d93a671c44a36de1a5f1",
+    "js/kiln-ui.js": "7bd248ae924c6fa18349563eff52c2866bc9cbd7db75a7ea064f78f26dcb208a",
+    "js/kiln-ui.min.js": "405e4b4d3f2ff399de987dd4f252f06e84c37b6770b86de2adcbd809b27217fc",
     "icons/LUCIDE-LICENSE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
     "icons/kiln-brands.svg": "2de03432e59f6cf5f0eda232f0593b5c2f9a7952b03c1afba6f011a17bc19c7a",
     "icons/kiln-ui.svg": "d6943da0a79b91b821cfc0629adce0bb7f51a7881aa8e89749502907c85b721c"
