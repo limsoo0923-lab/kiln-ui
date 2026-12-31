@@ -64,7 +64,9 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-breadcrumb li + li::before {
   content: '/';
-  color: var(--kiln-border-strong);
+  color: color-mix(in srgb, var(--kiln-text-muted) 44%, transparent);
+  font-weight: 400;
+  user-select: none;
 }
 
 .kiln-breadcrumb a {
@@ -73,8 +75,14 @@ body.kiln-standalone > .kiln-admin {
   gap: var(--kiln-space-1);
   min-width: 0;
   max-width: 100%;
+  padding: 2px 5px;
+  margin: -2px -5px;
+  border-radius: var(--kiln-radius-xs);
   color: var(--kiln-text-muted);
-  transition: color var(--kiln-duration-fast) ease;
+  text-decoration: none;
+  transition:
+    color var(--kiln-duration-fast) ease,
+    background-color var(--kiln-duration-fast) ease;
 }
 
 .kiln-breadcrumb a .kiln-icon {
@@ -88,8 +96,19 @@ body.kiln-standalone > .kiln-admin {
   text-decoration: none;
 }
 
-.kiln-breadcrumb a:hover .kiln-icon:has(use[href$="#arrow-left"]) {
-  transform: translateX(-2px);
+@media (hover: hover) {
+  .kiln-breadcrumb a:hover {
+    background: color-mix(in srgb, var(--kiln-text) 5.5%, transparent);
+  }
+
+  .kiln-breadcrumb a:hover .kiln-icon:has(use[href$="#arrow-left"]) {
+    transform: translateX(-2px);
+  }
+}
+
+.kiln-breadcrumb a:active {
+  background: color-mix(in srgb, var(--kiln-text) 8.5%, transparent);
+  color: var(--kiln-text);
 }
 
 .kiln-breadcrumb [aria-current="page"] {
@@ -108,6 +127,7 @@ body.kiln-standalone > .kiln-admin {
 
 .kiln-breadcrumb--chevron li + li::before {
   content: '›';
+  color: color-mix(in srgb, var(--kiln-text-muted) 48%, transparent);
   font-size: 14px;
   line-height: 1;
 }
@@ -140,7 +160,11 @@ body.kiln-standalone > .kiln-admin {
   color: var(--kiln-text);
   box-shadow: var(--kiln-shadow-control);
   cursor: pointer;
-  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, box-shadow var(--kiln-duration-fast) ease;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    border-color var(--kiln-duration-fast) ease,
+    box-shadow var(--kiln-duration-fast) ease,
+    transform 100ms var(--kiln-ease-out);
 }
 
 .kiln-breadcrumb__back .kiln-icon {
@@ -158,10 +182,17 @@ body.kiln-standalone > .kiln-admin {
   transform: translateX(-2px);
 }
 
+.kiln-breadcrumb__back:active {
+  transform: scale(0.95);
+  background: var(--kiln-bg-muted);
+}
+
 .kiln-breadcrumb__back:focus-visible {
   outline: none;
   border-color: var(--kiln-focus-color, var(--kiln-primary));
-  box-shadow: var(--kiln-focus-ring);
+  box-shadow:
+    0 0 0 1.5px var(--kiln-bg-surface),
+    0 0 0 3.5px var(--kiln-focus-color, var(--kiln-primary));
 }
 
 .kiln-breadcrumb--entity > .kiln-breadcrumb {
@@ -179,7 +210,7 @@ body.kiln-standalone > .kiln-admin {
 }
 
 .kiln-breadcrumb--entity > .kiln-breadcrumb li + li::before {
-  color: var(--kiln-border-strong);
+  color: color-mix(in srgb, var(--kiln-text-muted) 42%, transparent);
   font-size: 13px;
   line-height: 1;
   transform: translateY(-0.5px);
@@ -284,7 +315,7 @@ body.kiln-standalone > .kiln-admin {
 .kiln-stepper {
   display: flex;
   align-items: center;
-  gap: var(--kiln-space-2);
+  gap: var(--kiln-space-2_5);
   max-width: 100%;
   margin: 0;
   padding: 0;
@@ -308,8 +339,18 @@ body.kiln-standalone > .kiln-admin {
   flex: 1 1 16px;
   height: 2px;
   border-radius: var(--kiln-radius-pill);
-  background: var(--kiln-border);
-  transition: background-color var(--kiln-duration-base) var(--kiln-ease-out);
+  background-color: color-mix(in srgb, var(--kiln-border-control) 55%, var(--kiln-border));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--kiln-primary) 58%, var(--kiln-bg-surface)) 0%,
+    var(--kiln-primary) 50%,
+    transparent 50%
+  );
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  transition:
+    background-position var(--kiln-duration-slow) var(--kiln-ease-out),
+    background-color var(--kiln-duration-base) var(--kiln-ease-out);
 }
 
 .kiln-stepper--compact {
@@ -328,36 +369,45 @@ body.kiln-standalone > .kiln-admin {
 }
 
 .kiln-stepper__step.is-done:not(:last-child)::after {
-  background: var(--kiln-primary);
+  background-color: color-mix(in srgb, var(--kiln-primary) 72%, var(--kiln-bg-surface));
+  background-position: 0 0;
 }
 
 .kiln-stepper__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
   border: 1.5px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-round);
   background: var(--kiln-bg-surface);
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
   font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  transition: background-color var(--kiln-duration-fast) ease, border-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    border-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease,
+    box-shadow var(--kiln-duration-fast) ease,
+    transform 100ms var(--kiln-ease-out);
 }
 
 .kiln-stepper__step.is-active .kiln-stepper__badge {
   border-color: var(--kiln-primary);
   background: var(--kiln-primary);
   color: var(--kiln-text-on-dark);
-  box-shadow: var(--kiln-focus-ring);
+  box-shadow:
+    0 1px 2px rgba(23, 33, 43, 0.14),
+    0 0 0 3px color-mix(in srgb, var(--kiln-primary) 11%, transparent);
 }
 
 .kiln-stepper__step.is-done .kiln-stepper__badge {
-  border-color: var(--kiln-primary);
-  background: var(--kiln-primary-soft);
+  background: color-mix(in srgb, var(--kiln-primary) 10%, var(--kiln-bg-surface));
+  border-color: color-mix(in srgb, var(--kiln-primary) 38%, transparent);
   color: var(--kiln-primary-hover);
 }
 
@@ -374,6 +424,7 @@ body.kiln-standalone > .kiln-admin {
   font-weight: 500;
   line-height: 1.35;
   white-space: nowrap;
+  transition: color var(--kiln-duration-fast) ease;
 }
 
 .kiln-stepper__desc {
@@ -382,9 +433,13 @@ body.kiln-standalone > .kiln-admin {
   line-height: 1.4;
 }
 
-.kiln-stepper__step.is-active .kiln-stepper__label,
 .kiln-stepper__step.is-done .kiln-stepper__label {
   color: var(--kiln-text);
+}
+
+.kiln-stepper__step.is-active .kiln-stepper__label {
+  color: var(--kiln-text);
+  font-weight: 600;
 }
 
 /* Interactive clickable stepper (e.g. order fulfillment stages inside detail drawers) */
@@ -400,16 +455,34 @@ body.kiln-standalone > .kiln-admin {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: color var(--kiln-duration-fast) ease, background-color var(--kiln-duration-fast) ease;
+  transition:
+    color var(--kiln-duration-fast) ease,
+    background-color var(--kiln-duration-fast) ease;
 }
 
-.kiln-stepper--interactive .kiln-stepper__btn:hover:not(:disabled) {
+@media (hover: hover) {
+  .kiln-stepper--interactive .kiln-stepper__btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--kiln-text) 4.5%, transparent);
+  }
+
+  .kiln-stepper--interactive .kiln-stepper__step:not(.is-active):not(.is-warning):not(.is-error) .kiln-stepper__btn:hover:not(:disabled) .kiln-stepper__badge {
+    border-color: var(--kiln-primary);
+    color: var(--kiln-primary);
+  }
+}
+
+.kiln-stepper--interactive .kiln-stepper__btn:active:not(:disabled) .kiln-stepper__badge {
+  transform: scale(0.95);
+}
+
+.kiln-stepper--interactive .kiln-stepper__btn:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: none;
   background: var(--kiln-bg-subtle);
-}
-
-.kiln-stepper--interactive .kiln-stepper__step:not(.is-active):not(.is-warning):not(.is-error) .kiln-stepper__btn:hover:not(:disabled) .kiln-stepper__badge {
-  border-color: var(--kiln-primary);
-  color: var(--kiln-primary);
+  box-shadow:
+    0 0 0 1.5px var(--kiln-bg-surface),
+    0 0 0 3.5px var(--kiln-focus-color, var(--kiln-primary));
 }
 
 .kiln-stepper--interactive .kiln-stepper__btn:disabled {
@@ -457,14 +530,31 @@ body.kiln-standalone > .kiln-admin {
   padding-bottom: 0;
 }
 
+.kiln-stepper--vertical .kiln-stepper__step > :is(.kiln-stepper__body, .kiln-stepper__label),
+.kiln-stepper--vertical.kiln-stepper--interactive .kiln-stepper__btn > :is(.kiln-stepper__body, .kiln-stepper__label) {
+  padding-top: 3px;
+}
+
 .kiln-stepper--vertical .kiln-stepper__step:not(:last-child)::after {
   position: absolute;
-  left: 11px;
-  top: 28px;
+  left: 12px;
+  top: 30px;
   bottom: 4px;
   width: 2px;
   height: auto;
   flex: none;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--kiln-primary) 58%, var(--kiln-bg-surface)) 0%,
+    var(--kiln-primary) 50%,
+    transparent 50%
+  );
+  background-size: 100% 200%;
+  background-position: 0 100%;
+}
+
+.kiln-stepper--vertical .kiln-stepper__step.is-done:not(:last-child)::after {
+  background-position: 0 0;
 }
 
 .kiln-stepper--vertical.kiln-stepper--interactive .kiln-stepper__btn {
@@ -786,14 +876,31 @@ body.kiln-standalone > .kiln-admin {
     padding-bottom: 0;
   }
 
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step > :is(.kiln-stepper__body, .kiln-stepper__label),
+  .kiln-stepper:not(.kiln-stepper--compact).kiln-stepper--interactive .kiln-stepper__btn > :is(.kiln-stepper__body, .kiln-stepper__label) {
+    padding-top: 3px;
+  }
+
   .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step:not(:last-child)::after {
     position: absolute;
-    left: 11px;
-    top: 28px;
+    left: 12px;
+    top: 30px;
     bottom: 4px;
     width: 2px;
     height: auto;
     flex: none;
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--kiln-primary) 58%, var(--kiln-bg-surface)) 0%,
+      var(--kiln-primary) 50%,
+      transparent 50%
+    );
+    background-size: 100% 200%;
+    background-position: 0 100%;
+  }
+
+  .kiln-stepper:not(.kiln-stepper--compact) .kiln-stepper__step.is-done:not(:last-child)::after {
+    background-position: 0 0;
   }
 
   .kiln-stepper:not(.kiln-stepper--compact).kiln-stepper--interactive .kiln-stepper__btn {

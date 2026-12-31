@@ -105,17 +105,26 @@
   text-decoration: underline;
 }
 
-.kiln-admin a.kiln-quiet-link {
+.kiln-admin a.kiln-quiet-link,
+.kiln-portal a.kiln-quiet-link {
+  border-radius: 2px;
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--kiln-border-control);
-  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 28%, var(--kiln-border-control));
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: auto;
+  transition:
+    color var(--kiln-duration-fast) ease,
+    text-decoration-color var(--kiln-duration-fast) ease;
 }
 
 .kiln-admin a.kiln-quiet-link:hover,
-.kiln-admin a.kiln-quiet-link:focus-visible {
+.kiln-admin a.kiln-quiet-link:focus-visible,
+.kiln-portal a.kiln-quiet-link:hover,
+.kiln-portal a.kiln-quiet-link:focus-visible {
   color: var(--kiln-text);
-  text-decoration-color: currentColor;
+  text-decoration-color: color-mix(in srgb, currentColor 74%, transparent);
 }
 
 /* Icons — optical stroke-width compensation for crisp 1x/2x rendering */
@@ -128,20 +137,20 @@
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.95;
-  vertical-align: middle;
+  stroke-width: 1.9;
+  vertical-align: -0.125em;
 }
 
 .kiln-icon--sm {
   width: 14px;
   height: 14px;
-  stroke-width: 2.15;
+  stroke-width: 2.05;
 }
 
 .kiln-icon--lg {
   width: 20px;
   height: 20px;
-  stroke-width: 1.85;
+  stroke-width: 1.8;
 }
 
 .kiln-icon--brand {
@@ -153,13 +162,22 @@
 .kiln-admin :is(a, button, summary, [tabindex]):focus:not(:focus-visible),
 .kiln-portal :is(a, button, summary, [tabindex]):focus:not(:focus-visible) {
   outline: none;
+}
+
+:where(.kiln-admin, .kiln-portal) a:where(:not([class]), .kiln-quiet-link):focus:not(:focus-visible) {
   box-shadow: none;
+}
+
+:where(.kiln-admin, .kiln-portal) a:not([class]):focus-visible {
+  border-radius: 2px;
 }
 
 .kiln-admin :is(a, button, summary, [tabindex]):focus-visible,
 .kiln-portal :is(a, button, summary, [tabindex]):focus-visible {
   outline: none;
-  box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
+  box-shadow:
+    0 0 0 1.5px var(--kiln-bg-surface),
+    0 0 0 3.5px var(--kiln-focus-color, var(--kiln-primary));
 }
 
 .kiln-admin :is(h1, h2, h3, main, section)[tabindex="-1"]:focus,

@@ -262,8 +262,18 @@
 
 /* AI thought disclosure (pure CSS over native <details>) */
 .kiln-ai-thought {
-  border: 1px solid var(--kiln-border);
+  border: 1px solid color-mix(in srgb, var(--kiln-border-control) 48%, var(--kiln-border));
   border-radius: var(--kiln-radius-md);
+  background: color-mix(in srgb, var(--kiln-bg-subtle) 84%, var(--kiln-bg-surface));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  transition:
+    border-color var(--kiln-duration-fast) ease,
+    background-color var(--kiln-duration-fast) ease,
+    box-shadow var(--kiln-duration-fast) ease;
+}
+
+.kiln-ai-thought[open] {
+  border-color: color-mix(in srgb, var(--kiln-border-control) 72%, var(--kiln-border));
   background: var(--kiln-bg-subtle);
 }
 
@@ -273,6 +283,7 @@
   gap: var(--kiln-space-2);
   min-width: 0;
   padding: var(--kiln-space-2) var(--kiln-space-3);
+  border-radius: calc(var(--kiln-radius-md) - 1px);
   color: var(--kiln-text-secondary);
   font-size: var(--kiln-text-xs);
   font-weight: 500;
@@ -280,6 +291,10 @@
   cursor: pointer;
   list-style: none;
   user-select: none;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease,
+    box-shadow var(--kiln-duration-fast) ease;
 }
 
 .kiln-ai-thought__head::-webkit-details-marker {
@@ -290,14 +305,30 @@
   content: '';
 }
 
-.kiln-ai-thought__head:hover {
+@media (hover: hover) {
+  .kiln-ai-thought:hover {
+    border-color: var(--kiln-border-control);
+  }
+  .kiln-ai-thought__head:hover {
+    background: color-mix(in srgb, var(--kiln-bg-muted) 45%, transparent);
+    color: var(--kiln-text);
+  }
+  .kiln-ai-thought__head:hover .kiln-ai-thought__caret {
+    color: var(--kiln-text-secondary);
+  }
+}
+
+.kiln-ai-thought__head:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--kiln-primary-soft) 55%, var(--kiln-bg-surface));
   color: var(--kiln-text);
+  box-shadow: 0 0 0 1.5px var(--kiln-bg-surface), 0 0 0 3.5px var(--kiln-primary);
 }
 
 .kiln-ai-thought__caret {
   margin-inline-start: auto;
   color: var(--kiln-text-muted);
-  transition: transform 180ms var(--kiln-ease-out);
+  transition: transform 180ms var(--kiln-ease-out), color var(--kiln-duration-fast) ease;
 }
 
 .kiln-ai-thought[open] .kiln-ai-thought__caret {
@@ -310,7 +341,7 @@
   gap: var(--kiln-space-1_5);
   margin: 0 var(--kiln-space-3) var(--kiln-space-3);
   padding: var(--kiln-space-1) 0 var(--kiln-space-1) var(--kiln-space-3);
-  border-inline-start: 2px solid var(--kiln-border-strong);
+  border-inline-start: 2px solid color-mix(in srgb, var(--kiln-border-control) 80%, var(--kiln-border-strong));
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-xs);
   line-height: 1.65;

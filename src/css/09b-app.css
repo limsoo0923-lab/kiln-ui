@@ -12,9 +12,15 @@
   position: fixed;
   inset: var(--kiln-space-2) auto auto var(--kiln-space-2);
   z-index: calc(var(--kiln-z-sticky) + 1);
-  padding: var(--kiln-space-3);
+  padding: var(--kiln-space-2_5) var(--kiln-space-3);
+  border: 1px solid var(--kiln-border-control);
   border-radius: var(--kiln-radius-control);
   background: var(--kiln-bg-surface);
+  color: var(--kiln-text);
+  font-size: var(--kiln-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--kiln-shadow-md);
 }
 
 .kiln-app__skip:not(:focus) { transform: translateY(-150%); }
@@ -22,8 +28,9 @@
 .kiln-app__dock {
   width: 232px;
   overflow: clip;
-  background: var(--kiln-bg-surface);
-  border-right: 1px solid var(--kiln-border);
+  background: color-mix(in srgb, var(--kiln-bg-subtle) 58%, var(--kiln-bg-surface));
+  border-right: 1px solid color-mix(in srgb, var(--kiln-border-control) 52%, var(--kiln-border));
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.65);
 }
 
 .kiln-app__workspace {
@@ -51,18 +58,23 @@
   min-width: 0;
   max-width: 100%;
   padding: 0 var(--kiln-space-6);
-  background: var(--kiln-bg-surface);
-  border-bottom: 1px solid var(--kiln-border);
+  background: color-mix(in srgb, var(--kiln-bg-surface) 90%, transparent);
+  -webkit-backdrop-filter: var(--kiln-backdrop-blur);
+  backdrop-filter: var(--kiln-backdrop-blur);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border-control) 48%, var(--kiln-border));
+  box-shadow: 0 1px 2px rgba(23, 33, 43, 0.025);
 }
 
 .kiln-app__bar .kiln-breadcrumb { margin: 0; font-size: var(--kiln-text-sm); }
 .kiln-app__account { margin-inline-start: auto; }
 .kiln-app__brand {
   padding: 0 var(--kiln-space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--kiln-border-control) 42%, var(--kiln-border));
   overflow: hidden;
   white-space: nowrap;
   font-size: var(--kiln-text-lg);
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .kiln-app__name {
@@ -82,6 +94,9 @@
   background: var(--kiln-primary);
   color: var(--kiln-text-on-dark);
   font-size: var(--kiln-text-xl);
+  box-shadow:
+    0 1px 2px rgba(23, 33, 43, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .kiln-app__sidebar {
@@ -89,6 +104,10 @@
   flex-direction: column;
   min-height: 100%;
   overflow-x: hidden;
+}
+
+.kiln-app-drawer .kiln-app__sidebar {
+  background: color-mix(in srgb, var(--kiln-bg-subtle) 45%, var(--kiln-bg-surface));
 }
 
 .kiln-app__dock .kiln-app__sidebar {
@@ -105,8 +124,8 @@
 .kiln-app__nav {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--kiln-space-1);
-  padding: var(--kiln-space-5) var(--kiln-space-3);
+  gap: 3px;
+  padding: var(--kiln-space-4) var(--kiln-space-3);
 }
 
 .kiln-app__nav > *,
@@ -130,7 +149,14 @@
   overflow: hidden;
   cursor: pointer;
   list-style: none;
-  transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease;
+}
+
+.kiln-app__item > :is(.kiln-icon, svg):not(.kiln-app__caret) {
+  color: var(--kiln-text-muted);
+  transition: color var(--kiln-duration-fast) ease;
 }
 
 .kiln-app__item > :not(.kiln-icon):not(svg) {
@@ -141,28 +167,67 @@
 
 .kiln-app__item::-webkit-details-marker { display: none; }
 .kiln-app__item::marker { content: ''; }
-.kiln-app__item:hover { background: var(--kiln-bg-subtle); }
+.kiln-app__item:hover { text-decoration: none; }
+
+@media (hover: hover) {
+  .kiln-app__item:hover:not([aria-current="page"]):not(.is-active) {
+    background: color-mix(in srgb, var(--kiln-text) 4.5%, transparent);
+    color: var(--kiln-text);
+  }
+
+  .kiln-app__item:hover:not([aria-current="page"]):not(.is-active) > :is(.kiln-icon, svg):not(.kiln-app__caret) {
+    color: var(--kiln-text-secondary);
+  }
+}
+
+.kiln-app__item:active:not([aria-current="page"]):not(.is-active) {
+  background: color-mix(in srgb, var(--kiln-text) 7.5%, transparent);
+  color: var(--kiln-text);
+}
+
+.kiln-app__item.is-active,
 .kiln-app__item[aria-current="page"] {
-  color: var(--kiln-primary);
-  background: var(--kiln-primary-soft);
+  color: var(--kiln-primary-hover);
+  background: color-mix(in srgb, var(--kiln-primary) 8.5%, var(--kiln-bg-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-primary) 16%, transparent);
   font-weight: 600;
 }
 
-.kiln-app__nav details:has([aria-current="page"]) > summary { color: var(--kiln-primary); }
+.kiln-app__item.is-active > :is(.kiln-icon, svg):not(.kiln-app__caret),
+.kiln-app__item[aria-current="page"] > :is(.kiln-icon, svg):not(.kiln-app__caret) {
+  color: var(--kiln-primary);
+}
+
+.kiln-app__nav details:has([aria-current="page"], .is-active) > summary {
+  color: var(--kiln-text);
+  font-weight: 600;
+}
+
+.kiln-app__nav details:has([aria-current="page"], .is-active) > summary > :is(.kiln-icon, svg):not(.kiln-app__caret) {
+  color: var(--kiln-primary);
+}
+
 .kiln-app__caret {
   margin-inline-start: auto;
   flex: none;
-  transition: transform var(--kiln-duration-fast) var(--kiln-ease-out);
+  color: var(--kiln-text-subtle);
+  transition:
+    transform var(--kiln-duration-fast) var(--kiln-ease-out),
+    color var(--kiln-duration-fast) ease;
 }
 .kiln-app__nav details[open] > summary .kiln-app__caret { transform: rotate(90deg); }
 
 .kiln-app__children {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--kiln-space-1);
-  margin: var(--kiln-space-1) 0 var(--kiln-space-1) var(--kiln-space-5);
-  border-inline-start: 1px solid var(--kiln-border);
+  gap: 2px;
+  margin: var(--kiln-space-1) 0 var(--kiln-space-1_5) var(--kiln-space-5);
+  border-inline-start: 1px solid color-mix(in srgb, var(--kiln-border-control) 65%, var(--kiln-border));
   padding-inline-start: var(--kiln-space-3);
+}
+
+:where(.kiln-app__children) .kiln-app__item {
+  min-height: 36px;
 }
 
 .kiln-app__collapse {
@@ -172,9 +237,36 @@
   padding-inline: 11px;
   justify-content: flex-start;
   gap: var(--kiln-space-3);
+  color: var(--kiln-text-muted);
   overflow: hidden;
   white-space: nowrap;
   flex: none;
+  transition:
+    background-color var(--kiln-duration-fast) ease,
+    color var(--kiln-duration-fast) ease,
+    transform 100ms var(--kiln-ease-out);
+}
+
+@media (hover: hover) {
+  .kiln-app__collapse:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--kiln-text) 4.5%, transparent);
+    color: var(--kiln-text);
+  }
+}
+
+.kiln-app__collapse:active:not(:disabled) {
+  transform: scale(0.97);
+  background: color-mix(in srgb, var(--kiln-text) 7.5%, transparent);
+  color: var(--kiln-text);
+}
+
+/* Crisp inset-anchored focus rings that never clip inside overflow-x:hidden / overflow:clip containers */
+.kiln-admin :is(.kiln-app__item, .kiln-app__collapse):focus-visible,
+.kiln-portal :is(.kiln-app__item, .kiln-app__close):focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1.5px var(--kiln-focus-color, var(--kiln-primary)),
+    0 0 0 2px color-mix(in srgb, var(--kiln-primary) 16%, transparent);
 }
 
 .kiln-app__dock .kiln-app__close,
@@ -198,13 +290,14 @@
 :is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__children {
   display: none;
 }
-:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has([aria-current="page"]) > summary {
-  color: var(--kiln-primary);
-  background: var(--kiln-primary-soft);
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has([aria-current="page"], .is-active) > summary {
+  color: var(--kiln-primary-hover);
+  background: color-mix(in srgb, var(--kiln-primary) 8.5%, var(--kiln-bg-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-primary) 16%, transparent);
   font-weight: 600;
 }
-:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav summary[data-flyout-open]:not(:where(details:has([aria-current="page"]) > summary)) {
-  background: var(--kiln-bg-subtle);
+:is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav summary[data-flyout-open]:not(:where(details:has([aria-current="page"], .is-active) > summary)) {
+  background: color-mix(in srgb, var(--kiln-text) 5%, transparent);
   color: var(--kiln-text);
 }
 :is(.kiln-app[data-compact], html[data-kiln-compact] .kiln-app) .kiln-app__dock .kiln-app__nav details:has(.kiln-app__children .kiln-app__item) > summary.kiln-app__item:has(> .kiln-icon:not(.kiln-app__caret), > svg:not(.kiln-app__caret))::after {
@@ -413,7 +506,22 @@
   transition: background-color var(--kiln-duration-fast) ease, color var(--kiln-duration-fast) ease;
 }
 
-.kiln-app-flyout__item:hover,
+.kiln-app-flyout__item > :is(.kiln-icon, svg) {
+  color: var(--kiln-text-muted);
+  transition: color var(--kiln-duration-fast) ease;
+}
+
+@media (hover: hover) {
+  .kiln-app-flyout__item:hover:not([aria-current="page"]):not(.is-active) {
+    background: color-mix(in srgb, var(--kiln-text) 4.5%, transparent);
+    color: var(--kiln-text);
+  }
+
+  .kiln-app-flyout__item:hover:not([aria-current="page"]):not(.is-active) > :is(.kiln-icon, svg) {
+    color: var(--kiln-text-secondary);
+  }
+}
+
 .kiln-app-flyout__item:focus-visible {
   background: var(--kiln-bg-subtle);
   color: var(--kiln-text);
@@ -422,13 +530,24 @@
 
 .kiln-portal .kiln-app-flyout__item:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--kiln-focus-ring);
+  box-shadow: inset 0 0 0 1.5px var(--kiln-focus-color, var(--kiln-primary));
 }
 
+.kiln-app-flyout__item.is-active,
 .kiln-app-flyout__item[aria-current="page"] {
-  background: var(--kiln-primary-soft);
-  color: var(--kiln-primary);
+  background: color-mix(in srgb, var(--kiln-primary) 8.5%, var(--kiln-bg-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kiln-primary) 16%, transparent);
+  color: var(--kiln-primary-hover);
   font-weight: 600;
+}
+
+.kiln-app-flyout__item.is-active > :is(.kiln-icon, svg),
+.kiln-app-flyout__item[aria-current="page"] > :is(.kiln-icon, svg) {
+  color: var(--kiln-primary);
+}
+
+.kiln-portal .kiln-app-flyout__item:is(.is-active, [aria-current="page"]):focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--kiln-focus-color, var(--kiln-primary));
 }
 
 .kiln-app-flyout__item > :not(.kiln-icon):not(svg) {
