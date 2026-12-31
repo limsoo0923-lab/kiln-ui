@@ -841,7 +841,7 @@ function registerFloatingPanel(panel, trigger) {
 }
 
 function getFloatingTrigger(element) {
-  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel');
+  const panel = element?.closest?.('.kiln-dropdown__menu, .kiln-popover__panel, .kiln-popconfirm, .kiln-date-range__panel, .kiln-date-picker__panel');
   return floatingTriggers.get(panel) || element;
 }
 

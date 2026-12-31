@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -342,6 +343,13 @@ export function buildDocs() {
     hashCache.set(relPath, digest);
     return digest;
   };
+  const getGzipKb = (relPath) => {
+    const full = path.join(rootDir, relPath);
+    if (!fs.existsSync(full)) return '0';
+    return String(Math.round(zlib.gzipSync(fs.readFileSync(full)).length / 1024));
+  };
+  const gzipCssKb = getGzipKb('dist/css/kiln-ui.min.css');
+  const gzipJsKb = getGzipKb('dist/js/kiln-ui.min.js');
   const generated = [];
   for (const page of PAGES) {
     const tplPath = path.join(rootDir, page.template);
@@ -373,6 +381,8 @@ export function buildDocs() {
         CANONICAL: target.canonical,
         EN_URL: target.enUrl,
         ZH_URL: target.zhUrl,
+        GZIP_CSS_KB: gzipCssKb,
+        GZIP_JS_KB: gzipJsKb,
       };
       let html = renderTemplate(template, sysVars, dict, getAssetHash);
       if (target.zhDemoDict) {

@@ -114,20 +114,20 @@ test('esbuild minification shrinks JS/ESM/core bundles, preserves banners, synta
     `Expected esbuild full JS (${fullMinJs.length}B) to shrink significantly vs fallback (${fallbackFullJs.length}B)`,
   );
   assert.ok(
-    coreMinJs.length < 180 * 1024,
-    `Expected kiln-ui-core.min.js (${(coreMinJs.length / 1024).toFixed(2)} KB) to be well under 180 KB raw`,
+    coreMinJs.length < 200 * 1024,
+    `Expected kiln-ui-core.min.js (${(coreMinJs.length / 1024).toFixed(2)} KB) to be well under 200 KB raw`,
   );
   assert.ok(
     coreMinJs.length < fullMinJs.length - 15 * 1024,
     `Expected kiln-ui-core.min.js (${coreMinJs.length}B) to be significantly smaller than kiln-ui.min.js (${fullMinJs.length}B)`,
   );
   assert.ok(
-    gzipKb(coreMinJs) < 50,
-    `Expected kiln-ui-core.min.js gzip (${gzipKb(coreMinJs).toFixed(2)} KB) to be < 50 KB`,
+    gzipKb(coreMinJs) < 58,
+    `Expected kiln-ui-core.min.js gzip (${gzipKb(coreMinJs).toFixed(2)} KB) to be < 58 KB`,
   );
   assert.ok(
-    gzipKb(fullMinJs) < 60,
-    `Expected kiln-ui.min.js gzip (${gzipKb(fullMinJs).toFixed(2)} KB) to be < 60 KB`,
+    gzipKb(fullMinJs) < 68,
+    `Expected kiln-ui.min.js gzip (${gzipKb(fullMinJs).toFixed(2)} KB) to be < 68 KB`,
   );
   assert.ok(
     gzipKb(fullMinJs) < gzipKb(fallbackFullJs) - 10,

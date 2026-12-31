@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.3.0 — 2026-12-26
+## 2.3.0 — 2026-12-31
+
+### 构建瘦身、新组件与移动端全适配加固
+- **开发期 `esbuild` 真压缩 + 零依赖自动回退**：`scripts/build.mjs` 引入仅开发期 `devDependencies.esbuild@0.28.2`（运行时、CLI 与离线包仍保持 100% 零依赖，缺少 `esbuild` 时自动回退内置保守压缩），保留 WP `SCRIPT_DEBUG` 未压缩产物与全部 CSS 兼容回退（`vh`/`dvh`、`-webkit-backdrop-filter`、`appearance: textfield`），并将 JS 原始产物体积压缩约 36%（含新增组件后完整版 `kiln-ui.min.js` `212.7 KB` / gzip `64.6 KB`，轻量核 `kiln-ui-core.min.js` `184.3 KB` / gzip `54.1 KB`）；文档站与首页改由 `scripts/build-docs.mjs` 动态注入实时 gzip 体积。
+- **单日期与日期时间选择器（`.kiln-date-picker`）**：抽象复用 `12-date-range.js` 共享日历核，新增 `[data-kiln-date-picker]` 单日及 `[data-kiln-time]` 日期时间模式（支持 `data-kiln-minute-step`、可选 `data-kiln-presets`、`min`/`max` 钳制、完整键盘导航、`kiln:date-change` 事件、`form.reset()` 与多根中英双语）。
+- **轻量权限/分类树与通用打印样式**：新增 `.kiln-tree[data-kiln-tree]`（`--compact`/`--bordered`/`--lined`，WAI-ARIA 方向键漫游、父子三态勾选联动与 `form.reset()` 同步）以及内置 `@media print` 通用打印适配和 `.kiln-no-print` / `.kiln-print-only` 工具类；同步修复 `docs/INTEGRATION.md` 与首页 `hero.eyebrow` 版本漂移。
+- **移动端全面适配与 160 项真机 E2E 门禁**：全量排查并修复 19 个核心 CSS 模块及 `12-wp-compat.css` 在 `320px/360px/390px/768px/782px` 下的溢出、OTP/分段器/设置行/日志行挤压、对比表粘性列宽限制、浮层视口钳制、安全区（`env(safe-area-inset-*)`）、Toast 与 Save Bar 避让及 iOS 16px 防自动缩放问题；新增 `tests/mobile-adaptation.test.mjs` 与 `scripts/smoke-mobile.mjs`（`npm run test:mobile`，160 项真 Chromium 移动端检查）并接入 CI。
 
 ### 开源合规与发行分发
 - 新增根目录 [LICENSE](LICENSE)（标准 MIT License，`Copyright (c) 2026 Kiln UI Contributors (limsoo0923-lab)`），在 `package.json` 声明 `"license": "MIT"`，并将 `LICENSE` 纳入 `package.json` `files`、离线包 `scripts/pack-ai.mjs` 及站点发布清单 `ops/deploy-web.sh`。

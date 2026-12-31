@@ -13,13 +13,13 @@ This manual is the single-source reference for component markup, events, and pub
 | §3 Icon Allowlist (152 UI icons + 8 brand icons) | `103–135` |
 | §4.1 Layout & Navigation (App Shell / Workbench / Entry / Header / Stepper / Tabs / Disclosure) | `136–380` |
 | §4.2 Actions (Button / Dropdown) | `381–415` |
-| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range / Number & Slider / OTP) | `416–637` |
-| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Timeline & Empty & Code Block) | `638–963` |
-| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `964–1175` |
-| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1176–1318` |
-| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Global Config) | `1319–1379` |
-| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1380–1607` |
-| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1608–1622` |
+| §4.3 Form Inputs (Input / Secret & Copy / Listbox / Switch & Choice / Segmented / Dropzone / Date Range & DateTime / Number & Slider / OTP) | `416–653` |
+| §4.4 Data Display (Card & KV / Stat / Adaptive & Compare Table / Badge & Indicator & Avatar & Image / Loading & Startup Screen / Tree / Timeline & Empty & Code Block) | `654–1009` |
+| §4.5 Feedback & Overlays (Notice / Result / Toast / Modal & Confirm / Drawer / Lightbox / Popover & Tooltip / Popconfirm / Command) | `1010–1221` |
+| §4.6 Composite Business Controls (Save Bar / Tag Input / Repeater / Media & Color / SERP / Combobox / Diff & Log) | `1222–1364` |
+| §4.7 Utilities (Affix / BorderBeam / AI Build Effects / Watermark / Print / Global Config) | `1365–1432` |
+| §5 Complete JavaScript API (TypeScript signatures & custom events) | `1433–1660` |
+| §6 WordPress Host Conflict Prevention & Common Pitfalls | `1661–1675` |
 
 ---
 
@@ -595,6 +595,22 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
 ```
 - Includes quick presets (`Today / Last 7 days / Last 30 days / This month`), bidirectional hover range highlight, auto-swapping reversed picks, day-count badge, and one-click clear. Fires native `input`/`change` and `kiln:date-range-change` (`detail: { start, end, days }`), and integrates with form `reset` and unsaved guards. `.kiln-date-range__*` is runtime-generated; never hand-author it.
 
+#### Date & DateTime Picker
+```html
+<!-- Single date (.kiln-date-picker--sm for filter bars); progressively enhances hidden, text, date, or datetime-local inputs -->
+<div class="kiln-date-picker" data-kiln-date-picker data-kiln-placeholder="Select publish date…" data-kiln-presets="today,tomorrow,next7">
+  <input type="hidden" name="publish_date" value="2026-04-10" min="2026-04-01" max="2026-06-30">
+</div>
+
+<!-- DateTime mode: add data-kiln-time and optional data-kiln-minute-step (default 1, max 30); set data-kiln-clearable="false" to lock clearing -->
+<div class="kiln-date-picker kiln-date-picker--sm" data-kiln-date-picker data-kiln-time="true" data-kiln-minute-step="5" data-kiln-clearable="false" data-kiln-align="end">
+  <input type="hidden" name="scheduled_at" value="2026-04-10T14:30" min="2026-04-01T09:00" max="2026-06-30T18:00">
+</div>
+```
+- Shares the portal calendar engine with `.kiln-date-range` (`role="dialog"`, `positionFloating` clamping, `Arrow*`/`PageUp`/`PageDown`/`Home`/`End`/`Enter`/`Space`/`Escape` keyboard navigation, modal Escape coordination, per-root `en`/`zh` i18n, and `KilnUI.destroy(scope)` cleanup).
+- Pure date mode commits and closes immediately on day selection (`YYYY-MM-DD`, with footer `Today` / `Clear` shortcuts). DateTime mode (`data-kiln-time`) edits a draft date + hour/minute selectors and commits `YYYY-MM-DDTHH:mm` on `Confirm` or `Now` (`Escape` discards uncommitted edits).
+- Opt-in presets via `data-kiln-presets` accept comma-separated `yesterday`, `today`, `tomorrow`, `next7`, `next30`, `now` (bare `data-kiln-presets` defaults to `yesterday,today,tomorrow`). Fires bubbling native `input`/`change` and `kiln:date-change` (`detail: { value, date, time }`), and integrates with `form.reset()` and `[data-kiln-unsaved-guard]`. `.kiln-date-picker__*` is runtime-generated; never hand-author it.
+
 #### InputNumber & Slider
 ```html
 <!-- InputNumber: default | .kiln-number--sm -->
@@ -923,6 +939,36 @@ Try the [live loading example](../docs.html#loading) to switch between initial f
 - **Quiet Inline Editing**: Wrap `.kiln-quiet-prefix` and `.kiln-quiet-input` inside `.kiln-quiet-group` (optional `.kiln-quiet-group--flush`) to hide input chrome until the row is hovered or focused.
 - **Hover Row Actions**: Place trailing buttons inside `.kiln-table__row-actions`. They fade in on hover/focus-within on desktop and stay visible on touch devices.
 - **Edge-to-Edge Bleed Table**: Wrap a table inside padded card/drawer/modal bodies with `.kiln-table-wrap.kiln-table-wrap--bleed` to align flush with outer edges via negative margins.
+
+#### Tree View & Permission Tree
+```html
+<!-- Modifiers: .kiln-tree--compact, .kiln-tree--bordered, .kiln-tree--lined -->
+<!-- Optional attrs: data-kiln-tree-checkable, data-kiln-tree-cascade="false", data-kiln-tree-selectable -->
+<ul class="kiln-tree kiln-tree--bordered kiln-tree--lined" data-kiln-tree data-kiln-tree-checkable role="tree" aria-label="Permissions">
+  <li class="kiln-tree__item" role="treeitem" aria-expanded="true" data-value="orders">
+    <div class="kiln-tree__row">
+      <button type="button" class="kiln-tree__toggle" aria-label="Toggle">
+        <svg class="kiln-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/kiln-ui/icons/kiln-ui.svg#chevron-right"></use></svg>
+      </button>
+      <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="perms[]" value="orders">
+      <span class="kiln-tree__label">Orders</span>
+      <span class="kiln-tree__meta">2 items</span>
+    </div>
+    <ul class="kiln-tree__group" role="group">
+      <li class="kiln-tree__item" role="treeitem" data-value="orders.read">
+        <div class="kiln-tree__row">
+          <span class="kiln-tree__spacer" aria-hidden="true"></span>
+          <input type="checkbox" class="kiln-checkbox kiln-tree__check" name="perms[]" value="orders.read" checked>
+          <button type="button" class="kiln-tree__node">View orders</button>
+        </div>
+      </li>
+    </ul>
+  </li>
+</ul>
+```
+- **Behavior**: Smooth WAAPI expand/collapse (respects `prefers-reduced-motion`), WAI-ARIA roving `tabindex` (`ArrowDown`/`ArrowUp`/`ArrowRight`/`ArrowLeft`/`Home`/`End`/`Space`/`Enter`), automatic tri-state parent-child checkbox cascade with initial DOM sync and `form.reset()` recovery (disable via `data-kiln-tree-cascade="false"`), and single-node `.is-selected` mode (`data-kiln-tree-selectable`).
+- **Events**: `kiln:tree-toggle` (`{ item, value, expanded }`), `kiln:tree-change` (`{ checkedValues, leafValues, target }`), `kiln:tree-select` (`{ item, value }`).
+- **Mobile**: Caps `--kiln-tree-indent` to `16px` at `<= 600px` and enlarges row/toggle targets (`40px–44px`) on coarse pointers.
 
 #### Timeline & Empty State
 ```html
@@ -1374,6 +1420,13 @@ Add `data-kiln-combobox` to a native `<select>` (with optional `multiple`) to re
 </div>
 ```
 - Imperative: `const wm = KilnUI.watermark.mount(container, { text, sub, opacity, gap, rotate, color });` returning `{ update(next), destroy() }`. Uses Canvas tiles with automatic SVG fallback and a `MutationObserver` to restore removed or altered watermark nodes (runtime nodes are internal; never hand-author them).
+
+#### Print Stylesheet & Visibility Utilities
+```html
+<div class="kiln-no-print">Hidden in @media print (alongside sidebar, topbar, save/filter/bulk bars, pagination, actions, overlays, and portals)</div>
+<div class="kiln-print-only">Hidden on screen; rendered cleanly when printing invoices or order slips</div>
+```
+- Built-in `@media print` expands `.kiln-shell*` and `.kiln-app__workspace` to full width on a white `#ffffff` canvas, strips shadows, repeats `.kiln-table thead` (`table-header-group`), avoids mid-row/card breaks (while allowing table cards to paginate), unwraps `.kiln-table-wrap` overflow, and preserves badge/status/checkbox ink via `print-color-adjust: exact`.
 
 ---
 

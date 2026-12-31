@@ -249,6 +249,9 @@
     });
 
     if (!tree.hasAttribute('role')) tree.setAttribute('role', 'tree');
+    if (tree.hasAttribute('data-kiln-tree-checkable') && !tree.hasAttribute('aria-multiselectable')) {
+      tree.setAttribute('aria-multiselectable', 'true');
+    }
     const isSelectable = tree.hasAttribute('data-kiln-tree-selectable');
 
     // Normalize initial ARIA roles, expand/collapse visibility, and toggle tabindex

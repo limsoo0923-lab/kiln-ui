@@ -39,6 +39,8 @@ const KILN_INTERACTIVE_ATTRS = new Set([
   'data-kiln-listbox',
   'data-kiln-combobox',
   'data-kiln-date-range',
+  'data-kiln-date-picker',
+  'data-kiln-tree',
   'data-kiln-unsaved-guard',
   'data-kiln-app',
 ]);

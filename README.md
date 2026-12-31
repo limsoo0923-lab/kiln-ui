@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.3.0` &nbsp;·&nbsp; 36 KB CSS + 67 KB JS (gzip) &nbsp;·&nbsp; 55 KB Core &nbsp;·&nbsp; Zero Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.3.0` &nbsp;·&nbsp; 43 KB CSS + 65 KB JS (gzip) &nbsp;·&nbsp; 54 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -26,7 +26,7 @@ One vanilla CSS, JavaScript, and SVG core drives both standalone web consoles an
 
 | Pillar | What You Get |
 | --- | --- |
-| **Compact Core** | ~36 KB CSS + ~67 KB JS gzipped; optional `kiln-admin-ui/core` slim bundle is ~55 KB JS gzipped (SSR-safe). |
+| **Compact Core** | ~43 KB CSS + ~65 KB JS gzipped (`esbuild` dev minification); optional `kiln-admin-ui/core` slim bundle is ~54 KB JS gzipped (SSR-safe, zero runtime deps). |
 | **Dual-Host Native** | Built for standalone Web Admin, embedded frameworks (React / Vue / Svelte), and scoped WordPress admin screens. |
 | **AI-Native Protocol** | Single entry [`AGENTS.md`](AGENTS.md), on-demand `spec` & `template` CLI lookups, Agent Skill, and a local zero-dependency MCP server. |
 | **Dual Pre-Delivery Gates** | `audit --strict` catches hallucinated classes and missing structure; `verify --strict` validates runtime contracts and load order. |
@@ -87,7 +87,7 @@ See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for dynamic DOM lifecycle, embe
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~67 KB JS gz) or `'kiln-admin-ui/core'` (~55 KB JS gz, omits `aiStage`, `aiStream`, `watermark`, and `countUp`).
+- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~65 KB JS gz) or `'kiln-admin-ui/core'` (~54 KB JS gz, omits `aiStage`, `aiStream`, `watermark`, and `countUp`).
 - **WordPress meta boxes & terms**: Use `<div class="kiln-admin kiln-admin--embedded">…</div>` inside the existing WP `<form>`, and call `wp_enqueue_media()` for `[data-kiln-media-picker]`.
 
 ### Brand Color Override

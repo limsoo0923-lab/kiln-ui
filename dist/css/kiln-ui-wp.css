@@ -47,11 +47,15 @@ body.wp-admin .wrap.kiln-admin.kiln-admin--fullbleed {
 .kiln-admin--metabox {
   display: grid;
   gap: var(--kiln-space-2_5);
+  min-width: 0;
+  max-width: 100%;
   font-size: var(--kiln-text-sm);
   line-height: var(--kiln-leading-snug);
+  overflow-wrap: anywhere;
 }
 
 .kiln-metabox-result {
+  max-width: 100%;
   padding: var(--kiln-space-2_5);
   border: 1px solid var(--kiln-border);
   border-radius: var(--kiln-radius-control);
@@ -81,11 +85,22 @@ body.wp-admin .kiln-admin:not(.kiln-admin--embedded) > .kiln-shell--wide {
 @media (max-width: 782px) {
   body.wp-admin .kiln-admin:not(.kiln-admin--embedded) {
     margin-left: -10px;
-    padding: 0 10px 28px;
+    margin-right: 0;
+    padding: 0 12px calc(28px + env(safe-area-inset-bottom, 0px));
   }
 
   body.wp-admin .wrap.kiln-admin.kiln-admin--fullbleed {
-    padding: 0 var(--kiln-space-4) var(--kiln-space-6);
+    padding: 0 var(--kiln-space-4) calc(var(--kiln-space-6) + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.wp-admin .kiln-admin:not(.kiln-admin--embedded):not(.kiln-admin--fullbleed) .kiln-app-header--bleed {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+  }
+
+  body.wp-admin .kiln-admin.kiln-admin--fullbleed .kiln-app-header--bleed {
+    width: calc(100% + 32px);
+    margin-inline: -16px;
   }
 }
 
@@ -878,7 +893,13 @@ body.wp-admin .wrap.kiln-admin :is(.kiln-modal__head, .kiln-drawer__head, .kiln-
   padding: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 782px) {
+  .wp-core-ui .kiln-admin input.kiln-input,
+  .wp-core-ui .kiln-portal input.kiln-input,
+  .wp-core-ui .kiln-admin select.kiln-select,
+  .wp-core-ui .kiln-portal select.kiln-select,
+  .wp-core-ui .kiln-admin textarea.kiln-textarea,
+  .wp-core-ui .kiln-portal textarea.kiln-textarea,
   .wp-core-ui .kiln-admin input.kiln-number__input,
   .wp-core-ui .kiln-portal input.kiln-number__input,
   .wp-core-ui .kiln-admin .kiln-otp--sm input.kiln-otp__cell,
@@ -886,8 +907,44 @@ body.wp-admin .wrap.kiln-admin :is(.kiln-modal__head, .kiln-drawer__head, .kiln-
   .wp-core-ui .kiln-admin input.kiln-input--sm,
   .wp-core-ui .kiln-portal input.kiln-input--sm,
   .wp-core-ui .kiln-admin select.kiln-select--sm,
-  .wp-core-ui .kiln-portal select.kiln-select--sm {
+  .wp-core-ui .kiln-portal select.kiln-select--sm,
+  .wp-core-ui .kiln-admin .kiln-combobox__search,
+  .wp-core-ui .kiln-portal .kiln-combobox__search {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .wp-core-ui .kiln-admin input.kiln-otp__cell,
+  .wp-core-ui .kiln-portal input.kiln-otp__cell {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: 42px;
+    height: 44px;
+    min-height: 44px;
+    font-size: var(--kiln-text-lg);
+  }
+
+  .wp-core-ui .kiln-admin .kiln-otp--sm input.kiln-otp__cell,
+  .wp-core-ui .kiln-portal .kiln-otp--sm input.kiln-otp__cell {
+    max-width: 36px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .wp-core-ui .kiln-admin :is(.kiln-btn:not(.kiln-btn--link), .button, input.kiln-input, select.kiln-select),
+  .wp-core-ui .kiln-portal :is(.kiln-btn:not(.kiln-btn--link), .button, input.kiln-input, select.kiln-select) {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .wp-core-ui .kiln-admin .kiln-btn--icon,
+  .wp-core-ui .kiln-portal .kiln-btn--icon {
+    width: auto;
+    min-width: 44px;
   }
 }
 

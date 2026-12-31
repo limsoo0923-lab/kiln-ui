@@ -27,3 +27,5 @@ jobs:
         run: npx -y -p typescript@5 tsc --noEmit --strict --target es2022 --lib es2022,dom --module esnext --moduleResolution bundler types/kiln-ui.d.ts
       - name: Run real Chromium E2E suite
         run: npm run test:browser -- --strict
+      - name: Run real Chromium Mobile E2E suite
+        run: npm run test:mobile

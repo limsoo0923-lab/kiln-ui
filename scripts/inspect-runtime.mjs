@@ -379,7 +379,7 @@ export function buildProbeScript(options = {}) {
 
   const rootProbeEl = adminRoots[0] || document.documentElement;
   const rootPrimary = getComputedStyle(rootProbeEl).getPropertyValue('--kiln-primary').trim();
-  const hasInteractiveAttrs = Boolean(document.querySelector('[data-kiln-modal-open], [data-kiln-drawer-open], [data-kiln-tabs], [data-kiln-segmented], [data-kiln-listbox], [data-kiln-combobox], [data-kiln-repeater], [data-kiln-tag-input], [data-kiln-otp], [data-kiln-dropzone], [data-kiln-date-range], [data-kiln-table]'));
+  const hasInteractiveAttrs = Boolean(document.querySelector('[data-kiln-modal-open], [data-kiln-drawer-open], [data-kiln-tabs], [data-kiln-segmented], [data-kiln-listbox], [data-kiln-combobox], [data-kiln-repeater], [data-kiln-tag-input], [data-kiln-otp], [data-kiln-dropzone], [data-kiln-date-range], [data-kiln-date-picker], [data-kiln-tree], [data-kiln-table]'));
   if (hasInteractiveAttrs && !window.KilnUI) {
     add('warn', 'missing-kiln-js', t(
       'Interactive data-kiln-* attributes found, but window.KilnUI is not loaded.',
