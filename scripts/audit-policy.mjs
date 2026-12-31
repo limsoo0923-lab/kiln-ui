@@ -102,9 +102,18 @@ export function identify(root, base, options, registry, gaps) {
     return result;
   }
   result.installed = { version: installed?.version, buildId: installed?.buildId };
-  if (installed?.version !== version || installed?.buildId !== buildId || !installed.assets) {
+  if (!installed?.assets || typeof installed.assets !== 'object') {
+    gaps.push(tr('安装清单缺失或无效。请核实目标版本，不要用开发库代替。', 'Installed manifest is missing or invalid. Verify the target version.'));
+    return result;
+  }
+  const allowMismatch = Boolean(options?.allowVersionMismatch);
+  const isMismatch = installed?.version !== version || installed?.buildId !== buildId;
+  if (isMismatch && !allowMismatch) {
     gaps.push(tr('安装版本或构建指纹不一致，请改用与项目相符的离线接入包。', 'Installed version or buildId mismatch; use a matching kit/version.'));
     return result;
+  }
+  if (isMismatch) {
+    result.versionMismatch = true;
   }
   const names = ['icons/kiln-ui.svg', 'icons/LUCIDE-LICENSE.txt'];
   if (fs.existsSync(path.join(dir, 'icons/kiln-brands.svg'))) names.push('icons/kiln-brands.svg');
@@ -120,6 +129,10 @@ export function identify(root, base, options, registry, gaps) {
   }
   const failed = names.filter(name => {
     try {
+      if (isMismatch) {
+        return !installed.assets[name]
+          || digest(fs.readFileSync(path.join(dir, name))) !== installed.assets[name];
+      }
       return !assets[name] || installed.assets[name] !== assets[name]
         || digest(fs.readFileSync(path.join(reference, name))) !== assets[name]
         || digest(fs.readFileSync(path.join(dir, name))) !== assets[name];
@@ -158,8 +171,8 @@ export function auditStyles(css, offset, push, lineAt, gap, host, lang = resolve
     const rule = control ? 'possible-ui-duplicate' : 'private-style';
     push('warn', rule, line,
       control
-        ? tr('疑似重造通用控件，先查选型表并复核。', 'Possible re-implementation of a shared control; check docs/ai/registry.md.')
-        : tr('复核私有样式的用途和作用域，见 docs/ai/feedback.md。', 'Review the purpose and scope of private CSS; see docs/ai/feedback.md.'),
+        ? tr('疑似重造通用控件，先查选型表（kiln-ui spec --registry）并复核。', 'Possible re-implementation of a shared control; check docs/ai/registry.md (or run kiln-ui spec --registry).')
+        : tr('复核私有样式的用途和作用域，见 docs/ai/feedback.md（或运行 kiln-ui spec --feedback）。', 'Review the purpose and scope of private CSS; see docs/ai/feedback.md (or run kiln-ui spec --feedback).'),
       { selector, sha256: digest(match[0].trim()) });
   }
   if (/@(?:import|layer|media|supports|container|keyframes)\b|[{}][^{}]*\{[^{}]*\{|&[.:#]/.test(clean)) {
@@ -192,7 +205,8 @@ export function applyReviews(base, identity, findings, reviewRoot = base, lang =
       && /^\.[a-zA-Z][\w-]*$/.test(item.scope) && ['purpose', 'owner', 'exit', 'file', 'selector'].every(k =>
         typeof item[k] === 'string' && item[k].trim()) && !item.file.includes('*') && !item.file.includes('..')
       && Number.isInteger(item.line) && item.line > 0 && /^[a-f0-9]{64}$/.test(item.sha256 || '')
-      && item.host === identity.host && item.buildId === identity.expected.buildId
+      && item.host === identity.host
+      && (item.buildId === identity.expected.buildId || (identity.versionMismatch && item.buildId === identity.installed?.buildId))
       && /^\d{4}-\d{2}-\d{2}$/.test(item.reviewBy || '') && item.reviewBy >= today
       && item.selector.startsWith(item.scope + ' ') && !seen.has(item.id);
     if (!valid) {

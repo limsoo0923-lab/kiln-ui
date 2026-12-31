@@ -10,7 +10,7 @@
 
 **Lightweight, zero-dependency admin UI for AI coding agents, modern Web Admin apps, and WordPress.**
 
-<sub>`v2.4.3` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.4.4` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB Core &nbsp;·&nbsp; Zero Runtime Dependencies &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -87,7 +87,7 @@ See [`docs/INTEGRATION.md`](docs/INTEGRATION.md) for dynamic DOM lifecycle, embe
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **ESM / bundlers**: `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~65 KB JS gz) or `'kiln-admin-ui/core'` + `'kiln-admin-ui/core.css'` (~54 KB JS + ~38 KB CSS gz, omits `aiStage`, `aiStream`, `watermark`, `countUp`, `affix`, `border-beam`, and phone preview frame).
+- **ESM / bundlers**: Install via versioned tarball `npm i https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz` (do not install the unrelated `kiln-ui` npm package), then `import KilnUI, { toast, modal } from 'kiln-admin-ui'` (full, ~68 KB JS gz) or `'kiln-admin-ui/core'` + `'kiln-admin-ui/core.css'` (~58 KB JS + ~44 KB CSS gz, omits `aiStage`, `aiStream`, `watermark`, `countUp`, `affix`, `border-beam`, and phone preview frame).
 - **WordPress meta boxes & terms**: Use `<div class="kiln-admin kiln-admin--embedded">…</div>` inside the existing WP `<form>`, and call `wp_enqueue_media()` for `[data-kiln-media-picker]`.
 
 ### Brand Color Override

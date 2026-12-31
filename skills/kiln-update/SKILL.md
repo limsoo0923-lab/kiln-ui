@@ -5,16 +5,22 @@ description: Run a controlled, confirmation-gated in-place upgrade of an existin
 
 # Kiln Update — Controlled In-Place Upgrade & Post-Upgrade Regression Skill
 
-This optional skill is a **thin, version-free pointer** for safely upgrading existing Kiln UI projects without breaking custom paths, PHP namespaces, private style policies, or visual compliance. Always invoke the live CLI instead of guessing upgrade steps from memory.
+This optional skill is a **thin, version-free pointer** for safely upgrading existing Kiln UI projects without breaking custom paths, PHP namespaces, private style policies, or visual compliance. Always resolve the latest versioned CLI tarball instead of relying on stale `npx` caches.
 
 ## Core Guardrails
 
 1. **Preview first, write only after confirmation**: Always run `update --dry-run --json` read-only first, present the exact diff/risk plan to the user, and wait for explicit confirmation before modifying any file.
-2. **Always pull live official tooling**: Prefer `npx -y https://kilnui.r-66.cn/cli.tgz <update|check|audit|verify|inspect|spec|template>` (no git or npm account needed; GitHub mirror: `npx -y github:limsoo0923-lab/kiln-ui`). Offline fallback: verified local checkout or offline kit.
+2. **Resolve the latest versioned CLI tarball (defeats `~/.npm/_npx` fixed-URL cache freeze)**:
+   - Never run an upgrade against a stale cached `cli.tgz`. Always fetch the live version first:
+     ```sh
+     KILN_VER=$(node -e 'fetch("https://kilnui.r-66.cn/dist/manifest.json").then(r=>r.json()).then(m=>console.log(m.version))')
+     KILN_CLI="https://kilnui.r-66.cn/releases/kiln-admin-ui-${KILN_VER}.tgz"
+     ```
+   - Fallback when `manifest.json` is unreachable: `npx -y https://kilnui.r-66.cn/cli.tgz <cmd>` or GitHub mirror `npx -y github:limsoo0923-lab/kiln-ui <cmd>` (or a verified offline kit).
 3. **Zero collateral damage**:
    - Never run `update` on a non-Kiln (`fresh`) project — stop and ask whether the user wants a new onboarding (`kiln-ui init`) instead.
    - Never hand-edit or prune files inside `assets/kiln-ui/` (including non-`.min` files for WP `SCRIPT_DEBUG`, `icons/LUCIDE-LICENSE.txt`, and `manifest.json`).
-   - Never overwrite a customized `includes/KilnAssets.php` (when `hasCustomChanges` is reported) without user approval; perform a minimal merge while preserving the existing PHP `namespace`.
+   - Never overwrite a customized `includes/KilnAssets.php` (when `hasCustomChanges` is reported) without user approval; print the canonical PHP helper via `npx -y "$KILN_CLI" spec --wp-helper` and perform a minimal merge while preserving the existing PHP `namespace`.
    - Never auto-renew `temporary` entries in `.kiln/private-styles.json` — review whether the new release already covers each gap and delete superseded rules.
 4. **Fast asset swap without unasked business rewrites**: Keep `/kiln-update` focused on upgrading Kiln UI assets, metadata, and strict regression checks (`audit --strict`, `verify --strict`, and `inspect --strict` when live). Do not force a full-repo page/component redesign plan during routine package updates unless the user asks for it.
 
@@ -25,7 +31,7 @@ This optional skill is a **thin, version-free pointer** for safely upgrading exi
 1. **Detect host**: WordPress plugin (`Plugin Name:`, `wp-content`, `add_menu_page`, or `admin_enqueue_scripts`) -> `--host wp`; otherwise `--host web`.
 2. **Run dry-run diagnostics**:
    ```sh
-   npx -y https://kilnui.r-66.cn/cli.tgz update <project-dir> --host <web|wp> [--assets-dir <rel>] --dry-run --json
+   npx -y "$KILN_CLI" update <project-dir> --host <web|wp> [--assets-dir <rel>] --dry-run --json
    ```
    - `update` automatically locates custom `assets-dir` paths to avoid duplicate copies, detects duplicate asset folders, inspects `includes/KilnAssets.php` (`namespace`, `VERSION`, missing/custom methods), classifies `.kiln/private-styles.json` (`domain` vs `temporary`), and scans Web asset `?v=` cache-busting refs.
 3. **Report Upgrade Plan & Stop for Confirmation**:
@@ -34,7 +40,7 @@ This optional skill is a **thin, version-free pointer** for safely upgrading exi
      - Version / `buildId` transition (`from` -> `to`) & target `assetsDir`
      - Asset file counts (`added` / `updated` / `unchanged`) and `types/kiln-ui.d.ts` action
      - Duplicate asset folders to clean up (if any)
-     - WordPress `includes/KilnAssets.php` drift (existing `namespace`, missing methods, whether `hasCustomChanges` requires a manual merge)
+     - WordPress `includes/KilnAssets.php` drift (existing `namespace`, missing methods, whether `hasCustomChanges` requires a manual merge against `spec --wp-helper`)
      - Web `cacheBustRefs` needing `?v=<shortBuildId>` refresh (if any)
      - `.kiln/private-styles.json` summary (`domain` entries to sync vs `temporary` entries to review/remove)
    - **Wait for user confirmation** before entering Phase 2.
@@ -43,28 +49,29 @@ This optional skill is a **thin, version-free pointer** for safely upgrading exi
 
 1. **Execute atomic asset + safe metadata sync**:
    ```sh
-   npx -y https://kilnui.r-66.cn/cli.tgz update <project-dir> --host <web|wp> [--assets-dir <rel>] [--sync-helper] [--sync-private-styles] --json
+   npx -y "$KILN_CLI" update <project-dir> --host <web|wp> [--assets-dir <rel>] [--sync-helper] [--sync-private-styles] --json
    ```
-   - Add `--sync-helper` on WP when `wpHelper.needsUpdate` is true and `hasCustomChanges` is false (preserves the existing `namespace` and class name automatically). If `hasCustomChanges` is true, merge missing methods & `VERSION` manually instead of `--force`.
+   - Add `--sync-helper` on WP when `wpHelper.needsUpdate` is true and `hasCustomChanges` is false (preserves the existing `namespace` and class name automatically). If `hasCustomChanges` is true, run `npx -y "$KILN_CLI" spec --wp-helper` and merge missing methods & `VERSION` manually instead of `--force`.
    - Add `--sync-private-styles` only to refresh retained `domain` entries to the new `buildId` (`temporary` entries are intentionally left untouched by CLI).
+   - If the project consumes ESM via `package.json`, update its tarball dependency to `https://kilnui.r-66.cn/releases/kiln-admin-ui-${KILN_VER}.tgz`.
 2. **Finish targeted follow-up edits**:
    - Remove confirmed duplicate legacy asset directories (never delete without user confirmation).
    - **Web cache busting**: For hardcoded static references listed in `cacheBustRefs`, update query strings to `?v=<8-char-buildId>` (skip bundler-managed imports or dynamic template variables).
-   - **Private styles review**: Check each `temporary` entry in `.kiln/private-styles.json` against `npx -y https://kilnui.r-66.cn/cli.tgz spec --registry` or `spec <keyword>`. Delete entries now covered by native Kiln UI components; only update `buildId` on gaps still genuinely uncovered.
+   - **Private styles review**: Check each `temporary` entry in `.kiln/private-styles.json` against `npx -y "$KILN_CLI" spec --registry` or `spec <keyword>` (use `spec --feedback` if 13-field schema reference is needed). Delete entries now covered by native Kiln UI components; only update `buildId` on gaps still genuinely uncovered.
 
 ### Phase 3 — Post-Upgrade Regression Gate
 
-Run the official compliance checks against the upgraded assets directory until exit `0`:
+Run the official compliance checks against the upgraded assets directory until exit `0` (both `audit` and `verify` automatically honor `.kiln/audit.json` and `--exclude`):
 
 ```sh
-npx -y https://kilnui.r-66.cn/cli.tgz audit <admin-dir> --host <web|wp> --assets <project-dir>/<assetsDir> --strict --lang <en|zh> --json
-npx -y https://kilnui.r-66.cn/cli.tgz verify <admin-dir-or-file...> --host <web|wp> --strict --lang <en|zh> --json
+npx -y "$KILN_CLI" audit <admin-dir> --host <web|wp> --assets <project-dir>/<assetsDir> --strict --lang <en|zh> --json
+npx -y "$KILN_CLI" verify <admin-dir-or-file...> --host <web|wp> --strict --lang <en|zh> --json
 ```
 
 - Fix any newly surfaced violations (use `audit --fix --dry-run` first for deterministic fixes, then apply). Never drop `--strict` or hide admin views behind `--exclude`.
 - **Live runtime check (when a local server or logged-in tab exists)**:
   ```sh
-  npx -y https://kilnui.r-66.cn/cli.tgz inspect <url...> --host <web|wp> --strict --lang <en|zh> --json
+  npx -y "$KILN_CLI" inspect <url...> --host <web|wp> --strict --lang <en|zh> --json
   ```
   (Or `inspect --print-probe --host <web|wp>` inside an authenticated browser tab.) On WordPress, also verify `KilnAssets::ready()` returns true and `#wpadminbar` spacing is intact.
 - If no live environment is available, explicitly state in the receipt: `Live browser inspect was not executed.`
@@ -80,8 +87,7 @@ Deliver a concise **Upgrade Receipt**:
 
 ## Reference Links
 
-- [`AGENTS.md`](../../AGENTS.md) — Upgrade guardrails, dual-host matrix, CLI overview (in-repo / offline kit only)
-- [`docs/wp-helper.php`](../../docs/wp-helper.php) — Canonical WordPress `KilnAssets` helper template (in-repo / offline kit only)
-- [`docs/ai/registry.md`](../../docs/ai/registry.md) — Component selection matrix (in-repo / offline kit only; run CLI `spec --registry` when installed globally)
-- [`docs/ai/feedback.md`](../../docs/ai/feedback.md) — Private style registry contract (`.kiln/private-styles.json`)
-- [`skills/kiln-check/SKILL.md`](../kiln-check/SKILL.md) — Full 3-layer compliance & 4-Gate component-fit inspection (`/kiln-check`)
+- [AGENTS.md](https://kilnui.r-66.cn/AGENTS.md) — Upgrade guardrails, dual-host matrix, CLI overview
+- [Component Registry](https://kilnui.r-66.cn/docs/ai/registry.md) — Component selection matrix (or `spec --registry`; WP PHP helper via `spec --wp-helper`)
+- [Private Style Registry](https://kilnui.r-66.cn/docs/ai/feedback.md) — `.kiln/private-styles.json` 13-field contract (or `spec --feedback`)
+- [Global Check Skill](https://kilnui.r-66.cn/skills/kiln-check/SKILL.md) — Full 3-layer compliance & 4-Gate component-fit inspection (`/kiln-check`)

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lookupSpec, listSpecTopics, getRegistryGuide } from './spec-lookup.mjs';
+import { lookupSpec, listSpecTopics, getRegistryGuide, getReferenceDoc } from './spec-lookup.mjs';
 import { lookupTemplate, listTemplates } from './template-lookup.mjs';
 import { inspectProject } from './init-project.mjs';
 import { auditPlugin, fixAuditFindings } from './audit-plugin.mjs';
@@ -30,16 +30,18 @@ function getVersion(kilnRoot = rootDir) {
 export const MCP_TOOLS = [
   {
     name: 'kiln_spec',
-    description: 'Look up concise Kiln UI SPEC.md slices, registry.md decision rows, classes, attributes, JS methods, and icons for a component or intent (English or Chinese), or return the full component selection registry matrix when registry is true.',
+    description: 'Look up concise Kiln UI SPEC.md slices, registry.md decision rows, classes, attributes, JS methods, and icons for a component or intent (English or Chinese), or return the component selection registry matrix, WordPress KilnAssets helper template, or private-styles feedback contract.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Component name, class, method, icon, or scenario keyword (e.g. "drawer", "table", "aiStream", "抽屉"). Omit when registry is true.' },
-        registry: { type: 'boolean', description: 'When true, return the component decision matrix, 43 confused variants, and capability boundaries from docs/ai/registry.md instead of searching SPEC.md.' },
+        query: { type: 'string', description: 'Component name, class, method, icon, or scenario keyword (e.g. "drawer", "table", "aiStream", "抽屉"). Omit when registry, wpHelper, or feedback is true.' },
+        registry: { type: 'boolean', description: 'When true, return the component decision matrix, 43 confused variants, and capability boundaries from docs/ai/registry.md.' },
         full: { type: 'boolean', description: 'When used with registry: true, include the intermediate SPEC line-range index tables as well.' },
+        wpHelper: { type: 'boolean', description: 'When true, return the canonical WordPress includes/KilnAssets.php helper template (docs/wp-helper.php).' },
+        feedback: { type: 'boolean', description: 'When true, return the .kiln/private-styles.json 13-field schema and gap feedback rules (docs/ai/feedback.md).' },
         maxSlices: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum number of SPEC.md slices to return (default 3).' },
         compact: { type: 'boolean', description: 'Return compact slices with heading, first fenced code block, and up to 3 bullet points (or first 18 lines when no code block exists).' },
-        maxChars: { type: 'integer', minimum: 400, description: 'Maximum total characters across returned SPEC slices or registry output; safely closes fenced code blocks when truncating (0 disables).' },
+        maxChars: { type: 'integer', minimum: 400, description: 'Maximum total characters across returned SPEC slices or reference docs; safely closes fenced code blocks when truncating (0 disables).' },
       },
     },
   },
@@ -82,6 +84,7 @@ export const MCP_TOOLS = [
         config: { type: 'string', description: 'Optional path to .kiln/audit.json.' },
         expect: { type: 'array', items: { type: 'string' }, description: 'Optional relative files that must be scanned.' },
         strict: { type: 'boolean', description: 'Treat warnings as review failures.' },
+        allowVersionMismatch: { type: 'boolean', description: 'Scan source files even when installed assets are from an older Kiln UI release (for read-only /kiln-check inspections).' },
         lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default en, or KILN_LANG).' },
         fixPreview: { type: 'boolean', description: 'Return deterministic dry-run fix patches without modifying files.' },
       },
@@ -116,6 +119,8 @@ export const MCP_TOOLS = [
           description: 'Target admin directories or files to verify.',
         },
         host: { type: 'string', enum: ['web', 'wp'], description: 'Target host type (default web).' },
+        exclude: { type: 'array', items: { type: 'string' }, description: 'Optional exclude patterns (also honors .kiln/audit.json automatically).' },
+        config: { type: 'string', description: 'Optional path to .kiln/audit.json.' },
         strict: { type: 'boolean', description: 'Fail on warnings in addition to errors.' },
         lang: { type: 'string', enum: ['en', 'zh'], description: 'Report language (default en, or KILN_LANG).' },
       },
@@ -141,12 +146,31 @@ function toolError(err) {
 function callTool(name, args, kilnRoot) {
   const params = args && typeof args === 'object' ? args : {};
   if (name === 'kiln_spec') {
-    if (params.registry) {
+    const docModes = [
+      params.registry && 'registry',
+      params.wpHelper && 'wpHelper',
+      params.feedback && 'feedback',
+    ].filter(Boolean);
+    if (docModes.length > 1) {
+      return toolError(`Parameters ${docModes.join(', ')} are mutually exclusive.`);
+    }
+    if (params.full && !params.registry) {
+      return toolError('Parameter "full" is only valid when "registry" is true.');
+    }
+    if (docModes.length === 1) {
       if (typeof params.query === 'string' && params.query.trim()) {
-        return toolError('Provide either "query" or "registry: true", not both.');
+        return toolError(`Provide either "query" or "${docModes[0]}: true", not both.`);
       }
-      return toolSuccess(getRegistryGuide(kilnRoot, {
-        full: Boolean(params.full),
+      if (params.compact || params.maxSlices !== undefined) {
+        return toolError(`Parameters "compact" and "maxSlices" are only valid with "query", not "${docModes[0]}".`);
+      }
+      if (params.registry) {
+        return toolSuccess(getRegistryGuide(kilnRoot, {
+          full: Boolean(params.full),
+          maxChars: params.maxChars,
+        }));
+      }
+      return toolSuccess(getReferenceDoc(params.wpHelper ? 'wp-helper' : 'feedback', kilnRoot, {
         maxChars: params.maxChars,
       }));
     }
@@ -190,6 +214,7 @@ function callTool(name, args, kilnRoot) {
       exclude: Array.isArray(params.exclude) ? params.exclude : undefined,
       config: params.config,
       expect: Array.isArray(params.expect) ? params.expect : undefined,
+      allowVersionMismatch: Boolean(params.allowVersionMismatch),
       strict,
       ...(params.lang ? { lang: params.lang } : {}),
     };
@@ -213,6 +238,9 @@ function callTool(name, args, kilnRoot) {
   }
   if (name === 'kiln_template') {
     if (params.list) {
+      if ((typeof params.query === 'string' && params.query.trim()) || params.section || params.skeletonOnly || params.maxChars) {
+        return toolError('Parameter "list: true" cannot be combined with "query", "section", "skeletonOnly", or "maxChars".');
+      }
       return toolSuccess(listTemplates(kilnRoot));
     }
     if (typeof params.query !== 'string' || !params.query.trim()) {
@@ -244,6 +272,8 @@ function callTool(name, args, kilnRoot) {
     }
     return toolSuccess(verifyRuntimeFn(params.targets, {
       host: params.host || 'web',
+      exclude: Array.isArray(params.exclude) ? params.exclude : undefined,
+      config: params.config,
       strict: Boolean(params.strict),
       ...(params.lang ? { lang: params.lang } : {}),
     }));

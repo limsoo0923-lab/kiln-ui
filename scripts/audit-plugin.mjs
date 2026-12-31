@@ -3100,7 +3100,7 @@ export function fixAuditFindings(targetPath, options = {}) {
   };
 }
 
-const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--lang en|zh (default en, or KILN_LANG)] [--strict] [--fix] [--dry-run] [--json]';
+const usage = 'node scripts/audit-plugin.mjs <dir-or-file> [<dir-or-file> ...] --host web|wp [--assets <installed-dir>] [--exclude <pattern>] [--config <file>] [--expect <relative-file>] [--allow-version-mismatch] [--lang en|zh (default en, or KILN_LANG)] [--strict] [--fix] [--dry-run] [--json]';
 export function runCli(argv = process.argv.slice(2)) {
   const args = argv;
   const targets = [];
@@ -3109,6 +3109,7 @@ export function runCli(argv = process.argv.slice(2)) {
     const arg = args[i];
     if (arg === '--strict' || arg === '--json' || arg === '--fix') options[arg.slice(2)] = true;
     else if (arg === '--dry-run') options.dryRun = true;
+    else if (arg === '--allow-version-mismatch') options.allowVersionMismatch = true;
     else if (arg === '-h' || arg === '--help') return console.log(usage);
     else if (arg === '--lang') {
       const value = args[++i];
@@ -3163,6 +3164,13 @@ export function runCli(argv = process.argv.slice(2)) {
       }
     }
     console.log('Kiln UI', report.status, identity.host, identity.installed?.version, identity.installed?.buildId);
+    if (identity.versionMismatch) {
+      console.log(
+        isEn
+          ? `[Note] Installed v${identity.installed?.version} differs from toolkit v${identity.expected?.version} (--allow-version-mismatch active)`
+          : `[提示] 已装版本 v${identity.installed?.version} 与审计工具 v${identity.expected?.version} 不同（已启用 --allow-version-mismatch）`
+      );
+    }
     console.log(
       isEn ? 'Target' : '目标',
       report.targets.length > 1 ? report.targets.join(', ') : report.target,

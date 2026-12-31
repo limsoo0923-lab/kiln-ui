@@ -2,7 +2,7 @@
 
 [AI Entry Point](../../AGENTS.md) · [Component Registry](registry.md) · [Private Style Registry](feedback.md) · [Public Contract](public.json) · [Audit Script](../../scripts/audit-plugin.mjs) · [Policy Engine](../../scripts/audit-policy.mjs) (eval: `docs/ai/eval-report.md`)
 
-Applies to `2.4.3`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
+Applies to `2.4.4`. Run against your **actual application source directories or files** (pointing `--assets` at this repo's own `dist/` is rejected as `uncovered` unless auditing `docs/` inside Kiln UI). Multiple target paths are supported in a single run:
 
 ```sh
 # Strict audit for a Modern Web Admin project (unified CLI alias: kiln-ui audit ...)
@@ -32,6 +32,7 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--exclude <pattern>` | No | Repeatable. Excludes directory names, relative paths, or globs (`*`, `**`, `?`). Evaluated before symlink/extension checks. |
 | `--config <file>` | No | Explicit audit config JSON path. Overrides auto-discovered `.kiln/audit.json`. |
 | `--expect <rel-file>` | No | Repeatable. Fails with `uncovered` (exit `2`) if the relative file path was not scanned. |
+| `--allow-version-mismatch` | No | Scans source files even when the target project's installed `manifest.json` is from an older Kiln UI release (still verifies installed asset hashes against the project's own manifest and honors `.kiln/private-styles.json` entries matching `installed.buildId`). Designed for read-only `/kiln-check` inspections. |
 | `--strict` | No | Promotes `review` warnings to exit code `1` and sets `passed: false` in the JSON/MCP report. |
 | `--fix` | No | Applies safe deterministic edits in place (see **Deterministic Auto-Fix** below) and re-runs `auditPlugin()` on the updated files. |
 | `--dry-run` | No | Requires `--fix` (exits `2` alone). Previews deterministic fix patches without modifying any files (`applied: 0`). |
@@ -39,7 +40,7 @@ In human-readable CLI output, findings with `suggestions` or `hint` print a comp
 | `--json` | No | Prints the full JSON report (`status`, `strict`, `lang`, `passed`, `identity`, `scanned`, `skipped`, `errors`, `warnings`, `exceptions`, `gaps`, `manual`, `findings`; adds `fixes` when `--fix` is set). |
 | `-h`, `--help` | No | Prints CLI usage. Unknown flags exit `2` (`uncovered`). |
 
-Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, strict, lang }` (`lang` precedence: `options.lang` > `process.env.KILN_LANG` > `'en'`) and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. `fixAuditFindings(targetPath, options)` adds `dryRun` and returns `{ fixes: { applied, fixableCount, skipped, edits }, ...afterReport }`. MCP `kiln_audit` forwards `strict`, `lang` (defaulting via `KILN_LANG` → `'en'`), and optional read-only `fixPreview: true` (always executed with `dryRun: true`, attaching `fixPreview: { fixableCount, edits, skipped }` without editing files).
+Programmatic API (`auditPlugin(targetPath, options)`) accepts `{ host, assets, exclude, config, expect, allowVersionMismatch, strict, lang }` (`lang` precedence: `options.lang` > `process.env.KILN_LANG` > `'en'`) and returns `{ ..., strict: boolean, lang: 'en'|'zh', passed: boolean }` where `passed = !gaps.length && !errors.length && (!strict || !warnings.length)`. `fixAuditFindings(targetPath, options)` adds `dryRun` and returns `{ fixes: { applied, fixableCount, skipped, edits }, ...afterReport }`. MCP `kiln_audit` forwards `allowVersionMismatch`, `strict`, `lang` (defaulting via `KILN_LANG` → `'en'`), and optional read-only `fixPreview: true` (always executed with `dryRun: true`, attaching `fixPreview: { fixableCount, edits, skipped }` without editing files).
 
 ## Deterministic Auto-Fix (`--fix` / `--dry-run` / `fixPreview`)
 
@@ -167,10 +168,10 @@ The report always appends a baseline manual check reminder (runtime loading, aut
 
 ## Runtime Contract Verifier (`kiln-ui verify`)
 
-Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, `.svelte`, and standalone `.js`/`.mjs`/`.cjs`/`.ts` script files (skipping all `.d.ts` declarations, `assets/kiln-ui/`, and `kiln-ui(-wp)?(.min)?.js` library bundles):
+Run `scripts/verify-runtime.mjs` (or MCP `kiln_verify`) alongside static audit to verify runtime contracts across `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue`, `.svelte`, and standalone `.js`/`.mjs`/`.cjs`/`.ts` script files (automatically honoring `.kiln/audit.json` `include`/`exclude` rules as well as `--exclude` / `--config`, and skipping all `.d.ts` declarations, `assets/kiln-ui/`, and `kiln-ui(-wp)?(.min)?.js` library bundles; exits `2` if `0` matching files are scanned):
 
 ```sh
-node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> --strict [--lang en|zh] [--json]
+node <KILN_DIR>/scripts/verify-runtime.mjs <admin-dir-or-file...> --host <web|wp> [--exclude <pattern>] [--config <file>] --strict [--lang en|zh] [--json]
 ```
 
 Scoring starts at `100` (`-15` per `error`, `-5` per `warn`, floored at `0`). Language resolution matches `audit`: `--lang` / `options.lang` > `KILN_LANG=en|zh` > `'en'`. Status is `fail` (`error > 0`), `warn` (`warn > 0`), or `pass`; `passed = strict ? status === 'pass' : status !== 'fail'`.

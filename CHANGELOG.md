@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.4 — 2027-01-01
+
+### 跨项目真实落地全链路打通（防 `npx` 冻版、跨版本只读审计、`verify` 排除与模板骨架补全）
+- **破除 `~/.npm/_npx` 固定 URL 缓存冻版与跨版本契约锁定**：三大全局 Skill（`kiln-ui` / `kiln-check` / `kiln-update`）升级为先读取线上 `manifest.json` 版本号再调用不可变版本归档包 `releases/kiln-admin-ui-<ver>.tgz`（已有项目日常改页不升包时自动锁定到 `installed.version` 同版归档包），彻底消除 `npx` 固定 URL 永久缓存旧版 CLI 及全局 Skill `../../` 相对死链；文档补充 ESM 版本化 tarball 安装说明防误装无关 npm 包。
+- **跨版本只读体检（`audit --allow-version-mismatch`）与 `verify` 排除规则统一**：`audit`（及 MCP `kiln_audit`）新增 `--allow-version-mismatch`，在 `/kiln-check` 只读体检旧版安装项目时校验项目自身资产完整性并照常执行 100% 业务代码扫描（同时兼容旧版 `installed.buildId` 的 `.kiln/private-styles.json` 豁免）；`verify`（及 MCP `kiln_verify`）全面支持自动读取 `.kiln/audit.json`（`include`/`exclude`）及 `--exclude` / `--config` 参数，消除前后台混合仓与 WordPress 插件误报。
+- **`spec` 伞状父章节防爆、直出官方助手模板与全量相对链接脱敏**：修复 `spec-lookup.mjs` 未截断含子标题父章节导致泛词搜索单次倾泻 101 KB 的问题；新增 `kiln-ui spec --wp-helper`（直出官方 WordPress `KilnAssets.php` 合并模板）与 `kiln-ui spec --feedback`（直出 `.kiln/private-styles.json` 13 字段契约）；为普通 `spec <query>` 切片与 `registryRows` 补齐本地相对链接脱敏；统一 CLI/MCP 冲突参数校验与 `verify`/`inspect` 异常退出码 `2` + `--json` 错误输出。
+- **4 套商城模板静态示例行补全与 `--max-chars` 精确边界**：为 `products`、`list-page`、`refunds`、`entry-states` 补齐零外部依赖的标准静态示例 `<tr>`（使剥离脚本后的 `products` 骨架直接示范方形缩略图与声明式 `data-kiln-popconfirm` 行内气泡删除），并修复 `template --max-chars` 末尾换行 `+1` 越界。
+
 ## 2.4.3 — 2026-12-31
 
 ### AI 组件配型链路打通（`spec --registry`）与三大 Skill 轻重分流

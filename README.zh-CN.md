@@ -10,7 +10,7 @@
 
 **为 AI Agent 设计的轻量级后台 UI 组件库，原生适配现代 Web Admin 与 WordPress。**
 
-<sub>`v2.4.3` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB 轻量核 &nbsp;·&nbsp; 零运行时依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
+<sub>`v2.4.4` &nbsp;·&nbsp; 49 KB CSS + 68 KB JS (gzip) &nbsp;·&nbsp; 44 + 58 KB 轻量核 &nbsp;·&nbsp; 零运行时依赖 &nbsp;·&nbsp; [MIT License](LICENSE)</sub>
 
 <br>
 
@@ -88,7 +88,7 @@ node scripts/audit-plugin.mjs ../my-wp-plugin --host wp --assets ../my-wp-plugin
 <script defer src="/assets/kiln-ui/js/kiln-ui.min.js"></script>
 ```
 
-- **ESM / 打包器导入**：`import KilnUI, { toast, modal } from 'kiln-admin-ui'`（完整版约 65 KB JS gz）或 `'kiln-admin-ui/core'` + `'kiln-admin-ui/core.css'`（约 54 KB JS + 38 KB CSS gz，剔除 `aiStage`、`aiStream`、`watermark`、`countUp`、`affix`、`border-beam` 与手机预览框）。
+- **ESM / 打包器导入**：通过版本化归档包安装 `npm i https://kilnui.r-66.cn/releases/kiln-admin-ui-2.4.4.tgz`（请勿安装 npm 上无关的第三方同名旧包 `kiln-ui`），随后 `import KilnUI, { toast, modal } from 'kiln-admin-ui'`（完整版约 68 KB JS gz）或 `'kiln-admin-ui/core'` + `'kiln-admin-ui/core.css'`（约 58 KB JS + 44 KB CSS gz，剔除 `aiStage`、`aiStream`、`watermark`、`countUp`、`affix`、`border-beam` 与手机预览框）。
 - **WordPress 元框与分类字段**：在原有 WP `<form>` 内使用 `<div class="kiln-admin kiln-admin--embedded">…</div>`；使用 `[data-kiln-media-picker]` 时需调用 `wp_enqueue_media()`。
 
 ### 自定义品牌主色

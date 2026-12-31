@@ -28,7 +28,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Catalog CRUD table with status tabs, listbox filters, bulk selection bar, thumbnails, inline row popconfirm delete, and quick price drawer.',
     descriptionZh: '商品目录管理：状态页签、Listbox 筛选栏、批量操作栏、缩略图自适应表格、行内气泡确认删除与快速改价抽屉。',
     aliases: ['products', 'product', 'catalog', 'sku', 'items', 'inventory list', '商品', '商品管理', '商品列表', '目录', '商品目录'],
-    components: ['kiln-shell--wide', 'kiln-card', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-select', 'data-kiln-listbox', 'kiln-bulk-bar', 'kiln-table', 'data-kiln-table-select', 'kiln-empty', 'kiln-drawer'],
+    components: ['kiln-shell--wide', 'kiln-card', 'kiln-card__tabs', 'kiln-filter-bar', 'kiln-select', 'data-kiln-listbox', 'kiln-bulk-bar', 'kiln-table', 'data-kiln-table-select', 'kiln-avatar--square', 'kiln-switch', 'data-kiln-popconfirm', 'kiln-empty', 'kiln-drawer'],
   },
   {
     id: 'workbench',
@@ -138,7 +138,7 @@ export const TEMPLATE_CATALOG = [
     description: 'Hash-synced tabs for staff directory table, role modal, and checkable permission tree, standalone entry/login screen with 6-digit OTP verification, and 503/403 result state pages.',
     descriptionZh: '员工权限与入口状态：Hash 同步页签、员工表与角色弹窗、可勾选权限树、带 6 位 OTP 验证码的独立登录页、以及 503 维护 / 403 权限拦截 Result 状态页。',
     aliases: ['entry-states', 'entry', 'login', 'signin', 'auth', 'staff', 'roles', 'rbac', 'permissions', 'maintenance', '503', '403', '404', 'error page', '登录', '权限', '员工', '角色', '维护', '状态页', '入口'],
-    components: ['kiln-shell--wide', 'kiln-tabs', 'kiln-table', 'kiln-tree', 'kiln-modal', 'kiln-entry', 'kiln-otp', 'kiln-error', 'kiln-result'],
+    components: ['kiln-shell--wide', 'kiln-tabs', 'kiln-table', 'kiln-switch', 'kiln-tree', 'kiln-modal', 'kiln-entry', 'kiln-otp', 'kiln-error', 'kiln-result'],
   },
 ];
 
@@ -721,7 +721,7 @@ export function lookupTemplate(query, options = {}) {
 
   let truncated = false;
   if (maxChars > 0) {
-    const res = truncateHtmlLines(outputHtml.trimEnd(), maxChars, availableSections);
+    const res = truncateHtmlLines(outputHtml.trimEnd(), Math.max(1, maxChars - 1), availableSections);
     outputHtml = res.html + '\n';
     truncated = res.truncated;
   }
@@ -819,6 +819,9 @@ export function runTemplateCli(argv = process.argv.slice(2)) {
   }
 
   if (list) {
+    if (terms.length || section || skeletonOnly || maxChars > 0) {
+      throw new Error('Option --list cannot be combined with a template query, --section, --skeleton-only, or --max-chars.');
+    }
     const items = listTemplates();
     if (json) {
       console.log(JSON.stringify(items, null, 2));

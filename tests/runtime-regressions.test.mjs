@@ -1423,9 +1423,9 @@ test('i18n locale preset covers all keys in English, formats DateRange title, an
   const enRoot = mk('div', { class: 'kiln-admin', id: 'en-root' });
   const zhRoot = mk('div', { class: 'kiln-admin', id: 'zh-root' });
 
-  const dateWrap = mk('div', { class: 'kiln-date-range', 'data-kiln-date-range': '', 'data-start': '2026-12-01', 'data-end': '2026-12-07' });
-  const startIn = mk('input', { type: 'hidden', 'data-kiln-date-start': '' });
-  const endIn = mk('input', { type: 'hidden', 'data-kiln-date-end': '' });
+  const dateWrap = mk('div', { class: 'kiln-date-range', 'data-kiln-date-range': '' });
+  const startIn = mk('input', { type: 'hidden', 'data-kiln-date-start': '', value: '2026-12-01' });
+  const endIn = mk('input', { type: 'hidden', 'data-kiln-date-end': '', value: '2026-12-07' });
   dateWrap.append(startIn, endIn);
 
   const mediaPicker = mk('div', { class: 'kiln-media-picker', 'data-kiln-media-picker': '', 'data-kiln-max-mb': '2' });

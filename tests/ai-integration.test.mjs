@@ -1010,3 +1010,103 @@ test('spec --registry sanitizes local links, keeps 43 variants/non-goals, and TE
   assert.equal(tplListCli.status, 0, tplListCli.stderr);
   assert.match(tplListCli.stdout, /Components:\s+kiln-/);
 });
+
+test('cross-project readiness: --allow-version-mismatch, verify excludes/audit.json, spec umbrella/helper/feedback, exact template maxChars, static rows, and dead-link-free global skills', t => {
+  const bin = path.join(repo, 'bin/kiln-ui.mjs');
+
+  // 1) All 3 global skills must contain zero local relative markdown links (no ../ dead links outside repo)
+  for (const rel of ['skills/kiln-ui/SKILL.md', 'skills/kiln-check/SKILL.md', 'skills/kiln-update/SKILL.md']) {
+    const content = read(rel);
+    assert.doesNotMatch(content, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/, `${rel} contains local relative link that breaks when installed globally`);
+    assert.ok(content.includes('releases/kiln-admin-ui-'), `${rel} must use versioned tarball URL to prevent _npx freeze`);
+  }
+
+  // 2) spec umbrella headings never dump 100KB; lookupSpec strips local links; --wp-helper & --feedback work
+  const wpSearch = lookupSpec('wp-helper', { kilnRoot: repo });
+  const wpSearchChars = wpSearch.slices.reduce((n, s) => n + s.content.length, 0);
+  assert.ok(wpSearchChars < 12000, `Expected bounded spec slice size, got ${wpSearchChars}`);
+  const affixRes = lookupSpec('affix', { kilnRoot: repo });
+  for (const r of affixRes.registryRows) {
+    assert.doesNotMatch(r.row, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/);
+  }
+  for (const s of affixRes.slices) {
+    assert.doesNotMatch(s.content, /\]\((?!https?:\/\/|mailto:)[^)\s]+\)/);
+  }
+
+  const wpHelperCli = spawnSync(process.execPath, [bin, 'spec', '--wp-helper'], { cwd: repo, encoding: 'utf8', timeout: 5000 });
+  assert.equal(wpHelperCli.status, 0, wpHelperCli.stderr);
+  assert.match(wpHelperCli.stdout, /final class Kiln_UI_Helper/);
+
+  const feedbackMcp = handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 401,
+    method: 'tools/call',
+    params: { name: 'kiln_spec', arguments: { feedback: true } },
+  });
+  assert.equal(feedbackMcp.result.isError, false);
+  assert.match(JSON.parse(feedbackMcp.result.content[0].text).content, /GAP-/);
+
+  // Conflict flags fail cleanly in both CLI and MCP
+  assert.notEqual(spawnSync(process.execPath, [bin, 'spec', '--list', 'drawer'], { cwd: repo, encoding: 'utf8' }).status, 0);
+  assert.notEqual(spawnSync(process.execPath, [bin, 'spec', 'drawer', '--max-slices=abc'], { cwd: repo, encoding: 'utf8' }).status, 0);
+  assert.notEqual(spawnSync(process.execPath, [bin, 'template', '--list', 'orders'], { cwd: repo, encoding: 'utf8' }).status, 0);
+  assert.equal(handleRpcMessage({ jsonrpc: '2.0', id: 402, method: 'tools/call', params: { name: 'kiln_spec', arguments: { query: 'drawer', full: true } } }).result.isError, true);
+  assert.equal(handleRpcMessage({ jsonrpc: '2.0', id: 403, method: 'tools/call', params: { name: 'kiln_template', arguments: { list: true, query: 'orders' } } }).result.isError, true);
+
+  // 3) template --max-chars never exceeds budget by +1 newline, and previously empty-tbody templates ship static rows + popconfirm
+  const exactCap = lookupTemplate('workbench', { kilnRoot: repo, skeletonOnly: true, section: 'header', maxChars: 1329 });
+  assert.ok(exactCap.html.length <= 1329, `Expected html.length <= 1329, got ${exactCap.html.length}`);
+  for (const id of ['products', 'list-page', 'refunds', 'entry-states']) {
+    const skel = lookupTemplate(id, { kilnRoot: repo, skeletonOnly: true });
+    assert.match(skel.html, /<tr\b/i, `${id} skeleton should contain a static sample <tr>`);
+  }
+  const prdSkel = lookupTemplate('products', { kilnRoot: repo, skeletonOnly: true });
+  assert.match(prdSkel.html, /data-kiln-popconfirm=/);
+
+  // 4) CLI verify bad path returns exit 2 + JSON; verify honors .kiln/audit.json & --exclude; audit --allow-version-mismatch scans older installs
+  const badVerify = spawnSync(process.execPath, [bin, 'verify', '/nonexistent-kiln-verify-dir', '--json'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(badVerify.status, 2);
+  assert.equal(JSON.parse(badVerify.stdout).passed, false);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cross-ver-'));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  const assetsDir = path.join(tmpDir, 'assets/kiln-ui');
+  fs.cpSync(dist, assetsDir, { recursive: true });
+  // Simulate an older project install version in manifest.json while keeping asset hashes valid
+  const oldManifestPath = path.join(assetsDir, 'manifest.json');
+  const oldManifest = JSON.parse(fs.readFileSync(oldManifestPath, 'utf8'));
+  oldManifest.version = '2.4.0';
+  oldManifest.buildId = '0'.repeat(64);
+  fs.writeFileSync(oldManifestPath, JSON.stringify(oldManifest, null, 2));
+
+  fs.mkdirSync(path.join(tmpDir, 'admin'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'public'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, '.kiln'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, '.kiln/audit.json'), JSON.stringify({ exclude: ['public'] }));
+  fs.writeFileSync(path.join(tmpDir, 'public/landing.html'), '<!doctype html><html><body><h1>Public marketing page</h1><button>Buy</button></body></html>');
+  fs.writeFileSync(path.join(tmpDir, 'admin/dirty.html'), '<div class="kiln-admin"><div class="flex items-center"><button>Bare</button></div></div>');
+
+  // Default strict audit skips on version mismatch (exit 2 uncovered), whereas --allow-version-mismatch scans & catches findings
+  const defaultMismatch = auditPlugin(path.join(tmpDir, 'admin'), { host: 'web', assets: assetsDir, strict: true });
+  assert.equal(defaultMismatch.status, 'uncovered');
+  assert.equal(defaultMismatch.scannedFiles, 0);
+
+  const allowedMismatch = auditPlugin(path.join(tmpDir, 'admin'), { host: 'web', assets: assetsDir, allowVersionMismatch: true, strict: true });
+  assert.equal(allowedMismatch.identity.versionMismatch, true);
+  assert.equal(allowedMismatch.scannedFiles, 1);
+  assert.ok(allowedMismatch.findings.some(f => f.rule === 'utility-css-drift' || f.rule === 'bare-native-control'));
+
+  // verify on tmpDir excludes public/landing.html via .kiln/audit.json and scans only admin/dirty.html
+  const verifyWithConfig = spawnSync(process.execPath, [bin, 'verify', tmpDir, '--json'], { cwd: repo, encoding: 'utf8' });
+  const verifyJson = JSON.parse(verifyWithConfig.stdout);
+  assert.equal(verifyJson.scannedFiles, 1);
+
+  // verify exits 2 when all files are excluded (0 matching files scanned)
+  const verifyZeroFiles = spawnSync(process.execPath, [bin, 'verify', tmpDir, '--exclude', 'admin', '--json'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(verifyZeroFiles.status, 2);
+  assert.match(JSON.parse(verifyZeroFiles.stdout).error, /No matching source files/i);
+
+  // Positional queries for "feedback" and "private-styles" return useful slices
+  assert.ok(lookupSpec('feedback', { kilnRoot: repo }).slices.length >= 1);
+  assert.match(lookupSpec('private-styles', { kilnRoot: repo }).slices[0].content, /GAP-/);
+});

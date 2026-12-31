@@ -400,7 +400,7 @@ export function inspectProject(targetPath, options = {}) {
     const reasons = [];
     if (wpHelper.versionMismatch) reasons.push(`VERSION 为 ${wpHelper.version || '缺失'}（最新为 ${latestManifest.version}），不更新会导致 enqueue() 静默失效`);
     if (wpHelper.missingMethods.length) reasons.push(`缺少新版能力：${wpHelper.missingMethods.join('、')}`);
-    warnings.push(`${wpHelper.path} 需要同步更新：${reasons.join('；')}。请按 docs/wp-helper.php 最小合并，或在确认无自定义改动时加 --force 覆盖。`);
+    warnings.push(`${wpHelper.path} 需要同步更新：${reasons.join('；')}。请运行 kiln-ui spec --wp-helper 对照官方模板最小合并，或在确认无自定义改动时加 --force 覆盖。`);
   }
 
   const privateStyles = inspectPrivateStyles(targetDir, latestManifest.buildId);
@@ -624,7 +624,7 @@ add_action( 'admin_menu', static function (): void {
     postWarnings.push(`检测到多份 Kiln UI 资源目录（${afterAllDirs.join(', ')}），请清理多余旧副本，否则静态审计会报 uncovered。`);
   }
   if (afterWpHelper && afterWpHelper.needsUpdate) {
-    postWarnings.push(`${afterWpHelper.path} 仍落后于新版（VERSION=${afterWpHelper.version || '缺失'}，最新 ${manifest.version}），请按 docs/wp-helper.php 合并更新或加 --force 覆盖。`);
+    postWarnings.push(`${afterWpHelper.path} 仍落后于新版（VERSION=${afterWpHelper.version || '缺失'}，最新 ${manifest.version}），请运行 kiln-ui spec --wp-helper 对照合并更新或加 --force 覆盖。`);
   }
   if (afterPrivateStyles && afterPrivateStyles.parseError) {
     postWarnings.push(`${afterPrivateStyles.path} JSON 格式损坏无法解析，请修复后再运行静态审计。`);
@@ -831,7 +831,7 @@ export function updateProject(targetPath, options = {}) {
   if (wpHelperSyncAction === 'needs-sync-flag') {
     warnings.push(`${before.wpHelper.path} 需要同步更新（VERSION=${before.wpHelper.version || '缺失'} -> ${latestManifest.version}），确认后可加 --sync-helper 保留原 namespace 自动同步。`);
   } else if (wpHelperSyncAction === 'skipped-customized') {
-    warnings.push(`${before.wpHelper.path} 检测到自定义方法（${before.wpHelper.customMethods.join(', ')}），已跳过自动覆写；请对照 docs/wp-helper.php 手工合并，或在确认后加 --force 强制覆盖。`);
+    warnings.push(`${before.wpHelper.path} 检测到自定义方法（${before.wpHelper.customMethods.join(', ')}），已跳过自动覆写；请运行 kiln-ui spec --wp-helper 对照官方模板手工合并，或在确认后加 --force 强制覆盖。`);
   }
   if (privateStylesSyncAction === 'parse-error') {
     warnings.push(`${before.privateStyles.path} JSON 格式损坏无法解析，请修复后再运行静态审计。`);
@@ -1037,13 +1037,15 @@ export function runCli(argv = process.argv.slice(2)) {
     } else if (!target && !a.startsWith('-')) {
       target = a;
     } else {
-      console.error(usage);
-      process.exitCode = 1;
-      return;
+      throw new Error(usage);
     }
   }
   if (!target || !opts.host) {
-    console.error(usage);
+    if (opts.json) {
+      console.log(JSON.stringify({ status: 'error', error: usage }));
+    } else {
+      console.error(usage);
+    }
     process.exitCode = 1;
     return;
   }
@@ -1086,7 +1088,11 @@ export function runCli(argv = process.argv.slice(2)) {
       console.log(`  交付前审计命令: node scripts/audit-plugin.mjs "${res.targetDir}" --host ${res.host} --assets "${res.assetsDest}" --strict`);
     }
   } catch (err) {
-    console.error(err.message);
+    if (opts.json) {
+      console.log(JSON.stringify({ status: 'error', error: err.message }));
+    } else {
+      console.error(err.message);
+    }
     process.exitCode = 1;
   }
 }

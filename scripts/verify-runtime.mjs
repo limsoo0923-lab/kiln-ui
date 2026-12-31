@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Zero-dependency pre-delivery runtime contract verifier for Kiln UI.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -114,7 +115,128 @@ function msg(lang, en, zh) {
   return lang === 'zh' ? zh : en;
 }
 
-function collectTargets(rawTargets) {
+function globToRegExp(glob) {
+  let re = '^';
+  for (let i = 0; i < glob.length; i += 1) {
+    const ch = glob[i];
+    if (ch === '*') {
+      if (glob[i + 1] === '*') {
+        if (glob[i + 2] === '/') {
+          re += '(?:.*/)?';
+          i += 2;
+        } else {
+          re += '.*';
+          i += 1;
+        }
+      } else {
+        re += '[^/]*';
+      }
+    } else if (ch === '?') {
+      re += '[^/]';
+    } else if ('.+^$()|[]\\{}'.includes(ch)) {
+      re += '\\' + ch;
+    } else {
+      re += ch;
+    }
+  }
+  return new RegExp(re + '$');
+}
+
+function compilePattern(rawPattern) {
+  let pat = toPosix(String(rawPattern || '').trim()).replace(/^\.\//, '');
+  const dirOnly = pat.endsWith('/');
+  pat = pat.replace(/\/+$/, '');
+  if (!pat) return null;
+  const hasSlash = pat.includes('/');
+  const hasWildcard = /[*?]/.test(pat);
+  const regex = globToRegExp(pat);
+  const prefixRegex = globToRegExp(pat + '/**');
+  const firstWild = pat.search(/[*?]/);
+  const literalPrefix = firstWild === -1 ? pat : pat.slice(0, firstWild).replace(/\/$/, '');
+
+  return {
+    matches(relPath, isDir) {
+      const norm = toPosix(relPath).replace(/^\.\//, '').replace(/\/+$/, '');
+      if (!norm || norm === '.') return false;
+      const segments = norm.split('/');
+      const baseName = segments[segments.length - 1];
+      if (!hasSlash) {
+        if (dirOnly) {
+          if (isDir && regex.test(baseName)) return true;
+          return segments.slice(0, isDir ? segments.length : -1).some(seg => regex.test(seg));
+        }
+        if (hasWildcard) return regex.test(baseName) || regex.test(norm);
+        if (baseName === pat || norm === pat) return true;
+        return segments.slice(0, -1).includes(pat);
+      }
+      return regex.test(norm) || prefixRegex.test(norm);
+    },
+    couldMatchInside(relDir) {
+      const norm = toPosix(relDir).replace(/^\.\//, '').replace(/\/+$/, '');
+      if (!norm || norm === '.') return true;
+      if (this.matches(norm, true)) return true;
+      if (!hasSlash || !literalPrefix) return true;
+      return literalPrefix.startsWith(norm + '/') || norm.startsWith(literalPrefix + '/') || literalPrefix === norm;
+    },
+  };
+}
+
+function inferConfigRoot(configPath) {
+  const dir = path.dirname(configPath);
+  return path.basename(dir) === '.kiln' ? path.dirname(dir) : dir;
+}
+
+function findAuditConfigPath(base) {
+  const direct = path.join(base, '.kiln/audit.json');
+  if (fs.existsSync(direct)) return direct;
+  const home = os.homedir();
+  let current = path.dirname(base);
+  while (current && current !== path.dirname(current) && current !== home) {
+    const candidate = path.join(current, '.kiln/audit.json');
+    if (fs.existsSync(candidate)) return candidate;
+    current = path.dirname(current);
+  }
+  return null;
+}
+
+function loadVerifyAuditConfig(base, configOption) {
+  let configPath = null;
+  if (configOption) {
+    configPath = path.resolve(configOption);
+    if (!fs.existsSync(configPath)) {
+      throw new Error(`Specified audit config file does not exist: ${configOption}`);
+    }
+  } else {
+    configPath = findAuditConfigPath(base);
+    if (!configPath) return { configPath: null, configRoot: base, include: [], exclude: [] };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch {
+    throw new Error(`Invalid JSON in audit config file: ${configPath}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Audit config file must be a JSON object: ${configPath}`);
+  }
+  const include = [];
+  const exclude = [];
+  if (parsed.include !== undefined) {
+    if (!Array.isArray(parsed.include) || !parsed.include.every(x => typeof x === 'string' && x.trim())) {
+      throw new Error(`Audit config include must be an array of non-empty strings: ${configPath}`);
+    }
+    include.push(...parsed.include);
+  }
+  if (parsed.exclude !== undefined) {
+    if (!Array.isArray(parsed.exclude) || !parsed.exclude.every(x => typeof x === 'string' && x.trim())) {
+      throw new Error(`Audit config exclude must be an array of non-empty strings: ${configPath}`);
+    }
+    exclude.push(...parsed.exclude);
+  }
+  return { configPath, configRoot: inferConfigRoot(configPath), include, exclude };
+}
+
+function collectTargets(rawTargets, options = {}) {
   const list = (Array.isArray(rawTargets) ? rawTargets : [rawTargets]).filter(Boolean);
   if (!list.length) {
     throw new Error('At least one target file or directory is required.');
@@ -125,39 +247,6 @@ function collectTargets(rawTargets) {
       throw new Error(`Target path does not exist: ${target}`);
     }
   }
-  const files = [];
-  const seen = new Set();
-
-  const walk = (entry) => {
-    const stat = fs.statSync(entry);
-    if (stat.isDirectory()) {
-      const entries = fs.readdirSync(entry, { withFileTypes: true });
-      entries.sort((a, b) => a.name.localeCompare(b.name));
-      for (const dirent of entries) {
-        if (dirent.isDirectory()) {
-          if (IGNORED_DIRS.has(dirent.name)) continue;
-          walk(path.join(entry, dirent.name));
-        } else if (dirent.isFile()) {
-          const ext = path.extname(dirent.name).toLowerCase();
-          if (VERIFY_EXTS.has(ext)) {
-            const full = path.join(entry, dirent.name);
-            if (!isSkippedScriptFile(full) && !seen.has(full)) {
-              seen.add(full);
-              files.push(full);
-            }
-          }
-        }
-      }
-      return;
-    }
-    const ext = path.extname(entry).toLowerCase();
-    if (VERIFY_EXTS.has(ext) && !isSkippedScriptFile(entry) && !seen.has(entry)) {
-      seen.add(entry);
-      files.push(entry);
-    }
-  };
-
-  for (const target of resolved) walk(target);
   const dirs = resolved.map((t) => (fs.statSync(t).isDirectory() ? t : path.dirname(t)));
   let base = dirs[0];
   for (const dir of dirs.slice(1)) {
@@ -167,7 +256,59 @@ function collectTargets(rawTargets) {
       base = parent;
     }
   }
-  return { base, files };
+
+  const auditConfig = loadVerifyAuditConfig(base, options.config);
+  const configRoot = auditConfig.configRoot;
+  const configIncludes = auditConfig.include.map(compilePattern).filter(Boolean);
+  const configExcludes = auditConfig.exclude.map(compilePattern).filter(Boolean);
+  const cliExcludes = (Array.isArray(options.exclude) ? options.exclude : []).map(compilePattern).filter(Boolean);
+  const targetSet = new Set(resolved);
+
+  const files = [];
+  const seen = new Set();
+
+  const walk = (entry) => {
+    const abs = path.resolve(entry);
+    const stat = fs.lstatSync(abs);
+    if (stat.isSymbolicLink()) return;
+    const isDir = stat.isDirectory();
+    const isRootTarget = targetSet.has(abs);
+    const relative = toPosix(path.relative(base, abs) || '.');
+    const relConfig = toPosix(path.relative(configRoot, abs) || '.');
+
+    if (!isRootTarget || !isDir) {
+      const excludedByConfig = configExcludes.some((m) => m.matches(relConfig, isDir));
+      const excludedByCli = cliExcludes.some((m) => m.matches(relative, isDir) || m.matches(relConfig, isDir));
+      if (excludedByConfig || excludedByCli) return;
+    }
+
+    if (configIncludes.length > 0 && !(isRootTarget && isDir && relConfig === '.')) {
+      if (isDir) {
+        if (!configIncludes.some((m) => m.couldMatchInside(relConfig))) return;
+      } else if (!configIncludes.some((m) => m.matches(relConfig, false))) {
+        return;
+      }
+    }
+
+    if (isDir) {
+      const entries = fs.readdirSync(abs, { withFileTypes: true });
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      for (const dirent of entries) {
+        if (dirent.isDirectory() && IGNORED_DIRS.has(dirent.name)) continue;
+        walk(path.join(abs, dirent.name));
+      }
+      return;
+    }
+    if (!stat.isFile()) return;
+    const ext = path.extname(abs).toLowerCase();
+    if (VERIFY_EXTS.has(ext) && !isSkippedScriptFile(abs) && !seen.has(abs)) {
+      seen.add(abs);
+      files.push(abs);
+    }
+  };
+
+  for (const target of resolved) walk(target);
+  return { base, files, configPath: auditConfig.configPath };
 }
 
 function maskJsComments(code) {
@@ -1824,7 +1965,10 @@ export function verifyRuntime(targets, options = {}) {
     throw new Error(`Invalid lang "${lang}". Expected "en" or "zh".`);
   }
 
-  const { base, files } = collectTargets(targets);
+  const { base, files, configPath } = collectTargets(targets, options);
+  if (!files.length) {
+    throw new Error(msg(lang, 'No matching source files were scanned.', '未扫描到任何匹配的业务文件。'));
+  }
   const allIds = new Set();
   const docs = files.map((filePath) => parseSingleFile(filePath, toPosix(path.relative(base, filePath))));
   const hasMarkupFiles = docs.some((doc) => !doc.isScript);
@@ -1868,6 +2012,7 @@ export function verifyRuntime(targets, options = {}) {
     strict,
     lang,
     passed,
+    config: configPath,
     scannedFiles: docs.length,
     checks,
     findings,
@@ -1879,11 +2024,11 @@ export function verifyRuntime(targets, options = {}) {
   };
 }
 
-const USAGE = 'Usage: node scripts/verify-runtime.mjs <dir-or-file...> [--host web|wp] [--strict] [--json] [--lang en|zh] [-h|--help]';
+const USAGE = 'Usage: node scripts/verify-runtime.mjs <dir-or-file...> [--host web|wp] [--exclude <pattern>] [--config <file>] [--strict] [--json] [--lang en|zh] [-h|--help]';
 
 export function runVerifyCli(argv = process.argv.slice(2)) {
   const targets = [];
-  const options = { host: 'web', strict: false };
+  const options = { host: 'web', strict: false, exclude: [] };
   let asJson = false;
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -1896,8 +2041,20 @@ export function runVerifyCli(argv = process.argv.slice(2)) {
       options.strict = true;
     } else if (arg === '--json') {
       asJson = true;
+    } else if (arg === '--exclude' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
+      options.exclude.push(argv[++i]);
+    } else if (arg.startsWith('--exclude=')) {
+      options.exclude.push(arg.slice('--exclude='.length));
+    } else if (arg === '--config' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
+      options.config = argv[++i];
+    } else if (arg.startsWith('--config=')) {
+      options.config = arg.slice('--config='.length);
     } else if ((arg === '--host' || arg === '--lang') && argv[i + 1] && !argv[i + 1].startsWith('-')) {
       options[arg.slice(2)] = argv[++i];
+    } else if (arg.startsWith('--host=')) {
+      options.host = arg.slice('--host='.length);
+    } else if (arg.startsWith('--lang=')) {
+      options.lang = arg.slice('--lang='.length);
     } else if (!arg.startsWith('-')) {
       targets.push(arg);
     } else {

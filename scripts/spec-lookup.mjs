@@ -43,6 +43,9 @@ const SYNONYMS = new Map([
   ['横幅', 'notice'],
   ['结果页', 'result'],
   ['空状态', 'empty'],
+  ['feedback', 'notice toast result popconfirm'],
+  ['private-style', 'private-styles'],
+  ['私有样式', 'private-styles'],
   ['水印', 'watermark'],
   ['流式', 'aistream ai'],
   ['揭幕', 'aistage ai'],
@@ -115,6 +118,25 @@ function readIcons(kilnRoot, rel) {
   return [...svg.matchAll(/<symbol\b[^>]*\bid="([a-z0-9-]+)"/g)].map(m => m[1]);
 }
 
+function sanitizeLocalMarkdownLinks(text) {
+  return String(text || '').replace(/\[([^\]]+)\]\((?!https?:\/\/|mailto:)[^)\s]+\)/g, '$1');
+}
+
+function truncateTextByLines(text, maxChars, notice) {
+  if (!maxChars || text.length <= maxChars) return { content: text, truncated: false };
+  const budget = Math.max(0, maxChars - notice.length);
+  const kept = [];
+  let used = 0;
+  for (const line of text.split('\n')) {
+    const nextLen = used + (kept.length ? 1 : 0) + line.length;
+    if (nextLen > budget) break;
+    kept.push(line);
+    used = nextLen;
+  }
+  const body = kept.length ? kept.join('\n') : text.slice(0, budget);
+  return { content: (body + notice).slice(0, maxChars), truncated: true };
+}
+
 function parseSections(lines) {
   const rawHeadings = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -138,6 +160,12 @@ function parseSections(lines) {
     while (endLine > curr.startLine && !lines[endLine - 1].trim()) {
       endLine -= 1;
     }
+    const next = rawHeadings[i + 1];
+    const hasChildren = Boolean(next && next.level > curr.level);
+    let ownEndLine = hasChildren ? Math.max(curr.startLine, next.startLine - 1) : endLine;
+    while (ownEndLine > curr.startLine && !lines[ownEndLine - 1].trim()) {
+      ownEndLine -= 1;
+    }
     const slug = curr.title
       .toLowerCase()
       .replace(/`[^`]*`/g, s => s.slice(1, -1))
@@ -149,6 +177,8 @@ function parseSections(lines) {
       heading: curr.title,
       startLine: curr.startLine,
       endLine,
+      ownEndLine,
+      hasChildren,
       ref: `docs/SPEC.md#L${curr.startLine}-L${endLine}`,
     });
   }
@@ -157,7 +187,7 @@ function parseSections(lines) {
 
 export function listSpecTopics(kilnRoot = rootDir) {
   const lines = readText(kilnRoot, 'docs/SPEC.md').split('\n');
-  return parseSections(lines);
+  return parseSections(lines).map(({ ownEndLine, hasChildren, ...rest }) => rest);
 }
 
 export function getRegistryGuide(kilnRoot = rootDir, options = {}) {
@@ -175,33 +205,43 @@ export function getRegistryGuide(kilnRoot = rootDir, options = {}) {
     }
   }
 
-  // Strip local relative Markdown targets so external consuming projects never chase missing repo paths.
-  text = text.replace(/\[([^\]]+)\]\((?!https?:\/\/|mailto:)[^)\s]+\)/g, '$1').trimEnd();
-
-  let truncated = false;
-  if (maxChars > 0 && text.length > maxChars) {
-    truncated = true;
-    const notice = `\n\n[Truncated to --max-chars=${maxChars}; omit --max-chars for full registry matrix]`;
-    const budget = Math.max(0, maxChars - notice.length);
-    const kept = [];
-    let used = 0;
-    for (const line of text.split('\n')) {
-      const nextLen = used + (kept.length ? 1 : 0) + line.length;
-      if (nextLen > budget) break;
-      kept.push(line);
-      used = nextLen;
-    }
-    const body = kept.length ? kept.join('\n') : text.slice(0, budget);
-    text = (body + notice).slice(0, maxChars);
-  }
+  text = sanitizeLocalMarkdownLinks(text).trimEnd();
+  const notice = `\n\n[Truncated to --max-chars=${maxChars}; omit --max-chars for full registry matrix]`;
+  const res = truncateTextByLines(text, maxChars, notice);
 
   return {
     version: manifest.version,
     registry: true,
     full,
     maxChars: maxChars || null,
-    truncated,
-    content: text,
+    truncated: res.truncated,
+    content: res.content,
+  };
+}
+
+export function getReferenceDoc(kind, kilnRoot = rootDir, options = {}) {
+  const maxChars = normalizeMaxChars(options.maxChars);
+  const manifest = JSON.parse(readText(kilnRoot, 'dist/manifest.json'));
+  let file;
+  let text;
+  if (kind === 'wp-helper') {
+    file = 'docs/wp-helper.php';
+    text = readText(kilnRoot, file).replace(/\r\n/g, '\n').trimEnd();
+  } else if (kind === 'feedback') {
+    file = 'docs/ai/feedback.md';
+    text = sanitizeLocalMarkdownLinks(readText(kilnRoot, file).replace(/\r\n/g, '\n')).trimEnd();
+  } else {
+    throw new Error(`Unknown reference doc kind "${kind}". Expected "wp-helper" or "feedback".`);
+  }
+  const notice = `\n\n[Truncated to --max-chars=${maxChars}; omit --max-chars for full ${file}]`;
+  const res = truncateTextByLines(text, maxChars, notice);
+  return {
+    version: manifest.version,
+    kind,
+    file,
+    maxChars: maxChars || null,
+    truncated: res.truncated,
+    content: res.content,
   };
 }
 
@@ -431,14 +471,24 @@ export function lookupSpec(query, options = {}) {
   const matchedTerms = expandTerms(q);
   const allSections = parseSections(specLines);
 
-  // Prefer fine-grained level 4 slices, fall back to level 2/3 sections when none match well.
-  const scored = allSections.map(sec => {
-    const content = specLines.slice(sec.startLine - 1, sec.endLine).join('\n');
+  // Prefer fine-grained level 4 slices; exclude empty umbrella headings whose body is just child sections.
+  const candidateSections = allSections.filter(sec => !sec.hasChildren || sec.ownEndLine > sec.startLine);
+  const scored = candidateSections.map(sec => {
+    const sliceEnd = sec.ownEndLine;
+    const rawContent = specLines.slice(sec.startLine - 1, sliceEnd).join('\n');
+    const content = sanitizeLocalMarkdownLinks(rawContent);
     const baseScore = scoreText(sec.heading, content, matchedTerms, fullQuery);
     const granularityBonus = sec.level === 4 ? 3 : sec.level === 3 ? 1 : 0;
-    const isVeryLarge = sec.endLine - sec.startLine > 180;
+    const isVeryLarge = sliceEnd - sec.startLine > 180;
     const sizePenalty = isVeryLarge ? 2 : 0;
-    return { ...sec, content, rawScore: baseScore, score: baseScore + (baseScore > 0 ? granularityBonus - sizePenalty : 0) };
+    return {
+      ...sec,
+      endLine: sliceEnd,
+      ref: `docs/SPEC.md#L${sec.startLine}-L${sliceEnd}`,
+      content,
+      rawScore: baseScore,
+      score: baseScore + (baseScore > 0 ? granularityBonus - sizePenalty : 0),
+    };
   }).filter(sec => sec.rawScore > 0);
 
   scored.sort((a, b) => b.score - a.score || (a.endLine - a.startLine) - (b.endLine - b.startLine));
@@ -460,6 +510,21 @@ export function lookupSpec(query, options = {}) {
       content: item.content,
       truncated: false,
     });
+  }
+
+  if (/(?:private-styles?|feedback\.md|gap-\d)/i.test(fullQuery) && slices.length < maxSlices) {
+    const fbLines = sanitizeLocalMarkdownLinks(readText(kilnRoot, 'docs/ai/feedback.md').replace(/\r\n/g, '\n')).trimEnd();
+    const totalLines = fbLines.split('\n').length;
+    slices.unshift({
+      heading: 'Private Style Registry & Feedback Contract',
+      level: 2,
+      startLine: 1,
+      endLine: totalLines,
+      ref: `docs/ai/feedback.md#L1-L${totalLines}`,
+      content: fbLines,
+      truncated: false,
+    });
+    if (slices.length > maxSlices) slices.length = maxSlices;
   }
 
   let anyTruncated = false;
@@ -495,11 +560,19 @@ export function lookupSpec(query, options = {}) {
   }
 
   const registryRows = parseRegistryRows(registryMd)
+    .map(entry => ({ ...entry, row: sanitizeLocalMarkdownLinks(entry.row) }))
     .map(entry => ({ ...entry, score: scoreText(entry.section, entry.row, matchedTerms, fullQuery) }))
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, maxRegistry)
     .map(({ section, row }) => ({ section, row }));
+
+  if (/(?:wp-helper|kilnassets|kiln_ui_helper)/i.test(fullQuery)) {
+    registryRows.unshift({
+      section: 'WordPress Helper Template',
+      row: 'Run `kiln-ui spec --wp-helper` (or MCP `kiln_spec({ wpHelper: true })`) to print the canonical `includes/KilnAssets.php` helper.',
+    });
+  }
 
   const classes = matchList([...policy.classes, ...policy.wpOnly], matchedTerms, fullQuery, maxSymbols);
   const attributes = matchList(policy.attributes, matchedTerms, fullQuery, maxSymbols);
@@ -524,16 +597,27 @@ export function lookupSpec(query, options = {}) {
   };
 }
 
-const usage = 'kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json] | kiln-ui spec --registry [--full] [--max-chars <n>] [--json] | kiln-ui spec --list [--json]';
+const usage = 'kiln-ui spec <query> [--max-slices <n>] [--compact] [--max-chars <n>] [--json] | kiln-ui spec --registry [--full] [--max-chars <n>] [--json] | kiln-ui spec --wp-helper|--feedback [--max-chars <n>] [--json] | kiln-ui spec --list [--json]';
+
+function parseMaxSlices(raw) {
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 1 || num > 10) {
+    throw new Error(`Invalid --max-slices "${raw}". Expected an integer between 1 and 10.`);
+  }
+  return num;
+}
 
 export function runSpecCli(argv = process.argv.slice(2)) {
   let list = false;
   let registry = false;
+  let wpHelper = false;
+  let feedback = false;
   let full = false;
   let json = false;
   let compact = false;
   let maxChars = 0;
   let maxSlices = 3;
+  let maxSlicesExplicit = false;
   const terms = [];
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -544,6 +628,10 @@ export function runSpecCli(argv = process.argv.slice(2)) {
       list = true;
     } else if (a === '--registry') {
       registry = true;
+    } else if (a === '--wp-helper') {
+      wpHelper = true;
+    } else if (a === '--feedback') {
+      feedback = true;
     } else if (a === '--full') {
       full = true;
     } else if (a === '--json') {
@@ -558,26 +646,45 @@ export function runSpecCli(argv = process.argv.slice(2)) {
       maxChars = normalizeMaxChars(next);
     } else if (a.startsWith('--max-chars=')) {
       maxChars = normalizeMaxChars(a.slice('--max-chars='.length));
-    } else if (a === '--max-slices' && argv[i + 1] && !argv[i + 1].startsWith('-')) {
-      maxSlices = Number(argv[++i]) || 3;
+    } else if (a === '--max-slices') {
+      const next = argv[++i];
+      if (next === undefined) {
+        throw new Error('Option --max-slices requires an integer between 1 and 10.');
+      }
+      maxSlices = parseMaxSlices(next);
+      maxSlicesExplicit = true;
+    } else if (a.startsWith('--max-slices=')) {
+      maxSlices = parseMaxSlices(a.slice('--max-slices='.length));
+      maxSlicesExplicit = true;
     } else if (!a.startsWith('-')) {
       terms.push(a);
     } else {
-      console.error(usage);
-      process.exitCode = 1;
-      return;
+      throw new Error(`Unknown option: ${a}\n${usage}`);
     }
+  }
+  const activeModes = [list && '--list', registry && '--registry', wpHelper && '--wp-helper', feedback && '--feedback'].filter(Boolean);
+  if (activeModes.length > 1) {
+    throw new Error(`Options ${activeModes.join(', ')} are mutually exclusive.`);
+  }
+  if (activeModes.length === 1 && terms.length > 0) {
+    throw new Error(`Option ${activeModes[0]} cannot be combined with a search query.`);
   }
   if (full && !registry) {
     throw new Error('Option --full is only valid with --registry.');
   }
+  if ((compact || maxSlicesExplicit) && activeModes.length > 0) {
+    throw new Error(`Options --compact / --max-slices are only valid with a search query, not ${activeModes[0]}.`);
+  }
   if (registry) {
-    if (list || terms.length) {
-      throw new Error('Option --registry cannot be combined with --list or a search query.');
-    }
     const guide = getRegistryGuide(rootDir, { full, maxChars });
     if (json) console.log(JSON.stringify(guide, null, 2));
     else console.log(guide.content);
+    return;
+  }
+  if (wpHelper || feedback) {
+    const doc = getReferenceDoc(wpHelper ? 'wp-helper' : 'feedback', rootDir, { maxChars });
+    if (json) console.log(JSON.stringify(doc, null, 2));
+    else console.log(doc.content);
     return;
   }
   if (list) {
@@ -592,9 +699,7 @@ export function runSpecCli(argv = process.argv.slice(2)) {
     return;
   }
   if (!terms.length) {
-    console.error(usage);
-    process.exitCode = 1;
-    return;
+    throw new Error(usage);
   }
   const result = lookupSpec(terms.join(' '), { maxSlices, compact, maxChars });
   if (json) {

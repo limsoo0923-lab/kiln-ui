@@ -1,12 +1,12 @@
-/*! Kiln UI v2.4.3 | Web and WordPress Admin UI */
+/*! Kiln UI v2.4.4 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = 'df68dd2a7c846ff4bf35dfb0f276ce1b737d42c4bb3c89874a78892cdc19f462';
+  const KILN_BUILD = '72feebff58c0872bebcbad460cbcf92c7a1f7f86ed909ec235a61599ca26197b';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
   }
-  const KILN_UI_VERSION = "2.4.3";
+  const KILN_UI_VERSION = "2.4.4";
 
   /* === 00-core.js === */
   /* Core namespace, config, safe sprite resolver, portal theme sync, floating coordinator & lifecycle */
