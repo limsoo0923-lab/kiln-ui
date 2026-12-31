@@ -25,6 +25,10 @@ const OPTIONAL_JS_FILES = new Set([
   '19-watermark.js',
   '20-countup.js',
 ]);
+const OPTIONAL_CSS_FILES = new Set([
+  '11c-preview-frame.css',
+  '11e-other.css',
+]);
 const CORE_NAMED_EXPORTS = [
   'version',
   'buildId',
@@ -195,14 +199,17 @@ export function build(options = {}) {
   fs.writeFileSync(path.join(distDir, 'css/kiln-ui-wp.min.css'), wpCssMin);
   fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.js'), wpJs);
   fs.writeFileSync(path.join(distDir, 'js/kiln-ui-wp.min.js'), wpJsMin);
-  const cssBundle = [
+  const toCssBundle = (files) => [
     banner,
     '',
-    ...cssFiles.map((file) => {
+    ...files.map((file) => {
       const content = fs.readFileSync(path.join(cssDir, file), 'utf8').trim();
       return `/* === ${file} === */\n${content}\n`;
     }),
   ].join('\n');
+  const cssBundle = toCssBundle(cssFiles);
+  const coreCssFiles = cssFiles.filter((file) => !OPTIONAL_CSS_FILES.has(file));
+  const coreCssBundle = toCssBundle(coreCssFiles);
 
   const cssMin = `${banner}\n${minifyCss(cssBundle, minOpts)}\n`;
   fs.writeFileSync(path.join(distDir, 'css', 'kiln-ui.css'), cssBundle, 'utf8');
@@ -298,9 +305,11 @@ export function build(options = {}) {
   const esmCore = createEsmModule(coreJsParts, CORE_NAMED_EXPORTS, buildId);
   const coreIife = createIifeTemplate(coreJsParts, false).replace('__KILN_BUILD__', buildId);
   const coreMin = `${banner}\n${minifyJs(coreIife, minOpts)}\n`;
+  const coreCssMin = `${banner}\n${minifyCss(coreCssBundle, minOpts)}\n`;
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui.mjs'), esmFull, 'utf8');
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.mjs'), esmCore, 'utf8');
   fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.min.js'), coreMin, 'utf8');
+  fs.writeFileSync(path.join(distDir, 'esm', 'kiln-ui-core.min.css'), coreCssMin, 'utf8');
 
   // 3. Copy icons
   for (const file of fs.readdirSync(iconsDir)) {
@@ -331,6 +340,7 @@ export function build(options = {}) {
   console.log(`  dist/esm/kiln-ui.mjs          ${formatSize(Buffer.from(esmFull))}`);
   console.log(`  dist/esm/kiln-ui-core.mjs     ${formatSize(Buffer.from(esmCore))}`);
   console.log(`  dist/esm/kiln-ui-core.min.js  ${formatSize(Buffer.from(coreMin))}`);
+  console.log(`  dist/esm/kiln-ui-core.min.css ${formatSize(Buffer.from(coreCssMin))}`);
   console.log(`  dist/icons/kiln-ui.svg        ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-ui.svg')))}`);
   if (fs.existsSync(path.join(distDir, 'icons', 'kiln-brands.svg'))) {
     console.log(`  dist/icons/kiln-brands.svg    ${formatSize(fs.readFileSync(path.join(distDir, 'icons', 'kiln-brands.svg')))}`);

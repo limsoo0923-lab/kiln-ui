@@ -38,6 +38,7 @@
       "default": "./dist/esm/kiln-ui-core.mjs"
     },
     "./core.js": "./dist/esm/kiln-ui-core.min.js",
+    "./core.css": "./dist/esm/kiln-ui-core.min.css",
     "./browser": "./dist/js/kiln-ui.min.js",
     "./css": "./dist/css/kiln-ui.min.css",
     "./wp.css": "./dist/css/kiln-ui-wp.min.css",
