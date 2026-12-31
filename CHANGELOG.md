@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.2 — 2026-12-31
+
+### 零 CLS / 零闪烁加固、流畅滑动动效与组件成熟度全面收口
+- **全站零 CLS 加固、主题色零闪烁与滑块动效打磨**：通过 `:where()` 低优先级预占位与 `12-wp-compat.css` 配对规则消除 Web/WP 筛选栏与分页栏 `Listbox` 水合跳动；首屏预渲染商城模板与文档站侧栏频道/主题色（`<head>` 同步恢复 `data-kiln-accent`，彻底消灭跨页刷新与中英文切换蓝闪，连续换色气泡常开零位移）；补偿 `.kiln-breadcrumb a` 负水平边距杜绝短中文面包屑异常断行；为 `.kiln-section-nav`、`.kiln-canvas-tabs` 与文档顶栏补齐 GPU 滑动指示条并加入飞行期 `ResizeObserver` 防掐断保护。
+- **灯箱与媒体组件体验重构**：修复放大后图片遮挡底部工具栏、右上关闭钮与翻页钮的层叠缺陷（固定顶层毛玻璃工具栏并同步缩放/重置按钮边界禁用态）；支持单击图片 `1x ↔ 2x` 快速缩放与放大态指针 `1:1` 拖拽平移（`translate3d` 防松手误关灯箱）及舞台留白点击关闭；新增横图 `90°/270°` 旋转视口对调防裁切（`data-lb-quarter`）与无像素宽高 `viewBox` SVG 自适应兜底尺寸；`[data-kiln-gallery]` 原生支持点击图块按实时顺序打开多图灯箱。
+- **12 页商城 Demo 公开入口与 5 套模板高级升级**：在英/中官网首页（顶栏 + 页脚）与组件文档站（桌面顶栏 + 移动端抽屉）正式开放 12 页商城后台 Demo 入口；升级 `products`（`Listbox` + 行内 `Popconfirm`）、`list-page`（`DateRange` 过滤 + `Combobox` 搜索）、`workbench`（`Gallery` 主图联动 + 外部 `data-kiln-serp`）、`settings-page`（方形 Logo `Media Picker`）与 `entry-states`（6 位 `OTP` + `503/403` `.kiln-result` 状态页）。
+- **表单重置、键盘漫游、高对比度与静态审计扩展**：`Repeater` 支持 `data-max-rows` 上限与含 `SVGElement`/`Listbox` 子项的原生 `form.reset()` 无损恢复；`Segmented` 支持 `[data-kiln-segmented-value]` 隐藏域同步与 `form.reset()` 归位；`DatePicker`/`DateRange` 42 格日历升级为单焦点锚点 Roving `tabindex`；补齐 `Popover`/`Dropdown` 边界 `Tab` 收起、`tr[data-kiln-row-click]` 键盘激活与 `@media (forced-colors: active)` 系统高对比度兜底；`types/kiln-ui.d.ts` 补全 25 项 `KilnCustomEventMap`；`audit-plugin.mjs` 豁免卡片内 `.kiln-stat-grid--grouped` 并新增 7 条 `*-missing-attr` 漏写激活属性拦截规则。
+
 ## 2.4.1 — 2026-12-31
 
 ### 全组件库视觉质感、微触感与 Apple HIG 无障碍精修

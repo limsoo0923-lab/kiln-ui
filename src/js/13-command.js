@@ -15,13 +15,9 @@ const commandApi = (() => {
     return target instanceof Element ? target : null;
   }
 
-  function getItems(panel) {
-    return [...panel.querySelectorAll('.kiln-command__item')];
-  }
-
-  function getVisibleItems(panel) {
-    return getItems(panel).filter((item) => !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true');
-  }
+  const getItems = (panel) => [...panel.querySelectorAll('.kiln-command__item')];
+  const isItemEnabled = (item) => Boolean(item && !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true');
+  const getVisibleItems = (panel) => getItems(panel).filter(isItemEnabled);
 
   function setActiveItem(panel, target) {
     const visible = getVisibleItems(panel);
@@ -81,17 +77,13 @@ const commandApi = (() => {
     setActiveItem(panel, visible[nextIdx]);
   }
 
-  function selectItem(panel, item) {
-    if (!item || item.hidden || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
+  function selectItem(panel, item, fromClick = false) {
+    if (!isItemEnabled(item)) return false;
     const value = item.dataset.value || (item.textContent || '').trim();
-    const detail = { item, value };
-    const ev = new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail });
-    const allowed = panel.dispatchEvent(ev);
-    if (!allowed) return;
+    if (!panel.dispatchEvent(new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail: { item, value } }))) return false;
     close(false);
-    if (item.tagName === 'A' && item.getAttribute('href')) {
-      item.click?.();
-    }
+    if (!fromClick && item.tagName === 'A' && item.getAttribute('href')) item.click?.();
+    return true;
   }
 
   let closeTimer = null;
@@ -287,9 +279,7 @@ const commandApi = (() => {
     document.addEventListener('pointerover', (event) => {
       if (!active) return;
       const item = event.target instanceof Element ? event.target.closest('.kiln-command__item') : null;
-      if (item && active.contains(item) && !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true') {
-        setActiveItem(active, item);
-      }
+      if (item && active.contains(item) && isItemEnabled(item)) setActiveItem(active, item);
     });
 
     document.addEventListener('click', (event) => {
@@ -313,18 +303,9 @@ const commandApi = (() => {
 
       const item = target.closest('.kiln-command__item');
       if (item && active.contains(item)) {
-        if (item.disabled || item.getAttribute('aria-disabled') === 'true') {
-          event.preventDefault();
-          return;
-        }
+        if (!isItemEnabled(item)) { event.preventDefault(); return; }
         if (item.tagName !== 'A') event.preventDefault();
-        const value = item.dataset.value || (item.textContent || '').trim();
-        const ev = new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail: { item, value } });
-        if (!active.dispatchEvent(ev)) {
-          event.preventDefault();
-          return;
-        }
-        close(false);
+        if (!selectItem(active, item, true)) event.preventDefault();
       }
     });
   }

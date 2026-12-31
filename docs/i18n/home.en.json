@@ -6,6 +6,7 @@
   "nav.docs": "Docs",
   "nav.components": "Components",
   "nav.icons": "Icons",
+  "nav.storeDemo": "Store Demo",
   "nav.githubAria": "GitHub repository",
   "hero.eyebrow": "Kiln UI 2.4 · Zero-dependency Admin UI",
   "hero.title": "Admin dashboard UI <br>built for AI agents",
@@ -119,7 +120,7 @@
   "pub.tag1": "Stoneware",
   "pub.tag2": "Gift Box",
   "wp.title": "Looma Store Connector",
-  "wp.sub": "Status: Connected · Version 2.4.1",
+  "wp.sub": "Status: Connected · Version 2.4.2",
   "wp.badge": "Running",
   "wp.noticeTitle": "Scoped to this admin screen",
   "wp.noticeBody": "CSS and JS enqueue only on this plugin page, so the block editor and other plugins stay untouched.",
@@ -200,5 +201,6 @@
   "closing.ctaDocs": "Browse Docs",
   "footer.tagline": "Admin dashboard UI component library for AI agents",
   "footer.docs": "Docs",
+  "footer.storeDemo": "Store Demo",
   "footer.sponsor": "Sponsor"
 }

@@ -6,6 +6,7 @@
   "nav.docs": "文档",
   "nav.components": "组件",
   "nav.icons": "图标",
+  "nav.storeDemo": "商城 Demo",
   "nav.githubAria": "GitHub 仓库",
   "hero.eyebrow": "Kiln UI 2.4 · 零依赖后台组件库",
   "hero.title": "为 <span class=\"home-h1__en\">AI Agent</span> <span class=\"home-nowrap\">设计</span>的后台组件库",
@@ -119,7 +120,7 @@
   "pub.tag1": "手工粗陶",
   "pub.tag2": "礼盒装",
   "wp.title": "岚物商城连接器",
-  "wp.sub": "插件状态：已连接 · 版本 2.4.1",
+  "wp.sub": "插件状态：已连接 · 版本 2.4.2",
   "wp.badge": "运行中",
   "wp.noticeTitle": "按页隔离生效",
   "wp.noticeBody": "样式与脚本仅在当前插件设置页入队，不会影响 WordPress 文章编辑或其他插件后台。",
@@ -200,5 +201,6 @@
   "closing.ctaDocs": "浏览组件文档",
   "footer.tagline": "为 AI Agent 设计的后台组件库",
   "footer.docs": "组件文档",
+  "footer.storeDemo": "商城 Demo",
   "footer.sponsor": "请喝咖啡"
 }

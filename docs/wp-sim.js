@@ -378,6 +378,7 @@
         <a class="docs-top-nav__link${initChannel === 'guide' ? ' is-active' : ''}" href="#overview" data-doc-channel="guide"${initChannel === 'guide' ? ' aria-current="true"' : ''}>${tr('指南', 'Guide')}</a>
         <a class="docs-top-nav__link${initChannel === 'components' ? ' is-active' : ''}" href="#button" data-doc-channel="components"${initChannel === 'components' ? ' aria-current="true"' : ''}>${tr('组件', 'Components')}</a>
         <a class="docs-top-nav__link${initChannel === 'icons' ? ' is-active' : ''}" href="#icons" data-doc-channel="icons"${initChannel === 'icons' ? ' aria-current="true"' : ''}>${tr('图标', 'Icons')}</a>
+        <a class="docs-top-nav__link docs-top-nav__link--ext" href="${tplBase}dashboard.html">${tr('商城 Demo', 'Store Demo')}<span aria-hidden="true"> ↗</span></a>
         <span class="docs-top-nav__pill is-instant" aria-hidden="true"></span>
       </nav>`}
     </div>
@@ -504,6 +505,7 @@
         </div>
         <div class="docs-mobile-back-links">
           <a class="kiln-docs__nav-link" href="${homeIndex}"><span>${tr('← 官网首页', '← Home')}</span></a>
+          <a class="kiln-docs__nav-link" href="${tplBase}dashboard.html"><span>${tr('商城 Demo →', 'Store Demo →')}</span></a>
         </div>
       </li>`;
 
@@ -566,7 +568,7 @@
 
   function syncTopNavPill(instant = false) {
     if (!topNav || !topNavPill) return;
-    const activeLink = topNav.querySelector('.docs-top-nav__link.is-active');
+    const activeLink = topNav.querySelector('.docs-top-nav__link[data-doc-channel].is-active');
     if (!activeLink || topNav.offsetWidth === 0 || activeLink.offsetWidth === 0) {
       topNavPill.style.opacity = '0';
       return;

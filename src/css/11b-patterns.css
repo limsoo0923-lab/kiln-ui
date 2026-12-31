@@ -319,6 +319,10 @@
   transition: border-color var(--kiln-duration-fast) ease, box-shadow var(--kiln-duration-fast) ease;
 }
 
+.kiln-media-picker.has-media .kiln-media-picker__thumb {
+  cursor: zoom-in;
+}
+
 @media (hover: hover) {
   .kiln-media-picker:not(.kiln-media-picker--cover) .kiln-media-picker__thumb:hover {
     border-color: var(--kiln-primary);
@@ -1166,7 +1170,7 @@
   overflow: hidden;
   border: 1px solid var(--kiln-border);
   background: var(--kiln-bg-subtle);
-  cursor: grab;
+  cursor: zoom-in;
   transition: opacity var(--kiln-duration-fast) ease, box-shadow var(--kiln-duration-fast) ease;
 }
 
@@ -1175,6 +1179,7 @@
 }
 
 .kiln-gallery-tile.is-dragging {
+  cursor: grabbing;
   opacity: 0.42;
 }
 

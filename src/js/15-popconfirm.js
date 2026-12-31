@@ -4,15 +4,22 @@ const popconfirmApi = (() => {
   let active = null;
   let bound = false;
 
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (tag === 'button') el.type = 'button';
+    if (text != null) el.textContent = text;
+    return el;
+  };
+
   function ensurePanel(trigger = null) {
     const portal = getPortal(trigger);
-    if (panel && panel.isConnected) {
+    if (panel?.isConnected) {
       if (!portal.contains(panel)) portal.appendChild(panel);
       else syncPortalTheme(trigger);
       return panel;
     }
-    panel = document.createElement('div');
-    panel.className = 'kiln-popconfirm';
+    panel = mk('div', 'kiln-popconfirm');
     panel.setAttribute('role', 'alertdialog');
     panel.setAttribute('aria-modal', 'false');
     panel.hidden = true;
@@ -25,8 +32,7 @@ const popconfirmApi = (() => {
     const vw = window.innerWidth || 1280;
     if (vw <= 600) {
       el.dataset.placement = 'sheet';
-      el.style.left = '';
-      el.style.top = '';
+      el.style.left = el.style.top = '';
       return;
     }
     const gap = 8;
@@ -43,69 +49,36 @@ const popconfirmApi = (() => {
       placement = 'top';
       top = tr.top - pr.height - gap;
     }
-    top = Math.max(gap, Math.min(vh - pr.height - gap, top));
-    const left = Math.max(gap, Math.min(vw - pr.width - gap, tr.left + tr.width - pr.width));
     el.dataset.placement = placement;
-    el.style.left = `${Math.round(left)}px`;
-    el.style.top = `${Math.round(top)}px`;
+    el.style.left = `${Math.round(Math.max(gap, Math.min(vw - pr.width - gap, tr.left + tr.width - pr.width)))}px`;
+    el.style.top = `${Math.round(Math.max(gap, Math.min(vh - pr.height - gap, top)))}px`;
   }
 
-  function settle(result, { restoreFocus = true, immediate = false } = {}) {
+  function settle(result, restoreFocus = true, immediate = false) {
     if (!active) return;
     const current = active;
     active = null;
     if (panel) hideFloatingPanel(panel, immediate);
-    if (restoreFocus && current.trigger?.isConnected && typeof current.trigger.focus === 'function') {
-      try { current.trigger.focus({ preventScroll: true }); } catch {}
-    }
+    if (restoreFocus && current.trigger?.isConnected) current.trigger.focus?.({ preventScroll: true });
     current.resolve(Boolean(result));
   }
 
   function renderPanel(el, opts, trigger) {
-    const head = document.createElement('div');
-    head.className = 'kiln-popconfirm__head';
-
-    const iconWrap = document.createElement('span');
-    iconWrap.className = opts.danger
-      ? 'kiln-popconfirm__icon kiln-popconfirm__icon--danger'
-      : 'kiln-popconfirm__icon';
+    const head = mk('div', 'kiln-popconfirm__head');
+    const iconWrap = mk('span', opts.danger ? 'kiln-popconfirm__icon kiln-popconfirm__icon--danger' : 'kiln-popconfirm__icon');
     iconWrap.setAttribute('aria-hidden', 'true');
     iconWrap.appendChild(createIconSvg('triangle-alert', 'kiln-icon', trigger));
-    head.appendChild(iconWrap);
 
-    const copy = document.createElement('div');
-    copy.className = 'kiln-popconfirm__copy';
+    const copy = mk('div', 'kiln-popconfirm__copy');
+    copy.appendChild(mk('p', 'kiln-popconfirm__title', opts.title || t('confirmDefaultTitle', trigger)));
+    if (opts.description) copy.appendChild(mk('p', 'kiln-popconfirm__desc', opts.description));
+    head.append(iconWrap, copy);
 
-    const title = document.createElement('p');
-    title.className = 'kiln-popconfirm__title';
-    title.textContent = opts.title || t('confirmDefaultTitle', trigger);
-    copy.appendChild(title);
-
-    if (opts.description) {
-      const desc = document.createElement('p');
-      desc.className = 'kiln-popconfirm__desc';
-      desc.textContent = opts.description;
-      copy.appendChild(desc);
-    }
-    head.appendChild(copy);
-
-    const actions = document.createElement('div');
-    actions.className = 'kiln-popconfirm__actions';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm';
-    cancelBtn.textContent = opts.cancelLabel || t('cancelLabel', trigger);
-    cancelBtn.addEventListener('click', () => settle(false, { restoreFocus: true }));
-
-    const confirmBtn = document.createElement('button');
-    confirmBtn.type = 'button';
-    confirmBtn.className = opts.danger
-      ? 'kiln-btn kiln-btn--danger-solid kiln-btn--sm'
-      : 'kiln-btn kiln-btn--primary kiln-btn--sm';
-    confirmBtn.textContent = opts.confirmLabel || t('confirmLabel', trigger);
-    confirmBtn.addEventListener('click', () => settle(true, { restoreFocus: true }));
-
+    const actions = mk('div', 'kiln-popconfirm__actions');
+    const cancelBtn = mk('button', 'kiln-btn kiln-btn--secondary kiln-btn--sm', opts.cancelLabel || t('cancelLabel', trigger));
+    cancelBtn.addEventListener('click', () => settle(false, true));
+    const confirmBtn = mk('button', `kiln-btn kiln-btn--${opts.danger ? 'danger-solid' : 'primary'} kiln-btn--sm`, opts.confirmLabel || t('confirmLabel', trigger));
+    confirmBtn.addEventListener('click', () => settle(true, true));
     actions.append(cancelBtn, confirmBtn);
     el.replaceChildren(head, actions);
     return cancelBtn;
@@ -115,12 +88,10 @@ const popconfirmApi = (() => {
     if (!trigger) return Promise.resolve(false);
     if (active) {
       const sameTrigger = active.trigger === trigger;
-      settle(false, { restoreFocus: false, immediate: true });
+      settle(false, false, true);
       if (sameTrigger) return Promise.resolve(false);
     }
-    const opts = typeof options === 'string'
-      ? { title: options }
-      : (options && typeof options === 'object' ? options : {});
+    const opts = typeof options === 'string' ? { title: options } : (options && typeof options === 'object' ? options : {});
     const el = ensurePanel(trigger);
     registerFloatingPanel(el, trigger);
     const cancelBtn = renderPanel(el, opts, trigger);
@@ -129,9 +100,7 @@ const popconfirmApi = (() => {
     return new Promise((resolve) => {
       active = { trigger, opts, resolve };
       showFloatingPanel(el, () => placePanel(trigger, el, opts.placement));
-      if (typeof cancelBtn.focus === 'function') {
-        try { cancelBtn.focus({ preventScroll: true }); } catch {}
-      }
+      cancelBtn.focus?.({ preventScroll: true });
     });
   }
 
@@ -142,7 +111,7 @@ const popconfirmApi = (() => {
     const reposition = rafThrottle(() => {
       if (!active || !panel || panel.hidden) return;
       if (panel.dataset.placement !== 'sheet' && !isAnchorInView(active.trigger)) {
-        settle(false, { restoreFocus: false, immediate: true });
+        settle(false, false, true);
         return;
       }
       placePanel(active.trigger, panel, active.opts.placement);
@@ -151,47 +120,46 @@ const popconfirmApi = (() => {
     document.addEventListener('scroll', reposition, { capture: true, passive: true });
 
     document.addEventListener('click', (event) => {
-      const target = event.target && typeof event.target.closest === 'function' ? event.target : null;
+      const target = event.target?.closest ? event.target : null;
       if (!target) return;
 
       const trigger = target.closest('[data-kiln-popconfirm]');
       if (trigger) {
         event.preventDefault();
         if (active && active.trigger === trigger) {
-          settle(false, { restoreFocus: false, immediate: true });
+          settle(false, false, true);
           return;
         }
-        const opts = {
+        open(trigger, {
           title: trigger.getAttribute('data-kiln-popconfirm') || t('confirmDefaultTitle', trigger),
           description: trigger.getAttribute('data-kiln-popconfirm-desc') || '',
           confirmLabel: trigger.getAttribute('data-kiln-popconfirm-confirm') || t('confirmLabel', trigger),
           cancelLabel: trigger.getAttribute('data-kiln-popconfirm-cancel') || t('cancelLabel', trigger),
           danger: trigger.hasAttribute('data-kiln-popconfirm-danger'),
-        };
-        open(trigger, opts).then((confirmed) => {
-          if (!trigger.isConnected) return;
-          const evName = confirmed ? 'kiln:popconfirm-confirm' : 'kiln:popconfirm-cancel';
-          trigger.dispatchEvent(new CustomEvent(evName, { bubbles: true, detail: { trigger } }));
+        }).then((confirmed) => {
+          if (trigger.isConnected) {
+            trigger.dispatchEvent(new CustomEvent(confirmed ? 'kiln:popconfirm-confirm' : 'kiln:popconfirm-cancel', { bubbles: true, detail: { trigger } }));
+          }
         });
         return;
       }
 
       if (active && panel && !panel.hidden && !panel.contains(target) && !active.trigger.contains?.(target)) {
-        settle(false, { restoreFocus: false });
+        settle(false, false);
       }
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && active && panel && !panel.hidden && !event.defaultPrevented) {
         event.preventDefault();
-        settle(false, { restoreFocus: true });
+        settle(false, true);
       }
     });
   }
 
   registerFloatingController({
     isOpen: () => Boolean(active && panel && !panel.hidden),
-    close: (restoreFocus = true) => settle(false, { restoreFocus }),
+    close: (restoreFocus = true) => settle(false, restoreFocus),
   });
 
   registerModule(() => bindGlobal());
@@ -201,12 +169,8 @@ const popconfirmApi = (() => {
       if (!scope && panel && !panel.isConnected) panel = null;
       return;
     }
-    if (!scope && !active.trigger?.isConnected) {
-      settle(false, { restoreFocus: false, immediate: true });
-      return;
-    }
-    if (scope && (scope === active.trigger || scope.contains?.(active.trigger))) {
-      settle(false, { restoreFocus: false, immediate: true });
+    if ((!scope && !active.trigger?.isConnected) || (scope && (scope === active.trigger || scope.contains?.(active.trigger)))) {
+      settle(false, false, true);
     }
   });
 

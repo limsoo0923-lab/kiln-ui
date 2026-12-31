@@ -1,27 +1,38 @@
-/* Accessible Enhanced Select (Listbox) with silky enter/exit & Portal Lifecycle Cleanup */
+/* Accessible Enhanced Select (Listbox & Combobox) with silky enter/exit & Portal Lifecycle Cleanup */
 (() => {
   let serial = 0;
   let openInstance = null;
-  let globalListenersBound = false;
-  const instances = new Set();
+  let openCombo = null;
+  let globalsBound = false;
+  const allInstances = new Set();
+  const OPT_SEL = '[role="option"]:not([aria-disabled="true"])';
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (tag === 'button') el.type = 'button';
+    if (text != null) el.textContent = text;
+    return el;
+  };
 
-  function place(instance) {
-    if (!instance || instance.menu.hidden) return;
-    positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: 'min' });
+  function place(inst) {
+    if (!inst || inst.menu.hidden) return;
+    positionFloating(inst.trigger, inst.menu, { align: 'start', gap: 6, edge: 12, matchWidth: inst.isCombo ? true : 'min' });
   }
 
-  function close(instance, restoreFocus = false, immediate = false) {
-    if (!instance) return;
-    hideFloatingPanel(instance.menu, immediate);
-    instance.trigger.setAttribute('aria-expanded', 'false');
-    if (openInstance === instance) openInstance = null;
-    if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus({ preventScroll: true });
+  function closeInst(inst, restoreFocus = false, immediate = false) {
+    if (!inst) return;
+    hideFloatingPanel(inst.menu, immediate);
+    inst.trigger.setAttribute('aria-expanded', 'false');
+    if (openInstance === inst) openInstance = null;
+    if (openCombo === inst) openCombo = null;
+    if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
   }
 
-  function restoreSelect(instance) {
-    instance.controller.abort();
-    instance.observer?.disconnect();
-    const { select, wrapper, previous } = instance;
+  function teardown(inst) {
+    if (openInstance === inst || openCombo === inst) closeInst(inst, false, true);
+    inst.controller.abort();
+    inst.observer?.disconnect();
+    const { select, wrapper, previous } = inst;
     delete select.dataset.kilnListboxReady;
     delete select.dataset.kilnComboboxReady;
     for (const [attr, value] of previous) {
@@ -29,127 +40,140 @@
       else select.setAttribute(attr, value);
     }
     if (select.parentNode === wrapper) wrapper.replaceWith(select);
+    inst.menu.remove();
+    allInstances.delete(inst);
   }
 
-  function teardownInstance(instance) {
-    if (openInstance === instance) close(instance, false, true);
-    restoreSelect(instance);
-    instance.menu.remove();
-    instances.delete(instance);
+  function wrapSelect(select, cls) {
+    const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
+    const wrapper = mk('div', cls);
+    select.parentNode?.insertBefore(wrapper, select);
+    wrapper.appendChild(select);
+    select.setAttribute('aria-hidden', 'true');
+    select.tabIndex = -1;
+    return { previous, wrapper };
+  }
+
+  function syncMirroredAria(select, trigger) {
+    if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
+    else trigger.removeAttribute('aria-invalid');
+    const desc = select.getAttribute('aria-describedby');
+    if (desc) trigger.setAttribute('aria-describedby', desc);
+    else trigger.removeAttribute('aria-describedby');
+  }
+
+  function observeSelect(inst, syncFn, signal) {
+    const { select } = inst;
+    select.addEventListener('change', () => syncFn(inst), { signal });
+    select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncFn(inst); }), { signal });
+    inst.observer = new MutationObserver(() => syncFn(inst));
+    inst.observer.observe(select, {
+      attributes: true,
+      attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
+      childList: true,
+      subtree: true,
+    });
+    allInstances.add(inst);
+    syncFn(inst);
   }
 
   function resolveLabels(select, wrapper, menuId) {
     const associated = [];
-    if (select.labels && select.labels.length > 0) {
+    if (select.labels?.length > 0) {
       associated.push(...select.labels);
     } else {
-      if (select.id) {
-        associated.push(...document.querySelectorAll(`label[for="${escapeSelector(select.id)}"]`));
-      }
+      if (select.id) associated.push(...document.querySelectorAll(`label[for="${escapeSelector(select.id)}"]`));
       const wrapping = select.closest('label');
       if (wrapping && !associated.includes(wrapping)) associated.push(wrapping);
     }
-
     const labelIds = [];
     associated.forEach((labelEl, idx) => {
-      if (labelEl.contains(wrapper)) {
-        const heading = labelEl.querySelector('.kiln-label');
-        if (heading && !heading.contains(wrapper)) {
-          if (!heading.id) heading.id = `${menuId}-lbl-${idx}`;
-          labelIds.push(heading.id);
-        }
-      } else {
-        if (!labelEl.id) labelEl.id = `${menuId}-lbl-${idx}`;
-        labelIds.push(labelEl.id);
+      const target = labelEl.contains(wrapper) ? labelEl.querySelector('.kiln-label') : labelEl;
+      if (target && (!labelEl.contains(wrapper) || !target.contains(wrapper))) {
+        if (!target.id) target.id = `${menuId}-lbl-${idx}`;
+        labelIds.push(target.id);
       }
     });
-
     return { labels: associated, labelId: labelIds.join(' ') };
   }
 
-  function sync(instance) {
-    const { select, trigger, valueEl, menu, labelId } = instance;
-    const options = [...select.options];
-    const selected = select.selectedOptions[0] || options[0];
-    valueEl.textContent = selected?.textContent?.trim() || '';
-    valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
-    trigger.disabled = select.disabled;
-    if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
-    else trigger.removeAttribute('aria-invalid');
-    const description = select.getAttribute('aria-describedby');
-    if (description) trigger.setAttribute('aria-describedby', description);
-    else trigger.removeAttribute('aria-describedby');
-
-    const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
-    if (explicitLabelledBy) {
-      menu.setAttribute('aria-labelledby', explicitLabelledBy);
-      trigger.setAttribute('aria-labelledby', `${explicitLabelledBy} ${valueEl.id}`);
-    } else {
-      const explicitLabel = select.getAttribute('aria-label')?.trim() || t('listboxDefaultLabel');
-      menu.setAttribute('aria-label', explicitLabel);
-    }
-
-    menu.replaceChildren();
+  function appendOptionNodes(hostEl, idPrefix, select, options, isSelectedFn, filterFn) {
+    hostEl.replaceChildren();
+    let count = 0;
     let currentGroup = null;
     let currentGroupLabel = '';
-
     options.forEach((option) => {
+      const label = option.textContent.trim();
+      if (filterFn && !filterFn(option, label)) return;
+      count += 1;
       const optgroup = option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement : null;
       const groupLabel = optgroup?.label?.trim() || '';
       if (groupLabel !== currentGroupLabel) {
         currentGroupLabel = groupLabel;
         currentGroup = null;
         if (groupLabel) {
-          currentGroup = document.createElement('div');
-          currentGroup.className = 'kiln-listbox__group';
+          currentGroup = mk('div', 'kiln-listbox__group');
           currentGroup.setAttribute('role', 'group');
-          const heading = document.createElement('div');
-          heading.className = 'kiln-listbox__group-label';
-          heading.id = `${menu.id}-g-${++serial}`;
-          heading.textContent = groupLabel;
+          const heading = mk('div', 'kiln-listbox__group-label', groupLabel);
+          heading.id = `${idPrefix}-g-${++serial}`;
           currentGroup.setAttribute('aria-labelledby', heading.id);
           currentGroup.appendChild(heading);
-          menu.appendChild(currentGroup);
+          hostEl.appendChild(currentGroup);
         }
       }
-
-      const item = document.createElement('div');
-      item.className = 'kiln-listbox__option';
+      const item = mk('div', 'kiln-listbox__option');
       item.setAttribute('role', 'option');
-      item.setAttribute('aria-selected', String(option === selected));
+      item.setAttribute('aria-selected', String(isSelectedFn(option)));
       item.setAttribute('tabindex', '-1');
       if (option.disabled || optgroup?.disabled) item.setAttribute('aria-disabled', 'true');
       item.dataset.value = option.value;
-
-      const labelSpan = document.createElement('span');
-      labelSpan.textContent = option.textContent.trim();
-      item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
-      (currentGroup || menu).appendChild(item);
+      item.append(mk('span', '', label), createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
+      (currentGroup || hostEl).appendChild(item);
     });
-
-    if (!menu.hidden) place(instance);
+    return count;
   }
 
-  function choose(instance, val) {
-    const option = [...instance.select.options].find((o) => o.value === val);
+  function syncListbox(inst) {
+    const { select, trigger, valueEl, menu, labelId } = inst;
+    const options = [...select.options];
+    const selected = select.selectedOptions[0] || options[0];
+    valueEl.textContent = selected?.textContent?.trim() || '';
+    valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
+    trigger.disabled = select.disabled;
+    syncMirroredAria(select, trigger);
+
+    const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
+    if (explicitLabelledBy) {
+      menu.setAttribute('aria-labelledby', explicitLabelledBy);
+      trigger.setAttribute('aria-labelledby', `${explicitLabelledBy} ${valueEl.id}`);
+    } else {
+      menu.setAttribute('aria-label', select.getAttribute('aria-label')?.trim() || t('listboxDefaultLabel'));
+    }
+
+    appendOptionNodes(menu, menu.id, select, options, (opt) => opt === selected);
+    if (!menu.hidden) place(inst);
+  }
+
+  function chooseListbox(inst, val) {
+    const option = [...inst.select.options].find((o) => o.value === val);
     if (!option || option.disabled || option.parentElement?.disabled) return;
-    instance.select.value = val;
-    instance.select.dispatchEvent(new Event('change', { bubbles: true }));
-    sync(instance);
-    close(instance, true);
+    inst.select.value = val;
+    inst.select.dispatchEvent(new Event('change', { bubbles: true }));
+    syncListbox(inst);
+    closeInst(inst, true);
   }
 
-  function open(instance, focusDir = 0) {
-    if (instance.select.disabled) return;
-    if (openInstance && openInstance !== instance) close(openInstance, false, true);
+  function openListbox(inst, focusDir = 0) {
+    if (inst.select.disabled) return;
+    if (openInstance && openInstance !== inst) closeInst(openInstance, false, true);
     closeAllFloating();
-    syncPortalTheme(instance.trigger);
-    sync(instance);
-    openInstance = instance;
-    showFloatingPanel(instance.menu, () => place(instance));
-    instance.trigger.setAttribute('aria-expanded', 'true');
+    syncPortalTheme(inst.trigger);
+    syncListbox(inst);
+    openInstance = inst;
+    showFloatingPanel(inst.menu, () => place(inst));
+    inst.trigger.setAttribute('aria-expanded', 'true');
 
-    const options = [...instance.menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+    const options = [...inst.menu.querySelectorAll(OPT_SEL)];
     if (!options.length) return;
     const selectedIdx = options.findIndex((o) => o.getAttribute('aria-selected') === 'true');
     let nextIdx = selectedIdx < 0 ? (focusDir < 0 ? options.length - 1 : 0) : selectedIdx;
@@ -158,72 +182,143 @@
     window.requestAnimationFrame(() => options[nextIdx]?.focus({ preventScroll: true }));
   }
 
+  function renderComboOptions(inst, query = '') {
+    const q = query.trim().toLowerCase();
+    const visibleCount = appendOptionNodes(
+      inst.listEl,
+      inst.listEl.id,
+      inst.select,
+      [...inst.select.options],
+      (opt) => opt.selected,
+      q ? (opt, label) => label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q) : null,
+    );
+    inst.emptyEl.hidden = visibleCount > 0;
+    if (!inst.menu.hidden) place(inst);
+  }
+
+  function syncCombo(inst) {
+    const { select, trigger, valuesEl, searchInput } = inst;
+    const selected = [...select.selectedOptions];
+    const i18n = getI18n(select);
+    trigger.setAttribute('aria-disabled', String(select.disabled));
+    trigger.tabIndex = select.disabled ? -1 : 0;
+    syncMirroredAria(select, trigger);
+    const ariaLbl = select.getAttribute('aria-label');
+    if (ariaLbl) trigger.setAttribute('aria-label', ariaLbl);
+
+    valuesEl.replaceChildren();
+    if (!selected.length) {
+      valuesEl.appendChild(mk('span', 'kiln-combobox__placeholder', select.dataset.placeholder || i18n.comboboxPlaceholder));
+    } else if (!select.multiple) {
+      valuesEl.appendChild(mk('span', 'kiln-listbox__value', selected[0].textContent.trim()));
+    } else {
+      selected.forEach((opt) => {
+        const text = opt.textContent.trim();
+        const chip = mk('span', 'kiln-combobox__chip');
+        chip.appendChild(mk('span', '', text));
+        if (!(select.disabled || opt.disabled || opt.parentElement?.disabled)) {
+          const btn = mk('button', 'kiln-combobox__chip-remove');
+          btn.setAttribute('aria-label', `${i18n.removeLabel} ${text}`);
+          btn.appendChild(createIconSvg('x', 'kiln-icon', select));
+          btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (select.disabled || opt.disabled || opt.parentElement?.disabled) return;
+            const prevIdx = [...valuesEl.querySelectorAll('.kiln-combobox__chip-remove')].indexOf(btn);
+            opt.selected = false;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            syncCombo(inst);
+            const rem = valuesEl.querySelectorAll('.kiln-combobox__chip-remove');
+            const nextFocus = rem[Math.min(prevIdx, rem.length - 1)] || trigger;
+            if (nextFocus.isConnected) nextFocus.focus();
+          });
+          chip.appendChild(btn);
+        }
+        valuesEl.appendChild(chip);
+      });
+    }
+    renderComboOptions(inst, searchInput.value);
+  }
+
+  function openComboMenu(inst) {
+    if (inst.select.disabled) return;
+    closeAllFloating();
+    getPortal(inst.select).appendChild(inst.menu);
+    inst.searchInput.value = '';
+    syncCombo(inst);
+    openCombo = inst;
+    inst.trigger.setAttribute('aria-expanded', 'true');
+    showFloatingPanel(inst.menu, () => place(inst));
+    window.requestAnimationFrame(() => inst.searchInput.focus({ preventScroll: true }));
+  }
+
   registerFloatingController({
-    isOpen: () => Boolean(openInstance && openInstance.menu.classList.contains('is-open')),
-    close: (restoreFocus) => { if (openInstance) close(openInstance, restoreFocus); },
+    isOpen: () => Boolean(openInstance?.menu.classList.contains('is-open')),
+    close: (restoreFocus) => { if (openInstance) closeInst(openInstance, restoreFocus); },
+  });
+  registerFloatingController({
+    isOpen: () => Boolean(openCombo?.menu.classList.contains('is-open')),
+    close: (restoreFocus) => { if (openCombo) closeInst(openCombo, restoreFocus); },
   });
 
   registerCleanup((scope) => {
-    for (const inst of [...instances]) {
-      if (!inst.select.isConnected || (scope && scope.contains(inst.select))) {
-        teardownInstance(inst);
-      }
+    for (const inst of [...allInstances]) {
+      if (!inst.select.isConnected || (scope && scope.contains(inst.select))) teardown(inst);
     }
   });
 
-  function bindGlobal() {
-    if (globalListenersBound) return;
-    globalListenersBound = true;
+  function bindGlobals() {
+    if (globalsBound) return;
+    globalsBound = true;
     document.addEventListener('click', (event) => {
       if (openInstance && !openInstance.wrapper.contains(event.target) && !openInstance.menu.contains(event.target)) {
-        close(openInstance);
+        closeInst(openInstance);
+      }
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (openCombo && !openCombo.wrapper.contains(event.target) && !openCombo.menu.contains(event.target)) {
+        closeInst(openCombo);
       }
     });
     const reposition = rafThrottle(() => {
-      if (!openInstance) return;
-      if (!isAnchorInView(openInstance.trigger)) close(openInstance);
-      else place(openInstance);
+      for (const active of [openInstance, openCombo]) {
+        if (!active) continue;
+        if (!isAnchorInView(active.trigger)) closeInst(active);
+        else place(active);
+      }
     });
     window.addEventListener('resize', reposition, { passive: true });
     document.addEventListener('scroll', reposition, { capture: true, passive: true });
-    const closeOnNav = () => { if (openInstance) close(openInstance, false, true); };
+    const closeOnNav = () => {
+      if (openInstance) closeInst(openInstance, false, true);
+      if (openCombo) closeInst(openCombo, false, true);
+    };
     window.addEventListener('hashchange', closeOnNav, { passive: true });
     window.addEventListener('popstate', closeOnNav, { passive: true });
   }
 
   registerModule((scope) => {
-    bindGlobal();
+    bindGlobals();
+
     queryAllWithSelf(scope, 'select[data-kiln-listbox]').forEach((select) => {
       if (select.dataset.kilnListboxReady === 'true') return;
       select.dataset.kilnListboxReady = 'true';
       const controller = new AbortController();
       const { signal } = controller;
-      const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
-
-      const wrapper = document.createElement('div');
-      wrapper.className = `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`;
-      select.parentNode?.insertBefore(wrapper, select);
-      wrapper.appendChild(select);
-      select.setAttribute('aria-hidden', 'true');
-      select.tabIndex = -1;
+      const { previous, wrapper } = wrapSelect(select, `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`);
 
       const menuId = `kiln-listbox-${++serial}`;
-      const trigger = document.createElement('button');
-      trigger.type = 'button';
-      trigger.className = 'kiln-listbox__trigger';
+      const trigger = mk('button', 'kiln-listbox__trigger');
       trigger.setAttribute('aria-haspopup', 'listbox');
       trigger.setAttribute('aria-expanded', 'false');
       trigger.setAttribute('aria-controls', menuId);
 
-      const valueEl = document.createElement('span');
+      const valueEl = mk('span', 'kiln-listbox__value');
       valueEl.id = `${menuId}-val`;
-      valueEl.className = 'kiln-listbox__value';
       trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
       wrapper.appendChild(trigger);
 
-      const menu = document.createElement('div');
+      const menu = mk('div', 'kiln-listbox__menu');
       menu.id = menuId;
-      menu.className = 'kiln-listbox__menu';
       menu.setAttribute('role', 'listbox');
       menu.hidden = true;
       getPortal(select).appendChild(menu);
@@ -238,38 +333,33 @@
         }, { signal });
       });
 
-      const instance = { controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
+      const inst = { isCombo: false, controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
 
-      trigger.addEventListener('click', () => {
-        if (!menu.classList.contains('is-open')) open(instance);
-        else close(instance);
-      });
-
+      trigger.addEventListener('click', () => (menu.classList.contains('is-open') ? closeInst(inst) : openListbox(inst)));
       trigger.addEventListener('keydown', (event) => {
         if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
           event.preventDefault();
-          open(instance, event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0);
+          openListbox(inst, event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0);
         } else if (event.key === 'Escape' && menu.classList.contains('is-open')) {
           event.preventDefault();
           event.stopPropagation();
-          close(instance);
+          closeInst(inst);
         }
       });
 
       menu.addEventListener('click', (event) => {
         const opt = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
-        if (opt && opt.getAttribute('aria-disabled') !== 'true') choose(instance, opt.dataset.value ?? '');
+        if (opt && opt.getAttribute('aria-disabled') !== 'true') chooseListbox(inst, opt.dataset.value ?? '');
       });
-
       menu.addEventListener('keydown', (event) => {
-        const options = [...menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+        const options = [...menu.querySelectorAll(OPT_SEL)];
         const current = options.indexOf(document.activeElement);
         if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          close(instance, true);
+          closeInst(inst, true);
         } else if (event.key === 'Tab') {
-          close(instance, true);
+          closeInst(inst, true);
         } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
           event.preventDefault();
           if (!options.length) return;
@@ -282,252 +372,41 @@
         } else if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           const opt = document.activeElement?.closest?.('[role="option"]');
-          if (opt && opt.getAttribute('aria-disabled') !== 'true') choose(instance, opt.dataset.value ?? '');
+          if (opt && opt.getAttribute('aria-disabled') !== 'true') chooseListbox(inst, opt.dataset.value ?? '');
         }
       });
 
-      select.addEventListener('change', () => sync(instance), { signal });
-      select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(instance); }), { signal });
-
-      instance.observer = new MutationObserver(() => sync(instance));
-      instance.observer.observe(select, {
-        attributes: true,
-        attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
-        childList: true,
-        subtree: true,
-      });
-
-      instances.add(instance);
-      sync(instance);
-    });
-  });
-
-  /* Searchable Single / Multi-Select Combobox (select[data-kiln-combobox]) */
-  let comboSerial = 0;
-  let openCombo = null;
-  let comboGlobalBound = false;
-  const comboInstances = new Set();
-
-  function placeCombo(inst) {
-    if (!inst || inst.menu.hidden) return;
-    positionFloating(inst.trigger, inst.menu, { align: 'start', gap: 6, edge: 12, matchWidth: true });
-  }
-
-  function closeCombo(inst, restoreFocus = false, immediate = false) {
-    if (!inst) return;
-    hideFloatingPanel(inst.menu, immediate);
-    inst.trigger.setAttribute('aria-expanded', 'false');
-    if (openCombo === inst) openCombo = null;
-    if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
-  }
-
-  function teardownCombo(inst) {
-    if (openCombo === inst) closeCombo(inst, false, true);
-    restoreSelect(inst);
-    inst.menu.remove();
-    comboInstances.delete(inst);
-  }
-
-  function renderComboOptions(inst, query = '') {
-    const q = query.trim().toLowerCase();
-    const { select, listEl, emptyEl } = inst;
-    listEl.replaceChildren();
-    let visibleCount = 0;
-    let currentGroup = null;
-    let currentGroupLabel = '';
-
-    [...select.options].forEach((option) => {
-      const label = option.textContent.trim();
-      if (q && !label.toLowerCase().includes(q) && !option.value.toLowerCase().includes(q)) return;
-      visibleCount += 1;
-
-      const optgroup = option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement : null;
-      const groupLabel = optgroup?.label?.trim() || '';
-      if (groupLabel !== currentGroupLabel) {
-        currentGroupLabel = groupLabel;
-        currentGroup = null;
-        if (groupLabel) {
-          currentGroup = document.createElement('div');
-          currentGroup.className = 'kiln-listbox__group';
-          currentGroup.setAttribute('role', 'group');
-          const heading = document.createElement('div');
-          heading.className = 'kiln-listbox__group-label';
-          heading.id = `${listEl.id}-g-${++comboSerial}`;
-          heading.textContent = groupLabel;
-          currentGroup.setAttribute('aria-labelledby', heading.id);
-          currentGroup.appendChild(heading);
-          listEl.appendChild(currentGroup);
-        }
-      }
-
-      const row = document.createElement('div');
-      row.className = 'kiln-listbox__option';
-      row.setAttribute('role', 'option');
-      row.setAttribute('aria-selected', String(option.selected));
-      row.setAttribute('tabindex', '-1');
-      const isDisabled = Boolean(option.disabled || optgroup?.disabled);
-      if (isDisabled) row.setAttribute('aria-disabled', 'true');
-      row.dataset.value = option.value;
-      const textSpan = document.createElement('span');
-      textSpan.textContent = label;
-      row.append(textSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
-      (currentGroup || listEl).appendChild(row);
+      observeSelect(inst, syncListbox, signal);
     });
 
-    emptyEl.hidden = visibleCount > 0;
-    if (!inst.menu.hidden) placeCombo(inst);
-  }
-
-  function syncCombo(inst) {
-    const { select, trigger, valuesEl, searchInput } = inst;
-    const isMulti = select.multiple;
-    const selected = [...select.selectedOptions];
-    const i18n = getI18n(select);
-    const placeholder = select.dataset.placeholder || i18n.comboboxPlaceholder;
-    trigger.setAttribute('aria-disabled', String(select.disabled));
-    trigger.tabIndex = select.disabled ? -1 : 0;
-    const inv = select.getAttribute('aria-invalid');
-    if (inv === 'true') trigger.setAttribute('aria-invalid', 'true');
-    else trigger.removeAttribute('aria-invalid');
-    const descBy = select.getAttribute('aria-describedby');
-    if (descBy) trigger.setAttribute('aria-describedby', descBy);
-    else trigger.removeAttribute('aria-describedby');
-    const ariaLbl = select.getAttribute('aria-label');
-    if (ariaLbl) trigger.setAttribute('aria-label', ariaLbl);
-
-    valuesEl.replaceChildren();
-    if (!selected.length) {
-      const ph = document.createElement('span');
-      ph.className = 'kiln-combobox__placeholder';
-      ph.textContent = placeholder;
-      valuesEl.appendChild(ph);
-    } else if (!isMulti) {
-      const valSpan = document.createElement('span');
-      valSpan.className = 'kiln-listbox__value';
-      valSpan.textContent = selected[0].textContent.trim();
-      valuesEl.appendChild(valSpan);
-    } else {
-      selected.forEach((opt) => {
-        const chip = document.createElement('span');
-        chip.className = 'kiln-combobox__chip';
-        const txt = document.createElement('span');
-        txt.textContent = opt.textContent.trim();
-        chip.appendChild(txt);
-        const isOptDisabled = Boolean(select.disabled || opt.disabled || opt.parentElement?.disabled);
-        if (!isOptDisabled) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'kiln-combobox__chip-remove';
-          btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
-          btn.appendChild(createIconSvg('x', 'kiln-icon', select));
-          btn.addEventListener('click', (event) => {
-            event.stopPropagation();
-            if (select.disabled || opt.disabled || opt.parentElement?.disabled) return;
-            const prevIdx = [...valuesEl.querySelectorAll('.kiln-combobox__chip-remove')].indexOf(btn);
-            opt.selected = false;
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-            syncCombo(inst);
-            const remainingBtns = valuesEl.querySelectorAll('.kiln-combobox__chip-remove');
-            const nextFocus = remainingBtns[Math.min(prevIdx, remainingBtns.length - 1)] || trigger;
-            if (nextFocus.isConnected) nextFocus.focus();
-          });
-          chip.appendChild(btn);
-        }
-        valuesEl.appendChild(chip);
-      });
-    }
-
-    renderComboOptions(inst, searchInput.value);
-  }
-
-  function openComboMenu(inst) {
-    if (inst.select.disabled) return;
-    closeAllFloating();
-    getPortal(inst.select).appendChild(inst.menu);
-    inst.searchInput.value = '';
-    syncCombo(inst);
-    openCombo = inst;
-    inst.trigger.setAttribute('aria-expanded', 'true');
-    showFloatingPanel(inst.menu, () => placeCombo(inst));
-    window.requestAnimationFrame(() => inst.searchInput.focus({ preventScroll: true }));
-  }
-
-  registerFloatingController({
-    isOpen: () => Boolean(openCombo && openCombo.menu.classList.contains('is-open')),
-    close: (restoreFocus) => { if (openCombo) closeCombo(openCombo, restoreFocus); },
-  });
-
-  registerCleanup((scope) => {
-    for (const inst of [...comboInstances]) {
-      if (!inst.select.isConnected || (scope && scope.contains(inst.select))) {
-        teardownCombo(inst);
-      }
-    }
-  });
-
-  function bindComboGlobals() {
-    if (comboGlobalBound) return;
-    comboGlobalBound = true;
-    document.addEventListener('pointerdown', (event) => {
-      if (!openCombo) return;
-      if (openCombo.wrapper.contains(event.target) || openCombo.menu.contains(event.target)) return;
-      closeCombo(openCombo);
-    });
-    const reposition = rafThrottle(() => {
-      if (!openCombo) return;
-      if (!isAnchorInView(openCombo.trigger)) closeCombo(openCombo);
-      else placeCombo(openCombo);
-    });
-    window.addEventListener('resize', reposition, { passive: true });
-    document.addEventListener('scroll', reposition, { capture: true, passive: true });
-    const closeOnNav = () => { if (openCombo) closeCombo(openCombo, false, true); };
-    window.addEventListener('hashchange', closeOnNav, { passive: true });
-    window.addEventListener('popstate', closeOnNav, { passive: true });
-  }
-
-  registerModule((scope) => {
-    bindComboGlobals();
     queryAllWithSelf(scope, 'select[data-kiln-combobox]').forEach((select) => {
       if (select.dataset.kilnComboboxReady === 'true') return;
       select.dataset.kilnComboboxReady = 'true';
       const controller = new AbortController();
       const { signal } = controller;
-      const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
+      const { previous, wrapper } = wrapSelect(select, 'kiln-combobox');
 
-      const wrapper = document.createElement('div');
-      wrapper.className = 'kiln-combobox';
-      select.parentNode.insertBefore(wrapper, select);
-      wrapper.appendChild(select);
-      select.tabIndex = -1;
-      select.setAttribute('aria-hidden', 'true');
-
-      const menuId = `kiln-combobox-menu-${++comboSerial}`;
+      const menuId = `kiln-combobox-menu-${++serial}`;
       const listId = `${menuId}-list`;
-      const trigger = document.createElement('div');
-      trigger.className = 'kiln-combobox__trigger';
+      const trigger = mk('div', 'kiln-combobox__trigger');
       trigger.setAttribute('role', 'combobox');
       trigger.setAttribute('aria-haspopup', 'listbox');
       trigger.setAttribute('aria-expanded', 'false');
       trigger.setAttribute('aria-controls', listId);
       trigger.tabIndex = 0;
 
-      const valuesEl = document.createElement('div');
-      valuesEl.className = 'kiln-combobox__values';
-      const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select);
-      trigger.append(valuesEl, chevron);
+      const valuesEl = mk('div', 'kiln-combobox__values');
+      trigger.append(valuesEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
       wrapper.appendChild(trigger);
 
-      const menu = document.createElement('div');
-      menu.className = 'kiln-listbox__menu kiln-combobox__menu';
+      const menu = mk('div', 'kiln-listbox__menu kiln-combobox__menu');
       menu.id = menuId;
       menu.hidden = true;
 
-      const searchWrap = document.createElement('div');
-      searchWrap.className = 'kiln-combobox__search-wrap';
       const i18n = getI18n(select);
-      const searchInput = document.createElement('input');
+      const searchWrap = mk('div', 'kiln-combobox__search-wrap');
+      const searchInput = mk('input', 'kiln-combobox__search');
       searchInput.type = 'search';
-      searchInput.className = 'kiln-combobox__search';
       const searchLabel = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
       searchInput.placeholder = searchLabel;
       searchInput.setAttribute('aria-label', searchLabel);
@@ -535,21 +414,18 @@
       searchInput.autocomplete = 'off';
       searchWrap.append(createIconSvg('search', 'kiln-icon', select), searchInput);
 
-      const listEl = document.createElement('div');
+      const listEl = mk('div', 'kiln-combobox__list');
       listEl.id = listId;
-      listEl.className = 'kiln-combobox__list';
       listEl.setAttribute('role', 'listbox');
       if (select.multiple) listEl.setAttribute('aria-multiselectable', 'true');
 
-      const emptyEl = document.createElement('div');
-      emptyEl.className = 'kiln-combobox__empty';
-      emptyEl.textContent = select.dataset.emptyText || i18n.comboboxEmptyText;
+      const emptyEl = mk('div', 'kiln-combobox__empty', select.dataset.emptyText || i18n.comboboxEmptyText);
       emptyEl.hidden = true;
 
       menu.append(searchWrap, listEl, emptyEl);
       getPortal(select).appendChild(menu);
 
-      const inst = { controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
+      const inst = { isCombo: true, controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
 
       const labelInfo = resolveLabels(select, wrapper, menuId);
       if (labelInfo.labelId) {
@@ -568,11 +444,7 @@
         }, { signal });
       });
 
-      trigger.addEventListener('click', () => {
-        if (!menu.classList.contains('is-open')) openComboMenu(inst);
-        else closeCombo(inst);
-      });
-
+      trigger.addEventListener('click', () => (menu.classList.contains('is-open') ? closeInst(inst) : openComboMenu(inst)));
       trigger.addEventListener('keydown', (event) => {
         if (event.target !== trigger) return;
         if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
@@ -581,7 +453,7 @@
         } else if (event.key === 'Escape' && menu.classList.contains('is-open')) {
           event.preventDefault();
           event.stopPropagation();
-          closeCombo(inst);
+          closeInst(inst);
         }
       });
 
@@ -590,46 +462,41 @@
         if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          closeCombo(inst, true);
+          closeInst(inst, true);
         } else if (event.key === 'Tab') {
-          closeCombo(inst, false);
+          closeInst(inst, false);
         } else if (event.key === 'ArrowDown') {
           event.preventDefault();
-          listEl.querySelector('[role="option"]:not([aria-disabled="true"])')?.focus();
+          listEl.querySelector(OPT_SEL)?.focus();
         } else if (event.key === 'ArrowUp') {
           event.preventDefault();
-          const rows = listEl.querySelectorAll('[role="option"]:not([aria-disabled="true"])');
+          const rows = listEl.querySelectorAll(OPT_SEL);
           rows[rows.length - 1]?.focus();
         }
       });
 
-      function toggleValue(val) {
+      const toggleValue = (val) => {
         const opt = [...select.options].find((o) => o.value === val);
         if (!opt || opt.disabled || opt.parentElement?.disabled) return;
-        if (select.multiple) {
-          opt.selected = !opt.selected;
-        } else {
-          select.value = val;
-          closeCombo(inst, true);
-        }
+        if (select.multiple) opt.selected = !opt.selected;
+        else { select.value = val; closeInst(inst, true); }
         select.dispatchEvent(new Event('change', { bubbles: true }));
         syncCombo(inst);
-      }
+      };
 
       listEl.addEventListener('click', (event) => {
         const row = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
         if (row && row.getAttribute('aria-disabled') !== 'true') toggleValue(row.dataset.value ?? '');
       });
-
       listEl.addEventListener('keydown', (event) => {
-        const rows = [...listEl.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+        const rows = [...listEl.querySelectorAll(OPT_SEL)];
         const idx = rows.indexOf(document.activeElement);
         if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          closeCombo(inst, true);
+          closeInst(inst, true);
         } else if (event.key === 'Tab') {
-          closeCombo(inst, true);
+          closeInst(inst, true);
         } else if (event.key === 'Home') {
           event.preventDefault();
           rows[0]?.focus();
@@ -650,19 +517,7 @@
         }
       });
 
-      select.addEventListener('change', () => syncCombo(inst), { signal });
-      select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncCombo(inst); }), { signal });
-
-      inst.observer = new MutationObserver(() => syncCombo(inst));
-      inst.observer.observe(select, {
-        attributes: true,
-        attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
-        childList: true,
-        subtree: true,
-      });
-
-      comboInstances.add(inst);
-      syncCombo(inst);
+      observeSelect(inst, syncCombo, signal);
     });
   });
 })();

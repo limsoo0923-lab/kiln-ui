@@ -1,11 +1,6 @@
 /* Watermark (Canvas tile with SVG fallback + MutationObserver tamper guard) */
 const watermarkApi = (() => {
-  const escSvg = (str) => String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  const escSvg = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function makeTile(opts) {
     const text = String(opts.text || '').trim();

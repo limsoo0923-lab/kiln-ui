@@ -1176,10 +1176,13 @@ body.kiln-docs .kiln-wp-group.is-collapsed .kiln-wp-sub {
 }
 
 .docs-top-nav__link--ext {
+  margin-left: 2px;
   color: var(--docs-text-muted);
+  font-weight: 450;
 }
 
 .docs-top-nav__link--ext:hover {
+  background: rgba(241, 245, 249, 0.78);
   color: var(--docs-text);
 }
 
@@ -1896,6 +1899,26 @@ body.is-shell-hidden .wp-sim__content {
 
   body[data-wp-template] .wp-sim__back-short {
     display: inline;
+  }
+}
+
+@media (max-width: 1120px) {
+  .docs-top-nav {
+    margin-left: 6px;
+    padding-left: 12px;
+    gap: 2px;
+  }
+
+  .docs-top-nav__link {
+    padding: 6px 9px;
+  }
+
+  body.kiln-docs .wp-sim__search-input {
+    width: 176px;
+  }
+
+  body.kiln-docs .wp-sim__search-input:focus {
+    width: 212px;
   }
 }
 

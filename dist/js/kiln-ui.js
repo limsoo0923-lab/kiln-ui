@@ -1,12 +1,12 @@
-/*! Kiln UI v2.4.1 | Web and WordPress Admin UI */
+/*! Kiln UI v2.4.2 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '2edc9ff373e65db22e831539118bf8cdb778fce15f8c576360bb65fff7065144';
+  const KILN_BUILD = '77a4846707cf18da46f339a358699e56c29833bd1948e144dd655c33f16c7796';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
   }
-  const KILN_UI_VERSION = "2.4.1";
+  const KILN_UI_VERSION = "2.4.2";
 
   /* === 00-core.js === */
   /* Core namespace, config, safe sprite resolver, portal theme sync, floating coordinator & lifecycle */
@@ -1948,30 +1948,41 @@
     };
   })();
   /* === 03-listbox.js === */
-  /* Accessible Enhanced Select (Listbox) with silky enter/exit & Portal Lifecycle Cleanup */
+  /* Accessible Enhanced Select (Listbox & Combobox) with silky enter/exit & Portal Lifecycle Cleanup */
   (() => {
     let serial = 0;
     let openInstance = null;
-    let globalListenersBound = false;
-    const instances = new Set();
+    let openCombo = null;
+    let globalsBound = false;
+    const allInstances = new Set();
+    const OPT_SEL = '[role="option"]:not([aria-disabled="true"])';
+    const mk = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (tag === 'button') el.type = 'button';
+      if (text != null) el.textContent = text;
+      return el;
+    };
 
-    function place(instance) {
-      if (!instance || instance.menu.hidden) return;
-      positionFloating(instance.trigger, instance.menu, { align: 'start', gap: 6, edge: 12, matchWidth: 'min' });
+    function place(inst) {
+      if (!inst || inst.menu.hidden) return;
+      positionFloating(inst.trigger, inst.menu, { align: 'start', gap: 6, edge: 12, matchWidth: inst.isCombo ? true : 'min' });
     }
 
-    function close(instance, restoreFocus = false, immediate = false) {
-      if (!instance) return;
-      hideFloatingPanel(instance.menu, immediate);
-      instance.trigger.setAttribute('aria-expanded', 'false');
-      if (openInstance === instance) openInstance = null;
-      if (restoreFocus && instance.trigger.isConnected) instance.trigger.focus({ preventScroll: true });
+    function closeInst(inst, restoreFocus = false, immediate = false) {
+      if (!inst) return;
+      hideFloatingPanel(inst.menu, immediate);
+      inst.trigger.setAttribute('aria-expanded', 'false');
+      if (openInstance === inst) openInstance = null;
+      if (openCombo === inst) openCombo = null;
+      if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
     }
 
-    function restoreSelect(instance) {
-      instance.controller.abort();
-      instance.observer?.disconnect();
-      const { select, wrapper, previous } = instance;
+    function teardown(inst) {
+      if (openInstance === inst || openCombo === inst) closeInst(inst, false, true);
+      inst.controller.abort();
+      inst.observer?.disconnect();
+      const { select, wrapper, previous } = inst;
       delete select.dataset.kilnListboxReady;
       delete select.dataset.kilnComboboxReady;
       for (const [attr, value] of previous) {
@@ -1979,127 +1990,140 @@
         else select.setAttribute(attr, value);
       }
       if (select.parentNode === wrapper) wrapper.replaceWith(select);
+      inst.menu.remove();
+      allInstances.delete(inst);
     }
 
-    function teardownInstance(instance) {
-      if (openInstance === instance) close(instance, false, true);
-      restoreSelect(instance);
-      instance.menu.remove();
-      instances.delete(instance);
+    function wrapSelect(select, cls) {
+      const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
+      const wrapper = mk('div', cls);
+      select.parentNode?.insertBefore(wrapper, select);
+      wrapper.appendChild(select);
+      select.setAttribute('aria-hidden', 'true');
+      select.tabIndex = -1;
+      return { previous, wrapper };
+    }
+
+    function syncMirroredAria(select, trigger) {
+      if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
+      else trigger.removeAttribute('aria-invalid');
+      const desc = select.getAttribute('aria-describedby');
+      if (desc) trigger.setAttribute('aria-describedby', desc);
+      else trigger.removeAttribute('aria-describedby');
+    }
+
+    function observeSelect(inst, syncFn, signal) {
+      const { select } = inst;
+      select.addEventListener('change', () => syncFn(inst), { signal });
+      select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncFn(inst); }), { signal });
+      inst.observer = new MutationObserver(() => syncFn(inst));
+      inst.observer.observe(select, {
+        attributes: true,
+        attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
+        childList: true,
+        subtree: true,
+      });
+      allInstances.add(inst);
+      syncFn(inst);
     }
 
     function resolveLabels(select, wrapper, menuId) {
       const associated = [];
-      if (select.labels && select.labels.length > 0) {
+      if (select.labels?.length > 0) {
         associated.push(...select.labels);
       } else {
-        if (select.id) {
-          associated.push(...document.querySelectorAll(`label[for="${escapeSelector(select.id)}"]`));
-        }
+        if (select.id) associated.push(...document.querySelectorAll(`label[for="${escapeSelector(select.id)}"]`));
         const wrapping = select.closest('label');
         if (wrapping && !associated.includes(wrapping)) associated.push(wrapping);
       }
-
       const labelIds = [];
       associated.forEach((labelEl, idx) => {
-        if (labelEl.contains(wrapper)) {
-          const heading = labelEl.querySelector('.kiln-label');
-          if (heading && !heading.contains(wrapper)) {
-            if (!heading.id) heading.id = `${menuId}-lbl-${idx}`;
-            labelIds.push(heading.id);
-          }
-        } else {
-          if (!labelEl.id) labelEl.id = `${menuId}-lbl-${idx}`;
-          labelIds.push(labelEl.id);
+        const target = labelEl.contains(wrapper) ? labelEl.querySelector('.kiln-label') : labelEl;
+        if (target && (!labelEl.contains(wrapper) || !target.contains(wrapper))) {
+          if (!target.id) target.id = `${menuId}-lbl-${idx}`;
+          labelIds.push(target.id);
         }
       });
-
       return { labels: associated, labelId: labelIds.join(' ') };
     }
 
-    function sync(instance) {
-      const { select, trigger, valueEl, menu, labelId } = instance;
-      const options = [...select.options];
-      const selected = select.selectedOptions[0] || options[0];
-      valueEl.textContent = selected?.textContent?.trim() || '';
-      valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
-      trigger.disabled = select.disabled;
-      if (select.getAttribute('aria-invalid') === 'true') trigger.setAttribute('aria-invalid', 'true');
-      else trigger.removeAttribute('aria-invalid');
-      const description = select.getAttribute('aria-describedby');
-      if (description) trigger.setAttribute('aria-describedby', description);
-      else trigger.removeAttribute('aria-describedby');
-
-      const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
-      if (explicitLabelledBy) {
-        menu.setAttribute('aria-labelledby', explicitLabelledBy);
-        trigger.setAttribute('aria-labelledby', `${explicitLabelledBy} ${valueEl.id}`);
-      } else {
-        const explicitLabel = select.getAttribute('aria-label')?.trim() || t('listboxDefaultLabel');
-        menu.setAttribute('aria-label', explicitLabel);
-      }
-
-      menu.replaceChildren();
+    function appendOptionNodes(hostEl, idPrefix, select, options, isSelectedFn, filterFn) {
+      hostEl.replaceChildren();
+      let count = 0;
       let currentGroup = null;
       let currentGroupLabel = '';
-
       options.forEach((option) => {
+        const label = option.textContent.trim();
+        if (filterFn && !filterFn(option, label)) return;
+        count += 1;
         const optgroup = option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement : null;
         const groupLabel = optgroup?.label?.trim() || '';
         if (groupLabel !== currentGroupLabel) {
           currentGroupLabel = groupLabel;
           currentGroup = null;
           if (groupLabel) {
-            currentGroup = document.createElement('div');
-            currentGroup.className = 'kiln-listbox__group';
+            currentGroup = mk('div', 'kiln-listbox__group');
             currentGroup.setAttribute('role', 'group');
-            const heading = document.createElement('div');
-            heading.className = 'kiln-listbox__group-label';
-            heading.id = `${menu.id}-g-${++serial}`;
-            heading.textContent = groupLabel;
+            const heading = mk('div', 'kiln-listbox__group-label', groupLabel);
+            heading.id = `${idPrefix}-g-${++serial}`;
             currentGroup.setAttribute('aria-labelledby', heading.id);
             currentGroup.appendChild(heading);
-            menu.appendChild(currentGroup);
+            hostEl.appendChild(currentGroup);
           }
         }
-
-        const item = document.createElement('div');
-        item.className = 'kiln-listbox__option';
+        const item = mk('div', 'kiln-listbox__option');
         item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(option === selected));
+        item.setAttribute('aria-selected', String(isSelectedFn(option)));
         item.setAttribute('tabindex', '-1');
         if (option.disabled || optgroup?.disabled) item.setAttribute('aria-disabled', 'true');
         item.dataset.value = option.value;
-
-        const labelSpan = document.createElement('span');
-        labelSpan.textContent = option.textContent.trim();
-        item.append(labelSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
-        (currentGroup || menu).appendChild(item);
+        item.append(mk('span', '', label), createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
+        (currentGroup || hostEl).appendChild(item);
       });
-
-      if (!menu.hidden) place(instance);
+      return count;
     }
 
-    function choose(instance, val) {
-      const option = [...instance.select.options].find((o) => o.value === val);
+    function syncListbox(inst) {
+      const { select, trigger, valueEl, menu, labelId } = inst;
+      const options = [...select.options];
+      const selected = select.selectedOptions[0] || options[0];
+      valueEl.textContent = selected?.textContent?.trim() || '';
+      valueEl.classList.toggle('is-placeholder', Boolean(selected && selected.value === ''));
+      trigger.disabled = select.disabled;
+      syncMirroredAria(select, trigger);
+
+      const explicitLabelledBy = select.getAttribute('aria-labelledby')?.trim() || labelId;
+      if (explicitLabelledBy) {
+        menu.setAttribute('aria-labelledby', explicitLabelledBy);
+        trigger.setAttribute('aria-labelledby', `${explicitLabelledBy} ${valueEl.id}`);
+      } else {
+        menu.setAttribute('aria-label', select.getAttribute('aria-label')?.trim() || t('listboxDefaultLabel'));
+      }
+
+      appendOptionNodes(menu, menu.id, select, options, (opt) => opt === selected);
+      if (!menu.hidden) place(inst);
+    }
+
+    function chooseListbox(inst, val) {
+      const option = [...inst.select.options].find((o) => o.value === val);
       if (!option || option.disabled || option.parentElement?.disabled) return;
-      instance.select.value = val;
-      instance.select.dispatchEvent(new Event('change', { bubbles: true }));
-      sync(instance);
-      close(instance, true);
+      inst.select.value = val;
+      inst.select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncListbox(inst);
+      closeInst(inst, true);
     }
 
-    function open(instance, focusDir = 0) {
-      if (instance.select.disabled) return;
-      if (openInstance && openInstance !== instance) close(openInstance, false, true);
+    function openListbox(inst, focusDir = 0) {
+      if (inst.select.disabled) return;
+      if (openInstance && openInstance !== inst) closeInst(openInstance, false, true);
       closeAllFloating();
-      syncPortalTheme(instance.trigger);
-      sync(instance);
-      openInstance = instance;
-      showFloatingPanel(instance.menu, () => place(instance));
-      instance.trigger.setAttribute('aria-expanded', 'true');
+      syncPortalTheme(inst.trigger);
+      syncListbox(inst);
+      openInstance = inst;
+      showFloatingPanel(inst.menu, () => place(inst));
+      inst.trigger.setAttribute('aria-expanded', 'true');
 
-      const options = [...instance.menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+      const options = [...inst.menu.querySelectorAll(OPT_SEL)];
       if (!options.length) return;
       const selectedIdx = options.findIndex((o) => o.getAttribute('aria-selected') === 'true');
       let nextIdx = selectedIdx < 0 ? (focusDir < 0 ? options.length - 1 : 0) : selectedIdx;
@@ -2108,72 +2132,143 @@
       window.requestAnimationFrame(() => options[nextIdx]?.focus({ preventScroll: true }));
     }
 
+    function renderComboOptions(inst, query = '') {
+      const q = query.trim().toLowerCase();
+      const visibleCount = appendOptionNodes(
+        inst.listEl,
+        inst.listEl.id,
+        inst.select,
+        [...inst.select.options],
+        (opt) => opt.selected,
+        q ? (opt, label) => label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q) : null,
+      );
+      inst.emptyEl.hidden = visibleCount > 0;
+      if (!inst.menu.hidden) place(inst);
+    }
+
+    function syncCombo(inst) {
+      const { select, trigger, valuesEl, searchInput } = inst;
+      const selected = [...select.selectedOptions];
+      const i18n = getI18n(select);
+      trigger.setAttribute('aria-disabled', String(select.disabled));
+      trigger.tabIndex = select.disabled ? -1 : 0;
+      syncMirroredAria(select, trigger);
+      const ariaLbl = select.getAttribute('aria-label');
+      if (ariaLbl) trigger.setAttribute('aria-label', ariaLbl);
+
+      valuesEl.replaceChildren();
+      if (!selected.length) {
+        valuesEl.appendChild(mk('span', 'kiln-combobox__placeholder', select.dataset.placeholder || i18n.comboboxPlaceholder));
+      } else if (!select.multiple) {
+        valuesEl.appendChild(mk('span', 'kiln-listbox__value', selected[0].textContent.trim()));
+      } else {
+        selected.forEach((opt) => {
+          const text = opt.textContent.trim();
+          const chip = mk('span', 'kiln-combobox__chip');
+          chip.appendChild(mk('span', '', text));
+          if (!(select.disabled || opt.disabled || opt.parentElement?.disabled)) {
+            const btn = mk('button', 'kiln-combobox__chip-remove');
+            btn.setAttribute('aria-label', `${i18n.removeLabel} ${text}`);
+            btn.appendChild(createIconSvg('x', 'kiln-icon', select));
+            btn.addEventListener('click', (event) => {
+              event.stopPropagation();
+              if (select.disabled || opt.disabled || opt.parentElement?.disabled) return;
+              const prevIdx = [...valuesEl.querySelectorAll('.kiln-combobox__chip-remove')].indexOf(btn);
+              opt.selected = false;
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              syncCombo(inst);
+              const rem = valuesEl.querySelectorAll('.kiln-combobox__chip-remove');
+              const nextFocus = rem[Math.min(prevIdx, rem.length - 1)] || trigger;
+              if (nextFocus.isConnected) nextFocus.focus();
+            });
+            chip.appendChild(btn);
+          }
+          valuesEl.appendChild(chip);
+        });
+      }
+      renderComboOptions(inst, searchInput.value);
+    }
+
+    function openComboMenu(inst) {
+      if (inst.select.disabled) return;
+      closeAllFloating();
+      getPortal(inst.select).appendChild(inst.menu);
+      inst.searchInput.value = '';
+      syncCombo(inst);
+      openCombo = inst;
+      inst.trigger.setAttribute('aria-expanded', 'true');
+      showFloatingPanel(inst.menu, () => place(inst));
+      window.requestAnimationFrame(() => inst.searchInput.focus({ preventScroll: true }));
+    }
+
     registerFloatingController({
-      isOpen: () => Boolean(openInstance && openInstance.menu.classList.contains('is-open')),
-      close: (restoreFocus) => { if (openInstance) close(openInstance, restoreFocus); },
+      isOpen: () => Boolean(openInstance?.menu.classList.contains('is-open')),
+      close: (restoreFocus) => { if (openInstance) closeInst(openInstance, restoreFocus); },
+    });
+    registerFloatingController({
+      isOpen: () => Boolean(openCombo?.menu.classList.contains('is-open')),
+      close: (restoreFocus) => { if (openCombo) closeInst(openCombo, restoreFocus); },
     });
 
     registerCleanup((scope) => {
-      for (const inst of [...instances]) {
-        if (!inst.select.isConnected || (scope && scope.contains(inst.select))) {
-          teardownInstance(inst);
-        }
+      for (const inst of [...allInstances]) {
+        if (!inst.select.isConnected || (scope && scope.contains(inst.select))) teardown(inst);
       }
     });
 
-    function bindGlobal() {
-      if (globalListenersBound) return;
-      globalListenersBound = true;
+    function bindGlobals() {
+      if (globalsBound) return;
+      globalsBound = true;
       document.addEventListener('click', (event) => {
         if (openInstance && !openInstance.wrapper.contains(event.target) && !openInstance.menu.contains(event.target)) {
-          close(openInstance);
+          closeInst(openInstance);
+        }
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (openCombo && !openCombo.wrapper.contains(event.target) && !openCombo.menu.contains(event.target)) {
+          closeInst(openCombo);
         }
       });
       const reposition = rafThrottle(() => {
-        if (!openInstance) return;
-        if (!isAnchorInView(openInstance.trigger)) close(openInstance);
-        else place(openInstance);
+        for (const active of [openInstance, openCombo]) {
+          if (!active) continue;
+          if (!isAnchorInView(active.trigger)) closeInst(active);
+          else place(active);
+        }
       });
       window.addEventListener('resize', reposition, { passive: true });
       document.addEventListener('scroll', reposition, { capture: true, passive: true });
-      const closeOnNav = () => { if (openInstance) close(openInstance, false, true); };
+      const closeOnNav = () => {
+        if (openInstance) closeInst(openInstance, false, true);
+        if (openCombo) closeInst(openCombo, false, true);
+      };
       window.addEventListener('hashchange', closeOnNav, { passive: true });
       window.addEventListener('popstate', closeOnNav, { passive: true });
     }
 
     registerModule((scope) => {
-      bindGlobal();
+      bindGlobals();
+
       queryAllWithSelf(scope, 'select[data-kiln-listbox]').forEach((select) => {
         if (select.dataset.kilnListboxReady === 'true') return;
         select.dataset.kilnListboxReady = 'true';
         const controller = new AbortController();
         const { signal } = controller;
-        const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
-
-        const wrapper = document.createElement('div');
-        wrapper.className = `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`;
-        select.parentNode?.insertBefore(wrapper, select);
-        wrapper.appendChild(select);
-        select.setAttribute('aria-hidden', 'true');
-        select.tabIndex = -1;
+        const { previous, wrapper } = wrapSelect(select, `kiln-listbox${select.classList.contains('kiln-select--sm') ? ' kiln-listbox--sm' : ''}`);
 
         const menuId = `kiln-listbox-${++serial}`;
-        const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.className = 'kiln-listbox__trigger';
+        const trigger = mk('button', 'kiln-listbox__trigger');
         trigger.setAttribute('aria-haspopup', 'listbox');
         trigger.setAttribute('aria-expanded', 'false');
         trigger.setAttribute('aria-controls', menuId);
 
-        const valueEl = document.createElement('span');
+        const valueEl = mk('span', 'kiln-listbox__value');
         valueEl.id = `${menuId}-val`;
-        valueEl.className = 'kiln-listbox__value';
         trigger.append(valueEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
         wrapper.appendChild(trigger);
 
-        const menu = document.createElement('div');
+        const menu = mk('div', 'kiln-listbox__menu');
         menu.id = menuId;
-        menu.className = 'kiln-listbox__menu';
         menu.setAttribute('role', 'listbox');
         menu.hidden = true;
         getPortal(select).appendChild(menu);
@@ -2188,38 +2283,33 @@
           }, { signal });
         });
 
-        const instance = { controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
+        const inst = { isCombo: false, controller, previous, select, wrapper, trigger, menu, valueEl, labelId: labelInfo.labelId, observer: null };
 
-        trigger.addEventListener('click', () => {
-          if (!menu.classList.contains('is-open')) open(instance);
-          else close(instance);
-        });
-
+        trigger.addEventListener('click', () => (menu.classList.contains('is-open') ? closeInst(inst) : openListbox(inst)));
         trigger.addEventListener('keydown', (event) => {
           if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
             event.preventDefault();
-            open(instance, event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0);
+            openListbox(inst, event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0);
           } else if (event.key === 'Escape' && menu.classList.contains('is-open')) {
             event.preventDefault();
             event.stopPropagation();
-            close(instance);
+            closeInst(inst);
           }
         });
 
         menu.addEventListener('click', (event) => {
           const opt = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
-          if (opt && opt.getAttribute('aria-disabled') !== 'true') choose(instance, opt.dataset.value ?? '');
+          if (opt && opt.getAttribute('aria-disabled') !== 'true') chooseListbox(inst, opt.dataset.value ?? '');
         });
-
         menu.addEventListener('keydown', (event) => {
-          const options = [...menu.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+          const options = [...menu.querySelectorAll(OPT_SEL)];
           const current = options.indexOf(document.activeElement);
           if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            close(instance, true);
+            closeInst(inst, true);
           } else if (event.key === 'Tab') {
-            close(instance, true);
+            closeInst(inst, true);
           } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
             if (!options.length) return;
@@ -2232,252 +2322,41 @@
           } else if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             const opt = document.activeElement?.closest?.('[role="option"]');
-            if (opt && opt.getAttribute('aria-disabled') !== 'true') choose(instance, opt.dataset.value ?? '');
+            if (opt && opt.getAttribute('aria-disabled') !== 'true') chooseListbox(inst, opt.dataset.value ?? '');
           }
         });
 
-        select.addEventListener('change', () => sync(instance), { signal });
-        select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) sync(instance); }), { signal });
-
-        instance.observer = new MutationObserver(() => sync(instance));
-        instance.observer.observe(select, {
-          attributes: true,
-          attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
-          childList: true,
-          subtree: true,
-        });
-
-        instances.add(instance);
-        sync(instance);
-      });
-    });
-
-    /* Searchable Single / Multi-Select Combobox (select[data-kiln-combobox]) */
-    let comboSerial = 0;
-    let openCombo = null;
-    let comboGlobalBound = false;
-    const comboInstances = new Set();
-
-    function placeCombo(inst) {
-      if (!inst || inst.menu.hidden) return;
-      positionFloating(inst.trigger, inst.menu, { align: 'start', gap: 6, edge: 12, matchWidth: true });
-    }
-
-    function closeCombo(inst, restoreFocus = false, immediate = false) {
-      if (!inst) return;
-      hideFloatingPanel(inst.menu, immediate);
-      inst.trigger.setAttribute('aria-expanded', 'false');
-      if (openCombo === inst) openCombo = null;
-      if (restoreFocus && inst.trigger.isConnected) inst.trigger.focus({ preventScroll: true });
-    }
-
-    function teardownCombo(inst) {
-      if (openCombo === inst) closeCombo(inst, false, true);
-      restoreSelect(inst);
-      inst.menu.remove();
-      comboInstances.delete(inst);
-    }
-
-    function renderComboOptions(inst, query = '') {
-      const q = query.trim().toLowerCase();
-      const { select, listEl, emptyEl } = inst;
-      listEl.replaceChildren();
-      let visibleCount = 0;
-      let currentGroup = null;
-      let currentGroupLabel = '';
-
-      [...select.options].forEach((option) => {
-        const label = option.textContent.trim();
-        if (q && !label.toLowerCase().includes(q) && !option.value.toLowerCase().includes(q)) return;
-        visibleCount += 1;
-
-        const optgroup = option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement : null;
-        const groupLabel = optgroup?.label?.trim() || '';
-        if (groupLabel !== currentGroupLabel) {
-          currentGroupLabel = groupLabel;
-          currentGroup = null;
-          if (groupLabel) {
-            currentGroup = document.createElement('div');
-            currentGroup.className = 'kiln-listbox__group';
-            currentGroup.setAttribute('role', 'group');
-            const heading = document.createElement('div');
-            heading.className = 'kiln-listbox__group-label';
-            heading.id = `${listEl.id}-g-${++comboSerial}`;
-            heading.textContent = groupLabel;
-            currentGroup.setAttribute('aria-labelledby', heading.id);
-            currentGroup.appendChild(heading);
-            listEl.appendChild(currentGroup);
-          }
-        }
-
-        const row = document.createElement('div');
-        row.className = 'kiln-listbox__option';
-        row.setAttribute('role', 'option');
-        row.setAttribute('aria-selected', String(option.selected));
-        row.setAttribute('tabindex', '-1');
-        const isDisabled = Boolean(option.disabled || optgroup?.disabled);
-        if (isDisabled) row.setAttribute('aria-disabled', 'true');
-        row.dataset.value = option.value;
-        const textSpan = document.createElement('span');
-        textSpan.textContent = label;
-        row.append(textSpan, createIconSvg('check', 'kiln-icon kiln-listbox__check', select));
-        (currentGroup || listEl).appendChild(row);
+        observeSelect(inst, syncListbox, signal);
       });
 
-      emptyEl.hidden = visibleCount > 0;
-      if (!inst.menu.hidden) placeCombo(inst);
-    }
-
-    function syncCombo(inst) {
-      const { select, trigger, valuesEl, searchInput } = inst;
-      const isMulti = select.multiple;
-      const selected = [...select.selectedOptions];
-      const i18n = getI18n(select);
-      const placeholder = select.dataset.placeholder || i18n.comboboxPlaceholder;
-      trigger.setAttribute('aria-disabled', String(select.disabled));
-      trigger.tabIndex = select.disabled ? -1 : 0;
-      const inv = select.getAttribute('aria-invalid');
-      if (inv === 'true') trigger.setAttribute('aria-invalid', 'true');
-      else trigger.removeAttribute('aria-invalid');
-      const descBy = select.getAttribute('aria-describedby');
-      if (descBy) trigger.setAttribute('aria-describedby', descBy);
-      else trigger.removeAttribute('aria-describedby');
-      const ariaLbl = select.getAttribute('aria-label');
-      if (ariaLbl) trigger.setAttribute('aria-label', ariaLbl);
-
-      valuesEl.replaceChildren();
-      if (!selected.length) {
-        const ph = document.createElement('span');
-        ph.className = 'kiln-combobox__placeholder';
-        ph.textContent = placeholder;
-        valuesEl.appendChild(ph);
-      } else if (!isMulti) {
-        const valSpan = document.createElement('span');
-        valSpan.className = 'kiln-listbox__value';
-        valSpan.textContent = selected[0].textContent.trim();
-        valuesEl.appendChild(valSpan);
-      } else {
-        selected.forEach((opt) => {
-          const chip = document.createElement('span');
-          chip.className = 'kiln-combobox__chip';
-          const txt = document.createElement('span');
-          txt.textContent = opt.textContent.trim();
-          chip.appendChild(txt);
-          const isOptDisabled = Boolean(select.disabled || opt.disabled || opt.parentElement?.disabled);
-          if (!isOptDisabled) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'kiln-combobox__chip-remove';
-            btn.setAttribute('aria-label', `${i18n.removeLabel} ${opt.textContent.trim()}`);
-            btn.appendChild(createIconSvg('x', 'kiln-icon', select));
-            btn.addEventListener('click', (event) => {
-              event.stopPropagation();
-              if (select.disabled || opt.disabled || opt.parentElement?.disabled) return;
-              const prevIdx = [...valuesEl.querySelectorAll('.kiln-combobox__chip-remove')].indexOf(btn);
-              opt.selected = false;
-              select.dispatchEvent(new Event('change', { bubbles: true }));
-              syncCombo(inst);
-              const remainingBtns = valuesEl.querySelectorAll('.kiln-combobox__chip-remove');
-              const nextFocus = remainingBtns[Math.min(prevIdx, remainingBtns.length - 1)] || trigger;
-              if (nextFocus.isConnected) nextFocus.focus();
-            });
-            chip.appendChild(btn);
-          }
-          valuesEl.appendChild(chip);
-        });
-      }
-
-      renderComboOptions(inst, searchInput.value);
-    }
-
-    function openComboMenu(inst) {
-      if (inst.select.disabled) return;
-      closeAllFloating();
-      getPortal(inst.select).appendChild(inst.menu);
-      inst.searchInput.value = '';
-      syncCombo(inst);
-      openCombo = inst;
-      inst.trigger.setAttribute('aria-expanded', 'true');
-      showFloatingPanel(inst.menu, () => placeCombo(inst));
-      window.requestAnimationFrame(() => inst.searchInput.focus({ preventScroll: true }));
-    }
-
-    registerFloatingController({
-      isOpen: () => Boolean(openCombo && openCombo.menu.classList.contains('is-open')),
-      close: (restoreFocus) => { if (openCombo) closeCombo(openCombo, restoreFocus); },
-    });
-
-    registerCleanup((scope) => {
-      for (const inst of [...comboInstances]) {
-        if (!inst.select.isConnected || (scope && scope.contains(inst.select))) {
-          teardownCombo(inst);
-        }
-      }
-    });
-
-    function bindComboGlobals() {
-      if (comboGlobalBound) return;
-      comboGlobalBound = true;
-      document.addEventListener('pointerdown', (event) => {
-        if (!openCombo) return;
-        if (openCombo.wrapper.contains(event.target) || openCombo.menu.contains(event.target)) return;
-        closeCombo(openCombo);
-      });
-      const reposition = rafThrottle(() => {
-        if (!openCombo) return;
-        if (!isAnchorInView(openCombo.trigger)) closeCombo(openCombo);
-        else placeCombo(openCombo);
-      });
-      window.addEventListener('resize', reposition, { passive: true });
-      document.addEventListener('scroll', reposition, { capture: true, passive: true });
-      const closeOnNav = () => { if (openCombo) closeCombo(openCombo, false, true); };
-      window.addEventListener('hashchange', closeOnNav, { passive: true });
-      window.addEventListener('popstate', closeOnNav, { passive: true });
-    }
-
-    registerModule((scope) => {
-      bindComboGlobals();
       queryAllWithSelf(scope, 'select[data-kiln-combobox]').forEach((select) => {
         if (select.dataset.kilnComboboxReady === 'true') return;
         select.dataset.kilnComboboxReady = 'true';
         const controller = new AbortController();
         const { signal } = controller;
-        const previous = ['aria-hidden', 'tabindex'].map((attr) => [attr, select.getAttribute(attr)]);
+        const { previous, wrapper } = wrapSelect(select, 'kiln-combobox');
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'kiln-combobox';
-        select.parentNode.insertBefore(wrapper, select);
-        wrapper.appendChild(select);
-        select.tabIndex = -1;
-        select.setAttribute('aria-hidden', 'true');
-
-        const menuId = `kiln-combobox-menu-${++comboSerial}`;
+        const menuId = `kiln-combobox-menu-${++serial}`;
         const listId = `${menuId}-list`;
-        const trigger = document.createElement('div');
-        trigger.className = 'kiln-combobox__trigger';
+        const trigger = mk('div', 'kiln-combobox__trigger');
         trigger.setAttribute('role', 'combobox');
         trigger.setAttribute('aria-haspopup', 'listbox');
         trigger.setAttribute('aria-expanded', 'false');
         trigger.setAttribute('aria-controls', listId);
         trigger.tabIndex = 0;
 
-        const valuesEl = document.createElement('div');
-        valuesEl.className = 'kiln-combobox__values';
-        const chevron = createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select);
-        trigger.append(valuesEl, chevron);
+        const valuesEl = mk('div', 'kiln-combobox__values');
+        trigger.append(valuesEl, createIconSvg('chevron-down', 'kiln-icon kiln-listbox__chevron', select));
         wrapper.appendChild(trigger);
 
-        const menu = document.createElement('div');
-        menu.className = 'kiln-listbox__menu kiln-combobox__menu';
+        const menu = mk('div', 'kiln-listbox__menu kiln-combobox__menu');
         menu.id = menuId;
         menu.hidden = true;
 
-        const searchWrap = document.createElement('div');
-        searchWrap.className = 'kiln-combobox__search-wrap';
         const i18n = getI18n(select);
-        const searchInput = document.createElement('input');
+        const searchWrap = mk('div', 'kiln-combobox__search-wrap');
+        const searchInput = mk('input', 'kiln-combobox__search');
         searchInput.type = 'search';
-        searchInput.className = 'kiln-combobox__search';
         const searchLabel = select.dataset.searchPlaceholder || i18n.comboboxSearchPlaceholder;
         searchInput.placeholder = searchLabel;
         searchInput.setAttribute('aria-label', searchLabel);
@@ -2485,21 +2364,18 @@
         searchInput.autocomplete = 'off';
         searchWrap.append(createIconSvg('search', 'kiln-icon', select), searchInput);
 
-        const listEl = document.createElement('div');
+        const listEl = mk('div', 'kiln-combobox__list');
         listEl.id = listId;
-        listEl.className = 'kiln-combobox__list';
         listEl.setAttribute('role', 'listbox');
         if (select.multiple) listEl.setAttribute('aria-multiselectable', 'true');
 
-        const emptyEl = document.createElement('div');
-        emptyEl.className = 'kiln-combobox__empty';
-        emptyEl.textContent = select.dataset.emptyText || i18n.comboboxEmptyText;
+        const emptyEl = mk('div', 'kiln-combobox__empty', select.dataset.emptyText || i18n.comboboxEmptyText);
         emptyEl.hidden = true;
 
         menu.append(searchWrap, listEl, emptyEl);
         getPortal(select).appendChild(menu);
 
-        const inst = { controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
+        const inst = { isCombo: true, controller, previous, select, wrapper, trigger, valuesEl, menu, searchInput, listEl, emptyEl, observer: null };
 
         const labelInfo = resolveLabels(select, wrapper, menuId);
         if (labelInfo.labelId) {
@@ -2518,11 +2394,7 @@
           }, { signal });
         });
 
-        trigger.addEventListener('click', () => {
-          if (!menu.classList.contains('is-open')) openComboMenu(inst);
-          else closeCombo(inst);
-        });
-
+        trigger.addEventListener('click', () => (menu.classList.contains('is-open') ? closeInst(inst) : openComboMenu(inst)));
         trigger.addEventListener('keydown', (event) => {
           if (event.target !== trigger) return;
           if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
@@ -2531,7 +2403,7 @@
           } else if (event.key === 'Escape' && menu.classList.contains('is-open')) {
             event.preventDefault();
             event.stopPropagation();
-            closeCombo(inst);
+            closeInst(inst);
           }
         });
 
@@ -2540,46 +2412,41 @@
           if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            closeCombo(inst, true);
+            closeInst(inst, true);
           } else if (event.key === 'Tab') {
-            closeCombo(inst, false);
+            closeInst(inst, false);
           } else if (event.key === 'ArrowDown') {
             event.preventDefault();
-            listEl.querySelector('[role="option"]:not([aria-disabled="true"])')?.focus();
+            listEl.querySelector(OPT_SEL)?.focus();
           } else if (event.key === 'ArrowUp') {
             event.preventDefault();
-            const rows = listEl.querySelectorAll('[role="option"]:not([aria-disabled="true"])');
+            const rows = listEl.querySelectorAll(OPT_SEL);
             rows[rows.length - 1]?.focus();
           }
         });
 
-        function toggleValue(val) {
+        const toggleValue = (val) => {
           const opt = [...select.options].find((o) => o.value === val);
           if (!opt || opt.disabled || opt.parentElement?.disabled) return;
-          if (select.multiple) {
-            opt.selected = !opt.selected;
-          } else {
-            select.value = val;
-            closeCombo(inst, true);
-          }
+          if (select.multiple) opt.selected = !opt.selected;
+          else { select.value = val; closeInst(inst, true); }
           select.dispatchEvent(new Event('change', { bubbles: true }));
           syncCombo(inst);
-        }
+        };
 
         listEl.addEventListener('click', (event) => {
           const row = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
           if (row && row.getAttribute('aria-disabled') !== 'true') toggleValue(row.dataset.value ?? '');
         });
-
         listEl.addEventListener('keydown', (event) => {
-          const rows = [...listEl.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+          const rows = [...listEl.querySelectorAll(OPT_SEL)];
           const idx = rows.indexOf(document.activeElement);
           if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            closeCombo(inst, true);
+            closeInst(inst, true);
           } else if (event.key === 'Tab') {
-            closeCombo(inst, true);
+            closeInst(inst, true);
           } else if (event.key === 'Home') {
             event.preventDefault();
             rows[0]?.focus();
@@ -2600,19 +2467,7 @@
           }
         });
 
-        select.addEventListener('change', () => syncCombo(inst), { signal });
-        select.form?.addEventListener('reset', () => queueMicrotask(() => { if (!signal.aborted) syncCombo(inst); }), { signal });
-
-        inst.observer = new MutationObserver(() => syncCombo(inst));
-        inst.observer.observe(select, {
-          attributes: true,
-          attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'aria-labelledby'],
-          childList: true,
-          subtree: true,
-        });
-
-        comboInstances.add(inst);
-        syncCombo(inst);
+        observeSelect(inst, syncCombo, signal);
       });
     });
   })();
@@ -5143,6 +4998,7 @@
           });
         });
         let draggingTile = null;
+        let justDraggedTile = false;
 
         const syncTiles = (emit = false) => {
           const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
@@ -5182,21 +5038,34 @@
             return;
           }
           const actionBtn = event.target.closest('.kiln-gallery-tile__action');
-          if (!actionBtn || !grid.contains(actionBtn)) return;
-          const tile = actionBtn.closest('.kiln-gallery-tile');
-          const first = grid.querySelector(':scope > .kiln-gallery-tile');
-          if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+          if (actionBtn && grid.contains(actionBtn)) {
+            const tile = actionBtn.closest('.kiln-gallery-tile');
+            const first = grid.querySelector(':scope > .kiln-gallery-tile');
+            if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+            return;
+          }
+          if (justDraggedTile || event.defaultPrevented) return;
+          const tile = ownTile(event);
+          if (!tile || tile.classList.contains('is-error') || event.target.closest('button, a, input, [data-kiln-lightbox-ignore], [data-kiln-lightbox]')) return;
+          const liveTiles = qsa(grid, ':scope > .kiln-gallery-tile').filter((t) => !t.classList.contains('is-error'));
+          const items = liveTiles.map((t) => {
+            const im = t.querySelector('img');
+            return { src: im?.getAttribute('src') || '', caption: t.getAttribute('data-kiln-lightbox-caption') || im?.getAttribute('alt') || '' };
+          }).filter((it) => it.src);
+          if (items.length) lightboxApi.open(items, Math.max(0, liveTiles.indexOf(tile)), tile);
         }, gallerySig);
 
         grid.addEventListener('dragstart', (event) => {
           const tile = ownTile(event);
           if (!tile) return;
           draggingTile = tile;
+          justDraggedTile = true;
           tile.classList.add('is-dragging');
           if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
         }, gallerySig);
         grid.addEventListener('dragend', () => {
           draggingTile = null;
+          window.setTimeout(() => { justDraggedTile = false; }, 0);
           tilesOf().forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
         }, gallerySig);
         grid.addEventListener('dragover', (event) => {
@@ -5535,17 +5404,68 @@
     });
   })();
 
-  /* Full-screen Image Lightbox (zero-dependency, prev/next/zoom/rotate/esc) */
+  /* Full-screen Image Lightbox (zero-dependency, prev/next/zoom/pan/rotate/esc) */
   const lightboxApi = (() => {
     let root = null;
     let items = [];
     let index = 0;
     let scale = 1;
     let rotate = 0;
+    let panX = 0;
+    let panY = 0;
+    let panCtrl = null;
+    let suppressClick = false;
     const lb = (k) => root?.querySelector(`[data-lb-${k}]`);
-    const resetTransform = () => { scale = 1; rotate = 0; applyTransform(); };
-    const zoomBy = (delta) => { scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100)); applyTransform(); };
-    const rotateStep = () => { rotate = (rotate - 90) % 360; applyTransform(); };
+    const syncSvgFallbackSize = () => {
+      const img = lb('img');
+      if (!img) return;
+      const hadFallback = img.dataset.lbSvgFit === '1';
+      if (hadFallback) {
+        img.style.width = '';
+        img.style.height = '';
+        delete img.dataset.lbSvgFit;
+      }
+      if (!img.isConnected || typeof window.getComputedStyle !== 'function') return;
+      const src = img.getAttribute('src') || img.src || '';
+      if (!src) return;
+      const collapsed = img.offsetWidth < 4 || img.offsetHeight < 4;
+      if (!collapsed && !hadFallback) return;
+      if (!collapsed) return;
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      const quarter = Math.abs(rotate) % 180 === 90;
+      const maxW = Math.max(160, quarter ? vh - 144 : Math.min(vw * 0.9, vw - 112));
+      const maxH = Math.max(160, quarter ? Math.min(vw * 0.9, vw - 112) : vh - 144);
+      const ratio = img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1;
+      let w = Math.min(maxW, Math.max(240, Math.min(720, maxW, maxH * ratio)));
+      let h = w / ratio;
+      if (h > maxH) { h = maxH; w = h * ratio; }
+      img.style.width = `${Math.round(w)}px`;
+      img.style.height = `${Math.round(h)}px`;
+      img.dataset.lbSvgFit = '1';
+    };
+    const resetTransform = () => {
+      panCtrl?.abort();
+      panCtrl = null;
+      scale = 1;
+      rotate = 0;
+      panX = 0;
+      panY = 0;
+      lb('img')?.classList.remove('is-dragging');
+      applyTransform();
+    };
+    const zoomBy = (delta) => {
+      scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100));
+      if (scale <= 1) { panX = 0; panY = 0; }
+      applyTransform();
+    };
+    const rotateStep = () => {
+      rotate = (rotate - 90) % 360;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      if (lb('img')?.dataset.lbSvgFit === '1') syncSvgFallbackSize();
+    };
     const LB_CONTROLS = [
       ['close', 'closeDialog', () => close()],
       ['prev', 'previousImage', () => step(-1)],
@@ -5560,11 +5480,19 @@
       if (!root) return;
       const img = lb('img');
       const label = lb('scale');
+      const quarter = Math.abs(rotate) % 180 === 90;
       if (img) {
-        img.style.transform = `scale(${scale}) rotate(${rotate}deg)`;
+        const panPrefix = panX || panY ? `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) ` : '';
+        img.style.transform = `${panPrefix}scale(${scale}) rotate(${rotate}deg)`;
         img.classList.toggle('is-zoomed', scale > 1);
+        if (quarter) img.setAttribute('data-lb-quarter', 'true');
+        else img.removeAttribute('data-lb-quarter');
       }
       if (label) label.textContent = `${Math.round(scale * 100)}%`;
+      const zOut = lb('zoom-out'), zIn = lb('zoom-in'), rst = lb('reset');
+      if (zOut) zOut.disabled = scale <= 0.5;
+      if (zIn) zIn.disabled = scale >= 4;
+      if (rst) rst.disabled = scale === 1 && rotate === 0 && !panX && !panY;
     }
 
     function ensureRoot() {
@@ -5581,7 +5509,7 @@
       root.innerHTML =
         lbBtn('close', 'close', 'closeDialog', 'x') +
         lbBtn('nav kiln-lightbox__nav--prev', 'prev', 'previousImage', 'chevron-left', ' hidden') +
-        '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>' +
+        '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img draggable="false" alt=""></div>' +
         lbBtn('nav kiln-lightbox__nav--next', 'next', 'nextImage', 'chevron-right', ' hidden') +
         '<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span><div class="kiln-lightbox__tools">' +
         lbBtn('tool', 'zoom-out', 'zoomOut', 'minus') +
@@ -5591,14 +5519,65 @@
         lbBtn('tool', 'reset', 'resetZoom', 'refresh-cw') +
         '</div></div>';
 
+      let backdropPressed = false;
+      const isBackdropTarget = (t) => t === root || Boolean(t?.classList?.contains('kiln-lightbox__stage'));
+      root.addEventListener('pointerdown', (event) => {
+        backdropPressed = isBackdropTarget(event.target);
+      });
+
       root.addEventListener('click', (event) => {
-        if (event.target === root) { close(); return; }
+        if (suppressClick) { suppressClick = false; backdropPressed = false; return; }
+        const onBackdrop = isBackdropTarget(event.target) && (event.detail === 0 || backdropPressed);
+        backdropPressed = false;
+        if (onBackdrop) { close(); return; }
         for (const [ctl, , fn] of LB_CONTROLS) {
-          if (event.target.closest(`[data-lb-${ctl}]`)) { fn(); return; }
+          if (event.target.closest?.(`[data-lb-${ctl}]`)) { fn(); return; }
         }
       });
 
-      lb('img')?.addEventListener('dblclick', () => { scale = scale > 1 ? 1 : 2; applyTransform(); });
+      const imgEl = lb('img');
+      imgEl?.addEventListener('load', syncSvgFallbackSize);
+      imgEl?.addEventListener('pointerdown', (event) => {
+        if (scale <= 1 || (event.button != null && event.button !== 0)) return;
+        event.preventDefault();
+        panCtrl?.abort();
+        const ctrl = new AbortController();
+        panCtrl = ctrl;
+        const startX = event.clientX, startY = event.clientY, baseX = panX, baseY = panY;
+        let moved = false;
+        window.addEventListener('pointermove', (ev) => {
+          const dx = ev.clientX - startX, dy = ev.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) >= 5) {
+            moved = true;
+            imgEl.classList.add('is-dragging');
+          }
+          if (moved) {
+            panX = baseX + dx;
+            panY = baseY + dy;
+            applyTransform();
+          }
+        }, { signal: ctrl.signal });
+        const endPan = () => {
+          ctrl.abort();
+          if (panCtrl === ctrl) panCtrl = null;
+          imgEl.classList.remove('is-dragging');
+          if (moved) {
+            suppressClick = true;
+            window.setTimeout(() => { suppressClick = false; }, 0);
+          }
+        };
+        window.addEventListener('pointerup', endPan, { signal: ctrl.signal });
+        window.addEventListener('pointercancel', endPan, { signal: ctrl.signal });
+      });
+      imgEl?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (suppressClick) { suppressClick = false; return; }
+        scale = scale > 1 ? 1 : 2;
+        panX = 0;
+        panY = 0;
+        applyTransform();
+      });
+
       root.addEventListener('wheel', (event) => {
         if (root.getAttribute('aria-hidden') !== 'false') return;
         event.preventDefault();
@@ -5623,7 +5602,12 @@
       root.addEventListener('kiln:modal-close', () => {
         items = [];
         resetTransform();
-        lb('img').removeAttribute('src');
+        if (imgEl) {
+          imgEl.style.width = '';
+          imgEl.style.height = '';
+          delete imgEl.dataset.lbSvgFit;
+          imgEl.removeAttribute('src');
+        }
       });
       getPortal().appendChild(root);
       return root;
@@ -5633,12 +5617,19 @@
       if (!root || !items.length) return;
       const cur = items[index] || items[0];
       const img = lb('img'), cap = lb('caption'), cnt = lb('counter'), prev = lb('prev'), next = lb('next');
-      if (img) { img.src = cur.src; img.alt = cur.caption || ''; }
+      if (img) {
+        img.style.width = '';
+        img.style.height = '';
+        delete img.dataset.lbSvgFit;
+        img.src = cur.src;
+        img.alt = cur.caption || '';
+      }
       if (cap) cap.textContent = cur.caption || cur.src.split('/').pop().split('?')[0] || '';
       if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
       if (prev) prev.hidden = items.length <= 1;
       if (next) next.hidden = items.length <= 1;
       resetTransform();
+      syncSvgFallbackSize();
     }
 
     function step(delta) {
@@ -5660,6 +5651,7 @@
       el.setAttribute('aria-label', t('previewLabel', owner));
       for (const [control, key] of LB_CONTROLS) lb(control).setAttribute('aria-label', t(key, owner));
       overlayEngine.modal.open(el, trigger, owner);
+      window.requestAnimationFrame(syncSvgFallbackSize);
     }
 
     function close() {
@@ -5897,15 +5889,15 @@
           if (isLink) {
             ['href', 'target', 'rel', 'download'].forEach(attr => {
               const val = orig.getAttribute?.(attr);
-              if (val !== null && val !== undefined) proxy.setAttribute(attr, val);
+              if (val != null) proxy.setAttribute(attr, val);
             });
           } else {
             proxy.setAttribute('type', 'button');
           }
-          const currentAttr = orig.getAttribute?.('aria-current');
-          if (currentAttr) proxy.setAttribute('aria-current', currentAttr);
-          const disabledAttr = orig.getAttribute?.('aria-disabled');
-          if (disabledAttr) proxy.setAttribute('aria-disabled', disabledAttr);
+          ['aria-current', 'aria-disabled'].forEach(attr => {
+            const val = orig.getAttribute?.(attr);
+            if (val) proxy.setAttribute(attr, val);
+          });
           if (orig.disabled) proxy.disabled = true;
 
           if (orig.childNodes?.length) {
@@ -7234,13 +7226,9 @@
       return target instanceof Element ? target : null;
     }
 
-    function getItems(panel) {
-      return [...panel.querySelectorAll('.kiln-command__item')];
-    }
-
-    function getVisibleItems(panel) {
-      return getItems(panel).filter((item) => !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true');
-    }
+    const getItems = (panel) => [...panel.querySelectorAll('.kiln-command__item')];
+    const isItemEnabled = (item) => Boolean(item && !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true');
+    const getVisibleItems = (panel) => getItems(panel).filter(isItemEnabled);
 
     function setActiveItem(panel, target) {
       const visible = getVisibleItems(panel);
@@ -7300,17 +7288,13 @@
       setActiveItem(panel, visible[nextIdx]);
     }
 
-    function selectItem(panel, item) {
-      if (!item || item.hidden || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
+    function selectItem(panel, item, fromClick = false) {
+      if (!isItemEnabled(item)) return false;
       const value = item.dataset.value || (item.textContent || '').trim();
-      const detail = { item, value };
-      const ev = new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail });
-      const allowed = panel.dispatchEvent(ev);
-      if (!allowed) return;
+      if (!panel.dispatchEvent(new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail: { item, value } }))) return false;
       close(false);
-      if (item.tagName === 'A' && item.getAttribute('href')) {
-        item.click?.();
-      }
+      if (!fromClick && item.tagName === 'A' && item.getAttribute('href')) item.click?.();
+      return true;
     }
 
     let closeTimer = null;
@@ -7506,9 +7490,7 @@
       document.addEventListener('pointerover', (event) => {
         if (!active) return;
         const item = event.target instanceof Element ? event.target.closest('.kiln-command__item') : null;
-        if (item && active.contains(item) && !item.hidden && !item.disabled && item.getAttribute('aria-disabled') !== 'true') {
-          setActiveItem(active, item);
-        }
+        if (item && active.contains(item) && isItemEnabled(item)) setActiveItem(active, item);
       });
 
       document.addEventListener('click', (event) => {
@@ -7532,18 +7514,9 @@
 
         const item = target.closest('.kiln-command__item');
         if (item && active.contains(item)) {
-          if (item.disabled || item.getAttribute('aria-disabled') === 'true') {
-            event.preventDefault();
-            return;
-          }
+          if (!isItemEnabled(item)) { event.preventDefault(); return; }
           if (item.tagName !== 'A') event.preventDefault();
-          const value = item.dataset.value || (item.textContent || '').trim();
-          const ev = new CustomEvent('kiln:command-select', { bubbles: true, cancelable: true, detail: { item, value } });
-          if (!active.dispatchEvent(ev)) {
-            event.preventDefault();
-            return;
-          }
-          close(false);
+          if (!selectItem(active, item, true)) event.preventDefault();
         }
       });
     }
@@ -7564,112 +7537,69 @@
     let active = null;
     const containedEntries = new Map();
 
-    function isElementNode(node) {
-      return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
-    }
+    const isElementNode = (node) => Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
+    const toOpts = (input) => (typeof input === 'string' ? { text: input } : (input && typeof input === 'object' ? input : {}));
+    const getEntry = (container) => (isElementNode(container) ? containedEntries.get(container) : active);
+    const mkEl = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const mkSpinner = () => {
+      const s = mkEl('span', 'kiln-spinner kiln-spinner--lg');
+      s.setAttribute('aria-hidden', 'true');
+      return s;
+    };
 
     function resolveOptions(input, baseState = null) {
-      const opts = typeof input === 'string' ? { text: input } : (input && typeof input === 'object' ? input : {});
-      const container = 'container' in opts
-        ? (isElementNode(opts.container) ? opts.container : null)
-        : (baseState?.container || null);
-      const source = opts.root
-        || (container ? sourceRoot(container) : null)
-        || baseState?.source
-        || feedbackRoot(null);
-      const rootCfg = sourceConfig(source);
-      const brand = rootCfg.brand || config.brand || null;
+      const opts = toOpts(input);
+      const container = 'container' in opts ? (isElementNode(opts.container) ? opts.container : null) : (baseState?.container || null);
+      const source = opts.root || (container ? sourceRoot(container) : null) || baseState?.source || feedbackRoot(null);
+      const brand = sourceConfig(source).brand || config.brand || null;
 
       let rawLogo = baseState ? baseState.rawLogo : undefined;
-      if ('logo' in opts) {
-        rawLogo = opts.logo === false ? '' : (typeof opts.logo === 'string' ? opts.logo.trim() : '');
-      } else if (rawLogo === undefined) {
-        rawLogo = brand?.logo || '';
-      }
+      if ('logo' in opts) rawLogo = opts.logo === false ? '' : (typeof opts.logo === 'string' ? opts.logo.trim() : '');
+      else if (rawLogo === undefined) rawLogo = brand?.logo || '';
       const logo = isSafeMediaUrl(rawLogo) ? rawLogo.trim() : '';
 
-      const card = 'card' in opts
-        ? Boolean(opts.card)
-        : (baseState ? baseState.card : Boolean(brand?.card));
-
-      const alt = 'alt' in opts
-        ? String(opts.alt ?? '')
-        : ('name' in opts
-          ? String(opts.name ?? '')
-          : (baseState ? baseState.alt : String(brand?.name ?? '')));
-
-      const bar = 'bar' in opts
-        ? opts.bar !== false
-        : (baseState ? baseState.bar : true);
-
-      const backdrop = 'backdrop' in opts
-        ? Boolean(opts.backdrop)
-        : (baseState ? baseState.backdrop : false);
-
-      const text = 'text' in opts
-        ? (typeof opts.text === 'string' ? opts.text : '')
-        : (baseState ? baseState.text : t('loadingDefaultText', source));
-
-      const hint = 'hint' in opts
-        ? (typeof opts.hint === 'string' ? opts.hint : '')
-        : (baseState ? baseState.hint : '');
+      const card = 'card' in opts ? Boolean(opts.card) : (baseState ? baseState.card : Boolean(brand?.card));
+      const alt = 'alt' in opts ? String(opts.alt ?? '') : ('name' in opts ? String(opts.name ?? '') : (baseState ? baseState.alt : String(brand?.name ?? '')));
+      const bar = 'bar' in opts ? opts.bar !== false : (baseState ? baseState.bar : true);
+      const backdrop = 'backdrop' in opts ? Boolean(opts.backdrop) : (baseState ? baseState.backdrop : false);
+      const text = 'text' in opts ? (typeof opts.text === 'string' ? opts.text : '') : (baseState ? baseState.text : t('loadingDefaultText', source));
+      const hint = 'hint' in opts ? (typeof opts.hint === 'string' ? opts.hint : '') : (baseState ? baseState.hint : '');
 
       return { source, container, rawLogo, logo, card, alt, bar, backdrop, text, hint };
     }
 
     function renderInner(screen, state) {
-      const inner = document.createElement('div');
-      inner.className = 'kiln-loading-screen__inner';
-
-      const copy = document.createElement('div');
-      copy.className = 'kiln-loading-screen__copy';
+      const inner = mkEl('div', 'kiln-loading-screen__inner');
+      const copy = mkEl('div', 'kiln-loading-screen__copy');
 
       if (state.logo) {
-        const brandWrap = document.createElement('div');
-        brandWrap.className = state.card
-          ? 'kiln-loading-screen__brand kiln-loading-screen__brand--card'
-          : 'kiln-loading-screen__brand';
-
-        const img = document.createElement('img');
+        const brandWrap = mkEl('div', state.card ? 'kiln-loading-screen__brand kiln-loading-screen__brand--card' : 'kiln-loading-screen__brand');
+        const img = mkEl('img');
         img.setAttribute('src', state.logo);
         img.setAttribute('alt', state.alt || '');
         img.addEventListener('error', () => {
           if (!brandWrap.isConnected) return;
-          const spinner = document.createElement('span');
-          spinner.className = 'kiln-spinner kiln-spinner--lg';
-          spinner.setAttribute('aria-hidden', 'true');
-          brandWrap.replaceWith(spinner);
+          brandWrap.replaceWith(mkSpinner());
           inner.querySelector('.kiln-loading-screen__bar')?.remove();
         }, { once: true });
         brandWrap.appendChild(img);
         inner.appendChild(brandWrap);
-
         if (state.bar) {
-          const barEl = document.createElement('span');
-          barEl.className = 'kiln-loading-screen__bar';
+          const barEl = mkEl('span', 'kiln-loading-screen__bar');
           barEl.setAttribute('aria-hidden', 'true');
           inner.appendChild(barEl);
         }
       } else {
-        const spinner = document.createElement('span');
-        spinner.className = 'kiln-spinner kiln-spinner--lg';
-        spinner.setAttribute('aria-hidden', 'true');
-        inner.appendChild(spinner);
+        inner.appendChild(mkSpinner());
       }
 
-      const displayText = state.text.trim() || t('loadingDefaultText', state.source);
-      const textEl = document.createElement('p');
-      textEl.className = 'kiln-loading-screen__text';
-      textEl.textContent = displayText;
-      copy.appendChild(textEl);
-
-      if (state.hint && state.hint.trim()) {
-        const hintEl = document.createElement('p');
-        hintEl.className = 'kiln-loading-screen__hint';
-        hintEl.textContent = state.hint.trim();
-        copy.appendChild(hintEl);
-      }
-
+      copy.appendChild(mkEl('p', 'kiln-loading-screen__text', state.text.trim() || t('loadingDefaultText', state.source)));
+      if (state.hint?.trim()) copy.appendChild(mkEl('p', 'kiln-loading-screen__hint', state.hint.trim()));
       inner.appendChild(copy);
       screen.replaceChildren(inner);
     }
@@ -7717,9 +7647,9 @@
     }
 
     function show(options = {}) {
-      const opts = typeof options === 'string' ? { text: options } : (options && typeof options === 'object' ? options : {});
+      const opts = toOpts(options);
       const targetContainer = isElementNode(opts.container) ? opts.container : null;
-      const existing = targetContainer ? containedEntries.get(targetContainer) : active;
+      const existing = getEntry(targetContainer);
 
       if (existing && existing.screen?.isConnected) {
         cancelTimers(existing);
@@ -7807,9 +7737,8 @@
     }
 
     function update(options = {}) {
-      const opts = typeof options === 'string' ? { text: options } : (options && typeof options === 'object' ? options : {});
-      const targetContainer = isElementNode(opts.container) ? opts.container : null;
-      const entry = targetContainer ? containedEntries.get(targetContainer) : active;
+      const opts = toOpts(options);
+      const entry = getEntry(opts.container);
       if (!entry || entry.leaving || !entry.screen?.isConnected) return false;
       const nextState = resolveOptions({ ...opts, container: entry.container }, entry.state);
       entry.state = nextState;
@@ -7850,16 +7779,14 @@
 
     function hide(immediateOrContainer = false, maybeImmediate = false) {
       if (isElementNode(immediateOrContainer)) {
-        const entry = containedEntries.get(immediateOrContainer);
-        if (entry) hideEntry(entry, Boolean(maybeImmediate));
+        hideEntry(containedEntries.get(immediateOrContainer), Boolean(maybeImmediate));
         return;
       }
-      const immediate = Boolean(immediateOrContainer);
-      if (active) hideEntry(active, immediate);
+      hideEntry(active, Boolean(immediateOrContainer));
     }
 
     function isVisible(container = null) {
-      const entry = isElementNode(container) ? containedEntries.get(container) : active;
+      const entry = getEntry(container);
       return Boolean(entry && !entry.leaving && entry.screen?.isConnected);
     }
 
@@ -7891,15 +7818,22 @@
     let active = null;
     let bound = false;
 
+    const mk = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (tag === 'button') el.type = 'button';
+      if (text != null) el.textContent = text;
+      return el;
+    };
+
     function ensurePanel(trigger = null) {
       const portal = getPortal(trigger);
-      if (panel && panel.isConnected) {
+      if (panel?.isConnected) {
         if (!portal.contains(panel)) portal.appendChild(panel);
         else syncPortalTheme(trigger);
         return panel;
       }
-      panel = document.createElement('div');
-      panel.className = 'kiln-popconfirm';
+      panel = mk('div', 'kiln-popconfirm');
       panel.setAttribute('role', 'alertdialog');
       panel.setAttribute('aria-modal', 'false');
       panel.hidden = true;
@@ -7912,8 +7846,7 @@
       const vw = window.innerWidth || 1280;
       if (vw <= 600) {
         el.dataset.placement = 'sheet';
-        el.style.left = '';
-        el.style.top = '';
+        el.style.left = el.style.top = '';
         return;
       }
       const gap = 8;
@@ -7930,69 +7863,36 @@
         placement = 'top';
         top = tr.top - pr.height - gap;
       }
-      top = Math.max(gap, Math.min(vh - pr.height - gap, top));
-      const left = Math.max(gap, Math.min(vw - pr.width - gap, tr.left + tr.width - pr.width));
       el.dataset.placement = placement;
-      el.style.left = `${Math.round(left)}px`;
-      el.style.top = `${Math.round(top)}px`;
+      el.style.left = `${Math.round(Math.max(gap, Math.min(vw - pr.width - gap, tr.left + tr.width - pr.width)))}px`;
+      el.style.top = `${Math.round(Math.max(gap, Math.min(vh - pr.height - gap, top)))}px`;
     }
 
-    function settle(result, { restoreFocus = true, immediate = false } = {}) {
+    function settle(result, restoreFocus = true, immediate = false) {
       if (!active) return;
       const current = active;
       active = null;
       if (panel) hideFloatingPanel(panel, immediate);
-      if (restoreFocus && current.trigger?.isConnected && typeof current.trigger.focus === 'function') {
-        try { current.trigger.focus({ preventScroll: true }); } catch {}
-      }
+      if (restoreFocus && current.trigger?.isConnected) current.trigger.focus?.({ preventScroll: true });
       current.resolve(Boolean(result));
     }
 
     function renderPanel(el, opts, trigger) {
-      const head = document.createElement('div');
-      head.className = 'kiln-popconfirm__head';
-
-      const iconWrap = document.createElement('span');
-      iconWrap.className = opts.danger
-        ? 'kiln-popconfirm__icon kiln-popconfirm__icon--danger'
-        : 'kiln-popconfirm__icon';
+      const head = mk('div', 'kiln-popconfirm__head');
+      const iconWrap = mk('span', opts.danger ? 'kiln-popconfirm__icon kiln-popconfirm__icon--danger' : 'kiln-popconfirm__icon');
       iconWrap.setAttribute('aria-hidden', 'true');
       iconWrap.appendChild(createIconSvg('triangle-alert', 'kiln-icon', trigger));
-      head.appendChild(iconWrap);
 
-      const copy = document.createElement('div');
-      copy.className = 'kiln-popconfirm__copy';
+      const copy = mk('div', 'kiln-popconfirm__copy');
+      copy.appendChild(mk('p', 'kiln-popconfirm__title', opts.title || t('confirmDefaultTitle', trigger)));
+      if (opts.description) copy.appendChild(mk('p', 'kiln-popconfirm__desc', opts.description));
+      head.append(iconWrap, copy);
 
-      const title = document.createElement('p');
-      title.className = 'kiln-popconfirm__title';
-      title.textContent = opts.title || t('confirmDefaultTitle', trigger);
-      copy.appendChild(title);
-
-      if (opts.description) {
-        const desc = document.createElement('p');
-        desc.className = 'kiln-popconfirm__desc';
-        desc.textContent = opts.description;
-        copy.appendChild(desc);
-      }
-      head.appendChild(copy);
-
-      const actions = document.createElement('div');
-      actions.className = 'kiln-popconfirm__actions';
-
-      const cancelBtn = document.createElement('button');
-      cancelBtn.type = 'button';
-      cancelBtn.className = 'kiln-btn kiln-btn--secondary kiln-btn--sm';
-      cancelBtn.textContent = opts.cancelLabel || t('cancelLabel', trigger);
-      cancelBtn.addEventListener('click', () => settle(false, { restoreFocus: true }));
-
-      const confirmBtn = document.createElement('button');
-      confirmBtn.type = 'button';
-      confirmBtn.className = opts.danger
-        ? 'kiln-btn kiln-btn--danger-solid kiln-btn--sm'
-        : 'kiln-btn kiln-btn--primary kiln-btn--sm';
-      confirmBtn.textContent = opts.confirmLabel || t('confirmLabel', trigger);
-      confirmBtn.addEventListener('click', () => settle(true, { restoreFocus: true }));
-
+      const actions = mk('div', 'kiln-popconfirm__actions');
+      const cancelBtn = mk('button', 'kiln-btn kiln-btn--secondary kiln-btn--sm', opts.cancelLabel || t('cancelLabel', trigger));
+      cancelBtn.addEventListener('click', () => settle(false, true));
+      const confirmBtn = mk('button', `kiln-btn kiln-btn--${opts.danger ? 'danger-solid' : 'primary'} kiln-btn--sm`, opts.confirmLabel || t('confirmLabel', trigger));
+      confirmBtn.addEventListener('click', () => settle(true, true));
       actions.append(cancelBtn, confirmBtn);
       el.replaceChildren(head, actions);
       return cancelBtn;
@@ -8002,12 +7902,10 @@
       if (!trigger) return Promise.resolve(false);
       if (active) {
         const sameTrigger = active.trigger === trigger;
-        settle(false, { restoreFocus: false, immediate: true });
+        settle(false, false, true);
         if (sameTrigger) return Promise.resolve(false);
       }
-      const opts = typeof options === 'string'
-        ? { title: options }
-        : (options && typeof options === 'object' ? options : {});
+      const opts = typeof options === 'string' ? { title: options } : (options && typeof options === 'object' ? options : {});
       const el = ensurePanel(trigger);
       registerFloatingPanel(el, trigger);
       const cancelBtn = renderPanel(el, opts, trigger);
@@ -8016,9 +7914,7 @@
       return new Promise((resolve) => {
         active = { trigger, opts, resolve };
         showFloatingPanel(el, () => placePanel(trigger, el, opts.placement));
-        if (typeof cancelBtn.focus === 'function') {
-          try { cancelBtn.focus({ preventScroll: true }); } catch {}
-        }
+        cancelBtn.focus?.({ preventScroll: true });
       });
     }
 
@@ -8029,7 +7925,7 @@
       const reposition = rafThrottle(() => {
         if (!active || !panel || panel.hidden) return;
         if (panel.dataset.placement !== 'sheet' && !isAnchorInView(active.trigger)) {
-          settle(false, { restoreFocus: false, immediate: true });
+          settle(false, false, true);
           return;
         }
         placePanel(active.trigger, panel, active.opts.placement);
@@ -8038,47 +7934,46 @@
       document.addEventListener('scroll', reposition, { capture: true, passive: true });
 
       document.addEventListener('click', (event) => {
-        const target = event.target && typeof event.target.closest === 'function' ? event.target : null;
+        const target = event.target?.closest ? event.target : null;
         if (!target) return;
 
         const trigger = target.closest('[data-kiln-popconfirm]');
         if (trigger) {
           event.preventDefault();
           if (active && active.trigger === trigger) {
-            settle(false, { restoreFocus: false, immediate: true });
+            settle(false, false, true);
             return;
           }
-          const opts = {
+          open(trigger, {
             title: trigger.getAttribute('data-kiln-popconfirm') || t('confirmDefaultTitle', trigger),
             description: trigger.getAttribute('data-kiln-popconfirm-desc') || '',
             confirmLabel: trigger.getAttribute('data-kiln-popconfirm-confirm') || t('confirmLabel', trigger),
             cancelLabel: trigger.getAttribute('data-kiln-popconfirm-cancel') || t('cancelLabel', trigger),
             danger: trigger.hasAttribute('data-kiln-popconfirm-danger'),
-          };
-          open(trigger, opts).then((confirmed) => {
-            if (!trigger.isConnected) return;
-            const evName = confirmed ? 'kiln:popconfirm-confirm' : 'kiln:popconfirm-cancel';
-            trigger.dispatchEvent(new CustomEvent(evName, { bubbles: true, detail: { trigger } }));
+          }).then((confirmed) => {
+            if (trigger.isConnected) {
+              trigger.dispatchEvent(new CustomEvent(confirmed ? 'kiln:popconfirm-confirm' : 'kiln:popconfirm-cancel', { bubbles: true, detail: { trigger } }));
+            }
           });
           return;
         }
 
         if (active && panel && !panel.hidden && !panel.contains(target) && !active.trigger.contains?.(target)) {
-          settle(false, { restoreFocus: false });
+          settle(false, false);
         }
       });
 
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && active && panel && !panel.hidden && !event.defaultPrevented) {
           event.preventDefault();
-          settle(false, { restoreFocus: true });
+          settle(false, true);
         }
       });
     }
 
     registerFloatingController({
       isOpen: () => Boolean(active && panel && !panel.hidden),
-      close: (restoreFocus = true) => settle(false, { restoreFocus }),
+      close: (restoreFocus = true) => settle(false, restoreFocus),
     });
 
     registerModule(() => bindGlobal());
@@ -8088,12 +7983,8 @@
         if (!scope && panel && !panel.isConnected) panel = null;
         return;
       }
-      if (!scope && !active.trigger?.isConnected) {
-        settle(false, { restoreFocus: false, immediate: true });
-        return;
-      }
-      if (scope && (scope === active.trigger || scope.contains?.(active.trigger))) {
-        settle(false, { restoreFocus: false, immediate: true });
+      if ((!scope && !active.trigger?.isConnected) || (scope && (scope === active.trigger || scope.contains?.(active.trigger)))) {
+        settle(false, false, true);
       }
     });
 
@@ -8279,37 +8170,26 @@
         root.classList.remove('is-invalid', 'is-valid', 'is-shaking');
       };
 
-      const fillFrom = (raw, startIndex = 0, { triggerComplete = true, moveFocus = true } = {}) => {
+      const fillFrom = (raw, startIndex = 0) => {
         const clean = sanitize(raw);
         if (!clean) return;
         const start = clean.length >= cells.length ? 0 : startIndex;
         for (let i = 0; i < clean.length && start + i < cells.length; i += 1) {
           const target = cells[start + i];
-          if (target.disabled || target.readOnly) continue;
-          target.value = clean[i];
+          if (!target.disabled && !target.readOnly) target.value = clean[i];
         }
         clearState();
         const { value, complete } = emitChange(true);
-        if (moveFocus) {
-          const nextIdx = complete
-            ? cells.length - 1
-            : Math.min(start + clean.length, cells.length - 1);
-          cells[nextIdx]?.focus?.();
-        }
-        if (complete && triggerComplete) emitComplete(value);
+        cells[complete ? cells.length - 1 : Math.min(start + clean.length, cells.length - 1)]?.focus?.();
+        if (complete) emitComplete(value);
       };
 
-      // Sync initial value if server pre-filled cells or hidden field
       const initialFromCells = getValue();
       if (initialFromCells) {
         syncHidden(initialFromCells, false);
       } else if (hidden?.value) {
         const cleanInit = sanitize(hidden.value).slice(0, cells.length);
-        cells.forEach((cell, i) => {
-          const ch = cleanInit[i] || '';
-          cell.value = ch;
-          cell.defaultValue = ch;
-        });
+        cells.forEach((cell, i) => { cell.value = cell.defaultValue = cleanInit[i] || ''; });
         syncHidden(cleanInit, false);
       }
 
@@ -8317,19 +8197,12 @@
       const handleCellInput = (cell, index) => {
         if (cell.disabled || cell.readOnly) return;
         const clean = sanitize(cell.value);
-        if (clean.length > 1) {
-          fillFrom(clean, index, { triggerComplete: true, moveFocus: true });
-          return;
-        }
+        if (clean.length > 1) { fillFrom(clean, index); return; }
         cell.value = clean;
         clearState();
         const { value, complete } = emitChange(true);
-        if (clean && index < cells.length - 1) {
-          cells[index + 1]?.focus?.();
-        }
-        if (clean && complete) {
-          emitComplete(value);
-        }
+        if (clean && index < cells.length - 1) cells[index + 1]?.focus?.();
+        if (clean && complete) emitComplete(value);
       };
 
       cells.forEach((cell, index) => {
@@ -8379,32 +8252,21 @@
         cell.addEventListener('paste', (e) => {
           if (cell.disabled || cell.readOnly) return;
           e.preventDefault?.();
-          const raw = e.clipboardData?.getData?.('text') || '';
-          fillFrom(raw, index, { triggerComplete: true, moveFocus: true });
+          fillFrom(e.clipboardData?.getData?.('text') || '', index);
         }, sig);
       });
 
-      root.addEventListener('animationend', () => {
-        root.classList.remove('is-shaking');
-      }, sig);
+      root.addEventListener('animationend', () => root.classList.remove('is-shaking'), sig);
 
-      const form = root.closest?.('form');
-      if (form) {
-        form.addEventListener('reset', () => {
-          const syncReset = () => {
-            if (ctrl.signal.aborted) return;
-            clearState();
-            const resetVal = getValue();
-            syncHidden(resetVal, false);
-            root.dispatchEvent(new CustomEvent('kiln:otp-change', {
-              bubbles: true,
-              detail: { value: resetVal, complete: resetVal.length === cells.length },
-            }));
-          };
-          if (typeof queueMicrotask === 'function') queueMicrotask(syncReset);
-          else setTimeout(syncReset, 0);
-        }, sig);
-      }
+      root.closest?.('form')?.addEventListener('reset', () => {
+        const syncReset = () => {
+          if (ctrl.signal.aborted) return;
+          clearState();
+          emitChange(false);
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(syncReset);
+        else setTimeout(syncReset, 0);
+      }, sig);
     }
 
     registerCleanup((scope) => {
@@ -9064,129 +8926,32 @@
       [138, 174, 240],
     ];
 
-    const VS_SRC = '#version 300 es\n' +
-      'in vec2 a_pos;\n' +
-      'void main(){gl_Position=vec4(a_pos,0.0,1.0);}';
+    const VS_SRC = '#version 300 es\nin vec2 a_pos;\nvoid main(){gl_Position=vec4(a_pos,0.0,1.0);}';
 
-    const FS_SRC = '#version 300 es\n' +
-      'precision highp float;\n' +
-      'uniform vec2 uSize;\n' +
-      'uniform float uTime;\n' +
-      'uniform int uMode;\n' +
-      'uniform int uLight;\n' +
-      'uniform float uFin;\n' +
-      'uniform vec3 uPal[7];\n' +
-      'uniform vec3 uAhead;\n' +
-      'uniform vec3 uBehind;\n' +
-      'out vec4 outColor;\n' +
-      'const float PI = 3.14159265;\n' +
-      'float hash21(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}\n' +
-      'float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}\n' +
-      'float fbm(vec2 p){float v=0.0,a=0.54;mat2 rot=mat2(0.8,0.6,-0.6,0.8);for(int i=0;i<4;i++){v+=a*vnoise(p);p=rot*p*2.02+vec2(1.9,7.4);a*=0.48;}return v;}\n' +
-      'float dither(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))))-0.5;}\n' +
-      'vec3 paletteAt(float u){float x=fract(u)*7.0;int i=min(int(x),6);int j=(i+1==7)?0:(i+1);float m=fract(x);m=m*m*(3.0-2.0*m);return mix(uPal[i],uPal[j],m);}\n' +
-      'vec3 oklabToSRGB(vec3 c){float l=c.x+0.3963377774*c.y+0.2158037573*c.z;float m=c.x-0.1055613458*c.y-0.0638541728*c.z;float s=c.x-0.0894841775*c.y-1.2914855480*c.z;l=l*l*l;m=m*m*m;s=s*s*s;vec3 lin=clamp(vec3(4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s),0.0,1.0);return mix(12.92*lin,1.055*pow(lin,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),lin));}\n' +
-      'float irregularRim(float theta,float time){\n' +
-      '  float t=0.08;\n' +
-      '  float c0[8]=float[8](0.2,0.95,1.85,2.75,3.6,4.35,5.15,5.9);\n' +
-      '  float sp[8]=float[8](0.19,-0.27,0.31,-0.15,0.23,-0.34,0.17,-0.22);\n' +
-      '  float wd[8]=float[8](0.58,0.32,0.76,0.36,0.64,0.29,0.72,0.44);\n' +
-      '  float wt[8]=float[8](1.35,0.78,1.65,0.65,1.25,0.92,1.50,0.85);\n' +
-      '  for(int i=0;i<8;i++){float pos=mod(c0[i]+time*sp[i],2.0*PI);float d=theta-pos;d-=2.0*PI*floor(d/(2.0*PI)+0.5);float k=d/wd[i];t+=wt[i]*exp(-k*k);}\n' +
-      '  return clamp(t*0.58,0.08,2.6);\n' +
-      '}\n' +
-      'float waveField(vec2 p,float radius,float time){\n' +
-      '  float ox=uSize.x*(0.5+0.16*sin(time*0.43)+0.07*cos(time*0.79));\n' +
-      '  float oy=uSize.y*(1.08+0.05*sin(time*0.37));\n' +
-      '  vec2 raw=p-vec2(ox,oy);\n' +
-      '  float squash=0.76+0.12*sin(time*0.31);\n' +
-      '  vec2 v=vec2(raw.x*squash,raw.y);\n' +
-      '  float l=length(v);float a=atan(v.y,v.x);\n' +
-      '  float bend=0.48*sin(2.0*a+time*0.95)+0.32*sin(3.0*a-time*1.38+1.4)+0.20*cos(5.0*a+time*0.72);\n' +
-      '  float warp=(fbm(p*0.0046+vec2(time*0.15,-time*0.21))-0.5)*76.0;\n' +
-      '  return (l-radius)+28.0*bend+warp;\n' +
-      '}\n' +
-      'void main(){\n' +
-      '  if(uMode==0){outColor=vec4(0.0);return;}\n' +
-      '  vec2 p=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y);\n' +
-      '  vec2 c=p-uSize*0.5;\n' +
-      '  float dx=max(uSize.x*0.5-abs(c.x),0.0);\n' +
-      '  float dy=max(uSize.y*0.5-abs(c.y),0.0);\n' +
-      '  float inset=min(dx,dy);\n' +
-      '  float theta=mod(atan(c.y/max(uSize.y,1.0),c.x/max(uSize.x,1.0))+2.0*PI,2.0*PI);\n' +
-      '  float maxR=length(uSize)*1.14;\n' +
-      '  float turb=fbm(p*0.0052+vec2(-uTime*0.14,uTime*0.16));\n' +
-      '  float cloud=fbm(p*0.0028+vec2(uTime*0.08,-uTime*0.06));\n' +
-      '  float radius=0.0;float bandStrength=0.0;float rimStrength=0.0;\n' +
-      '  if(uMode==1){\n' +
-      '    float cyc=fract(uTime*0.26);\n' +
-      '    radius=pow(cyc,0.86)*maxR;\n' +
-      '    bandStrength=0.64*sin(cyc*PI);\n' +
-      '    rimStrength=0.72;\n' +
-      '  }else{\n' +
-      '    float f=clamp(uFin,0.0,1.0);\n' +
-      '    if(f<0.18){float s=sin((f/0.18)*PI);radius=-22.0*s;bandStrength=0.45*s;rimStrength=0.80+0.12*s;}\n' +
-      '    else{float k=(f-0.18)/0.82;radius=pow(k,0.78)*maxR*1.22;bandStrength=1.02*sin(k*PI);rimStrength=0.85*(1.0-smoothstep(0.35,1.0,k));}\n' +
-      '  }\n' +
-      '  float d=waveField(p,radius,uTime);\n' +
-      '  float lead=92.0+58.0*turb;float tail=175.0+150.0*turb;float bandA=0.0;\n' +
-      '  if(d<lead){\n' +
-      '    if(d>=0.0){float k=1.0-d/lead;bandA=k*k*k*(k*(k*6.0-15.0)+10.0);}\n' +
-      '    else{bandA=pow(1.0-clamp(-d/tail,0.0,1.0),2.15);}\n' +
-      '    bandA*=bandStrength*mix(0.46,1.02,exp(-inset/150.0));\n' +
-      '  }\n' +
-      '  float thick=irregularRim(theta,uTime);\n' +
-      '  float spreadX=(uSize.x*0.14+36.0)*(0.75+0.45*thick);\n' +
-      '  float spreadY=(uSize.y*0.24+32.0)*(0.75+0.45*thick);\n' +
-      '  float edgeX=exp(-pow(dx/spreadX,2.0));\n' +
-      '  float edgeY=exp(-pow(dy/spreadY,2.0));\n' +
-      '  float rimA=(1.0-(1.0-edgeX)*(1.0-edgeY))*rimStrength*(0.55+0.45*turb);\n' +
-      '  float ambientA=(0.18+0.14*cloud)*rimStrength;\n' +
-      '  float sparkA=0.0;\n' +
-      '  for(int L=0;L<3;L++){\n' +
-      '    float cell=L==0?26.0:(L==1?42.0:58.0);\n' +
-      '    vec2 sp=p+vec2(sin(uTime*0.22+float(L)*2.1)*12.0,-uTime*(9.0+float(L)*5.0));\n' +
-      '    vec2 gid=floor(sp/cell);vec2 gv=fract(sp/cell)-0.5;\n' +
-      '    float r1=hash21(gid+float(L)*31.7);float r2=hash21(gid*1.43+11.3);\n' +
-      '    vec2 off=(vec2(r1,r2)-0.5)*0.78;\n' +
-      '    float tw=pow(0.5+0.5*sin(uTime*(1.8+r1*4.0)+r2*55.0),2.4);\n' +
-      '    float radDot=L==0?0.062:(L==1?0.048:0.038);\n' +
-      '    float m=step(0.76,r1)*smoothstep(radDot,0.008,length(gv-off));\n' +
-      '    sparkA+=m*tw*clamp(bandA*0.95+rimA*0.65,0.0,1.0);\n' +
-      '  }\n' +
-      '  float a=1.0-(1.0-bandA)*(1.0-rimA)*(1.0-ambientA);\n' +
-      '  float total=clamp(a+sparkA*0.55,0.0,1.0);\n' +
-      '  if(total<=0.001){outColor=vec4(0.0);return;}\n' +
-      '  vec2 uv=c/max(uSize,vec2(1.0));\n' +
-      '  float flow=0.48+uv.x*0.56-uv.y*0.36+turb*0.46+cloud*0.32+uTime*0.10+d*0.0010;\n' +
-      '  vec3 lab=paletteAt(flow);\n' +
-      '  lab=mix(lab,uAhead,0.48*exp(-pow((d-28.0)/54.0,2.0)));\n' +
-      '  lab=mix(lab,uBehind,0.48*exp(-pow((d+86.0)/82.0,2.0)));\n' +
-      '  lab.yz*=1.12;\n' +
-      '  if(uLight==1){\n' +
-      '    lab.x=clamp(mix(lab.x,0.90,0.44),0.72,0.96);\n' +
-      '    lab.yz*=0.76;\n' +
-      '    lab=mix(lab,vec3(0.99,0.0,0.0),0.40*exp(-pow((d+6.0)/28.0,2.0)));\n' +
-      '    vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);\n' +
-      '    rimLab.x=clamp(mix(rimLab.x,0.88,0.40),0.68,0.95);\n' +
-      '    rimLab.yz*=0.80;\n' +
-      '    lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));\n' +
-      '    vec3 rgb=oklabToSRGB(lab);\n' +
-      '    float n=dither(gl_FragCoord.xy)*2.0/255.0;\n' +
-      '    float over=clamp(total*0.64+n,0.0,0.74);\n' +
-      '    outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);\n' +
-      '  }else{\n' +
-      '    lab=mix(lab,vec3(0.985,0.0,0.0),0.56*exp(-pow((d+6.0)/28.0,2.0)));\n' +
-      '    vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);\n' +
-      '    rimLab.yz*=1.04;\n' +
-      '    lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));\n' +
-      '    vec3 rgb=oklabToSRGB(lab);\n' +
-      '    rgb=mix(rgb,vec3(1.0),clamp(sparkA*0.85,0.0,0.95));\n' +
-      '    float n=dither(gl_FragCoord.xy)*2.0/255.0;\n' +
-      '    float over=clamp(total*0.86+n,0.0,0.92);\n' +
-      '    outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);\n' +
-      '  }\n' +
-      '}';
+    const FS_SRC = [
+      '#version 300 es',
+      'precision highp float;',
+      'uniform vec2 uSize;uniform float uTime,uFin;uniform int uMode,uLight;uniform vec3 uPal[7],uAhead,uBehind;out vec4 outColor;',
+      'const float PI=3.14159265;',
+      'float hash21(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}',
+      'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}',
+      'float fbm(vec2 p){float v=0.0,a=0.54;mat2 rot=mat2(0.8,0.6,-0.6,0.8);for(int i=0;i<4;i++){v+=a*vnoise(p);p=rot*p*2.02+vec2(1.9,7.4);a*=0.48;}return v;}',
+      'float dither(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))))-0.5;}',
+      'vec3 paletteAt(float u){float x=fract(u)*7.0;int i=min(int(x),6),j=(i+1==7)?0:(i+1);float m=fract(x);m=m*m*(3.0-2.0*m);return mix(uPal[i],uPal[j],m);}',
+      'vec3 oklabToSRGB(vec3 c){float l=c.x+0.3963377774*c.y+0.2158037573*c.z,m=c.x-0.1055613458*c.y-0.0638541728*c.z,s=c.x-0.0894841775*c.y-1.2914855480*c.z;l=l*l*l;m=m*m*m;s=s*s*s;vec3 lin=clamp(vec3(4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s),0.0,1.0);return mix(12.92*lin,1.055*pow(lin,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),lin));}',
+      'float irregularRim(float theta,float time){float t=0.08;float c0[8]=float[8](0.2,0.95,1.85,2.75,3.6,4.35,5.15,5.9);float sp[8]=float[8](0.19,-0.27,0.31,-0.15,0.23,-0.34,0.17,-0.22);float wd[8]=float[8](0.58,0.32,0.76,0.36,0.64,0.29,0.72,0.44);float wt[8]=float[8](1.35,0.78,1.65,0.65,1.25,0.92,1.50,0.85);for(int i=0;i<8;i++){float pos=mod(c0[i]+time*sp[i],2.0*PI),d=theta-pos;d-=2.0*PI*floor(d/(2.0*PI)+0.5);float k=d/wd[i];t+=wt[i]*exp(-k*k);}return clamp(t*0.58,0.08,2.6);}',
+      'float waveField(vec2 p,float radius,float time){float ox=uSize.x*(0.5+0.16*sin(time*0.43)+0.07*cos(time*0.79)),oy=uSize.y*(1.08+0.05*sin(time*0.37));vec2 raw=p-vec2(ox,oy),v=vec2(raw.x*(0.76+0.12*sin(time*0.31)),raw.y);float l=length(v),a=atan(v.y,v.x),bend=0.48*sin(2.0*a+time*0.95)+0.32*sin(3.0*a-time*1.38+1.4)+0.20*cos(5.0*a+time*0.72),warp=(fbm(p*0.0046+vec2(time*0.15,-time*0.21))-0.5)*76.0;return (l-radius)+28.0*bend+warp;}',
+      'void main(){if(uMode==0){outColor=vec4(0.0);return;}vec2 p=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y),c=p-uSize*0.5;float dx=max(uSize.x*0.5-abs(c.x),0.0),dy=max(uSize.y*0.5-abs(c.y),0.0),inset=min(dx,dy),theta=mod(atan(c.y/max(uSize.y,1.0),c.x/max(uSize.x,1.0))+2.0*PI,2.0*PI),maxR=length(uSize)*1.14,turb=fbm(p*0.0052+vec2(-uTime*0.14,uTime*0.16)),cloud=fbm(p*0.0028+vec2(uTime*0.08,-uTime*0.06)),radius=0.0,bandStrength=0.0,rimStrength=0.0;',
+      'if(uMode==1){float cyc=fract(uTime*0.26);radius=pow(cyc,0.86)*maxR;bandStrength=0.64*sin(cyc*PI);rimStrength=0.72;}else{float f=clamp(uFin,0.0,1.0);if(f<0.18){float s=sin((f/0.18)*PI);radius=-22.0*s;bandStrength=0.45*s;rimStrength=0.80+0.12*s;}else{float k=(f-0.18)/0.82;radius=pow(k,0.78)*maxR*1.22;bandStrength=1.02*sin(k*PI);rimStrength=0.85*(1.0-smoothstep(0.35,1.0,k));}}',
+      'float d=waveField(p,radius,uTime),lead=92.0+58.0*turb,tail=175.0+150.0*turb,bandA=0.0;if(d<lead){if(d>=0.0){float k=1.0-d/lead;bandA=k*k*k*(k*(k*6.0-15.0)+10.0);}else bandA=pow(1.0-clamp(-d/tail,0.0,1.0),2.15);bandA*=bandStrength*mix(0.46,1.02,exp(-inset/150.0));}',
+      'float thick=irregularRim(theta,uTime),spreadX=(uSize.x*0.14+36.0)*(0.75+0.45*thick),spreadY=(uSize.y*0.24+32.0)*(0.75+0.45*thick),edgeX=exp(-pow(dx/spreadX,2.0)),edgeY=exp(-pow(dy/spreadY,2.0)),rimA=(1.0-(1.0-edgeX)*(1.0-edgeY))*rimStrength*(0.55+0.45*turb),ambientA=(0.18+0.14*cloud)*rimStrength,sparkA=0.0;',
+      'for(int L=0;L<3;L++){float cell=L==0?26.0:(L==1?42.0:58.0);vec2 sp=p+vec2(sin(uTime*0.22+float(L)*2.1)*12.0,-uTime*(9.0+float(L)*5.0)),gid=floor(sp/cell),gv=fract(sp/cell)-0.5;float r1=hash21(gid+float(L)*31.7),r2=hash21(gid*1.43+11.3),tw=pow(0.5+0.5*sin(uTime*(1.8+r1*4.0)+r2*55.0),2.4),radDot=L==0?0.062:(L==1?0.048:0.038);sparkA+=step(0.76,r1)*smoothstep(radDot,0.008,length(gv-(vec2(r1,r2)-0.5)*0.78))*tw*clamp(bandA*0.95+rimA*0.65,0.0,1.0);}',
+      'float total=clamp(1.0-(1.0-bandA)*(1.0-rimA)*(1.0-ambientA)+sparkA*0.55,0.0,1.0);if(total<=0.001){outColor=vec4(0.0);return;}',
+      'vec2 uv=c/max(uSize,vec2(1.0));vec3 lab=paletteAt(0.48+uv.x*0.56-uv.y*0.36+turb*0.46+cloud*0.32+uTime*0.10+d*0.0010);lab=mix(lab,uAhead,0.48*exp(-pow((d-28.0)/54.0,2.0)));lab=mix(lab,uBehind,0.48*exp(-pow((d+86.0)/82.0,2.0)));lab.yz*=1.12;',
+      'vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);float crest=exp(-pow((d+6.0)/28.0,2.0)),n=dither(gl_FragCoord.xy)*2.0/255.0,over;',
+      'if(uLight==1){lab.x=clamp(mix(lab.x,0.90,0.44),0.72,0.96);lab.yz*=0.76;lab=mix(lab,vec3(0.99,0.0,0.0),0.40*crest);rimLab.x=clamp(mix(rimLab.x,0.88,0.40),0.68,0.95);rimLab.yz*=0.80;over=clamp(total*0.64+n,0.0,0.74);}else{lab=mix(lab,vec3(0.985,0.0,0.0),0.56*crest);rimLab.yz*=1.04;over=clamp(total*0.86+n,0.0,0.92);}',
+      'lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));vec3 rgb=oklabToSRGB(lab);if(uLight!=1)rgb=mix(rgb,vec3(1.0),clamp(sparkA*0.85,0.0,0.95));outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);}',
+    ].join('\n');
 
     function isElementNode(node) {
       return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
@@ -9543,19 +9308,32 @@
       let simTime = 0;
       let lastTime = nowMs();
 
-      function fallbackToCss() {
-        if (destroyed) return;
+      const clearElapsedAndExit = () => {
+        if (elapsedTimer != null && typeof window.clearInterval === 'function') {
+          window.clearInterval(elapsedTimer);
+          elapsedTimer = null;
+        }
+        if (exitTimer != null) {
+          window.clearTimeout(exitTimer);
+          exitTimer = null;
+        }
+      };
+      const cancelRaf = () => {
         if (rafId && typeof window.cancelAnimationFrame === 'function') {
           window.cancelAnimationFrame(rafId);
           rafId = 0;
         }
+      };
+
+      function fallbackToCss() {
+        if (destroyed) return;
+        cancelRaf();
         resizeObserver?.disconnect?.();
         resizeObserver = null;
         glState = null;
         useFallback = true;
         if (canvas) {
-          canvas.width = 0;
-          canvas.height = 0;
+          canvas.width = canvas.height = 0;
           canvas.remove();
           canvas = null;
         }
@@ -9564,7 +9342,7 @@
           if (!switched) {
             switched = true;
             overlay.classList.add('is-revealing');
-            if (typeof onMidReveal === 'function') onMidReveal();
+            onMidReveal?.();
           }
           if (exitTimer == null) {
             overlay.classList.add('is-leaving');
@@ -9575,21 +9353,14 @@
 
       function resize() {
         if (!glState || destroyed || !canvas) return;
-        if (glState.gl.isContextLost?.()) {
-          fallbackToCss();
-          return;
-        }
+        if (glState.gl.isContextLost?.()) { fallbackToCss(); return; }
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = overlay.clientWidth || 720;
-        const h = overlay.clientHeight || 420;
-        canvas.width = Math.max(1, Math.floor(w * dpr));
-        canvas.height = Math.max(1, Math.floor(h * dpr));
+        canvas.width = Math.max(1, Math.floor((overlay.clientWidth || 720) * dpr));
+        canvas.height = Math.max(1, Math.floor((overlay.clientHeight || 420) * dpr));
         try {
           glState.gl.viewport(0, 0, canvas.width, canvas.height);
           glState.gl.uniform2f(glState.uSize, canvas.width, canvas.height);
-        } catch {
-          fallbackToCss();
-        }
+        } catch { fallbackToCss(); }
       }
 
       if (glState) {
@@ -9603,9 +9374,7 @@
       if (metaEl && typeof window.setInterval === 'function') {
         const startedAt = nowMs();
         elapsedTimer = window.setInterval(() => {
-          if (destroyed || !metaEl) return;
-          const seconds = Math.floor((nowMs() - startedAt) / 1000);
-          metaEl.textContent = formatI18n(t('aiStageElapsed', source), { seconds });
+          if (!destroyed && metaEl) metaEl.textContent = formatI18n(t('aiStageElapsed', source), { seconds: Math.floor((nowMs() - startedAt) / 1000) });
         }, 500);
       }
 
@@ -9613,78 +9382,48 @@
         if (destroyed) return;
         destroyed = true;
         state = 'destroyed';
-        if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-          window.clearInterval(elapsedTimer);
-          elapsedTimer = null;
-        }
-        if (exitTimer != null) {
-          window.clearTimeout(exitTimer);
-          exitTimer = null;
-        }
-        if (rafId && typeof window.cancelAnimationFrame === 'function') {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        clearElapsedAndExit();
+        cancelRaf();
         resizeObserver?.disconnect?.();
         resizeObserver = null;
         if (glState) {
           try {
             if (glState.buf) glState.gl.deleteBuffer?.(glState.buf);
             if (glState.prog) glState.gl.deleteProgram?.(glState.prog);
-            if (!glState.gl.isContextLost?.()) {
-              glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
-            }
-          } catch {
-            // ignore context-lost cleanup errors
-          }
+            if (!glState.gl.isContextLost?.()) glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+          } catch { /* ignore context-lost cleanup errors */ }
           glState = null;
         }
-        if (canvas) {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
+        if (canvas) canvas.width = canvas.height = 0;
         overlay.remove();
-        inertSiblings.forEach(([node, hadInert]) => {
-          if (!hadInert) node.removeAttribute?.('inert');
-        });
+        inertSiblings.forEach(([node, hadInert]) => { if (!hadInert) node.removeAttribute?.('inert'); });
         if (savedPosition !== undefined) {
           container.style.position = savedPosition;
           savedPosition = undefined;
         }
-        if (activeStages.get(container) === entry) {
-          activeStages.delete(container);
-        }
+        if (activeStages.get(container) === entry) activeStages.delete(container);
       }
 
       function tick(now) {
         if (destroyed) return;
         const cur = typeof now === 'number' ? now : nowMs();
-        const dt = Math.min(Math.max(0, (cur - lastTime) / 1000), 0.05);
+        simTime += Math.min(Math.max(0, (cur - lastTime) / 1000), 0.05);
         lastTime = cur;
-        simTime += dt;
 
         let finP = 0;
         if (state === 'finishing') {
           finP = Math.min((cur - finStart) / 960, 1);
-          if (finP < 0.2) {
-            overlay.classList.add('is-preparing');
-          }
+          if (finP < 0.2) overlay.classList.add('is-preparing');
           if (!switched && finP >= 0.44) {
             switched = true;
             overlay.classList.add('is-revealing');
-            if (typeof onMidReveal === 'function') onMidReveal();
+            onMidReveal?.();
           }
-          if (finP >= 1) {
-            destroy();
-            return;
-          }
+          if (finP >= 1) { destroy(); return; }
         }
 
         if (glState) {
-          if (glState.gl.isContextLost?.()) {
-            fallbackToCss();
-            return;
-          }
+          if (glState.gl.isContextLost?.()) { fallbackToCss(); return; }
           try {
             glState.gl.clearColor(0, 0, 0, 0);
             glState.gl.clear(glState.gl.COLOR_BUFFER_BIT);
@@ -9692,29 +9431,18 @@
             glState.gl.uniform1i(glState.uMode, state === 'running' ? 1 : 2);
             glState.gl.uniform1f(glState.uFin, finP);
             glState.gl.drawArrays(glState.gl.TRIANGLES, 0, 6);
-          } catch {
-            fallbackToCss();
-            return;
-          }
+          } catch { fallbackToCss(); return; }
         }
 
-        if (typeof window.requestAnimationFrame === 'function') {
-          rafId = window.requestAnimationFrame(tick);
-        }
+        if (typeof window.requestAnimationFrame === 'function') rafId = window.requestAnimationFrame(tick);
       }
 
-      if (glState && typeof window.requestAnimationFrame === 'function') {
-        rafId = window.requestAnimationFrame(tick);
-      }
+      if (glState && typeof window.requestAnimationFrame === 'function') rafId = window.requestAnimationFrame(tick);
 
       const ctrl = {
         element: overlay,
-        get isFallback() {
-          return useFallback;
-        },
-        setTitle(text) {
-          if (!destroyed) titleEl.textContent = String(text ?? '');
-        },
+        get isFallback() { return useFallback; },
+        setTitle(text) { if (!destroyed) titleEl.textContent = String(text ?? ''); },
         setStep(text) {
           if (!destroyed) {
             stepEl.textContent = String(text ?? '');
@@ -9725,20 +9453,10 @@
           if (destroyed || state !== 'running') return;
           state = 'finishing';
           if (stopBtn) stopBtn.disabled = true;
-          if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-            window.clearInterval(elapsedTimer);
-            elapsedTimer = null;
-          }
-          if (exitTimer != null) {
-            window.clearTimeout(exitTimer);
-            exitTimer = null;
-          }
+          clearElapsedAndExit();
           if (!glState || typeof window.requestAnimationFrame !== 'function') {
-            if (typeof cb === 'function') cb();
-            if (isReduced) {
-              destroy();
-              return;
-            }
+            cb?.();
+            if (isReduced) { destroy(); return; }
             overlay.classList.add('is-leaving');
             exitTimer = window.setTimeout(destroy, 420);
             return;
@@ -9751,22 +9469,9 @@
           if (destroyed || state !== 'running') return;
           state = 'stopping';
           if (stopBtn) stopBtn.disabled = true;
-          if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-            window.clearInterval(elapsedTimer);
-            elapsedTimer = null;
-          }
-          if (rafId && typeof window.cancelAnimationFrame === 'function') {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-          if (exitTimer != null) {
-            window.clearTimeout(exitTimer);
-            exitTimer = null;
-          }
-          if (isReduced) {
-            destroy();
-            return;
-          }
+          clearElapsedAndExit();
+          cancelRaf();
+          if (isReduced) { destroy(); return; }
           overlay.classList.add('is-leaving');
           exitTimer = window.setTimeout(destroy, 320);
         },
@@ -9832,21 +9537,9 @@
   const aiStreamApi = (() => {
     const activeStreams = new Map();
 
-    function isElementNode(node) {
-      return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
-    }
-
-    function nowMs() {
-      if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
-        return performance.now();
-      }
-      return Date.now();
-    }
-
-    function isPrefixHold(str) {
-      if (!str) return false;
-      return str === '#' || str === '##' || str === '###' || str === '-' || str === '•' || str === '`' || str === '``';
-    }
+    const isElementNode = (node) => Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
+    const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+    const isPrefixHold = (str) => /^(?:#{1,3}|-|•|`{1,2})$/.test(str || '');
 
     function flattenReveals(node) {
       if (!node || !node.childNodes) return;
@@ -9918,14 +9611,18 @@
         }
       }
 
+      const resetInline = () => { inBold = inCode = false; boldEl = codeEl = null; };
+      const insertAtCursor = (host, node) => {
+        if (cursorEl && cursorEl.parentNode === host) host.insertBefore(node, cursorEl);
+        else host.appendChild(node);
+      };
+
       function ensureCursor() {
         if (!cursorEl) return;
         const target = (inCode && codeEl) ? codeEl : ((inBold && boldEl) ? boldEl : currentBlock);
         if (!target) return;
         if (cursorEl.parentNode !== target || target.lastChild !== cursorEl) {
-          if (cursorEl.parentNode && cursorEl.parentNode !== target) {
-            cursorEl.remove();
-          }
+          if (cursorEl.parentNode && cursorEl.parentNode !== target) cursorEl.remove();
           target.appendChild(cursorEl);
         }
       }
@@ -9936,19 +9633,14 @@
             currentList = document.createElement('ul');
             container.appendChild(currentList);
           }
-          const li = document.createElement('li');
-          currentList.appendChild(li);
-          currentBlock = li;
+          currentBlock = document.createElement('li');
+          currentList.appendChild(currentBlock);
         } else {
           currentList = null;
-          const el = document.createElement(tag);
-          container.appendChild(el);
-          currentBlock = el;
+          currentBlock = document.createElement(tag);
+          container.appendChild(currentBlock);
         }
-        inBold = false;
-        boldEl = null;
-        inCode = false;
-        codeEl = null;
+        resetInline();
         ensureCursor();
       }
 
@@ -9956,20 +9648,16 @@
         if (!text) return;
         if (!currentBlock) startBlock('p');
         const target = (inCode && codeEl) ? codeEl : ((inBold && boldEl) ? boldEl : currentBlock);
-        const node = animate && !reducedMotion()
-          ? (() => {
-              const span = document.createElement('span');
-              span.className = 'kiln-ai-reveal';
-              span.textContent = text;
-              return span;
-            })()
-          : document.createTextNode(text);
-        if (cursorEl && cursorEl.parentNode === target) {
-          target.insertBefore(node, cursorEl);
+        let node;
+        if (animate && !reducedMotion()) {
+          node = document.createElement('span');
+          node.className = 'kiln-ai-reveal';
+          node.textContent = text;
         } else {
-          target.appendChild(node);
-          ensureCursor();
+          node = document.createTextNode(text);
         }
+        insertAtCursor(target, node);
+        ensureCursor();
       }
 
       function finishOutput(immediate = false) {
@@ -10008,23 +9696,14 @@
           }
           if (pending[0] === '\n') {
             pending = pending.slice(1);
-            if (inFence && fenceCodeEl) {
-              fenceCodeEl.appendChild(document.createTextNode('\n'));
-            } else {
-              currentBlock = null;
-              inBold = false;
-              boldEl = null;
-              inCode = false;
-              codeEl = null;
-            }
+            if (inFence && fenceCodeEl) fenceCodeEl.appendChild(document.createTextNode('\n'));
+            else { currentBlock = null; resetInline(); }
             atLineStart = true;
             continue;
           }
 
           if (atLineStart) {
-            if (!forceFlush && !ended && (isPrefixHold(pending) || (pending.startsWith('```') && !pending.includes('\n')))) {
-              break;
-            }
+            if (!forceFlush && !ended && (isPrefixHold(pending) || (pending.startsWith('```') && !pending.includes('\n')))) break;
             if (pending.startsWith('```')) {
               const nl = pending.indexOf('\n');
               if (nl === -1) {
@@ -10036,10 +9715,7 @@
               if (!inFence) {
                 inFence = true;
                 currentList = null;
-                inBold = false;
-                boldEl = null;
-                inCode = false;
-                codeEl = null;
+                resetInline();
                 const pre = document.createElement('pre');
                 fenceCodeEl = document.createElement('code');
                 pre.appendChild(fenceCodeEl);
@@ -10048,43 +9724,29 @@
                 ensureCursor();
               } else {
                 inFence = false;
-                fenceCodeEl = null;
-                currentBlock = null;
+                fenceCodeEl = currentBlock = null;
               }
               atLineStart = true;
               continue;
             }
-            if (inFence && fenceCodeEl) {
-              atLineStart = false;
-            } else {
-              if (pending.startsWith('### ')) {
-                pending = pending.slice(4);
-                startBlock('h4');
-                atLineStart = false;
-                continue;
-              }
-              if (pending.startsWith('- ') || pending.startsWith('• ')) {
-                pending = pending.slice(2);
-                startBlock('li');
-                atLineStart = false;
-                continue;
-              }
-              startBlock('p');
-              atLineStart = false;
+            if (!(inFence && fenceCodeEl)) {
+              if (pending.startsWith('### ')) { pending = pending.slice(4); startBlock('h4'); }
+              else if (pending.startsWith('- ') || pending.startsWith('• ')) { pending = pending.slice(2); startBlock('li'); }
+              else startBlock('p');
             }
+            atLineStart = false;
+            if (!pending.length) break;
           }
 
           if (inFence && fenceCodeEl) {
-            const nlIdx = pending.indexOf('\n');
-            const crIdx = pending.indexOf('\r');
+            const nlIdx = pending.indexOf('\n'), crIdx = pending.indexOf('\r');
             let limit = pending.length;
             if (nlIdx >= 0) limit = Math.min(limit, nlIdx);
             if (crIdx >= 0) limit = Math.min(limit, crIdx);
             const take = forceFlush ? limit : Math.min(limit, Math.max(1, maxChars - emitted));
-            const slice = pending.slice(0, take);
+            fenceCodeEl.appendChild(document.createTextNode(pending.slice(0, take)));
             pending = pending.slice(take);
-            fenceCodeEl.appendChild(document.createTextNode(slice));
-            emitted += slice.length;
+            emitted += take;
             continue;
           }
 
@@ -10094,16 +9756,9 @@
             if (!inCode) {
               inCode = true;
               codeEl = document.createElement('code');
-              const host = (inBold && boldEl) ? boldEl : currentBlock;
-              if (cursorEl && cursorEl.parentNode === host) {
-                host.insertBefore(codeEl, cursorEl);
-              } else {
-                host.appendChild(codeEl);
-              }
+              insertAtCursor((inBold && boldEl) ? boldEl : currentBlock, codeEl);
             } else {
-              if (codeEl && !(codeEl.textContent || '')) {
-                codeEl.remove();
-              }
+              if (codeEl && !(codeEl.textContent || '')) codeEl.remove();
               inCode = false;
               codeEl = null;
             }
@@ -10112,24 +9767,16 @@
           }
 
           if (!inCode && pending[0] === '*') {
-            if (pending.length === 1 && !forceFlush && !ended) {
-              break;
-            }
+            if (pending.length === 1 && !forceFlush && !ended) break;
             if (pending.startsWith('**')) {
               pending = pending.slice(2);
               if (!currentBlock) startBlock('p');
               if (!inBold) {
                 inBold = true;
                 boldEl = document.createElement('strong');
-                if (cursorEl && cursorEl.parentNode === currentBlock) {
-                  currentBlock.insertBefore(boldEl, cursorEl);
-                } else {
-                  currentBlock.appendChild(boldEl);
-                }
+                insertAtCursor(currentBlock, boldEl);
               } else {
-                if (boldEl && !(boldEl.textContent || '')) {
-                  boldEl.remove();
-                }
+                if (boldEl && !(boldEl.textContent || '')) boldEl.remove();
                 inBold = false;
                 boldEl = null;
               }
@@ -10142,37 +9789,13 @@
             continue;
           }
 
-          if (forceFlush) {
-            let take = 1;
-            while (take < pending.length && pending[take] !== '\n' && pending[take] !== '\r' && pending[take] !== '`' && (inCode || pending[take] !== '*')) {
-              take += 1;
-            }
-            const slice = pending.slice(0, take);
-            pending = pending.slice(take);
-            appendText(slice, false);
-            emitted += slice.length;
-          } else {
-            const remain = Math.max(1, maxChars - emitted);
-            let take = Math.min(remain, pending.length >= 60 ? 2 : 1, pending.length);
-            for (let i = 0; i < take; i += 1) {
-              const ch = pending[i];
-              if (ch === '\n' || ch === '\r' || ch === '`' || (!inCode && ch === '*')) {
-                take = i;
-                break;
-              }
-            }
-            if (take <= 0) {
-              const ch = pending[0];
-              pending = pending.slice(1);
-              appendText(ch, animate);
-              emitted += 1;
-              continue;
-            }
-            const slice = pending.slice(0, take);
-            pending = pending.slice(take);
-            appendText(slice, animate);
-            emitted += slice.length;
-          }
+          const maxTake = forceFlush ? pending.length : Math.min(Math.max(1, maxChars - emitted), pending.length >= 60 ? 2 : 1, pending.length);
+          let take = 0;
+          while (take < maxTake && !/[\r\n`]/.test(pending[take]) && (inCode || pending[take] !== '*')) take += 1;
+          if (!take) take = 1;
+          appendText(pending.slice(0, take), animate);
+          pending = pending.slice(take);
+          emitted += take;
         }
 
         if (cursorEl) {
@@ -10227,19 +9850,10 @@
         if (destroyed) return;
         cancelLoops();
         pending = '';
-        active = false;
-        ended = false;
-        completed = false;
-        inThinking = false;
-        inFence = false;
-        fenceCodeEl = null;
+        active = ended = completed = inThinking = inFence = false;
+        fenceCodeEl = currentBlock = currentList = null;
         atLineStart = true;
-        currentBlock = null;
-        currentList = null;
-        inBold = false;
-        boldEl = null;
-        inCode = false;
-        codeEl = null;
+        resetInline();
         budget = 0;
         if (cursorEl) {
           cursorEl.classList.remove('is-streaming', 'is-done');
@@ -10268,13 +9882,9 @@
         if (inThinking) {
           container.replaceChildren();
           inThinking = false;
-          currentBlock = null;
-          currentList = null;
+          currentBlock = currentList = null;
           atLineStart = true;
-          inBold = false;
-          boldEl = null;
-          inCode = false;
-          codeEl = null;
+          resetInline();
         }
         if (completed) {
           cancelLoops();
@@ -10375,12 +9985,7 @@
   /* === 19-watermark.js === */
   /* Watermark (Canvas tile with SVG fallback + MutationObserver tamper guard) */
   const watermarkApi = (() => {
-    const escSvg = (str) => String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    const escSvg = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     function makeTile(opts) {
       const text = String(opts.text || '').trim();

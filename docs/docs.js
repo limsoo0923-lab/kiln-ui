@@ -2067,20 +2067,20 @@ document.addEventListener('DOMContentLoaded', () => {
       empty.hidden = !!tiles.length;
       restore.hidden = !removed.length;
       document.getElementById('demo-lightbox-btn').disabled = !tiles.length;
-      if (tiles.length) tiles[0].prepend(cover);
+      if (tiles.length && cover) {
+        cover.hidden = false;
+        tiles[0].prepend(cover);
+      }
       tiles.forEach((tile, index) => {
         tile.querySelector('.kiln-gallery-tile__action').hidden = index === 0;
       });
     }
+    gallery.addEventListener('kiln:gallery-change', syncGallery);
     gallery.addEventListener('click', (e) => {
       const tile = e.target.closest('.kiln-gallery-tile');
-      if (!tile) return;
-      if (e.target.closest('.kiln-gallery-tile__del')) {
-        removed.push(tile);
-        tile.remove();
-      } else if (e.target.closest('.kiln-gallery-tile__action')) {
-        gallery.prepend(tile);
-      } else return;
+      if (!tile || !e.target.closest('.kiln-gallery-tile__del')) return;
+      removed.push(tile);
+      tile.remove();
       syncGallery();
     });
     restore.addEventListener('click', () => {

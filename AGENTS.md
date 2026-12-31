@@ -1,4 +1,4 @@
-# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.1)
+# Kiln UI — Single Entry Point for AI Coding Agents (v2.4.2)
 
 Kiln UI is a **lightweight, zero-dependency admin UI component library for modern Web Admin apps and WordPress** (`https://github.com/limsoo0923-lab/kiln-ui`).
 
@@ -91,10 +91,10 @@ Run these **4 steps** before writing UI — **never guess classes, attributes, o
 | --- | --- | --- |
 | **Editing surface** | `Modal` · `Popconfirm` · `Drawer` · `.kiln-workbench` | Destructive confirm → `Modal` (`KilnUI.confirm({ danger })`); row delete → `Popconfirm`; list-context edit → `Drawer`; multi-group + preview → `.kiln-workbench` |
 | **Boolean / choice** | `.kiln-switch` · `.kiln-radio` · `.kiln-choice-cards` · `.kiln-segmented` | On/off toggle → `switch`; policy → `radio`; option + description → `choice-cards`; 2–4 view modes → `segmented` |
-| **Select & rows** | `Listbox` · `Combobox` · `Tag Input` · `Repeater` · `.kiln-tree` | Short fixed select → `Listbox`; searchable list → `Combobox`; freeform terms → `Tag Input`; dynamic rows → `Repeater` (`<template>`); hierarchy/permissions → `.kiln-tree[data-kiln-tree]` |
+| **Select & rows** | `Listbox` · `Combobox` · `Tag Input` · `Repeater` · `.kiln-tree` | Short fixed select → `Listbox`; searchable list → `Combobox`; freeform terms → `Tag Input`; dynamic rows → `Repeater` (`<template>`, `data-max-rows`); hierarchy/permissions → `.kiln-tree[data-kiln-tree]` |
 | **Table / list / KPI** | `table="adaptive"` · `table="compare"` · `.kiln-card-list` · `.kiln-stat` | CRUD → `adaptive`; sticky matrix → `compare`; multi-field/long-copy collections → read-only `.kiln-card-list` (direct child of `.kiln-card`) + `Modal`/`Drawer` edit (avoid flat inline `<input>` walls); in-card grouped KPIs → `.kiln-stat-grid--grouped`; KPI count-up → `data-kiln-countup` / `KilnUI.countUp` |
 | **Loading & AI reveal** | `.kiln-loading-screen` · `.kiln-skeleton` · `.kiln-loading-overlay` · `aiStage` / `aiStream` | Cold boot → `loading-screen` (`--contained` in WP); first fetch → `skeleton`; refresh → `loading-overlay`; SSE reply → `KilnUI.aiStream()`; full-page reveal → `KilnUI.aiStage.mount` |
-| **Numeric / code / media** | `.kiln-number` · `.kiln-slider` · `.kiln-otp` · `.kiln-media-picker` · `[data-kiln-gallery]` | Count → `number`; threshold → `slider`; 2FA/code → `otp`; single image → `media-picker` (`--checker`/`--cover`); sortable multi-image → `gallery` |
+| **Numeric / code / media** | `.kiln-number` · `.kiln-slider` · `.kiln-otp` · `.kiln-media-picker` · `[data-kiln-gallery]` | Count → `number`; threshold → `slider`; 2FA/code → `otp`; single image → `media-picker` (`--checker`/`--cover`); sortable multi-image + lightbox → `gallery` |
 | **Feedback & save bars** | `.kiln-notice` · `toast` · `.kiln-error` · `.kiln-result` · `.kiln-empty` · `.kiln-save-bar` / `.kiln-editor-bar` | Blocker → `notice`; receipt → `toast`; field error → `.kiln-error`; 403/404/503 → `result`; empty → standalone `.kiln-empty` (hits `:only-child` card padding; never append `.kiln-stepper` or repeat top KPI zeros); multi-section save → `save-bar`; split editor → `editor-bar` |
 | **Command, sticky & polish** | `.kiln-command` · `.kiln-affix` · `watermark` · `tooltip` · `.kiln-popover` · `.kiln-date-picker` / `.kiln-date-range` · `.kiln-ai-field` · `.kiln-quiet-group` · `.kiln-border-beam` · `.kiln-no-print` / `.kiln-print-only` | `⌘K` → `KilnUI.command`; sticky bar → `.kiln-affix`; single/datetime → `date-picker` (span → `date-range`); print chrome/slips → built-in `@media print`; AI glow → `.kiln-ai-shimmer`/`-thought`/`-flash` |
 
@@ -123,17 +123,17 @@ Fetch starters via `kiln-ui template <name-or-alias> [--host web|wp] [--skeleton
 | Page Scenario | Core Skeleton | Template (structure only) |
 | --- | --- | --- |
 | **Overview dashboard** | `.kiln-shell--dashboard` + `.kiln-segmented` + `.kiln-stat-grid` + `.kiln-split` (`.kiln-card-list` + `.kiln-empty`) | [`docs/templates/dashboard.html`](docs/templates/dashboard.html) |
-| **Product catalog** | `table="adaptive"` + `data-kiln-table-select` + status tabs + bulk bar + thumbnails + price drawer | [`docs/templates/products.html`](docs/templates/products.html) |
-| **Split workbench** | `.kiln-workbench[data-kiln-workbench]` + `data-kiln-unsaved-guard` + `.kiln-editor-bar` + gallery + SKU Repeater + preview | [`docs/templates/workbench.html`](docs/templates/workbench.html) |
+| **Product catalog** | `table="adaptive"` + `data-kiln-table-select` + `Listbox` filters + status tabs + bulk bar + thumbnails + price drawer + row `Popconfirm` | [`docs/templates/products.html`](docs/templates/products.html) |
+| **Split workbench** | `.kiln-workbench[data-kiln-workbench]` + `data-kiln-unsaved-guard` + `.kiln-editor-bar` + `[data-kiln-gallery]` + SKU Repeater + `[data-kiln-serp]` + preview | [`docs/templates/workbench.html`](docs/templates/workbench.html) |
 | **Categories & inventory** | `.kiln-tabs` + category table + low-stock table + movement log + category Modal | [`docs/templates/categories.html`](docs/templates/categories.html) |
-| **Orders & manual order** | 5-state tabs + paged table + fulfillment Modal + multi-SKU Modal + quick-view Drawer | [`docs/templates/list-page.html`](docs/templates/list-page.html) |
+| **Orders & manual order** | 5-state tabs + `date-range` + paged table + fulfillment Modal + `Combobox` manual-order Modal + quick-view Drawer | [`docs/templates/list-page.html`](docs/templates/list-page.html) |
 | **Order detail & slip** | `.kiln-breadcrumb` + `.kiln-stepper` + `.kiln-split` (table + `.kiln-diff` + `.kiln-timeline` + `.kiln-kv--stacked`) + print Modal | [`docs/templates/detail-drawer.html`](docs/templates/detail-drawer.html) |
 | **Refunds & disputes** | Stat cards + type-filtered table + inspection Drawer (restock checkbox) | [`docs/templates/refunds.html`](docs/templates/refunds.html) |
 | **Customers & VIP matrix** | Stat cards + table + `table="compare"` pinned VIP matrix + wide history Drawer | [`docs/templates/compare.html`](docs/templates/compare.html) |
 | **Coupons & notices** | `.kiln-progress` table + coupon Modal + announcement form with `.kiln-notice` preview | [`docs/templates/marketing.html`](docs/templates/marketing.html) |
 | **Finance & payouts** | Balance stats + channel progress bars + ledger table + payout Modal | [`docs/templates/finance.html`](docs/templates/finance.html) |
-| **Payment & shipping** | `.kiln-tabs--vertical.kiln-tabs--pills` + `.kiln-secret` + shipping Repeater + `.kiln-save-bar` + typed reset | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
-| **Staff roles & entry** | `data-kiln-tabs-hash` + role/toggle table + `.kiln-entry--split` sign-in (`.kiln-error`) + maintenance toggle | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
+| **Payment & shipping** | `.kiln-tabs--vertical.kiln-tabs--pills` + `media-picker` + `.kiln-secret` + shipping Repeater + `.kiln-save-bar` + typed reset | [`docs/templates/settings-page.html`](docs/templates/settings-page.html) |
+| **Staff roles & entry** | `data-kiln-tabs-hash` + role/toggle table + `.kiln-entry--split` sign-in (`.kiln-otp`, `.kiln-error`) + `.kiln-result` 503/403 | [`docs/templates/entry-states.html`](docs/templates/entry-states.html) |
 
 ## 6. Mandatory Static Audit, Verify & Pre-Delivery Gate
 

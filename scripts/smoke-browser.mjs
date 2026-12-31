@@ -554,7 +554,7 @@ async function run() {
       { path: '/zh/docs.html', expectLang: 'zh-CN', expectCjk: true, requireKiln: true, requireSprite: true },
       { path: '/docs/templates/dashboard.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'wp-shell' },
       { path: '/docs/templates/products.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
-      { path: '/docs/templates/workbench.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
+      { path: '/docs/templates/workbench.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'gallery-lightbox' },
       { path: '/docs/templates/categories.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true },
       { path: '/docs/templates/list-page.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'list-interactions' },
       { path: '/docs/templates/detail-drawer.html', expectLang: 'en', noCjk: true, requireKiln: true, requireSprite: true, check: 'drawer-focus' },
@@ -723,6 +723,87 @@ async function run() {
           return { ok: wasIndet && multi && allChecked && collapsed, wasIndet, multi, allChecked, collapsed };
         })()`);
         assert(treeCheck.ok, `${spec.path} #tree interactive check failed: ${JSON.stringify(treeCheck)}`);
+
+        // Media & Lightbox real rendering + hit-test check on #media page
+        await cdp.eval(`location.hash = '#media'`);
+        await waitFrames(120);
+        const mediaCheck = await cdp.eval(`(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const picker = document.querySelector('article[data-doc-page="media"] .kiln-media-picker.has-media');
+          const thumb = picker?.querySelector('.kiln-media-picker__thumb');
+          if (!picker || !thumb) return { ok: false, reason: 'missing prefilled .has-media picker on #media' };
+          const thumbCursor = getComputedStyle(thumb).cursor;
+          thumb.click();
+          await wait(60);
+
+          const lb = document.querySelector('.kiln-portal .kiln-lightbox');
+          const img = lb?.querySelector('[data-lb-img]');
+          const stage = lb?.querySelector('.kiln-lightbox__stage');
+          const bar = lb?.querySelector('.kiln-lightbox__bar');
+          const closeBtn = lb?.querySelector('[data-lb-close]');
+          const zIn = lb?.querySelector('[data-lb-zoom-in]');
+          const zOut = lb?.querySelector('[data-lb-zoom-out]');
+          const rot = lb?.querySelector('[data-lb-rotate]');
+          const rst = lb?.querySelector('[data-lb-reset]');
+          if (!lb || lb.getAttribute('aria-hidden') !== 'false' || !img) return { ok: false, reason: 'lightbox did not open from media picker thumb' };
+
+          const hitControls = () => [closeBtn, zOut, zIn, rot, rst].every((btn) => {
+            const r = btn.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return Boolean(hit && (hit === btn || btn.contains(hit)));
+          });
+
+          // 125% & 250% zoom must never occlude toolbar or close button in elementFromPoint
+          zIn.click();
+          await wait(190);
+          const hitAt125 = hitControls();
+          for (let i = 0; i < 5; i += 1) zIn.click();
+          await wait(190);
+          const hitAt250 = hitControls();
+
+          // Reset -> rotate 90deg landscape image must fit inside viewport without covering toolbar
+          rst.click();
+          rot.click();
+          await wait(190);
+          const quarterAttr = img.getAttribute('data-lb-quarter') === 'true';
+          const irRot = img.getBoundingClientRect();
+          const br = bar.getBoundingClientRect();
+          const rotFits = irRot.top >= -1 && irRot.bottom <= br.top + 8 && irRot.width > 80 && irRot.height > 80;
+          rst.click();
+          await wait(60);
+
+          // Single click zooms 100% -> 200%, pointer drag pans, and stage whitespace click closes
+          img.click();
+          const zoomed200 = lb.querySelector('[data-lb-scale]')?.textContent === '200%';
+          img.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: 500, clientY: 400 }));
+          window.dispatchEvent(new PointerEvent('pointermove', { clientX: 545, clientY: 370 }));
+          window.dispatchEvent(new PointerEvent('pointerup', { clientX: 545, clientY: 370 }));
+          const panned = img.style.transform.includes('translate3d(45px, -30px');
+
+          await wait(20);
+          stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          stage.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+          await wait(40);
+          const stageClosed = lb.getAttribute('aria-hidden') === 'true';
+
+          // ViewBox-only SVG without width/height attributes must not collapse to 0x0
+          window.KilnUI.lightbox.open([{
+            src: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20rx%3D%2216%22%20fill%3D%22%233b5bdb%22/%3E%3C/svg%3E',
+            caption: 'ViewBox SVG',
+          }], 0, thumb);
+          await wait(80);
+          const svgRect = img.getBoundingClientRect();
+          const svgVisible = svgRect.width >= 200 && svgRect.height >= 100;
+          window.KilnUI.lightbox.close();
+          await wait(40);
+
+          return {
+            ok: thumbCursor === 'zoom-in' && hitAt125 && hitAt250 && quarterAttr && rotFits && zoomed200 && panned && stageClosed && svgVisible,
+            thumbCursor, hitAt125, hitAt250, quarterAttr, rotFits, zoomed200, panned, stageClosed,
+            svgW: Math.round(svgRect.width), svgH: Math.round(svgRect.height),
+          };
+        })()`);
+        assert(mediaCheck && mediaCheck.ok, `${spec.path} #media lightbox rendering check failed: ${JSON.stringify(mediaCheck)}`);
 
         await cdp.eval(`location.hash = '#shell'`);
         await waitFrames(100);
@@ -980,6 +1061,22 @@ async function run() {
         assert(drawerClosed.closed, `${spec.path} Escape did not close edit-drawer`);
         assert(drawerClosed.focusReturned, `${spec.path} Escape did not return focus to drawer trigger (active=${drawerClosed.activeTag})`);
         checkNote = ', drawer+Esc+focus';
+      } else if (spec.check === 'gallery-lightbox') {
+        const galOk = await cdp.eval(`(async () => {
+          const tile = document.querySelector('[data-kiln-gallery] .kiln-gallery-tile');
+          if (!tile) return { ok: false, reason: 'missing gallery tile' };
+          tile.click();
+          await new Promise((r) => setTimeout(r, 60));
+          const lb = document.querySelector('.kiln-portal .kiln-lightbox');
+          const img = lb?.querySelector('[data-lb-img]');
+          const r = img?.getBoundingClientRect();
+          const opened = Boolean(lb && lb.getAttribute('aria-hidden') === 'false' && r && r.width > 80 && r.height > 80);
+          window.KilnUI.lightbox.close();
+          await new Promise((r) => setTimeout(r, 40));
+          return { ok: opened, w: Math.round(r?.width || 0), h: Math.round(r?.height || 0) };
+        })()`);
+        assert(galOk && galOk.ok, `${spec.path} native gallery tile click lightbox failed: ${JSON.stringify(galOk)}`);
+        checkNote = ', galleryLightbox';
       } else if (spec.check === 'save-bar') {
         const sbDirty = await cdp.eval(`(() => {
           const form = document.getElementById('tpl-settings-form');

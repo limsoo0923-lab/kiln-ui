@@ -3940,6 +3940,194 @@ test('Repeater data-max-rows + form.reset() (no double listbox), Segmented hidde
   }
 });
 
+test('Media & Lightbox zoom/pan/rotate/SVG/gallery regressions: z-index layering, tool disabled bounds, click-zoom + pan drag guard, 0x0 SVG fit, 90deg quarter fit, stage close, and native gallery tile lightbox', () => {
+  const overlaysCss = fs.readFileSync(path.join(rootDir, 'src/css/10-overlays.css'), 'utf8');
+  const patternsCss = fs.readFileSync(path.join(rootDir, 'src/css/11b-patterns.css'), 'utf8');
 
+  // (1) CSS z-index layering & quarter-turn / cursor contracts
+  const stageCss = overlaysCss.match(/\.kiln-lightbox__stage\s*\{([^}]*)\}/)?.[1] || '';
+  const closeNavCss = overlaysCss.match(/\.kiln-lightbox__close,\s*\.kiln-lightbox__nav\s*\{([^}]*)\}/)?.[1] || '';
+  const barCss = overlaysCss.match(/\.kiln-lightbox__bar\s*\{([^}]*)\}/)?.[1] || '';
+  const quarterCss = overlaysCss.match(/\.kiln-lightbox__img\[data-lb-quarter="true"\]\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(stageCss, /\bz-index:\s*1\s*;/, '.kiln-lightbox__stage must stay at z-index: 1 below controls');
+  assert.match(closeNavCss, /\bposition:\s*fixed\s*;[\s\S]*?\bz-index:\s*2\s*;/, 'close & nav buttons must be fixed at z-index: 2 above zoomed image');
+  assert.match(barCss, /\bposition:\s*fixed\s*;[\s\S]*?\bz-index:\s*2\s*;/, 'bottom toolbar must be fixed at z-index: 2 above zoomed image');
+  assert.match(quarterCss, /\bmax-width:\s*calc\(100dvh\s*-\s*144px\)/, '90deg rotated image must swap max-width to viewport height budget');
+  assert.match(patternsCss, /\.kiln-media-picker\.has-media\s+\.kiln-media-picker__thumb\s*\{[^}]*\bcursor:\s*zoom-in\s*;/);
 
+  // (2) Runtime VM verification for Lightbox & Gallery
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, flushTimers, sandbox } = createRichSandbox();
+  sandbox.Element = RichElement;
+  win.Element = RichElement;
+  win.innerWidth = 1280;
+  win.innerHeight = 800;
+
+  const origCreate = doc.createElement.bind(doc);
+  let lbEl = null;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    Object.defineProperty(el, 'innerHTML', {
+      configurable: true,
+      get() { return this._html || ''; },
+      set(val) {
+        this._html = String(val);
+        if (this.className === 'kiln-lightbox') {
+          lbEl = this;
+          this.children = [];
+          const m = (t, attrs = {}) => {
+            const c = origCreate(t);
+            for (const [k, v] of Object.entries(attrs)) {
+              if (k === 'class') c.className = v;
+              else c.setAttribute(k, v);
+            }
+            return c;
+          };
+          const closeBtn = m('button', { 'data-lb-close': '', class: 'kiln-lightbox__close' });
+          const prevBtn = m('button', { 'data-lb-prev': '', class: 'kiln-lightbox__nav kiln-lightbox__nav--prev' });
+          const nextBtn = m('button', { 'data-lb-next': '', class: 'kiln-lightbox__nav kiln-lightbox__nav--next' });
+          const stage = m('div', { class: 'kiln-lightbox__stage' });
+          const img = m('img', { 'data-lb-img': '', class: 'kiln-lightbox__img', draggable: 'false' });
+          stage.appendChild(img);
+          const bar = m('div', { class: 'kiln-lightbox__bar' });
+          bar.append(m('span', { 'data-lb-caption': '' }), m('span', { 'data-lb-counter': '' }));
+          const tools = m('div', { class: 'kiln-lightbox__tools' });
+          tools.append(
+            m('button', { 'data-lb-zoom-out': '', class: 'kiln-lightbox__tool' }),
+            m('span', { 'data-lb-scale': '' }),
+            m('button', { 'data-lb-zoom-in': '', class: 'kiln-lightbox__tool' }),
+            m('button', { 'data-lb-rotate': '', class: 'kiln-lightbox__tool' }),
+            m('button', { 'data-lb-reset': '', class: 'kiln-lightbox__tool' }),
+          );
+          bar.appendChild(tools);
+          this.append(closeBtn, prevBtn, stage, nextBtn, bar);
+        }
+      },
+    });
+    return el;
+  };
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+
+  // Gallery without explicit data-kiln-lightbox on tiles (like workbench.html)
+  const gallery = mk('div', { class: 'kiln-gallery-grid', 'data-kiln-gallery': '' });
+  const makeTile = (src, alt) => {
+    const tile = mk('div', { class: 'kiln-gallery-tile' });
+    const im = mk('img', { src, alt });
+    const badge = mk('span', { class: 'kiln-gallery-tile__badge' }, 'Cover');
+    const act = mk('button', { type: 'button', class: 'kiln-gallery-tile__action' }, 'Set cover');
+    const del = mk('button', { type: 'button', class: 'kiln-gallery-tile__del', 'aria-label': 'Delete' }, '×');
+    tile.append(im, badge, act, del);
+    return { tile, act, del };
+  };
+  const t1 = makeTile('sku-a.jpg', 'SKU A');
+  const t2 = makeTile('sku-b.jpg', 'SKU B');
+  gallery.append(t1.tile, t2.tile);
+  root.appendChild(gallery);
+
+  vm.runInNewContext(bundleSrc, sandbox);
+  doc.body.appendChild(root);
+  const api = win.KilnUI;
+  api.init(root);
+
+  // Clicking "Set cover" promotes t2 to index 0 without opening lightbox
+  t2.act.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(lbEl, null, 'Clicking .kiln-gallery-tile__action must not open lightbox');
+
+  // Clicking tile t2 directly opens multi-image lightbox in live DOM order (t2 first, t1 second)
+  t2.tile.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.ok(lbEl, 'Clicking [data-kiln-gallery] tile must natively open lightbox');
+  assert.equal(lbEl.getAttribute('aria-hidden'), 'false');
+
+  const img = lbEl.querySelector('[data-lb-img]');
+  const stage = lbEl.querySelector('.kiln-lightbox__stage');
+  const caption = lbEl.querySelector('[data-lb-caption]');
+  const counter = lbEl.querySelector('[data-lb-counter]');
+  const scaleLabel = lbEl.querySelector('[data-lb-scale]');
+  const zoomIn = lbEl.querySelector('[data-lb-zoom-in]');
+  const zoomOut = lbEl.querySelector('[data-lb-zoom-out]');
+  const rotateBtn = lbEl.querySelector('[data-lb-rotate]');
+  const resetBtn = lbEl.querySelector('[data-lb-reset]');
+
+  assert.equal(caption.textContent, 'SKU B');
+  assert.equal(counter.textContent, '1 / 2');
+  assert.equal(resetBtn.disabled, true, 'Reset tool must be disabled at baseline 100% / 0deg / 0 pan');
+  assert.equal(zoomOut.disabled, false);
+  assert.equal(zoomIn.disabled, false);
+
+  // Zoom-out boundary locks at 50%
+  zoomOut.dispatchEvent(new Event('click', { bubbles: true }));
+  zoomOut.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '50%');
+  assert.equal(zoomOut.disabled, true, 'Zoom-out must lock at 50% minimum');
+  assert.equal(resetBtn.disabled, false);
+  resetBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '100%');
+  assert.equal(resetBtn.disabled, true);
+
+  // Single-click on image at 1x zooms to 2x (200%)
+  img.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '200%');
+  assert.equal(img.classList.contains('is-zoomed'), true);
+  assert.equal(img.style.transform, 'scale(2) rotate(0deg)');
+
+  // Pointer drag >=5px while zoomed pans with translate3d() and suppresses accidental backdrop click close
+  img.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true, cancelable: true }), { button: 0, clientX: 300, clientY: 300 }));
+  win.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 342, clientY: 274 }));
+  assert.equal(img.classList.contains('is-dragging'), true);
+  assert.equal(img.style.transform, 'translate3d(42px, -26px, 0) scale(2) rotate(0deg)');
+  win.dispatchEvent(new Event('pointerup'));
+  assert.equal(img.classList.contains('is-dragging'), false);
+  // Synthetic click landing on backdrop immediately after drag release must NOT close lightbox
+  lbEl.dispatchEvent(Object.assign(new Event('click', { bubbles: true }), { detail: 1 }));
+  assert.equal(lbEl.getAttribute('aria-hidden'), 'false', 'Backdrop click right after pan drag release must be suppressed');
+  flushTimers(10);
+
+  // Pure click (without drag) on zoomed image resets to 1x and clears pan offset
+  img.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true, cancelable: true }), { button: 0, clientX: 320, clientY: 320 }));
+  win.dispatchEvent(new Event('pointerup'));
+  img.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(scaleLabel.textContent, '100%');
+  assert.equal(img.classList.contains('is-zoomed'), false);
+  assert.equal(img.style.transform, 'scale(1) rotate(0deg)');
+
+  // Quarter-turn rotation toggles data-lb-quarter="true" at -90deg / -270deg and clears at -180deg / 0deg
+  rotateBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(img.getAttribute('data-lb-quarter'), 'true');
+  rotateBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(img.hasAttribute('data-lb-quarter'), false);
+  rotateBtn.dispatchEvent(new Event('click', { bubbles: true }));
+  assert.equal(img.getAttribute('data-lb-quarter'), 'true');
+
+  // Clicking .kiln-lightbox__stage whitespace closes lightbox
+  stage.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  stage.dispatchEvent(Object.assign(new Event('click', { bubbles: true }), { detail: 1 }));
+  assert.equal(lbEl.getAttribute('aria-hidden'), 'true', 'Clicking stage whitespace outside image must close lightbox');
+
+  // ViewBox-only SVG collapsing to 0x0 receives computed fallback pixel dimensions & cleans up on close
+  img.offsetWidth = 0;
+  img.offsetHeight = 0;
+  img.naturalWidth = 200;
+  img.naturalHeight = 100;
+  api.lightbox.open([{ src: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20100%22%3E%3C/svg%3E', caption: 'Vector Logo' }], 0, root);
+  img.dispatchEvent(new Event('load'));
+  assert.equal(img.dataset.lbSvgFit, '1');
+  const fitW = parseInt(img.style.width, 10);
+  const fitH = parseInt(img.style.height, 10);
+  assert.ok(fitW >= 240 && fitH >= 120 && Math.abs(fitW / fitH - 2) < 0.05, `Expected 2:1 non-zero SVG fallback size, got ${img.style.width} x ${img.style.height}`);
+  api.lightbox.close();
+  assert.equal(img.dataset.lbSvgFit, undefined);
+  assert.equal(img.style.width, '');
+  assert.equal(img.style.height, '');
+});
 

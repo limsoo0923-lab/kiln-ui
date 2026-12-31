@@ -22,129 +22,32 @@ const aiStageApi = (() => {
     [138, 174, 240],
   ];
 
-  const VS_SRC = '#version 300 es\n' +
-    'in vec2 a_pos;\n' +
-    'void main(){gl_Position=vec4(a_pos,0.0,1.0);}';
+  const VS_SRC = '#version 300 es\nin vec2 a_pos;\nvoid main(){gl_Position=vec4(a_pos,0.0,1.0);}';
 
-  const FS_SRC = '#version 300 es\n' +
-    'precision highp float;\n' +
-    'uniform vec2 uSize;\n' +
-    'uniform float uTime;\n' +
-    'uniform int uMode;\n' +
-    'uniform int uLight;\n' +
-    'uniform float uFin;\n' +
-    'uniform vec3 uPal[7];\n' +
-    'uniform vec3 uAhead;\n' +
-    'uniform vec3 uBehind;\n' +
-    'out vec4 outColor;\n' +
-    'const float PI = 3.14159265;\n' +
-    'float hash21(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}\n' +
-    'float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}\n' +
-    'float fbm(vec2 p){float v=0.0,a=0.54;mat2 rot=mat2(0.8,0.6,-0.6,0.8);for(int i=0;i<4;i++){v+=a*vnoise(p);p=rot*p*2.02+vec2(1.9,7.4);a*=0.48;}return v;}\n' +
-    'float dither(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))))-0.5;}\n' +
-    'vec3 paletteAt(float u){float x=fract(u)*7.0;int i=min(int(x),6);int j=(i+1==7)?0:(i+1);float m=fract(x);m=m*m*(3.0-2.0*m);return mix(uPal[i],uPal[j],m);}\n' +
-    'vec3 oklabToSRGB(vec3 c){float l=c.x+0.3963377774*c.y+0.2158037573*c.z;float m=c.x-0.1055613458*c.y-0.0638541728*c.z;float s=c.x-0.0894841775*c.y-1.2914855480*c.z;l=l*l*l;m=m*m*m;s=s*s*s;vec3 lin=clamp(vec3(4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s),0.0,1.0);return mix(12.92*lin,1.055*pow(lin,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),lin));}\n' +
-    'float irregularRim(float theta,float time){\n' +
-    '  float t=0.08;\n' +
-    '  float c0[8]=float[8](0.2,0.95,1.85,2.75,3.6,4.35,5.15,5.9);\n' +
-    '  float sp[8]=float[8](0.19,-0.27,0.31,-0.15,0.23,-0.34,0.17,-0.22);\n' +
-    '  float wd[8]=float[8](0.58,0.32,0.76,0.36,0.64,0.29,0.72,0.44);\n' +
-    '  float wt[8]=float[8](1.35,0.78,1.65,0.65,1.25,0.92,1.50,0.85);\n' +
-    '  for(int i=0;i<8;i++){float pos=mod(c0[i]+time*sp[i],2.0*PI);float d=theta-pos;d-=2.0*PI*floor(d/(2.0*PI)+0.5);float k=d/wd[i];t+=wt[i]*exp(-k*k);}\n' +
-    '  return clamp(t*0.58,0.08,2.6);\n' +
-    '}\n' +
-    'float waveField(vec2 p,float radius,float time){\n' +
-    '  float ox=uSize.x*(0.5+0.16*sin(time*0.43)+0.07*cos(time*0.79));\n' +
-    '  float oy=uSize.y*(1.08+0.05*sin(time*0.37));\n' +
-    '  vec2 raw=p-vec2(ox,oy);\n' +
-    '  float squash=0.76+0.12*sin(time*0.31);\n' +
-    '  vec2 v=vec2(raw.x*squash,raw.y);\n' +
-    '  float l=length(v);float a=atan(v.y,v.x);\n' +
-    '  float bend=0.48*sin(2.0*a+time*0.95)+0.32*sin(3.0*a-time*1.38+1.4)+0.20*cos(5.0*a+time*0.72);\n' +
-    '  float warp=(fbm(p*0.0046+vec2(time*0.15,-time*0.21))-0.5)*76.0;\n' +
-    '  return (l-radius)+28.0*bend+warp;\n' +
-    '}\n' +
-    'void main(){\n' +
-    '  if(uMode==0){outColor=vec4(0.0);return;}\n' +
-    '  vec2 p=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y);\n' +
-    '  vec2 c=p-uSize*0.5;\n' +
-    '  float dx=max(uSize.x*0.5-abs(c.x),0.0);\n' +
-    '  float dy=max(uSize.y*0.5-abs(c.y),0.0);\n' +
-    '  float inset=min(dx,dy);\n' +
-    '  float theta=mod(atan(c.y/max(uSize.y,1.0),c.x/max(uSize.x,1.0))+2.0*PI,2.0*PI);\n' +
-    '  float maxR=length(uSize)*1.14;\n' +
-    '  float turb=fbm(p*0.0052+vec2(-uTime*0.14,uTime*0.16));\n' +
-    '  float cloud=fbm(p*0.0028+vec2(uTime*0.08,-uTime*0.06));\n' +
-    '  float radius=0.0;float bandStrength=0.0;float rimStrength=0.0;\n' +
-    '  if(uMode==1){\n' +
-    '    float cyc=fract(uTime*0.26);\n' +
-    '    radius=pow(cyc,0.86)*maxR;\n' +
-    '    bandStrength=0.64*sin(cyc*PI);\n' +
-    '    rimStrength=0.72;\n' +
-    '  }else{\n' +
-    '    float f=clamp(uFin,0.0,1.0);\n' +
-    '    if(f<0.18){float s=sin((f/0.18)*PI);radius=-22.0*s;bandStrength=0.45*s;rimStrength=0.80+0.12*s;}\n' +
-    '    else{float k=(f-0.18)/0.82;radius=pow(k,0.78)*maxR*1.22;bandStrength=1.02*sin(k*PI);rimStrength=0.85*(1.0-smoothstep(0.35,1.0,k));}\n' +
-    '  }\n' +
-    '  float d=waveField(p,radius,uTime);\n' +
-    '  float lead=92.0+58.0*turb;float tail=175.0+150.0*turb;float bandA=0.0;\n' +
-    '  if(d<lead){\n' +
-    '    if(d>=0.0){float k=1.0-d/lead;bandA=k*k*k*(k*(k*6.0-15.0)+10.0);}\n' +
-    '    else{bandA=pow(1.0-clamp(-d/tail,0.0,1.0),2.15);}\n' +
-    '    bandA*=bandStrength*mix(0.46,1.02,exp(-inset/150.0));\n' +
-    '  }\n' +
-    '  float thick=irregularRim(theta,uTime);\n' +
-    '  float spreadX=(uSize.x*0.14+36.0)*(0.75+0.45*thick);\n' +
-    '  float spreadY=(uSize.y*0.24+32.0)*(0.75+0.45*thick);\n' +
-    '  float edgeX=exp(-pow(dx/spreadX,2.0));\n' +
-    '  float edgeY=exp(-pow(dy/spreadY,2.0));\n' +
-    '  float rimA=(1.0-(1.0-edgeX)*(1.0-edgeY))*rimStrength*(0.55+0.45*turb);\n' +
-    '  float ambientA=(0.18+0.14*cloud)*rimStrength;\n' +
-    '  float sparkA=0.0;\n' +
-    '  for(int L=0;L<3;L++){\n' +
-    '    float cell=L==0?26.0:(L==1?42.0:58.0);\n' +
-    '    vec2 sp=p+vec2(sin(uTime*0.22+float(L)*2.1)*12.0,-uTime*(9.0+float(L)*5.0));\n' +
-    '    vec2 gid=floor(sp/cell);vec2 gv=fract(sp/cell)-0.5;\n' +
-    '    float r1=hash21(gid+float(L)*31.7);float r2=hash21(gid*1.43+11.3);\n' +
-    '    vec2 off=(vec2(r1,r2)-0.5)*0.78;\n' +
-    '    float tw=pow(0.5+0.5*sin(uTime*(1.8+r1*4.0)+r2*55.0),2.4);\n' +
-    '    float radDot=L==0?0.062:(L==1?0.048:0.038);\n' +
-    '    float m=step(0.76,r1)*smoothstep(radDot,0.008,length(gv-off));\n' +
-    '    sparkA+=m*tw*clamp(bandA*0.95+rimA*0.65,0.0,1.0);\n' +
-    '  }\n' +
-    '  float a=1.0-(1.0-bandA)*(1.0-rimA)*(1.0-ambientA);\n' +
-    '  float total=clamp(a+sparkA*0.55,0.0,1.0);\n' +
-    '  if(total<=0.001){outColor=vec4(0.0);return;}\n' +
-    '  vec2 uv=c/max(uSize,vec2(1.0));\n' +
-    '  float flow=0.48+uv.x*0.56-uv.y*0.36+turb*0.46+cloud*0.32+uTime*0.10+d*0.0010;\n' +
-    '  vec3 lab=paletteAt(flow);\n' +
-    '  lab=mix(lab,uAhead,0.48*exp(-pow((d-28.0)/54.0,2.0)));\n' +
-    '  lab=mix(lab,uBehind,0.48*exp(-pow((d+86.0)/82.0,2.0)));\n' +
-    '  lab.yz*=1.12;\n' +
-    '  if(uLight==1){\n' +
-    '    lab.x=clamp(mix(lab.x,0.90,0.44),0.72,0.96);\n' +
-    '    lab.yz*=0.76;\n' +
-    '    lab=mix(lab,vec3(0.99,0.0,0.0),0.40*exp(-pow((d+6.0)/28.0,2.0)));\n' +
-    '    vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);\n' +
-    '    rimLab.x=clamp(mix(rimLab.x,0.88,0.40),0.68,0.95);\n' +
-    '    rimLab.yz*=0.80;\n' +
-    '    lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));\n' +
-    '    vec3 rgb=oklabToSRGB(lab);\n' +
-    '    float n=dither(gl_FragCoord.xy)*2.0/255.0;\n' +
-    '    float over=clamp(total*0.64+n,0.0,0.74);\n' +
-    '    outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);\n' +
-    '  }else{\n' +
-    '    lab=mix(lab,vec3(0.985,0.0,0.0),0.56*exp(-pow((d+6.0)/28.0,2.0)));\n' +
-    '    vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);\n' +
-    '    rimLab.yz*=1.04;\n' +
-    '    lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));\n' +
-    '    vec3 rgb=oklabToSRGB(lab);\n' +
-    '    rgb=mix(rgb,vec3(1.0),clamp(sparkA*0.85,0.0,0.95));\n' +
-    '    float n=dither(gl_FragCoord.xy)*2.0/255.0;\n' +
-    '    float over=clamp(total*0.86+n,0.0,0.92);\n' +
-    '    outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);\n' +
-    '  }\n' +
-    '}';
+  const FS_SRC = [
+    '#version 300 es',
+    'precision highp float;',
+    'uniform vec2 uSize;uniform float uTime,uFin;uniform int uMode,uLight;uniform vec3 uPal[7],uAhead,uBehind;out vec4 outColor;',
+    'const float PI=3.14159265;',
+    'float hash21(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.5);return fract(p.x*p.y);}',
+    'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}',
+    'float fbm(vec2 p){float v=0.0,a=0.54;mat2 rot=mat2(0.8,0.6,-0.6,0.8);for(int i=0;i<4;i++){v+=a*vnoise(p);p=rot*p*2.02+vec2(1.9,7.4);a*=0.48;}return v;}',
+    'float dither(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))))-0.5;}',
+    'vec3 paletteAt(float u){float x=fract(u)*7.0;int i=min(int(x),6),j=(i+1==7)?0:(i+1);float m=fract(x);m=m*m*(3.0-2.0*m);return mix(uPal[i],uPal[j],m);}',
+    'vec3 oklabToSRGB(vec3 c){float l=c.x+0.3963377774*c.y+0.2158037573*c.z,m=c.x-0.1055613458*c.y-0.0638541728*c.z,s=c.x-0.0894841775*c.y-1.2914855480*c.z;l=l*l*l;m=m*m*m;s=s*s*s;vec3 lin=clamp(vec3(4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s),0.0,1.0);return mix(12.92*lin,1.055*pow(lin,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),lin));}',
+    'float irregularRim(float theta,float time){float t=0.08;float c0[8]=float[8](0.2,0.95,1.85,2.75,3.6,4.35,5.15,5.9);float sp[8]=float[8](0.19,-0.27,0.31,-0.15,0.23,-0.34,0.17,-0.22);float wd[8]=float[8](0.58,0.32,0.76,0.36,0.64,0.29,0.72,0.44);float wt[8]=float[8](1.35,0.78,1.65,0.65,1.25,0.92,1.50,0.85);for(int i=0;i<8;i++){float pos=mod(c0[i]+time*sp[i],2.0*PI),d=theta-pos;d-=2.0*PI*floor(d/(2.0*PI)+0.5);float k=d/wd[i];t+=wt[i]*exp(-k*k);}return clamp(t*0.58,0.08,2.6);}',
+    'float waveField(vec2 p,float radius,float time){float ox=uSize.x*(0.5+0.16*sin(time*0.43)+0.07*cos(time*0.79)),oy=uSize.y*(1.08+0.05*sin(time*0.37));vec2 raw=p-vec2(ox,oy),v=vec2(raw.x*(0.76+0.12*sin(time*0.31)),raw.y);float l=length(v),a=atan(v.y,v.x),bend=0.48*sin(2.0*a+time*0.95)+0.32*sin(3.0*a-time*1.38+1.4)+0.20*cos(5.0*a+time*0.72),warp=(fbm(p*0.0046+vec2(time*0.15,-time*0.21))-0.5)*76.0;return (l-radius)+28.0*bend+warp;}',
+    'void main(){if(uMode==0){outColor=vec4(0.0);return;}vec2 p=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y),c=p-uSize*0.5;float dx=max(uSize.x*0.5-abs(c.x),0.0),dy=max(uSize.y*0.5-abs(c.y),0.0),inset=min(dx,dy),theta=mod(atan(c.y/max(uSize.y,1.0),c.x/max(uSize.x,1.0))+2.0*PI,2.0*PI),maxR=length(uSize)*1.14,turb=fbm(p*0.0052+vec2(-uTime*0.14,uTime*0.16)),cloud=fbm(p*0.0028+vec2(uTime*0.08,-uTime*0.06)),radius=0.0,bandStrength=0.0,rimStrength=0.0;',
+    'if(uMode==1){float cyc=fract(uTime*0.26);radius=pow(cyc,0.86)*maxR;bandStrength=0.64*sin(cyc*PI);rimStrength=0.72;}else{float f=clamp(uFin,0.0,1.0);if(f<0.18){float s=sin((f/0.18)*PI);radius=-22.0*s;bandStrength=0.45*s;rimStrength=0.80+0.12*s;}else{float k=(f-0.18)/0.82;radius=pow(k,0.78)*maxR*1.22;bandStrength=1.02*sin(k*PI);rimStrength=0.85*(1.0-smoothstep(0.35,1.0,k));}}',
+    'float d=waveField(p,radius,uTime),lead=92.0+58.0*turb,tail=175.0+150.0*turb,bandA=0.0;if(d<lead){if(d>=0.0){float k=1.0-d/lead;bandA=k*k*k*(k*(k*6.0-15.0)+10.0);}else bandA=pow(1.0-clamp(-d/tail,0.0,1.0),2.15);bandA*=bandStrength*mix(0.46,1.02,exp(-inset/150.0));}',
+    'float thick=irregularRim(theta,uTime),spreadX=(uSize.x*0.14+36.0)*(0.75+0.45*thick),spreadY=(uSize.y*0.24+32.0)*(0.75+0.45*thick),edgeX=exp(-pow(dx/spreadX,2.0)),edgeY=exp(-pow(dy/spreadY,2.0)),rimA=(1.0-(1.0-edgeX)*(1.0-edgeY))*rimStrength*(0.55+0.45*turb),ambientA=(0.18+0.14*cloud)*rimStrength,sparkA=0.0;',
+    'for(int L=0;L<3;L++){float cell=L==0?26.0:(L==1?42.0:58.0);vec2 sp=p+vec2(sin(uTime*0.22+float(L)*2.1)*12.0,-uTime*(9.0+float(L)*5.0)),gid=floor(sp/cell),gv=fract(sp/cell)-0.5;float r1=hash21(gid+float(L)*31.7),r2=hash21(gid*1.43+11.3),tw=pow(0.5+0.5*sin(uTime*(1.8+r1*4.0)+r2*55.0),2.4),radDot=L==0?0.062:(L==1?0.048:0.038);sparkA+=step(0.76,r1)*smoothstep(radDot,0.008,length(gv-(vec2(r1,r2)-0.5)*0.78))*tw*clamp(bandA*0.95+rimA*0.65,0.0,1.0);}',
+    'float total=clamp(1.0-(1.0-bandA)*(1.0-rimA)*(1.0-ambientA)+sparkA*0.55,0.0,1.0);if(total<=0.001){outColor=vec4(0.0);return;}',
+    'vec2 uv=c/max(uSize,vec2(1.0));vec3 lab=paletteAt(0.48+uv.x*0.56-uv.y*0.36+turb*0.46+cloud*0.32+uTime*0.10+d*0.0010);lab=mix(lab,uAhead,0.48*exp(-pow((d-28.0)/54.0,2.0)));lab=mix(lab,uBehind,0.48*exp(-pow((d+86.0)/82.0,2.0)));lab.yz*=1.12;',
+    'vec3 rimLab=paletteAt(0.18+uv.x*0.48+uv.y*0.34+turb*0.30+uTime*0.10+cloud*0.18);float crest=exp(-pow((d+6.0)/28.0,2.0)),n=dither(gl_FragCoord.xy)*2.0/255.0,over;',
+    'if(uLight==1){lab.x=clamp(mix(lab.x,0.90,0.44),0.72,0.96);lab.yz*=0.76;lab=mix(lab,vec3(0.99,0.0,0.0),0.40*crest);rimLab.x=clamp(mix(rimLab.x,0.88,0.40),0.68,0.95);rimLab.yz*=0.80;over=clamp(total*0.64+n,0.0,0.74);}else{lab=mix(lab,vec3(0.985,0.0,0.0),0.56*crest);rimLab.yz*=1.04;over=clamp(total*0.86+n,0.0,0.92);}',
+    'lab=mix(lab,rimLab,rimA/(rimA+bandA+ambientA+1e-4));vec3 rgb=oklabToSRGB(lab);if(uLight!=1)rgb=mix(rgb,vec3(1.0),clamp(sparkA*0.85,0.0,0.95));outColor=vec4(clamp(rgb+n,0.0,1.0)*over,over);}',
+  ].join('\n');
 
   function isElementNode(node) {
     return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
@@ -501,19 +404,32 @@ const aiStageApi = (() => {
     let simTime = 0;
     let lastTime = nowMs();
 
-    function fallbackToCss() {
-      if (destroyed) return;
+    const clearElapsedAndExit = () => {
+      if (elapsedTimer != null && typeof window.clearInterval === 'function') {
+        window.clearInterval(elapsedTimer);
+        elapsedTimer = null;
+      }
+      if (exitTimer != null) {
+        window.clearTimeout(exitTimer);
+        exitTimer = null;
+      }
+    };
+    const cancelRaf = () => {
       if (rafId && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+    };
+
+    function fallbackToCss() {
+      if (destroyed) return;
+      cancelRaf();
       resizeObserver?.disconnect?.();
       resizeObserver = null;
       glState = null;
       useFallback = true;
       if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
+        canvas.width = canvas.height = 0;
         canvas.remove();
         canvas = null;
       }
@@ -522,7 +438,7 @@ const aiStageApi = (() => {
         if (!switched) {
           switched = true;
           overlay.classList.add('is-revealing');
-          if (typeof onMidReveal === 'function') onMidReveal();
+          onMidReveal?.();
         }
         if (exitTimer == null) {
           overlay.classList.add('is-leaving');
@@ -533,21 +449,14 @@ const aiStageApi = (() => {
 
     function resize() {
       if (!glState || destroyed || !canvas) return;
-      if (glState.gl.isContextLost?.()) {
-        fallbackToCss();
-        return;
-      }
+      if (glState.gl.isContextLost?.()) { fallbackToCss(); return; }
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = overlay.clientWidth || 720;
-      const h = overlay.clientHeight || 420;
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
+      canvas.width = Math.max(1, Math.floor((overlay.clientWidth || 720) * dpr));
+      canvas.height = Math.max(1, Math.floor((overlay.clientHeight || 420) * dpr));
       try {
         glState.gl.viewport(0, 0, canvas.width, canvas.height);
         glState.gl.uniform2f(glState.uSize, canvas.width, canvas.height);
-      } catch {
-        fallbackToCss();
-      }
+      } catch { fallbackToCss(); }
     }
 
     if (glState) {
@@ -561,9 +470,7 @@ const aiStageApi = (() => {
     if (metaEl && typeof window.setInterval === 'function') {
       const startedAt = nowMs();
       elapsedTimer = window.setInterval(() => {
-        if (destroyed || !metaEl) return;
-        const seconds = Math.floor((nowMs() - startedAt) / 1000);
-        metaEl.textContent = formatI18n(t('aiStageElapsed', source), { seconds });
+        if (!destroyed && metaEl) metaEl.textContent = formatI18n(t('aiStageElapsed', source), { seconds: Math.floor((nowMs() - startedAt) / 1000) });
       }, 500);
     }
 
@@ -571,78 +478,48 @@ const aiStageApi = (() => {
       if (destroyed) return;
       destroyed = true;
       state = 'destroyed';
-      if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-        window.clearInterval(elapsedTimer);
-        elapsedTimer = null;
-      }
-      if (exitTimer != null) {
-        window.clearTimeout(exitTimer);
-        exitTimer = null;
-      }
-      if (rafId && typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
+      clearElapsedAndExit();
+      cancelRaf();
       resizeObserver?.disconnect?.();
       resizeObserver = null;
       if (glState) {
         try {
           if (glState.buf) glState.gl.deleteBuffer?.(glState.buf);
           if (glState.prog) glState.gl.deleteProgram?.(glState.prog);
-          if (!glState.gl.isContextLost?.()) {
-            glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
-          }
-        } catch {
-          // ignore context-lost cleanup errors
-        }
+          if (!glState.gl.isContextLost?.()) glState.gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+        } catch { /* ignore context-lost cleanup errors */ }
         glState = null;
       }
-      if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
-      }
+      if (canvas) canvas.width = canvas.height = 0;
       overlay.remove();
-      inertSiblings.forEach(([node, hadInert]) => {
-        if (!hadInert) node.removeAttribute?.('inert');
-      });
+      inertSiblings.forEach(([node, hadInert]) => { if (!hadInert) node.removeAttribute?.('inert'); });
       if (savedPosition !== undefined) {
         container.style.position = savedPosition;
         savedPosition = undefined;
       }
-      if (activeStages.get(container) === entry) {
-        activeStages.delete(container);
-      }
+      if (activeStages.get(container) === entry) activeStages.delete(container);
     }
 
     function tick(now) {
       if (destroyed) return;
       const cur = typeof now === 'number' ? now : nowMs();
-      const dt = Math.min(Math.max(0, (cur - lastTime) / 1000), 0.05);
+      simTime += Math.min(Math.max(0, (cur - lastTime) / 1000), 0.05);
       lastTime = cur;
-      simTime += dt;
 
       let finP = 0;
       if (state === 'finishing') {
         finP = Math.min((cur - finStart) / 960, 1);
-        if (finP < 0.2) {
-          overlay.classList.add('is-preparing');
-        }
+        if (finP < 0.2) overlay.classList.add('is-preparing');
         if (!switched && finP >= 0.44) {
           switched = true;
           overlay.classList.add('is-revealing');
-          if (typeof onMidReveal === 'function') onMidReveal();
+          onMidReveal?.();
         }
-        if (finP >= 1) {
-          destroy();
-          return;
-        }
+        if (finP >= 1) { destroy(); return; }
       }
 
       if (glState) {
-        if (glState.gl.isContextLost?.()) {
-          fallbackToCss();
-          return;
-        }
+        if (glState.gl.isContextLost?.()) { fallbackToCss(); return; }
         try {
           glState.gl.clearColor(0, 0, 0, 0);
           glState.gl.clear(glState.gl.COLOR_BUFFER_BIT);
@@ -650,29 +527,18 @@ const aiStageApi = (() => {
           glState.gl.uniform1i(glState.uMode, state === 'running' ? 1 : 2);
           glState.gl.uniform1f(glState.uFin, finP);
           glState.gl.drawArrays(glState.gl.TRIANGLES, 0, 6);
-        } catch {
-          fallbackToCss();
-          return;
-        }
+        } catch { fallbackToCss(); return; }
       }
 
-      if (typeof window.requestAnimationFrame === 'function') {
-        rafId = window.requestAnimationFrame(tick);
-      }
+      if (typeof window.requestAnimationFrame === 'function') rafId = window.requestAnimationFrame(tick);
     }
 
-    if (glState && typeof window.requestAnimationFrame === 'function') {
-      rafId = window.requestAnimationFrame(tick);
-    }
+    if (glState && typeof window.requestAnimationFrame === 'function') rafId = window.requestAnimationFrame(tick);
 
     const ctrl = {
       element: overlay,
-      get isFallback() {
-        return useFallback;
-      },
-      setTitle(text) {
-        if (!destroyed) titleEl.textContent = String(text ?? '');
-      },
+      get isFallback() { return useFallback; },
+      setTitle(text) { if (!destroyed) titleEl.textContent = String(text ?? ''); },
       setStep(text) {
         if (!destroyed) {
           stepEl.textContent = String(text ?? '');
@@ -683,20 +549,10 @@ const aiStageApi = (() => {
         if (destroyed || state !== 'running') return;
         state = 'finishing';
         if (stopBtn) stopBtn.disabled = true;
-        if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-          window.clearInterval(elapsedTimer);
-          elapsedTimer = null;
-        }
-        if (exitTimer != null) {
-          window.clearTimeout(exitTimer);
-          exitTimer = null;
-        }
+        clearElapsedAndExit();
         if (!glState || typeof window.requestAnimationFrame !== 'function') {
-          if (typeof cb === 'function') cb();
-          if (isReduced) {
-            destroy();
-            return;
-          }
+          cb?.();
+          if (isReduced) { destroy(); return; }
           overlay.classList.add('is-leaving');
           exitTimer = window.setTimeout(destroy, 420);
           return;
@@ -709,22 +565,9 @@ const aiStageApi = (() => {
         if (destroyed || state !== 'running') return;
         state = 'stopping';
         if (stopBtn) stopBtn.disabled = true;
-        if (elapsedTimer != null && typeof window.clearInterval === 'function') {
-          window.clearInterval(elapsedTimer);
-          elapsedTimer = null;
-        }
-        if (rafId && typeof window.cancelAnimationFrame === 'function') {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        if (exitTimer != null) {
-          window.clearTimeout(exitTimer);
-          exitTimer = null;
-        }
-        if (isReduced) {
-          destroy();
-          return;
-        }
+        clearElapsedAndExit();
+        cancelRaf();
+        if (isReduced) { destroy(); return; }
         overlay.classList.add('is-leaving');
         exitTimer = window.setTimeout(destroy, 320);
       },

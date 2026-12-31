@@ -619,6 +619,7 @@ registerCleanup((scope) => {
         });
       });
       let draggingTile = null;
+      let justDraggedTile = false;
 
       const syncTiles = (emit = false) => {
         const tiles = qsa(grid, ':scope > .kiln-gallery-tile');
@@ -658,21 +659,34 @@ registerCleanup((scope) => {
           return;
         }
         const actionBtn = event.target.closest('.kiln-gallery-tile__action');
-        if (!actionBtn || !grid.contains(actionBtn)) return;
-        const tile = actionBtn.closest('.kiln-gallery-tile');
-        const first = grid.querySelector(':scope > .kiln-gallery-tile');
-        if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+        if (actionBtn && grid.contains(actionBtn)) {
+          const tile = actionBtn.closest('.kiln-gallery-tile');
+          const first = grid.querySelector(':scope > .kiln-gallery-tile');
+          if (tile && first && tile !== first) { grid.insertBefore(tile, first); syncTiles(true); }
+          return;
+        }
+        if (justDraggedTile || event.defaultPrevented) return;
+        const tile = ownTile(event);
+        if (!tile || tile.classList.contains('is-error') || event.target.closest('button, a, input, [data-kiln-lightbox-ignore], [data-kiln-lightbox]')) return;
+        const liveTiles = qsa(grid, ':scope > .kiln-gallery-tile').filter((t) => !t.classList.contains('is-error'));
+        const items = liveTiles.map((t) => {
+          const im = t.querySelector('img');
+          return { src: im?.getAttribute('src') || '', caption: t.getAttribute('data-kiln-lightbox-caption') || im?.getAttribute('alt') || '' };
+        }).filter((it) => it.src);
+        if (items.length) lightboxApi.open(items, Math.max(0, liveTiles.indexOf(tile)), tile);
       }, gallerySig);
 
       grid.addEventListener('dragstart', (event) => {
         const tile = ownTile(event);
         if (!tile) return;
         draggingTile = tile;
+        justDraggedTile = true;
         tile.classList.add('is-dragging');
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
       }, gallerySig);
       grid.addEventListener('dragend', () => {
         draggingTile = null;
+        window.setTimeout(() => { justDraggedTile = false; }, 0);
         tilesOf().forEach((t) => t.classList.remove('is-dragging', 'is-drop-target'));
       }, gallerySig);
       grid.addEventListener('dragover', (event) => {
@@ -1011,17 +1025,68 @@ registerCleanup((scope) => {
   });
 })();
 
-/* Full-screen Image Lightbox (zero-dependency, prev/next/zoom/rotate/esc) */
+/* Full-screen Image Lightbox (zero-dependency, prev/next/zoom/pan/rotate/esc) */
 const lightboxApi = (() => {
   let root = null;
   let items = [];
   let index = 0;
   let scale = 1;
   let rotate = 0;
+  let panX = 0;
+  let panY = 0;
+  let panCtrl = null;
+  let suppressClick = false;
   const lb = (k) => root?.querySelector(`[data-lb-${k}]`);
-  const resetTransform = () => { scale = 1; rotate = 0; applyTransform(); };
-  const zoomBy = (delta) => { scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100)); applyTransform(); };
-  const rotateStep = () => { rotate = (rotate - 90) % 360; applyTransform(); };
+  const syncSvgFallbackSize = () => {
+    const img = lb('img');
+    if (!img) return;
+    const hadFallback = img.dataset.lbSvgFit === '1';
+    if (hadFallback) {
+      img.style.width = '';
+      img.style.height = '';
+      delete img.dataset.lbSvgFit;
+    }
+    if (!img.isConnected || typeof window.getComputedStyle !== 'function') return;
+    const src = img.getAttribute('src') || img.src || '';
+    if (!src) return;
+    const collapsed = img.offsetWidth < 4 || img.offsetHeight < 4;
+    if (!collapsed && !hadFallback) return;
+    if (!collapsed) return;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const quarter = Math.abs(rotate) % 180 === 90;
+    const maxW = Math.max(160, quarter ? vh - 144 : Math.min(vw * 0.9, vw - 112));
+    const maxH = Math.max(160, quarter ? Math.min(vw * 0.9, vw - 112) : vh - 144);
+    const ratio = img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1;
+    let w = Math.min(maxW, Math.max(240, Math.min(720, maxW, maxH * ratio)));
+    let h = w / ratio;
+    if (h > maxH) { h = maxH; w = h * ratio; }
+    img.style.width = `${Math.round(w)}px`;
+    img.style.height = `${Math.round(h)}px`;
+    img.dataset.lbSvgFit = '1';
+  };
+  const resetTransform = () => {
+    panCtrl?.abort();
+    panCtrl = null;
+    scale = 1;
+    rotate = 0;
+    panX = 0;
+    panY = 0;
+    lb('img')?.classList.remove('is-dragging');
+    applyTransform();
+  };
+  const zoomBy = (delta) => {
+    scale = Math.max(0.5, Math.min(4, Math.round((scale + delta) * 100) / 100));
+    if (scale <= 1) { panX = 0; panY = 0; }
+    applyTransform();
+  };
+  const rotateStep = () => {
+    rotate = (rotate - 90) % 360;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+    if (lb('img')?.dataset.lbSvgFit === '1') syncSvgFallbackSize();
+  };
   const LB_CONTROLS = [
     ['close', 'closeDialog', () => close()],
     ['prev', 'previousImage', () => step(-1)],
@@ -1036,11 +1101,19 @@ const lightboxApi = (() => {
     if (!root) return;
     const img = lb('img');
     const label = lb('scale');
+    const quarter = Math.abs(rotate) % 180 === 90;
     if (img) {
-      img.style.transform = `scale(${scale}) rotate(${rotate}deg)`;
+      const panPrefix = panX || panY ? `translate3d(${Math.round(panX)}px, ${Math.round(panY)}px, 0) ` : '';
+      img.style.transform = `${panPrefix}scale(${scale}) rotate(${rotate}deg)`;
       img.classList.toggle('is-zoomed', scale > 1);
+      if (quarter) img.setAttribute('data-lb-quarter', 'true');
+      else img.removeAttribute('data-lb-quarter');
     }
     if (label) label.textContent = `${Math.round(scale * 100)}%`;
+    const zOut = lb('zoom-out'), zIn = lb('zoom-in'), rst = lb('reset');
+    if (zOut) zOut.disabled = scale <= 0.5;
+    if (zIn) zIn.disabled = scale >= 4;
+    if (rst) rst.disabled = scale === 1 && rotate === 0 && !panX && !panY;
   }
 
   function ensureRoot() {
@@ -1057,7 +1130,7 @@ const lightboxApi = (() => {
     root.innerHTML =
       lbBtn('close', 'close', 'closeDialog', 'x') +
       lbBtn('nav kiln-lightbox__nav--prev', 'prev', 'previousImage', 'chevron-left', ' hidden') +
-      '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img alt=""></div>' +
+      '<div class="kiln-lightbox__stage"><img class="kiln-lightbox__img" data-lb-img draggable="false" alt=""></div>' +
       lbBtn('nav kiln-lightbox__nav--next', 'next', 'nextImage', 'chevron-right', ' hidden') +
       '<div class="kiln-lightbox__bar"><span class="kiln-lightbox__caption" data-lb-caption></span><span class="kiln-lightbox__counter" data-lb-counter></span><div class="kiln-lightbox__tools">' +
       lbBtn('tool', 'zoom-out', 'zoomOut', 'minus') +
@@ -1067,14 +1140,65 @@ const lightboxApi = (() => {
       lbBtn('tool', 'reset', 'resetZoom', 'refresh-cw') +
       '</div></div>';
 
+    let backdropPressed = false;
+    const isBackdropTarget = (t) => t === root || Boolean(t?.classList?.contains('kiln-lightbox__stage'));
+    root.addEventListener('pointerdown', (event) => {
+      backdropPressed = isBackdropTarget(event.target);
+    });
+
     root.addEventListener('click', (event) => {
-      if (event.target === root) { close(); return; }
+      if (suppressClick) { suppressClick = false; backdropPressed = false; return; }
+      const onBackdrop = isBackdropTarget(event.target) && (event.detail === 0 || backdropPressed);
+      backdropPressed = false;
+      if (onBackdrop) { close(); return; }
       for (const [ctl, , fn] of LB_CONTROLS) {
-        if (event.target.closest(`[data-lb-${ctl}]`)) { fn(); return; }
+        if (event.target.closest?.(`[data-lb-${ctl}]`)) { fn(); return; }
       }
     });
 
-    lb('img')?.addEventListener('dblclick', () => { scale = scale > 1 ? 1 : 2; applyTransform(); });
+    const imgEl = lb('img');
+    imgEl?.addEventListener('load', syncSvgFallbackSize);
+    imgEl?.addEventListener('pointerdown', (event) => {
+      if (scale <= 1 || (event.button != null && event.button !== 0)) return;
+      event.preventDefault();
+      panCtrl?.abort();
+      const ctrl = new AbortController();
+      panCtrl = ctrl;
+      const startX = event.clientX, startY = event.clientY, baseX = panX, baseY = panY;
+      let moved = false;
+      window.addEventListener('pointermove', (ev) => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) >= 5) {
+          moved = true;
+          imgEl.classList.add('is-dragging');
+        }
+        if (moved) {
+          panX = baseX + dx;
+          panY = baseY + dy;
+          applyTransform();
+        }
+      }, { signal: ctrl.signal });
+      const endPan = () => {
+        ctrl.abort();
+        if (panCtrl === ctrl) panCtrl = null;
+        imgEl.classList.remove('is-dragging');
+        if (moved) {
+          suppressClick = true;
+          window.setTimeout(() => { suppressClick = false; }, 0);
+        }
+      };
+      window.addEventListener('pointerup', endPan, { signal: ctrl.signal });
+      window.addEventListener('pointercancel', endPan, { signal: ctrl.signal });
+    });
+    imgEl?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (suppressClick) { suppressClick = false; return; }
+      scale = scale > 1 ? 1 : 2;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+    });
+
     root.addEventListener('wheel', (event) => {
       if (root.getAttribute('aria-hidden') !== 'false') return;
       event.preventDefault();
@@ -1099,7 +1223,12 @@ const lightboxApi = (() => {
     root.addEventListener('kiln:modal-close', () => {
       items = [];
       resetTransform();
-      lb('img').removeAttribute('src');
+      if (imgEl) {
+        imgEl.style.width = '';
+        imgEl.style.height = '';
+        delete imgEl.dataset.lbSvgFit;
+        imgEl.removeAttribute('src');
+      }
     });
     getPortal().appendChild(root);
     return root;
@@ -1109,12 +1238,19 @@ const lightboxApi = (() => {
     if (!root || !items.length) return;
     const cur = items[index] || items[0];
     const img = lb('img'), cap = lb('caption'), cnt = lb('counter'), prev = lb('prev'), next = lb('next');
-    if (img) { img.src = cur.src; img.alt = cur.caption || ''; }
+    if (img) {
+      img.style.width = '';
+      img.style.height = '';
+      delete img.dataset.lbSvgFit;
+      img.src = cur.src;
+      img.alt = cur.caption || '';
+    }
     if (cap) cap.textContent = cur.caption || cur.src.split('/').pop().split('?')[0] || '';
     if (cnt) cnt.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
     if (prev) prev.hidden = items.length <= 1;
     if (next) next.hidden = items.length <= 1;
     resetTransform();
+    syncSvgFallbackSize();
   }
 
   function step(delta) {
@@ -1136,6 +1272,7 @@ const lightboxApi = (() => {
     el.setAttribute('aria-label', t('previewLabel', owner));
     for (const [control, key] of LB_CONTROLS) lb(control).setAttribute('aria-label', t(key, owner));
     overlayEngine.modal.open(el, trigger, owner);
+    window.requestAnimationFrame(syncSvgFallbackSize);
   }
 
   function close() {

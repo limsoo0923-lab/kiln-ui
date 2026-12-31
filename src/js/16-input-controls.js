@@ -177,37 +177,26 @@
       root.classList.remove('is-invalid', 'is-valid', 'is-shaking');
     };
 
-    const fillFrom = (raw, startIndex = 0, { triggerComplete = true, moveFocus = true } = {}) => {
+    const fillFrom = (raw, startIndex = 0) => {
       const clean = sanitize(raw);
       if (!clean) return;
       const start = clean.length >= cells.length ? 0 : startIndex;
       for (let i = 0; i < clean.length && start + i < cells.length; i += 1) {
         const target = cells[start + i];
-        if (target.disabled || target.readOnly) continue;
-        target.value = clean[i];
+        if (!target.disabled && !target.readOnly) target.value = clean[i];
       }
       clearState();
       const { value, complete } = emitChange(true);
-      if (moveFocus) {
-        const nextIdx = complete
-          ? cells.length - 1
-          : Math.min(start + clean.length, cells.length - 1);
-        cells[nextIdx]?.focus?.();
-      }
-      if (complete && triggerComplete) emitComplete(value);
+      cells[complete ? cells.length - 1 : Math.min(start + clean.length, cells.length - 1)]?.focus?.();
+      if (complete) emitComplete(value);
     };
 
-    // Sync initial value if server pre-filled cells or hidden field
     const initialFromCells = getValue();
     if (initialFromCells) {
       syncHidden(initialFromCells, false);
     } else if (hidden?.value) {
       const cleanInit = sanitize(hidden.value).slice(0, cells.length);
-      cells.forEach((cell, i) => {
-        const ch = cleanInit[i] || '';
-        cell.value = ch;
-        cell.defaultValue = ch;
-      });
+      cells.forEach((cell, i) => { cell.value = cell.defaultValue = cleanInit[i] || ''; });
       syncHidden(cleanInit, false);
     }
 
@@ -215,19 +204,12 @@
     const handleCellInput = (cell, index) => {
       if (cell.disabled || cell.readOnly) return;
       const clean = sanitize(cell.value);
-      if (clean.length > 1) {
-        fillFrom(clean, index, { triggerComplete: true, moveFocus: true });
-        return;
-      }
+      if (clean.length > 1) { fillFrom(clean, index); return; }
       cell.value = clean;
       clearState();
       const { value, complete } = emitChange(true);
-      if (clean && index < cells.length - 1) {
-        cells[index + 1]?.focus?.();
-      }
-      if (clean && complete) {
-        emitComplete(value);
-      }
+      if (clean && index < cells.length - 1) cells[index + 1]?.focus?.();
+      if (clean && complete) emitComplete(value);
     };
 
     cells.forEach((cell, index) => {
@@ -277,32 +259,21 @@
       cell.addEventListener('paste', (e) => {
         if (cell.disabled || cell.readOnly) return;
         e.preventDefault?.();
-        const raw = e.clipboardData?.getData?.('text') || '';
-        fillFrom(raw, index, { triggerComplete: true, moveFocus: true });
+        fillFrom(e.clipboardData?.getData?.('text') || '', index);
       }, sig);
     });
 
-    root.addEventListener('animationend', () => {
-      root.classList.remove('is-shaking');
-    }, sig);
+    root.addEventListener('animationend', () => root.classList.remove('is-shaking'), sig);
 
-    const form = root.closest?.('form');
-    if (form) {
-      form.addEventListener('reset', () => {
-        const syncReset = () => {
-          if (ctrl.signal.aborted) return;
-          clearState();
-          const resetVal = getValue();
-          syncHidden(resetVal, false);
-          root.dispatchEvent(new CustomEvent('kiln:otp-change', {
-            bubbles: true,
-            detail: { value: resetVal, complete: resetVal.length === cells.length },
-          }));
-        };
-        if (typeof queueMicrotask === 'function') queueMicrotask(syncReset);
-        else setTimeout(syncReset, 0);
-      }, sig);
-    }
+    root.closest?.('form')?.addEventListener('reset', () => {
+      const syncReset = () => {
+        if (ctrl.signal.aborted) return;
+        clearState();
+        emitChange(false);
+      };
+      if (typeof queueMicrotask === 'function') queueMicrotask(syncReset);
+      else setTimeout(syncReset, 0);
+    }, sig);
   }
 
   registerCleanup((scope) => {

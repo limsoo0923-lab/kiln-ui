@@ -226,15 +226,15 @@
         if (isLink) {
           ['href', 'target', 'rel', 'download'].forEach(attr => {
             const val = orig.getAttribute?.(attr);
-            if (val !== null && val !== undefined) proxy.setAttribute(attr, val);
+            if (val != null) proxy.setAttribute(attr, val);
           });
         } else {
           proxy.setAttribute('type', 'button');
         }
-        const currentAttr = orig.getAttribute?.('aria-current');
-        if (currentAttr) proxy.setAttribute('aria-current', currentAttr);
-        const disabledAttr = orig.getAttribute?.('aria-disabled');
-        if (disabledAttr) proxy.setAttribute('aria-disabled', disabledAttr);
+        ['aria-current', 'aria-disabled'].forEach(attr => {
+          const val = orig.getAttribute?.(attr);
+          if (val) proxy.setAttribute(attr, val);
+        });
         if (orig.disabled) proxy.disabled = true;
 
         if (orig.childNodes?.length) {

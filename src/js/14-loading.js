@@ -3,112 +3,69 @@ const loadingApi = (() => {
   let active = null;
   const containedEntries = new Map();
 
-  function isElementNode(node) {
-    return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
-  }
+  const isElementNode = (node) => Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
+  const toOpts = (input) => (typeof input === 'string' ? { text: input } : (input && typeof input === 'object' ? input : {}));
+  const getEntry = (container) => (isElementNode(container) ? containedEntries.get(container) : active);
+  const mkEl = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const mkSpinner = () => {
+    const s = mkEl('span', 'kiln-spinner kiln-spinner--lg');
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
 
   function resolveOptions(input, baseState = null) {
-    const opts = typeof input === 'string' ? { text: input } : (input && typeof input === 'object' ? input : {});
-    const container = 'container' in opts
-      ? (isElementNode(opts.container) ? opts.container : null)
-      : (baseState?.container || null);
-    const source = opts.root
-      || (container ? sourceRoot(container) : null)
-      || baseState?.source
-      || feedbackRoot(null);
-    const rootCfg = sourceConfig(source);
-    const brand = rootCfg.brand || config.brand || null;
+    const opts = toOpts(input);
+    const container = 'container' in opts ? (isElementNode(opts.container) ? opts.container : null) : (baseState?.container || null);
+    const source = opts.root || (container ? sourceRoot(container) : null) || baseState?.source || feedbackRoot(null);
+    const brand = sourceConfig(source).brand || config.brand || null;
 
     let rawLogo = baseState ? baseState.rawLogo : undefined;
-    if ('logo' in opts) {
-      rawLogo = opts.logo === false ? '' : (typeof opts.logo === 'string' ? opts.logo.trim() : '');
-    } else if (rawLogo === undefined) {
-      rawLogo = brand?.logo || '';
-    }
+    if ('logo' in opts) rawLogo = opts.logo === false ? '' : (typeof opts.logo === 'string' ? opts.logo.trim() : '');
+    else if (rawLogo === undefined) rawLogo = brand?.logo || '';
     const logo = isSafeMediaUrl(rawLogo) ? rawLogo.trim() : '';
 
-    const card = 'card' in opts
-      ? Boolean(opts.card)
-      : (baseState ? baseState.card : Boolean(brand?.card));
-
-    const alt = 'alt' in opts
-      ? String(opts.alt ?? '')
-      : ('name' in opts
-        ? String(opts.name ?? '')
-        : (baseState ? baseState.alt : String(brand?.name ?? '')));
-
-    const bar = 'bar' in opts
-      ? opts.bar !== false
-      : (baseState ? baseState.bar : true);
-
-    const backdrop = 'backdrop' in opts
-      ? Boolean(opts.backdrop)
-      : (baseState ? baseState.backdrop : false);
-
-    const text = 'text' in opts
-      ? (typeof opts.text === 'string' ? opts.text : '')
-      : (baseState ? baseState.text : t('loadingDefaultText', source));
-
-    const hint = 'hint' in opts
-      ? (typeof opts.hint === 'string' ? opts.hint : '')
-      : (baseState ? baseState.hint : '');
+    const card = 'card' in opts ? Boolean(opts.card) : (baseState ? baseState.card : Boolean(brand?.card));
+    const alt = 'alt' in opts ? String(opts.alt ?? '') : ('name' in opts ? String(opts.name ?? '') : (baseState ? baseState.alt : String(brand?.name ?? '')));
+    const bar = 'bar' in opts ? opts.bar !== false : (baseState ? baseState.bar : true);
+    const backdrop = 'backdrop' in opts ? Boolean(opts.backdrop) : (baseState ? baseState.backdrop : false);
+    const text = 'text' in opts ? (typeof opts.text === 'string' ? opts.text : '') : (baseState ? baseState.text : t('loadingDefaultText', source));
+    const hint = 'hint' in opts ? (typeof opts.hint === 'string' ? opts.hint : '') : (baseState ? baseState.hint : '');
 
     return { source, container, rawLogo, logo, card, alt, bar, backdrop, text, hint };
   }
 
   function renderInner(screen, state) {
-    const inner = document.createElement('div');
-    inner.className = 'kiln-loading-screen__inner';
-
-    const copy = document.createElement('div');
-    copy.className = 'kiln-loading-screen__copy';
+    const inner = mkEl('div', 'kiln-loading-screen__inner');
+    const copy = mkEl('div', 'kiln-loading-screen__copy');
 
     if (state.logo) {
-      const brandWrap = document.createElement('div');
-      brandWrap.className = state.card
-        ? 'kiln-loading-screen__brand kiln-loading-screen__brand--card'
-        : 'kiln-loading-screen__brand';
-
-      const img = document.createElement('img');
+      const brandWrap = mkEl('div', state.card ? 'kiln-loading-screen__brand kiln-loading-screen__brand--card' : 'kiln-loading-screen__brand');
+      const img = mkEl('img');
       img.setAttribute('src', state.logo);
       img.setAttribute('alt', state.alt || '');
       img.addEventListener('error', () => {
         if (!brandWrap.isConnected) return;
-        const spinner = document.createElement('span');
-        spinner.className = 'kiln-spinner kiln-spinner--lg';
-        spinner.setAttribute('aria-hidden', 'true');
-        brandWrap.replaceWith(spinner);
+        brandWrap.replaceWith(mkSpinner());
         inner.querySelector('.kiln-loading-screen__bar')?.remove();
       }, { once: true });
       brandWrap.appendChild(img);
       inner.appendChild(brandWrap);
-
       if (state.bar) {
-        const barEl = document.createElement('span');
-        barEl.className = 'kiln-loading-screen__bar';
+        const barEl = mkEl('span', 'kiln-loading-screen__bar');
         barEl.setAttribute('aria-hidden', 'true');
         inner.appendChild(barEl);
       }
     } else {
-      const spinner = document.createElement('span');
-      spinner.className = 'kiln-spinner kiln-spinner--lg';
-      spinner.setAttribute('aria-hidden', 'true');
-      inner.appendChild(spinner);
+      inner.appendChild(mkSpinner());
     }
 
-    const displayText = state.text.trim() || t('loadingDefaultText', state.source);
-    const textEl = document.createElement('p');
-    textEl.className = 'kiln-loading-screen__text';
-    textEl.textContent = displayText;
-    copy.appendChild(textEl);
-
-    if (state.hint && state.hint.trim()) {
-      const hintEl = document.createElement('p');
-      hintEl.className = 'kiln-loading-screen__hint';
-      hintEl.textContent = state.hint.trim();
-      copy.appendChild(hintEl);
-    }
-
+    copy.appendChild(mkEl('p', 'kiln-loading-screen__text', state.text.trim() || t('loadingDefaultText', state.source)));
+    if (state.hint?.trim()) copy.appendChild(mkEl('p', 'kiln-loading-screen__hint', state.hint.trim()));
     inner.appendChild(copy);
     screen.replaceChildren(inner);
   }
@@ -156,9 +113,9 @@ const loadingApi = (() => {
   }
 
   function show(options = {}) {
-    const opts = typeof options === 'string' ? { text: options } : (options && typeof options === 'object' ? options : {});
+    const opts = toOpts(options);
     const targetContainer = isElementNode(opts.container) ? opts.container : null;
-    const existing = targetContainer ? containedEntries.get(targetContainer) : active;
+    const existing = getEntry(targetContainer);
 
     if (existing && existing.screen?.isConnected) {
       cancelTimers(existing);
@@ -246,9 +203,8 @@ const loadingApi = (() => {
   }
 
   function update(options = {}) {
-    const opts = typeof options === 'string' ? { text: options } : (options && typeof options === 'object' ? options : {});
-    const targetContainer = isElementNode(opts.container) ? opts.container : null;
-    const entry = targetContainer ? containedEntries.get(targetContainer) : active;
+    const opts = toOpts(options);
+    const entry = getEntry(opts.container);
     if (!entry || entry.leaving || !entry.screen?.isConnected) return false;
     const nextState = resolveOptions({ ...opts, container: entry.container }, entry.state);
     entry.state = nextState;
@@ -289,16 +245,14 @@ const loadingApi = (() => {
 
   function hide(immediateOrContainer = false, maybeImmediate = false) {
     if (isElementNode(immediateOrContainer)) {
-      const entry = containedEntries.get(immediateOrContainer);
-      if (entry) hideEntry(entry, Boolean(maybeImmediate));
+      hideEntry(containedEntries.get(immediateOrContainer), Boolean(maybeImmediate));
       return;
     }
-    const immediate = Boolean(immediateOrContainer);
-    if (active) hideEntry(active, immediate);
+    hideEntry(active, Boolean(immediateOrContainer));
   }
 
   function isVisible(container = null) {
-    const entry = isElementNode(container) ? containedEntries.get(container) : active;
+    const entry = getEntry(container);
     return Boolean(entry && !entry.leaving && entry.screen?.isConnected);
   }
 

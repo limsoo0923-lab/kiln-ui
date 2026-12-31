@@ -2,21 +2,9 @@
 const aiStreamApi = (() => {
   const activeStreams = new Map();
 
-  function isElementNode(node) {
-    return Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
-  }
-
-  function nowMs() {
-    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
-      return performance.now();
-    }
-    return Date.now();
-  }
-
-  function isPrefixHold(str) {
-    if (!str) return false;
-    return str === '#' || str === '##' || str === '###' || str === '-' || str === '•' || str === '`' || str === '``';
-  }
+  const isElementNode = (node) => Boolean(node && (node.nodeType === 1 || (typeof Element !== 'undefined' && node instanceof Element)));
+  const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+  const isPrefixHold = (str) => /^(?:#{1,3}|-|•|`{1,2})$/.test(str || '');
 
   function flattenReveals(node) {
     if (!node || !node.childNodes) return;
@@ -88,14 +76,18 @@ const aiStreamApi = (() => {
       }
     }
 
+    const resetInline = () => { inBold = inCode = false; boldEl = codeEl = null; };
+    const insertAtCursor = (host, node) => {
+      if (cursorEl && cursorEl.parentNode === host) host.insertBefore(node, cursorEl);
+      else host.appendChild(node);
+    };
+
     function ensureCursor() {
       if (!cursorEl) return;
       const target = (inCode && codeEl) ? codeEl : ((inBold && boldEl) ? boldEl : currentBlock);
       if (!target) return;
       if (cursorEl.parentNode !== target || target.lastChild !== cursorEl) {
-        if (cursorEl.parentNode && cursorEl.parentNode !== target) {
-          cursorEl.remove();
-        }
+        if (cursorEl.parentNode && cursorEl.parentNode !== target) cursorEl.remove();
         target.appendChild(cursorEl);
       }
     }
@@ -106,19 +98,14 @@ const aiStreamApi = (() => {
           currentList = document.createElement('ul');
           container.appendChild(currentList);
         }
-        const li = document.createElement('li');
-        currentList.appendChild(li);
-        currentBlock = li;
+        currentBlock = document.createElement('li');
+        currentList.appendChild(currentBlock);
       } else {
         currentList = null;
-        const el = document.createElement(tag);
-        container.appendChild(el);
-        currentBlock = el;
+        currentBlock = document.createElement(tag);
+        container.appendChild(currentBlock);
       }
-      inBold = false;
-      boldEl = null;
-      inCode = false;
-      codeEl = null;
+      resetInline();
       ensureCursor();
     }
 
@@ -126,20 +113,16 @@ const aiStreamApi = (() => {
       if (!text) return;
       if (!currentBlock) startBlock('p');
       const target = (inCode && codeEl) ? codeEl : ((inBold && boldEl) ? boldEl : currentBlock);
-      const node = animate && !reducedMotion()
-        ? (() => {
-            const span = document.createElement('span');
-            span.className = 'kiln-ai-reveal';
-            span.textContent = text;
-            return span;
-          })()
-        : document.createTextNode(text);
-      if (cursorEl && cursorEl.parentNode === target) {
-        target.insertBefore(node, cursorEl);
+      let node;
+      if (animate && !reducedMotion()) {
+        node = document.createElement('span');
+        node.className = 'kiln-ai-reveal';
+        node.textContent = text;
       } else {
-        target.appendChild(node);
-        ensureCursor();
+        node = document.createTextNode(text);
       }
+      insertAtCursor(target, node);
+      ensureCursor();
     }
 
     function finishOutput(immediate = false) {
@@ -178,23 +161,14 @@ const aiStreamApi = (() => {
         }
         if (pending[0] === '\n') {
           pending = pending.slice(1);
-          if (inFence && fenceCodeEl) {
-            fenceCodeEl.appendChild(document.createTextNode('\n'));
-          } else {
-            currentBlock = null;
-            inBold = false;
-            boldEl = null;
-            inCode = false;
-            codeEl = null;
-          }
+          if (inFence && fenceCodeEl) fenceCodeEl.appendChild(document.createTextNode('\n'));
+          else { currentBlock = null; resetInline(); }
           atLineStart = true;
           continue;
         }
 
         if (atLineStart) {
-          if (!forceFlush && !ended && (isPrefixHold(pending) || (pending.startsWith('```') && !pending.includes('\n')))) {
-            break;
-          }
+          if (!forceFlush && !ended && (isPrefixHold(pending) || (pending.startsWith('```') && !pending.includes('\n')))) break;
           if (pending.startsWith('```')) {
             const nl = pending.indexOf('\n');
             if (nl === -1) {
@@ -206,10 +180,7 @@ const aiStreamApi = (() => {
             if (!inFence) {
               inFence = true;
               currentList = null;
-              inBold = false;
-              boldEl = null;
-              inCode = false;
-              codeEl = null;
+              resetInline();
               const pre = document.createElement('pre');
               fenceCodeEl = document.createElement('code');
               pre.appendChild(fenceCodeEl);
@@ -218,43 +189,29 @@ const aiStreamApi = (() => {
               ensureCursor();
             } else {
               inFence = false;
-              fenceCodeEl = null;
-              currentBlock = null;
+              fenceCodeEl = currentBlock = null;
             }
             atLineStart = true;
             continue;
           }
-          if (inFence && fenceCodeEl) {
-            atLineStart = false;
-          } else {
-            if (pending.startsWith('### ')) {
-              pending = pending.slice(4);
-              startBlock('h4');
-              atLineStart = false;
-              continue;
-            }
-            if (pending.startsWith('- ') || pending.startsWith('• ')) {
-              pending = pending.slice(2);
-              startBlock('li');
-              atLineStart = false;
-              continue;
-            }
-            startBlock('p');
-            atLineStart = false;
+          if (!(inFence && fenceCodeEl)) {
+            if (pending.startsWith('### ')) { pending = pending.slice(4); startBlock('h4'); }
+            else if (pending.startsWith('- ') || pending.startsWith('• ')) { pending = pending.slice(2); startBlock('li'); }
+            else startBlock('p');
           }
+          atLineStart = false;
+          if (!pending.length) break;
         }
 
         if (inFence && fenceCodeEl) {
-          const nlIdx = pending.indexOf('\n');
-          const crIdx = pending.indexOf('\r');
+          const nlIdx = pending.indexOf('\n'), crIdx = pending.indexOf('\r');
           let limit = pending.length;
           if (nlIdx >= 0) limit = Math.min(limit, nlIdx);
           if (crIdx >= 0) limit = Math.min(limit, crIdx);
           const take = forceFlush ? limit : Math.min(limit, Math.max(1, maxChars - emitted));
-          const slice = pending.slice(0, take);
+          fenceCodeEl.appendChild(document.createTextNode(pending.slice(0, take)));
           pending = pending.slice(take);
-          fenceCodeEl.appendChild(document.createTextNode(slice));
-          emitted += slice.length;
+          emitted += take;
           continue;
         }
 
@@ -264,16 +221,9 @@ const aiStreamApi = (() => {
           if (!inCode) {
             inCode = true;
             codeEl = document.createElement('code');
-            const host = (inBold && boldEl) ? boldEl : currentBlock;
-            if (cursorEl && cursorEl.parentNode === host) {
-              host.insertBefore(codeEl, cursorEl);
-            } else {
-              host.appendChild(codeEl);
-            }
+            insertAtCursor((inBold && boldEl) ? boldEl : currentBlock, codeEl);
           } else {
-            if (codeEl && !(codeEl.textContent || '')) {
-              codeEl.remove();
-            }
+            if (codeEl && !(codeEl.textContent || '')) codeEl.remove();
             inCode = false;
             codeEl = null;
           }
@@ -282,24 +232,16 @@ const aiStreamApi = (() => {
         }
 
         if (!inCode && pending[0] === '*') {
-          if (pending.length === 1 && !forceFlush && !ended) {
-            break;
-          }
+          if (pending.length === 1 && !forceFlush && !ended) break;
           if (pending.startsWith('**')) {
             pending = pending.slice(2);
             if (!currentBlock) startBlock('p');
             if (!inBold) {
               inBold = true;
               boldEl = document.createElement('strong');
-              if (cursorEl && cursorEl.parentNode === currentBlock) {
-                currentBlock.insertBefore(boldEl, cursorEl);
-              } else {
-                currentBlock.appendChild(boldEl);
-              }
+              insertAtCursor(currentBlock, boldEl);
             } else {
-              if (boldEl && !(boldEl.textContent || '')) {
-                boldEl.remove();
-              }
+              if (boldEl && !(boldEl.textContent || '')) boldEl.remove();
               inBold = false;
               boldEl = null;
             }
@@ -312,37 +254,13 @@ const aiStreamApi = (() => {
           continue;
         }
 
-        if (forceFlush) {
-          let take = 1;
-          while (take < pending.length && pending[take] !== '\n' && pending[take] !== '\r' && pending[take] !== '`' && (inCode || pending[take] !== '*')) {
-            take += 1;
-          }
-          const slice = pending.slice(0, take);
-          pending = pending.slice(take);
-          appendText(slice, false);
-          emitted += slice.length;
-        } else {
-          const remain = Math.max(1, maxChars - emitted);
-          let take = Math.min(remain, pending.length >= 60 ? 2 : 1, pending.length);
-          for (let i = 0; i < take; i += 1) {
-            const ch = pending[i];
-            if (ch === '\n' || ch === '\r' || ch === '`' || (!inCode && ch === '*')) {
-              take = i;
-              break;
-            }
-          }
-          if (take <= 0) {
-            const ch = pending[0];
-            pending = pending.slice(1);
-            appendText(ch, animate);
-            emitted += 1;
-            continue;
-          }
-          const slice = pending.slice(0, take);
-          pending = pending.slice(take);
-          appendText(slice, animate);
-          emitted += slice.length;
-        }
+        const maxTake = forceFlush ? pending.length : Math.min(Math.max(1, maxChars - emitted), pending.length >= 60 ? 2 : 1, pending.length);
+        let take = 0;
+        while (take < maxTake && !/[\r\n`]/.test(pending[take]) && (inCode || pending[take] !== '*')) take += 1;
+        if (!take) take = 1;
+        appendText(pending.slice(0, take), animate);
+        pending = pending.slice(take);
+        emitted += take;
       }
 
       if (cursorEl) {
@@ -397,19 +315,10 @@ const aiStreamApi = (() => {
       if (destroyed) return;
       cancelLoops();
       pending = '';
-      active = false;
-      ended = false;
-      completed = false;
-      inThinking = false;
-      inFence = false;
-      fenceCodeEl = null;
+      active = ended = completed = inThinking = inFence = false;
+      fenceCodeEl = currentBlock = currentList = null;
       atLineStart = true;
-      currentBlock = null;
-      currentList = null;
-      inBold = false;
-      boldEl = null;
-      inCode = false;
-      codeEl = null;
+      resetInline();
       budget = 0;
       if (cursorEl) {
         cursorEl.classList.remove('is-streaming', 'is-done');
@@ -438,13 +347,9 @@ const aiStreamApi = (() => {
       if (inThinking) {
         container.replaceChildren();
         inThinking = false;
-        currentBlock = null;
-        currentList = null;
+        currentBlock = currentList = null;
         atLineStart = true;
-        inBold = false;
-        boldEl = null;
-        inCode = false;
-        codeEl = null;
+        resetInline();
       }
       if (completed) {
         cancelLoops();
