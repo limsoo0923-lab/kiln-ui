@@ -568,7 +568,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 26px;
+  min-height: 28px;
   padding: 0 var(--kiln-space-2);
   border: 0;
   border-radius: var(--kiln-radius-control);
@@ -720,6 +720,59 @@
 
   .kiln-date-picker__time {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 10px;
+    border: 0;
+    border-top: 1px solid var(--kiln-border);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 36px -8px rgba(15, 23, 42, 0.22), 0 0 0 100vmax rgba(15, 23, 42, 0.36);
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    transition: opacity 180ms ease, transform 240ms var(--kiln-ease-out);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"]::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 6px;
+    border-radius: var(--kiln-radius-pill);
+    background: var(--kiln-border-control);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"].is-open {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__presets, .kiln-date-picker__presets) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--kiln-border);
+  }
+
+  .kiln-date-picker__panel[data-placement="sheet"] .kiln-date-picker__presets:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  }
+
+  :is(.kiln-date-picker__panel, .kiln-date-range__panel)[data-placement="sheet"] :is(.kiln-date-range__foot, .kiln-date-picker__foot) {
+    padding: var(--kiln-space-2_5) var(--kiln-space-4) calc(var(--kiln-space-3) + env(safe-area-inset-bottom, 0px));
   }
 }
 

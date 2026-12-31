@@ -29,11 +29,11 @@
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="cus-export-csv">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-              <span>Export Customers CSV</span>
+              <span>Export customers CSV</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--primary" id="cus-open-create">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-              <span>Add Customer</span>
+              <span>Add customer</span>
             </button>
           </div>
         </header>
@@ -111,7 +111,7 @@
                 <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#users"></use></svg></div>
                 <div class="kiln-empty__title">No matching customer profiles</div>
                 <p class="kiln-empty__desc">Try changing the VIP tier filter or clearing your search query.</p>
-                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="cus-reset-btn">Reset Filters</button>
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="cus-reset-btn">Reset filters</button>
               </div>
             </section>
           </div>
@@ -188,7 +188,7 @@
         </form>
         <footer class="kiln-modal__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
-          <button type="submit" form="cus-create-form" class="kiln-btn kiln-btn--primary">Save Customer</button>
+          <button type="submit" form="cus-create-form" class="kiln-btn kiln-btn--primary">Save customer</button>
         </footer>
       </div>
     </div>
@@ -265,10 +265,10 @@
         </form>
         <footer class="kiln-drawer__foot">
           <div class="kiln-drawer__foot-start">
-            <a class="kiln-btn kiln-btn--secondary" id="cus-create-order-link" href="list-page.html#create">Create Order for Customer →</a>
+            <a class="kiln-btn kiln-btn--secondary" id="cus-create-order-link" href="list-page.html#create">Create order for customer →</a>
           </div>
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Close</button>
-          <button type="submit" form="cus-edit-form" class="kiln-btn kiln-btn--primary">Save Profile</button>
+          <button type="submit" form="cus-edit-form" class="kiln-btn kiln-btn--primary">Save profile</button>
         </footer>
       </div>
     </div>
@@ -370,7 +370,7 @@
               <td class="is-actions">
                 <div class="kiln-table__row-actions">
                   <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-cus-open="${esc(c.id)}">Profile</button>
-                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="list-page.html#create-${esc(c.id)}">New Order</a>
+                  <a class="kiln-btn kiln-btn--ghost kiln-btn--sm" href="list-page.html#create-${esc(c.id)}">New order</a>
                 </div>
               </td>
             </tr>`;
@@ -407,8 +407,8 @@
             <th scope="row">Edit Tier Rules</th>
             ${tiers.map((t) => `<td>
               <div class="kiln-cluster">
-                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-vip-edit="${esc(t.key)}">Edit Discount</button>
-                ${t.key !== 'member' ? `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-vip-min="${esc(t.key)}">Edit Threshold</button>` : ''}
+                <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-vip-edit="${esc(t.key)}">Edit discount</button>
+                ${t.key !== 'member' ? `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-vip-min="${esc(t.key)}">Edit threshold</button>` : ''}
               </div>
             </td>`).join('')}
           </tr>`;

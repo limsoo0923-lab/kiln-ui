@@ -525,6 +525,11 @@
     bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   }
 
+  body:has(.kiln-editor-bar__actions) .kiln-toast-region,
+  body:has(.kiln-editor-bar__actions) .kiln-toast-region[data-position="bottom-right"] {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
   .kiln-toast {
     width: 100%;
     max-width: 100%;

@@ -371,6 +371,10 @@
     min-height: 44px;
   }
 
+  .kiln-table .kiln-btn--link.kiln-btn--sm {
+    min-height: 36px;
+  }
+
   .kiln-btn--icon {
     min-width: 44px;
   }

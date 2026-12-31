@@ -441,7 +441,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
+  height: auto;
+  min-height: 28px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--kiln-radius-sm);

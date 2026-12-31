@@ -2947,6 +2947,66 @@ test('CSS visual consistency and accessibility fallbacks hold across core and do
   assert.ok(homeCss.includes('@media (prefers-contrast: more)'), 'docs/home.css missing prefers-contrast fallback');
 });
 
+test('Apple HIG refinements: rem typography scaling, >=3:1 high-contrast control borders, KV non-shattering dt, mobile date sheet, bottom editor actions, and live AI field hint', () => {
+  const tokensCss = fs.readFileSync(path.join(rootDir, 'src/css/00-tokens.css'), 'utf8');
+  for (const token of ['--kiln-text-xs', '--kiln-text-sm', '--kiln-text-md', '--kiln-text-lg', '--kiln-text-xl', '--kiln-text-2xl', '--kiln-text-3xl', '--kiln-h-sm', '--kiln-h-md', '--kiln-h-lg', '--kiln-h-input']) {
+    const val = tokensCss.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1]?.trim() || '';
+    assert.ok(val.endsWith('rem'), `${token} must use rem for Dynamic Type scaling (got ${val})`);
+  }
+  const contrastBlock = tokensCss.split('@media (prefers-contrast: more)')[1] || '';
+  assert.ok(contrastBlock.includes('--kiln-border-control: #7c8f9c;'), 'High-contrast control border must be #7c8f9c (>=3:1 non-text contrast)');
+
+  const cardsCss = fs.readFileSync(path.join(rootDir, 'src/css/04-cards.css'), 'utf8');
+  assert.ok(cardsCss.includes('max-width: 42%') && cardsCss.includes('word-break: normal'), '.kiln-kv__row dt must guard against single-word vertical shattering');
+
+  const previewCss = fs.readFileSync(path.join(rootDir, 'src/css/11c-preview-frame.css'), 'utf8');
+  assert.ok(previewCss.includes('.kiln-editor-bar__actions') && previewCss.includes('env(safe-area-inset-bottom, 0px)'), 'Mobile workbench actions must dock to bottom safe area');
+
+  // Verify DatePicker switches to sheet placement on <=600px viewports and aiField.setLoading updates live hint
+  const bundleSrc = fs.readFileSync(path.join(rootDir, 'dist/js/kiln-ui.js'), 'utf8');
+  const { doc, win, sandbox } = createRichSandbox();
+  win.innerWidth = 390;
+  win.innerHeight = 844;
+  vm.runInNewContext(bundleSrc, sandbox);
+
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else el.setAttribute(k, v);
+    }
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  const root = mk('div', { class: 'kiln-admin' });
+  const dp = mk('div', { class: 'kiln-date-picker', 'data-kiln-date-picker': '' });
+  const dpIn = mk('input', { type: 'hidden', 'data-kiln-date-value': '', value: '2026-12-21' });
+  dpIn.value = '2026-12-21';
+  dp.appendChild(dpIn);
+
+  const aiField = mk('div', { class: 'kiln-field kiln-ai-field', 'data-kiln-ai-field': '' });
+  aiField.appendChild(mk('textarea', { class: 'kiln-textarea' }));
+  const hint = mk('span', { class: 'kiln-hint', 'aria-live': 'polite' }, 'Original helper text');
+  aiField.appendChild(hint);
+
+  root.append(dp, aiField);
+  doc.body.appendChild(root);
+
+  win.KilnUI.init(root);
+  const dpTrigger = dp.querySelector('.kiln-date-picker__trigger');
+  assert.ok(dpTrigger, 'DatePicker trigger must mount');
+  dpTrigger.dispatchEvent(new Event('click'));
+  const dpPanel = doc.querySelector('.kiln-date-picker__panel');
+  assert.ok(dpPanel, 'DatePicker panel must mount');
+  assert.equal(dpPanel.getAttribute('data-placement'), 'sheet', 'Mobile <=600px DatePicker must use bottom sheet placement');
+
+  win.KilnUI.aiField.setLoading(aiField, true, 'Generating product copy…');
+  assert.equal(hint.textContent, 'Generating product copy…');
+  win.KilnUI.aiField.setLoading(aiField, false);
+  assert.equal(hint.textContent, 'Original helper text');
+});
+
 
 
 

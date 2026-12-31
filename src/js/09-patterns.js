@@ -682,7 +682,35 @@ registerCleanup((scope) => {
         }
       };
 
+      grid.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'touch') return;
+        const tile = event.target.closest('.kiln-gallery-tile');
+        if (!tile || !grid.contains(tile)) return;
+        if (event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
+        const ctrlEl = tile.querySelector('.kiln-gallery-tile__del, .kiln-gallery-tile__action:not([hidden])');
+        if (ctrlEl && typeof window.getComputedStyle === 'function' && window.getComputedStyle(ctrlEl).opacity === '0' && !tile.classList.contains('is-active')) {
+          grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+          tile.classList.add('is-active');
+          tile.dataset.kilnTouchJustRevealed = 'true';
+          window.setTimeout(() => { delete tile.dataset.kilnTouchJustRevealed; }, 350);
+        }
+      });
+
+      document.addEventListener('pointerdown', (event) => {
+        if (!grid.isConnected) return;
+        if (!grid.contains(event.target)) {
+          grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+        }
+      });
+
       grid.addEventListener('click', (event) => {
+        const revealedTile = event.target.closest('.kiln-gallery-tile[data-kiln-touch-just-revealed="true"]');
+        if (revealedTile && !event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          delete revealedTile.dataset.kilnTouchJustRevealed;
+          return;
+        }
         const actionBtn = event.target.closest('.kiln-gallery-tile__action');
         if (!actionBtn || !grid.contains(actionBtn)) return;
         const tile = actionBtn.closest('.kiln-gallery-tile');

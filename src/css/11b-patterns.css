@@ -1061,7 +1061,8 @@
 }
 
 .kiln-gallery-tile:hover .kiln-gallery-tile__del,
-.kiln-gallery-tile:focus-within .kiln-gallery-tile__del {
+.kiln-gallery-tile:focus-within .kiln-gallery-tile__del,
+.kiln-gallery-tile.is-active .kiln-gallery-tile__del {
   opacity: 1;
 }
 
@@ -1089,7 +1090,8 @@
 }
 
 .kiln-gallery-tile:hover .kiln-gallery-tile__action,
-.kiln-gallery-tile:focus-within .kiln-gallery-tile__action {
+.kiln-gallery-tile:focus-within .kiln-gallery-tile__action,
+.kiln-gallery-tile.is-active .kiln-gallery-tile__action {
   opacity: 1;
 }
 
@@ -1262,6 +1264,30 @@
   }
   .kiln-color__presets {
     gap: 10px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kiln-save-bar {
+    background: var(--kiln-bg-ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .kiln-media-picker__loading {
+    background: var(--kiln-bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .kiln-media-picker--cover.has-media::after,
+  .kiln-gallery-tile__badge,
+  .kiln-gallery-tile__action {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-transparency: reduce) {
+  .kiln-save-bar {
+    background: var(--kiln-bg-surface);
   }
 }
 

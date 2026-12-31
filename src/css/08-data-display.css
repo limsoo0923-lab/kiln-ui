@@ -506,6 +506,14 @@
   backdrop-filter: blur(10px);
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  .kiln-loading-screen--backdrop {
+    background: var(--kiln-bg-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .kiln-loading-screen--contained {
   position: absolute;
   width: auto;

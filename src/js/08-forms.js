@@ -315,12 +315,22 @@ const formsApi = (() => {
     return field ? field.querySelector('input.kiln-input, textarea.kiln-textarea') : null;
   }
 
-  function setAiFieldLoading(field, loading) {
+  function setAiFieldLoading(field, loading, statusText) {
     const el = typeof field === 'string' ? document.querySelector(field) : field;
     if (!el) return;
     const isBusy = Boolean(loading);
     el.classList.toggle('is-loading', isBusy);
     el.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+    const liveHint = el.closest('.kiln-field')?.querySelector('.kiln-hint[aria-live]');
+    if (liveHint && typeof statusText === 'string') {
+      if (isBusy && !liveHint.hasAttribute('data-kiln-ai-orig-hint')) {
+        liveHint.setAttribute('data-kiln-ai-orig-hint', liveHint.textContent || '');
+      }
+      liveHint.textContent = statusText;
+    } else if (liveHint && !isBusy && liveHint.hasAttribute('data-kiln-ai-orig-hint') && statusText === undefined) {
+      liveHint.textContent = liveHint.getAttribute('data-kiln-ai-orig-hint') || '';
+      liveHint.removeAttribute('data-kiln-ai-orig-hint');
+    }
     const input = getAiFieldInput(el);
     if (input) {
       if (isBusy) {

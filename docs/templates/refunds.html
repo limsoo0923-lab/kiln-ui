@@ -30,9 +30,9 @@
           <div class="kiln-page-actions">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="rfd-export-csv">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-              <span>Export Refunds CSV</span>
+              <span>Export refunds CSV</span>
             </button>
-            <a class="kiln-btn kiln-btn--secondary" href="settings-page.html#ship">Return Warehouse Address</a>
+            <a class="kiln-btn kiln-btn--secondary" href="settings-page.html#ship">Return warehouse address</a>
           </div>
         </header>
       </div>
@@ -108,7 +108,7 @@
           <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#circle-check"></use></svg></div>
           <div class="kiln-empty__title">No matching refund requests</div>
           <p class="kiln-empty__desc">No open or historical refund tickets match the current filters.</p>
-          <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="rfd-reset-btn">Reset Filters</button>
+          <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="rfd-reset-btn">Reset filters</button>
         </div>
       </section>
     </div>
@@ -151,10 +151,10 @@
         </div>
         <footer class="kiln-drawer__foot">
           <div class="kiln-drawer__foot-start">
-            <button type="button" class="kiln-btn kiln-btn--danger-ghost" id="rfd-drawer-reject">Reject Request</button>
+            <button type="button" class="kiln-btn kiln-btn--danger-ghost" id="rfd-drawer-reject">Reject request</button>
           </div>
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Close</button>
-          <button type="button" class="kiln-btn kiln-btn--primary" id="rfd-drawer-approve">Approve Refund</button>
+          <button type="button" class="kiln-btn kiln-btn--primary" id="rfd-drawer-approve">Approve refund</button>
         </footer>
       </div>
     </div>
@@ -203,7 +203,7 @@
         restockChk.checked = true;
         approveBtn.hidden = !actionable;
         rejectBtn.hidden = !actionable;
-        approveBtn.textContent = r.status === 'returning' ? 'Confirm Receipt & Refund' : 'Approve Refund';
+        approveBtn.textContent = r.status === 'returning' ? 'Confirm receipt & refund' : 'Approve refund';
 
         KilnUI.drawer.open('rfd-drawer', trigger);
       }
@@ -242,11 +242,11 @@
           const actions = actionable
             ? `<div class="kiln-table__row-actions">
                 ${r.status === 'returning'
-                  ? `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-rfd-view="${esc(r.id)}">Inspect Return</button>`
+                  ? `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-rfd-view="${esc(r.id)}">Inspect return</button>`
                   : `<button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-rfd-ok="${esc(r.id)}">Approve</button>`}
                 <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-no="${esc(r.id)}">Reject</button>
               </div>`
-            : `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-view="${esc(r.id)}">${esc(r.handledAt || 'View Record')}</button>`;
+            : `<button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" data-rfd-view="${esc(r.id)}">${esc(r.handledAt || 'View record')}</button>`;
 
           return `
             <tr>

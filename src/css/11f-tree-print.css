@@ -5,7 +5,7 @@
   --kiln-tree-row-height: 34px;
   --kiln-tree-row-py: 4px;
   --kiln-tree-row-pl: var(--kiln-space-1);
-  --kiln-tree-toggle-size: 22px;
+  --kiln-tree-toggle-size: 26px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,6 +19,7 @@
   --kiln-tree-indent: 18px;
   --kiln-tree-row-height: 28px;
   --kiln-tree-row-py: 3px;
+  --kiln-tree-toggle-size: 22px;
   font-size: var(--kiln-text-xs);
 }
 
@@ -274,10 +275,15 @@
     position: relative;
   }
 
+  .kiln-tree__row:has(> .kiln-tree__check) > .kiln-tree__toggle,
+  .kiln-tree__row:has(> .kiln-tree__check) > .kiln-tree__spacer {
+    margin-right: 4px;
+  }
+
   .kiln-tree__toggle::after {
     content: '';
     position: absolute;
-    inset: -2px -4px -2px -10px;
+    inset: -2px 0 -2px -10px;
   }
 }
 

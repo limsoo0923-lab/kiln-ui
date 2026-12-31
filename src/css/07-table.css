@@ -437,7 +437,7 @@ th[aria-sort="descending"] .kiln-table__sort-icon::before { opacity: 0.25; }
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--kiln-space-1);
+  gap: var(--kiln-space-2);
   opacity: 0.72;
   transition: opacity var(--kiln-duration-fast) ease;
 }

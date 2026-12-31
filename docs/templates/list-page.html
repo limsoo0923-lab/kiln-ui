@@ -24,17 +24,17 @@
       <header class="kiln-page-header">
         <div class="kiln-page-header__copy">
           <h1 class="kiln-title">Orders</h1>
-          <p class="kiln-subtitle">Unified order management across channels: add tracking numbers to ship packages, adjust unpaid order prices, batch-fulfill orders, export CSVs, and create manual multi-SKU orders.</p>
+          <p class="kiln-subtitle">Manage cross-channel orders, add tracking numbers, adjust unpaid prices, and create manual orders.</p>
         </div>
         <div class="kiln-page-actions">
           <button type="button" class="kiln-btn kiln-btn--secondary" id="ord-export-csv">
             <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#download"></use></svg>
-            <span>Export Orders CSV</span>
+            <span>Export orders CSV</span>
           </button>
-          <a class="kiln-btn kiln-btn--secondary" href="refunds.html">Refunds &amp; Returns</a>
+          <a class="kiln-btn kiln-btn--secondary" href="refunds.html">Refunds &amp; returns</a>
           <button type="button" class="kiln-btn kiln-btn--primary" id="ord-open-create-btn">
             <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#plus"></use></svg>
-            <span>Create Manual Order</span>
+            <span>Create manual order</span>
           </button>
         </div>
       </header>
@@ -74,7 +74,7 @@
               <button type="button" class="kiln-card__tab" role="tab" aria-selected="false" data-value="closed">Closed <span class="kiln-card__tab-count">0</span></button>
             </div>
             <div class="kiln-card__tabs-meta">
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="tpl-density-btn">Toggle Compact Density</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm" id="tpl-density-btn">Compact density</button>
             </div>
           </div>
 
@@ -108,8 +108,8 @@
             <div><span class="kiln-bulk-bar__count" data-kiln-bulk-count>0</span> orders selected</div>
             <div class="kiln-btn-group">
               <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" data-kiln-bulk-clear>Cancel</button>
-              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="ord-bulk-ship">Batch Ship via SF Express</button>
-              <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="ord-bulk-close">Batch Close Orders</button>
+              <button type="button" class="kiln-btn kiln-btn--primary kiln-btn--sm" id="ord-bulk-ship">Batch ship via SF Express</button>
+              <button type="button" class="kiln-btn kiln-btn--danger kiln-btn--sm" id="ord-bulk-close">Batch close orders</button>
             </div>
           </div>
 
@@ -133,7 +133,7 @@
             <div class="kiln-empty__icon"><svg class="kiln-icon"><use href="../../dist/icons/kiln-ui.svg#inbox"></use></svg></div>
             <div class="kiln-empty__title">No matching orders found</div>
             <p class="kiln-empty__desc">Try switching status tabs or clearing your search and filters.</p>
-            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="tpl-reset-filter">Reset All Filters</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary kiln-btn--sm" id="tpl-reset-filter">Reset all filters</button>
           </div>
 
           <div class="kiln-table-foot" id="tpl-table-foot">
@@ -185,7 +185,7 @@
         </form>
         <footer class="kiln-modal__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
-          <button type="submit" form="ord-ship-form" class="kiln-btn kiln-btn--primary">Confirm Shipment &amp; Notify</button>
+          <button type="submit" form="ord-ship-form" class="kiln-btn kiln-btn--primary">Confirm shipment &amp; notify</button>
         </footer>
       </div>
     </div>
@@ -250,7 +250,7 @@
         </form>
         <footer class="kiln-modal__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Cancel</button>
-          <button type="submit" form="ord-create-form" class="kiln-btn kiln-btn--primary" id="ord-submit-create-btn">Create Order &amp; Deduct Stock</button>
+          <button type="submit" form="ord-create-form" class="kiln-btn kiln-btn--primary" id="ord-submit-create-btn">Create order &amp; deduct stock</button>
         </footer>
       </div>
     </div>
@@ -281,10 +281,10 @@
         </div>
         <footer class="kiln-drawer__foot">
           <div class="kiln-drawer__foot-start">
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="tpl-drawer-quick-ship" hidden>Ship Now</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="tpl-drawer-quick-ship" hidden>Ship now</button>
           </div>
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Close</button>
-          <a class="kiln-btn kiln-btn--primary" id="tpl-drawer-full-link" href="detail-drawer.html">Open Order Details →</a>
+          <a class="kiln-btn kiln-btn--primary" id="tpl-drawer-full-link" href="detail-drawer.html">Open order details →</a>
         </footer>
       </div>
     </div>

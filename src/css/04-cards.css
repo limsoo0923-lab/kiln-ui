@@ -299,16 +299,19 @@
 .kiln-kv__row dt {
   margin: 0;
   min-width: 0;
+  max-width: 42%;
   color: var(--kiln-text-muted);
   font-size: var(--kiln-text-sm);
   font-weight: 400;
-  flex: 0 1 auto;
-  overflow-wrap: anywhere;
+  flex: 0 0 auto;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .kiln-kv__row dd {
   margin: 0;
   min-width: 0;
+  flex: 1 1 0;
   color: var(--kiln-text);
   font-size: var(--kiln-text-sm);
   font-weight: 500;

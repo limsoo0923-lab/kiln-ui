@@ -92,10 +92,17 @@
   function placePanel(inst) {
     if (!inst || inst.panel.hidden) return;
     const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    if (vw <= 600) {
+      inst.panel.dataset.placement = 'sheet';
+      inst.panel.style.left = '';
+      inst.panel.style.top = '';
+      inst.panel.style.maxHeight = '';
+      return;
+    }
     positionFloating(inst.wrap, inst.panel, {
       align: inst.wrap.getAttribute('data-kiln-align') || 'start',
       gap: 6,
-      edge: vw <= 380 ? 8 : 12,
+      edge: 12,
     });
   }
 
@@ -360,7 +367,7 @@
     });
     const repos = rafThrottle(() => {
       if (!openInst) return;
-      if (!isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
+      if (openInst.panel.dataset.placement !== 'sheet' && !isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
       placePanel(openInst);
     });
     const onRouteChange = () => { if (openInst) openInst.close(false, true); };

@@ -561,7 +561,7 @@ For standalone Web Admins only (full example: [standalone entry](examples/entry.
   </div>
 </div>
 ```
-- Listen for `kiln:ai-trigger` (`detail: { action, field, input, value, trigger }`), toggle loading via `KilnUI.aiField.setLoading(field, true/false)` (diagonal shimmer + pulsing sparkles, no spinner), and commit output with `KilnUI.aiField.applyResult(field, text)` (triggers `.kiln-ai-flash` glow and reveals Undo).
+- Listen for `kiln:ai-trigger` (`detail: { action, field, input, value, trigger }`), toggle loading via `KilnUI.aiField.setLoading(field, true/false, statusText?)` (diagonal shimmer + pulsing sparkles, optional live `[aria-live]` hint status text, no spinner), and commit output with `KilnUI.aiField.applyResult(field, text)` (triggers `.kiln-ai-flash` glow and reveals Undo).
 - Compact inline input for tables and short fields: `.kiln-input.kiln-input--inline`.
 
 #### Segmented Control (GPU Sliding Thumb)

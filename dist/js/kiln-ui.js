@@ -1,7 +1,7 @@
 /*! Kiln UI v2.4.0 | Web and WordPress Admin UI */
 (function (window, document) {
   'use strict';
-  const KILN_BUILD = '8ab63241bda3aa0c344de59bf395cbd461fc1bea489dce26596d8109e1af60a4';
+  const KILN_BUILD = '05f3c43f86966685bbb46ade2bdfc278652c161880d3768141fc7b22a8db2c5f';
   if (window.KilnUI?.__kilnLoaded) {
     if (window.KilnUI.buildId !== KILN_BUILD) console.error('[KilnUI] Conflicting build', document.currentScript?.src, window.KilnUI.version);
     return;
@@ -3737,12 +3737,22 @@
       return field ? field.querySelector('input.kiln-input, textarea.kiln-textarea') : null;
     }
 
-    function setAiFieldLoading(field, loading) {
+    function setAiFieldLoading(field, loading, statusText) {
       const el = typeof field === 'string' ? document.querySelector(field) : field;
       if (!el) return;
       const isBusy = Boolean(loading);
       el.classList.toggle('is-loading', isBusy);
       el.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+      const liveHint = el.closest('.kiln-field')?.querySelector('.kiln-hint[aria-live]');
+      if (liveHint && typeof statusText === 'string') {
+        if (isBusy && !liveHint.hasAttribute('data-kiln-ai-orig-hint')) {
+          liveHint.setAttribute('data-kiln-ai-orig-hint', liveHint.textContent || '');
+        }
+        liveHint.textContent = statusText;
+      } else if (liveHint && !isBusy && liveHint.hasAttribute('data-kiln-ai-orig-hint') && statusText === undefined) {
+        liveHint.textContent = liveHint.getAttribute('data-kiln-ai-orig-hint') || '';
+        liveHint.removeAttribute('data-kiln-ai-orig-hint');
+      }
       const input = getAiFieldInput(el);
       if (input) {
         if (isBusy) {
@@ -5050,7 +5060,35 @@
           }
         };
 
+        grid.addEventListener('pointerdown', (event) => {
+          if (event.pointerType !== 'touch') return;
+          const tile = event.target.closest('.kiln-gallery-tile');
+          if (!tile || !grid.contains(tile)) return;
+          if (event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) return;
+          const ctrlEl = tile.querySelector('.kiln-gallery-tile__del, .kiln-gallery-tile__action:not([hidden])');
+          if (ctrlEl && typeof window.getComputedStyle === 'function' && window.getComputedStyle(ctrlEl).opacity === '0' && !tile.classList.contains('is-active')) {
+            grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+            tile.classList.add('is-active');
+            tile.dataset.kilnTouchJustRevealed = 'true';
+            window.setTimeout(() => { delete tile.dataset.kilnTouchJustRevealed; }, 350);
+          }
+        });
+
+        document.addEventListener('pointerdown', (event) => {
+          if (!grid.isConnected) return;
+          if (!grid.contains(event.target)) {
+            grid.querySelectorAll('.kiln-gallery-tile.is-active').forEach((t) => t.classList.remove('is-active'));
+          }
+        });
+
         grid.addEventListener('click', (event) => {
+          const revealedTile = event.target.closest('.kiln-gallery-tile[data-kiln-touch-just-revealed="true"]');
+          if (revealedTile && !event.target.closest('.kiln-gallery-tile__del, .kiln-gallery-tile__action')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            delete revealedTile.dataset.kilnTouchJustRevealed;
+            return;
+          }
           const actionBtn = event.target.closest('.kiln-gallery-tile__action');
           if (!actionBtn || !grid.contains(actionBtn)) return;
           const tile = actionBtn.closest('.kiln-gallery-tile');
@@ -6391,10 +6429,17 @@
     function placePanel(inst) {
       if (!inst || inst.panel.hidden) return;
       const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      if (vw <= 600) {
+        inst.panel.dataset.placement = 'sheet';
+        inst.panel.style.left = '';
+        inst.panel.style.top = '';
+        inst.panel.style.maxHeight = '';
+        return;
+      }
       positionFloating(inst.wrap, inst.panel, {
         align: inst.wrap.getAttribute('data-kiln-align') || 'start',
         gap: 6,
-        edge: vw <= 380 ? 8 : 12,
+        edge: 12,
       });
     }
 
@@ -6659,7 +6704,7 @@
       });
       const repos = rafThrottle(() => {
         if (!openInst) return;
-        if (!isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
+        if (openInst.panel.dataset.placement !== 'sheet' && !isAnchorInView(openInst.trigger)) { openInst.close(false, true); return; }
         placePanel(openInst);
       });
       const onRouteChange = () => { if (openInst) openInst.close(false, true); };

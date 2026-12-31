@@ -386,7 +386,7 @@ a.home-lang-switch__item:focus-visible {
   display: inline;
   font-family: var(--home-font-display);
   font-weight: 660;
-  margin-inline: 0.14em;
+  margin-inline: 0;
   font-size: 1.02em;
   letter-spacing: -0.025em;
   white-space: nowrap;

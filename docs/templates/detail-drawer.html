@@ -47,17 +47,17 @@
           <div class="kiln-page-actions kiln-no-print">
             <button type="button" class="kiln-btn kiln-btn--secondary" id="od-print-btn">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#printer"></use></svg>
-              <span>Print Packing Slip</span>
+              <span>Print packing slip</span>
             </button>
             <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-open="edit-drawer">
               <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#pencil"></use></svg>
-              <span>Edit Address &amp; Notes</span>
+              <span>Edit address &amp; notes</span>
             </button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-reprice-btn" hidden>Adjust Price</button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-edit-track-btn" hidden>Update Tracking</button>
-            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-refund-btn">Log Refund</button>
-            <button type="button" class="kiln-btn kiln-btn--danger" id="od-close-btn" hidden>Close Order</button>
-            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">Ship Now</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-reprice-btn" hidden>Adjust price</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-edit-track-btn" hidden>Update tracking</button>
+            <button type="button" class="kiln-btn kiln-btn--secondary" id="od-refund-btn">Log refund</button>
+            <button type="button" class="kiln-btn kiln-btn--danger" id="od-close-btn" hidden>Close order</button>
+            <button type="button" class="kiln-btn kiln-btn--primary" id="od-primary-btn">Ship now</button>
           </div>
         </header>
       </div>
@@ -108,7 +108,7 @@
           <section class="kiln-card" aria-labelledby="od-log-head">
             <header class="kiln-card__head">
               <h2 class="kiln-card__title" id="od-log-head">Payment &amp; Shipping Timeline</h2>
-              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-no-print" id="od-copy-track" hidden>Copy Tracking</button>
+              <button type="button" class="kiln-btn kiln-btn--ghost kiln-btn--sm kiln-no-print" id="od-copy-track" hidden>Copy tracking</button>
             </header>
             <div class="kiln-card__body">
               <ul class="kiln-timeline" id="od-timeline"></ul>
@@ -131,7 +131,7 @@
                 <div class="kiln-kv__row"><dt>Customer Note</dt><dd id="od-kv-buyer-memo"></dd></div>
                 <div class="kiln-kv__row"><dt>Internal Staff Note</dt><dd id="od-kv-seller-note"></dd></div>
               </dl>
-              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-no-print" id="od-customer-link" href="compare.html">View Customer Profile →</a>
+              <a class="kiln-btn kiln-btn--secondary kiln-btn--sm kiln-no-print" id="od-customer-link" href="compare.html">View customer profile →</a>
             </div>
           </div>
         </aside>
@@ -176,7 +176,7 @@
         </form>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Cancel</button>
-          <button type="submit" form="od-edit-form" class="kiln-btn kiln-btn--primary">Save Changes</button>
+          <button type="submit" form="od-edit-form" class="kiln-btn kiln-btn--primary">Save changes</button>
         </footer>
       </div>
     </div>
@@ -206,7 +206,7 @@
         </form>
         <footer class="kiln-drawer__foot">
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-drawer-close>Cancel</button>
-          <button type="submit" form="od-ship-form" class="kiln-btn kiln-btn--primary" id="ship-drawer-submit">Confirm Shipment</button>
+          <button type="submit" form="od-ship-form" class="kiln-btn kiln-btn--primary" id="ship-drawer-submit">Confirm shipment</button>
         </footer>
       </div>
     </div>
@@ -252,7 +252,7 @@
           <button type="button" class="kiln-btn kiln-btn--secondary" data-kiln-modal-close>Close</button>
           <button type="button" class="kiln-btn kiln-btn--primary" id="od-do-print">
             <svg class="kiln-icon" aria-hidden="true"><use href="../../dist/icons/kiln-ui.svg#printer"></use></svg>
-            <span>Print Packing Slip</span>
+            <span>Print packing slip</span>
           </button>
         </footer>
       </div>
@@ -312,13 +312,13 @@
         refundBtn.hidden = o.status === 'unpaid' || o.status === 'closed';
 
         if (o.status === 'unpaid') {
-          primaryBtn.textContent = 'Mark Offline Payment Received';
+          primaryBtn.textContent = 'Mark offline payment received';
           primaryBtn.disabled = false;
         } else if (o.status === 'unshipped') {
-          primaryBtn.textContent = 'Enter Tracking to Ship';
+          primaryBtn.textContent = 'Enter tracking to ship';
           primaryBtn.disabled = false;
         } else if (o.status === 'shipped') {
-          primaryBtn.textContent = 'Confirm Delivery';
+          primaryBtn.textContent = 'Confirm delivery';
           primaryBtn.disabled = false;
         } else {
           primaryBtn.textContent = o.status === 'completed' ? 'Completed' : 'Closed';
@@ -409,8 +409,8 @@
             KilnUI.toast.show({ type: 'success', title: 'Payment confirmed — order moved to To Ship' });
           }
         } else if (o.status === 'unshipped') {
-          document.getElementById('ship-drawer-title').textContent = 'Enter Tracking to Ship';
-          document.getElementById('ship-drawer-submit').textContent = 'Confirm Shipment';
+          document.getElementById('ship-drawer-title').textContent = 'Enter tracking to ship';
+          document.getElementById('ship-drawer-submit').textContent = 'Confirm shipment';
           shipForm.reset();
           KilnUI.drawer.open('ship-drawer', e.currentTarget);
         } else if (o.status === 'shipped') {
@@ -423,8 +423,8 @@
       editTrackBtn.addEventListener('click', (e) => {
         const o = currentOrder();
         if (!o) return;
-        document.getElementById('ship-drawer-title').textContent = 'Update Tracking Number';
-        document.getElementById('ship-drawer-submit').textContent = 'Save Tracking Number';
+        document.getElementById('ship-drawer-title').textContent = 'Update tracking number';
+        document.getElementById('ship-drawer-submit').textContent = 'Save tracking number';
         shipForm.elements.courier.value = o.courier || 'SF Express';
         shipForm.elements.trackingNo.value = o.trackingNo || '';
         KilnUI.drawer.open('ship-drawer', e.currentTarget);
@@ -438,7 +438,7 @@
           description: `Items total $${o.goodsAmount}, current discount $${o.discountAmount} (amount due $${o.paidAmount}).`,
           label: 'New order discount amount ($)',
           defaultValue: String(o.discountAmount + 30),
-          confirmLabel: 'Save Price',
+          confirmLabel: 'Save price',
           validate: (v) => {
             const trimmed = String(v ?? '').trim();
             if (!trimmed) return 'Enter a valid amount lower than the items total';

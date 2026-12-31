@@ -109,7 +109,7 @@ export interface KilnCopyOptions {
 }
 
 export interface KilnAiFieldApi {
-  setLoading(field: Element | string, loading: boolean): void;
+  setLoading(field: Element | string, loading: boolean, statusText?: string): void;
   applyResult(field: Element | string, nextValue: string): void;
   undo(field: Element | string): void;
 }
